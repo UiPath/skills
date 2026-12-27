@@ -108,7 +108,7 @@ export function misread(ir, held = new Map()) {
   theirs.forEach((s, i) => { const same = theirs.slice(0, i).find((k) => k.label.toLowerCase() === s.label.toLowerCase() && who(k) !== who(s)); if (same) errors.push(`line ${s.n} "${s.src}": line ${same.n} has the same name and is for somebody else. Say in each who does it, as in "manager approves ..."`); });
   buttons(every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
-  errors.push(...pressedOnly(every, new Set(reads(ir)))); // "approval.total" is a field, and is looked at elsewhere
+  errors.push(...pressedOnly(ir, every, new Set(reads(ir)))); // "approval.total" is a field, and is looked at elsewhere
   errors.push(...whole(ir, every));
   errors.push(...asText(ir, every, held), ...judged(ir));
   if (errors.length) return errors;
@@ -118,6 +118,7 @@ export function misread(ir, held = new Map()) {
   goesOn(ir);
   unread(ir, every, held);
   lost(ir);
+  shown(ir);
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -240,10 +241,15 @@ function buttons(every, read) {
 const NONE = /^(missing|empty|blank|absent|unset)$/i, SOME = /^(set|given|provided|filled in)$/i;
 // "score = panel member scores application" keeps the button that was pressed, and with nothing that says which buttons there
 // are, that is only "Done": no score, whoever reads it.
-function pressedOnly(every, read) {
+function pressedOnly(ir, every, read) {
   const chosen = (n) => every.some((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text), s.until].filter(Boolean).some((t) => { const c = condition(t); return c && !c.js ? c.parts.some((p) => p.lhs === n && /^[=!]=$/.test(p.op) && p.rhs !== 'null' && !/^-?\d/.test(p.rhs)) : new RegExp(`(?<![\\w$.])(vars\\.)?${n}(?![\\w$])`).test(t); })
     || (s.script && new RegExp(`(?<![\\w$.])(vars\\.)?${n}\\s*(?:[!=]==?\\s*["'\`]|\\?*\\.\\s*(?:toLowerCase|toUpperCase|trim|includes|startsWith|match))|\\.(?:includes|test)\\(\\s*(vars\\.)?${n}\\b`).test(s.script)));
-  return every.filter((s) => s.t === 'task' && isForm(s) && s.out && !s.uses && !s.buttons && !(s.asks ?? []).includes(s.out) && !(s.sets ?? []).length && read.has(s.out) && !chosen(s.out)).map((s) => `line ${s.n} "${s.src}": "${s.out}" would only hold which button was pressed, which is "Done". For something the person fills in, take "${s.out} =" out of this line and write "ask ${s.out}" under it, with its type, as "ask ${s.out} (number)"; for a choice, write the buttons, as "ask ${s.out} (approve or reject)"`);
+  const bare_ = every.filter((s) => s.t === 'task' && isForm(s) && s.out && !s.uses && !s.buttons && !(s.asks ?? []).includes(s.out) && !(s.sets ?? []).length && read.has(s.out) && !chosen(s.out)), number = (n) => every.some((s) => [...(s.arms ?? []).map((a) => a.text), s.until].filter(Boolean).some((t) => condition(t)?.parts?.some((p) => p.lhs === n && (/^[<>]/.test(p.op) || /^-?\d/.test(p.rhs)))) || (s.script && new RegExp(`(?:Number|parseFloat|parseInt)\\(\\s*(?:vars\\.)?${n}\\s*[,)]`).test(s.script)));
+  // what is only passed on or compared as a number is something they fill in; code that works with it needs to know what it is
+  const sums = (n) => every.some((s) => [s.script, ...(s.values ?? []).map((x) => x.value?.js)].some((c) => c && new RegExp(`(?<![\\w$.])(?:vars\\.)?${n}(?![\\w$])`).test(c)));
+  const unclear = [];
+  for (const s of bare_) { if (number(s.out)) (ir.typed ??= []).push([s.out, 'number']); else if (sums(s.out)) { unclear.push(s); continue; } else if (/\bapprov(e|es|al)\b/i.test(s.label)) { s.buttons = ['approve', 'reject']; continue; } (s.asks ??= []).push(s.out); delete s.out; }
+  return unclear.map((s) => `line ${s.n} "${s.src}": "${s.out}" would only hold which button was pressed, which is "Done". For something the person fills in, take "${s.out} =" out of this line and write "ask ${s.out}" under it, with its type, as "ask ${s.out} (number)"; for a choice, write the buttons, as "ask ${s.out} (approve or reject)"`);
 }
 function absent(every) {
   const texts = new Set(every.flatMap((s) => [...(s.values ?? []).map((x) => x.value.lit), ...(s.buttons ?? []), ...(s.script ? [...s.script.matchAll(/["'](\w+)["']/g)].map((m) => m[1]) : [])]).filter((x) => typeof x === 'string').map((x) => x.toLowerCase()));
@@ -282,6 +288,32 @@ function asText(ir, every, held) {
   return errors;
 }
 
+// A person who is shown nothing can't tell which case it is about, so a task with no "show" gets what the process holds by then:
+// what the start brought first, then the newest results. A list or an object only when there is nothing else, and never what
+// not everybody may see: that takes a "show" of its own. What was filled in here is kept in the result file.
+const PRIVATE = /\b(ssn|bsn|sin|social ?security|national ?id|tax ?(id|number)|salar(y|ies)|wages?|payroll|passwords?|passwd|pwd|passcode|secrets?|credentials?|tokens?|api ?keys?|ibans?|(bank|credit|debit) ?(accounts?|cards?|details)|(card|account) ?(numbers?|no)|cvv|cvc|pin|passports?|diagnos\w*|medical|health|dob|birth ?(date|day)|date ?of ?birth)\b/i;
+const spacedOut = (n) => n.replace(/[_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2');
+function shown(ir) {
+  const types = new Map([...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
+  const walk = (list, before) => {
+    const has = [...before], add = (names) => { for (const n of names) if (!has.includes(n)) has.push(n); };
+    for (const s of list) {
+      if (s.t === 'task' && isForm(s) && !s.uses && !s.shows?.length && !s.values?.length) {
+        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(spacedOut(n))), hidden = has.some((n) => PRIVATE.test(spacedOut(n))), plain = free.filter((n) => !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length || hidden ? plain : free;
+        if (all_.length) s.shows = all_.length > 8 ? [...all_.slice(0, 5), ...all_.slice(-3)] : all_;
+        if (all_.length) (ir.shown ??= []).push({ step: s.label, shows: s.shows });
+        else { const kept = has.filter((n) => !own.includes(n.split('.')[0]) && n !== 'error'); if (kept.length) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): shows nothing, since the process only holds ${kept.join(', ')}, which not everybody may see. When this person may, add "show ${kept[0]}" under it`); }
+      }
+      if (s.steps) { const inside = s.t === 'loop' && s.item ? [...has, s.item] : has, out = walk(s.steps, inside); if (s.t !== 'loop') add(out); }
+      for (const l of [...(s.branches ?? []), ...[...(s.arms ?? []), ...(s.handlers ?? [])].map((a) => a.steps)]) l && walk(l, has);
+      add(s.t === 'loop' ? setsOf(s) : flat([s]).flatMap(setsOf));
+    }
+    return has;
+  };
+  for (const p of ir.paths) walk(p.steps, p.starts.flatMap((s) => s.takes.map((x) => x.name)));
+  walk(ir.anywhere.flatMap((h) => h.steps ?? []), ir.starts.flatMap((s) => s.takes.map((x) => x.name)));
+}
+
 // Work only a system does cannot stay a box that stands for anything.
 const SYSTEM = /^(re-?)?(retrieve|fetch|query|load|download|upload|import|export|sync|synchroni[sz]e|extract|calculate|compute|generate|e-?mail|notify|look up)\s/i;
 // Nor can a message: nobody would get it.
@@ -291,13 +323,9 @@ export function placeholders(ir) {
   const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)) || (s.pin === 'bpmn:IntermediateThrowEvent' && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) || (s.pin === 'bpmn:SendTask' && MAIL.test(s.label)));
   const mailed = all(ir).filter((s) => /^(Maestro\.SendMessageEvent|bpmn:(IntermediateThrow|End)Event\|bpmn:MessageEventDefinition)$/.test(s.pin ?? '') && MAIL.test(s.label ?? '')), reads = tasks.filter((s) => s.pin === 'Orchestrator.BusinessRules' && /\b(messages?|free text|text|e-?mails?|repl(y|ies)|letters?|comments?|complaints?)\b(?!\s+(address|domain|type|kind|length|count|size|format|id))/i.test(s.label));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
-  // a person who is shown nothing can't tell which case it is about
-  const holds = (n) => [...new Set([...ir.starts.flatMap((s) => s.takes.map((x) => x.name)), ...all(ir).filter((s) => s.n < n).flatMap((s) => [...setsOf(s), ...(s.t === 'loop' && s.item ? [s.item] : [])])])];
-  const blind = tasks.filter((s) => isForm(s) && !s.uses && !s.shows?.length && !s.values?.length).map((s) => [s, holds(s.n)]).filter(([, has]) => has.length);
   // a start at a time of its own is a schedule, and the user is asked for the time
   const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^((on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)|(?:\S+\s+){0,3}?\S*(day|week|weekend|month|quarter|year|morning|evening|night)\s+(begins?|starts?|arrives?|comes?|ends?|is here|dawns))$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
   return [...timed, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another process that waits for this message, so no email goes out. Give the email a step of its own with [Intsvc.ActivityExecution], also when the user picks the app later`),
-    ...blind.map(([s, has]) => `line ${s.n} "${s.src}": this person sees nothing but the name of the step. Add "show <name>, <name>" under it with what they need to do it. The process holds ${has.slice(0, 12).join(', ')}`),
     ...reads.map((s) => `line ${s.n} "${s.src}": business rules compare values and can't read what somebody wrote. End the line with [Orchestrator.StartAgentJob]. When the rules do look at a value, name that value in the line`), ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
