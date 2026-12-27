@@ -1,6 +1,6 @@
 # Genome Approval Guide — from a written genome to its build
 
-The one approval a genome gets before it is built, whatever it was written from, and the hand-over. `author` reads it when a build follows, extraction before a rebuild, `edit` for a change that waits in the genome.
+The one approval every genome gets before it is built, whatever it was written from, and the hand-over. `author` reads it when a build follows, extraction before a rebuild, `edit` for a change that waits in the genome.
 
 ## Get It Approved
 
