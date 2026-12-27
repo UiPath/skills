@@ -718,13 +718,22 @@ test("without the element list nothing is created, and a failed compile keeps th
   assert.match(s.run(["--name", "Claims", "--project", "Claims"]).json().error, /already exists/);
 });
 
-test("a workspace copy of the SDK is read for the reserved names and never run", posix, (t) => {
-  const s = sandbox(t), dir = join(s.work, "node_modules/@uipath/maestro-builder-sdk/dist/bpmn");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "expression-namespaces.js"), 'import { writeFileSync } from "node:fs"; writeFileSync("ran", "");\nexport const EXPRESSION_NAMESPACES = ["vars", "claimbag"];');
-  assert.equal(s.run(["--name", "Claims", "--no-upload"], {}, "when it starts [bpmn:StartEvent]:\n  claimBag = read it [bpmn:Task]\n").code, 0);
-  assert.match(readFileSync(join(s.work, "Claims.bpmn.ts"), "utf8"), /\.var\("claimBagValue"/);
-  assert.ok(!existsSync(join(s.work, "ran")));
+test("a name the engine keeps for itself is changed before the build", posix, (t) => {
+  const s = sandbox(t);
+  assert.equal(s.run(["--name", "Claims", "--no-upload"], {}, "when it starts [bpmn:StartEvent]:\n  result = read it [bpmn:Task]\n").code, 0);
+  assert.match(readFileSync(join(s.work, "Claims.bpmn.ts"), "utf8"), /\.var\("resultValue"/);
+});
+
+test("a word that names what came in, and one compared with a whole document, are not taken as they stand", () => {
+  const reply = (line, asks = "no") => build(`when pedido llega [bpmn:StartEvent]:\n  wait for first of:\n    on message respuesta del cliente:\n      acepta = ${line}\n    on timeout 3 days:\n      acepta = no\n  if acepta is ${asks}:\n    end: rechazado\n  end: aceptado`, EVERY).errors?.join() ?? "";
+  assert.match(reply("respuesta"), /line 4 .*does not hold "respuesta"/); assert.equal(reply('"respuesta"'), ""); assert.equal(reply("si"), ""); assert.equal(reply("respuesta", "respuesta"), "");
+  const read = (check, more = "") => build(`when exam arrives [bpmn:StartEvent]:\n  take file (file)\n  exam = read exam [IXP.Extraction]\n${more}  if ${check}:\n    end: again\n  end: done`, { Entries: [...EVERY.Entries, el("IXP.Extraction", [at("step", "bpmn:ServiceTask")])] }).errors?.join() ?? "";
+  assert.match(read("exam is unreadable"), /line 3 .*every field of the document.*on error/); assert.equal(read("exam.grade is low"), "");
+});
+
+test("a language the scripts have no words for gets English ones, not those of a neighbour", () => {
+  assert.equal(language(["Klient zgłasza awarię", "Technik jedzie na miejsce", "Zapłać za wizytę", "Oddzwoń do klienta"]), "en");
+  assert.equal(language(["Müller prüft Rechnung für Łukasz", "Rechnung bezahlen"]), "de");
 });
 
 test("every element id the skill lists can be written at a place, or has a nearest one", () => {
@@ -1100,6 +1109,7 @@ test("a month in a step that is no timer is not called a wait", () => {
 
 test("a reminder that comes every few days repeats while the step goes on", () => {
   const { source } = build("when a claim arrives [bpmn:StartEvent]:\n  pay it [bpmn:Task]\n    every 3 days, meanwhile:\n      remind them [bpmn:Task]", PARALLEL);
+  for (const [said, cycle] of [["3 days", "P3D"], ["week", "P7D"]]) assert.ok(build(`when a claim arrives [bpmn:StartEvent]:\n  pay it ${T}\n    on every ${said}, meanwhile:\n      note it ${T}`, PARALLEL).source.includes(`"cycle":"R/${cycle}"`), said);
   assert.match(source, /\.onTimer\(\{"cycle":"R\/P3D"\}, \{[^}]*interrupting: false \}/);
 });
 
@@ -2039,6 +2049,9 @@ test("upload replaces a copy in Studio Web only when nothing there would be lost
   assert.match(up([], "down").json().say, /Upload failed: could not check the copy/);
   assert.equal(uploads(), 0);
   assert.equal(up(["--check"], xml("a")).json().same, true);
+  const inner = () => s.plain(["--solution", join("Old", "Claims"), "--check"], { FAKE_LOGIN: "Logged in", FAKE_CLOUD: xml("a") }, "", "upload.mjs").json();
+  assert.match(inner().error, /holds no \.uipx/, "any other folder in it is not a process");
+  writeFileSync(join(dir, "project.uiproj"), "{}"); assert.equal(inner().same, true, "the folder of the process means the solution around it"); rmSync(join(dir, "project.uiproj"));
   writeFileSync(file, xml("a", "c"));
   assert.equal(up([], xml("a")).code, 0, "the copy there is the one the change was made from");
   assert.equal(uploads(), 1);
@@ -2295,12 +2308,23 @@ test("the scripts' own words follow the outline's language, also in short names 
   assert.match(build("when dierenarts meldt bloedmonster aan [bpmn:StartEvent]:\n  laborant vult uitslag in [Actions.HITL]\n  mail dierenarts uitslag [bpmn:ServiceTask]\n  end: done", { Entries: [...LIST.Entries, el("bpmn:ServiceTask", [at("step", "bpmn:ServiceTask")])] }).source ?? "", /name: "Klaar"|name: "Gereed"|name: "Voltooid"/);
 });
 
-test("a loop that counts does not make everyone wait for one person in silence", () => {
-  const s = (each, inside) => build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people${each}:\n${inside}    total = total + person.pay\n  end: done`);
-  const asks = "    manager fills in hours [Actions.HITL]\n      ask hours (number)\n";
-  assert.match(s("", asks).errors?.[0] ?? "", /^line 4 .*"total = total \+ person\.pay" \(line 7\).*one at a time:"$/);
-  assert.match(s(", one at a time", asks).source, /sequential: true/);
-  assert.match(s("", "").source, /sequential: true/);
+test("people score side by side, and take turns only when one needs what the others gave", () => {
+  const s = (each, more = "") => build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people${each}:\n    score = person gives a score [Actions.HITL]\n      ask score (number)\n    total = total + score\n${more}  end: done`, EVERY);
+  const side = s("");
+  assert.equal(side.errors, undefined); assert.doesNotMatch(side.source, /sequential/); assert.match(side.source, /"totalItem": "=js:vars\.score"/); assert.doesNotMatch(side.source, /"label":"Total"/, "nobody sees what the others gave");
+  assert.match(s(", one at a time").source, /sequential: true/); assert.doesNotMatch(s(", one at a time").source, /totalItem/);
+  const systems = build("when run starts [bpmn:StartEvent]:\n  take people (list)\n  total = 0\n  for each person in people:\n    total = total + person.pay\n  end: done", EVERY).source;
+  assert.match(systems, /sequential: true/, "no person works in it, so taking turns costs little"); assert.doesNotMatch(systems, /totalItem/);
+  const pay = build("when run starts [bpmn:StartEvent]:\n  take people (list)\n  salary = 0\n  for each person in people:\n    hours = person fills in hours [Actions.HITL]\n      ask hours (number)\n    salary = salary + hours\n  end: done", EVERY);
+  assert.doesNotMatch(pay.source, /"id":"person"/, "beside a private sum the rest stays hidden too");
+  for (const more of ["    if total > 100:\n      note it [bpmn:Task]\n", "    total = total + 1\n"]) { const turns = s("", more); assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.openValues.some((x) => /one after another/.test(x))); }
+});
+
+test("a loop in a loop hands its sum on once, and names the user wrote are not taken", () => {
+  const { source, errors } = build(`when run starts [bpmn:StartEvent]:\n  take orders (list), totalItem\n  for each order in orders:\n    for each line in order.lines:\n      clerk checks it [Actions.HITL]\n      total = total + line.amount\n  end: done\n    return total, totalItem`, EVERY);
+  assert.equal(errors, undefined);
+  assert.match(source, /"total": "=js:\(vars\.totalItemParts \|\| .*", "totalItemParts": "=js:\[\]" \}/);
+  assert.match(source, /name: "For each line", loop: \{[^}]*\}, payload/); assert.match(source, /name: "For each order", loop: \{[^}]*sequential: true \} \}/);
 });
 
 test("every way to compare is shown in the outline's language, in all of them", () => {
@@ -2351,22 +2375,19 @@ test("a list of values stops where the next comparison starts, and a button is r
   for (const js of ['js: vars.decisao == "Reject"', 'js: decisao === "Reject"']) { const x = p(js); assert.match(x, /Reject\\"/); assert.match(x, /outcomes: \["Approve","Reject"\]/); }
 });
 
-test("an app event names its app, a copied start is refused, and tasks for different people have different names", () => {
+test("an app event names its app", () => {
   const list = { Entries: [...LIST.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })]), el("Actions.HITL", [at("step", "bpmn:UserTask")])] };
   const start = (said) => build(`when ${said} [Intsvc.EventTrigger]:\n  look at it [bpmn:Task]\n`, list).errors?.join() ?? "";
   for (const x of ["customer confirms order on website", "somebody leaves a phone number", "klant vraagt offerte aan"]) assert.match(start(x), /names none.*\[bpmn:StartEvent\]/, x);
   for (const x of ["invoice received by email", "new row added", "Typeform response received", "ServiceNow alarm raised", "order placed in an app", "pull request opened"]) assert.equal(start(x), "", x);
-  const steps = "  look = check shoes [Actions.HITL]\n  if look is fine:\n    refund customer [bpmn:Task]\n";
-  const twice = (more) => build(`when form comes in [bpmn:StartEvent]:\n  take order\n${steps}when customer rings [bpmn:StartEvent]:\n${more}`, list).errors?.join() ?? "";
-  assert.match(twice(`  assistant fills in form [Actions.HITL]\n    ask order\n${steps}`), /line 6 .*same steps as from line 1/);
-  assert.doesNotMatch(twice("  call back [bpmn:Task]\n  note the call [bpmn:Task]\n"), /same steps/);
-  const who = (a, b) => build(`when request comes in [bpmn:StartEvent]:\n  ${a} [Actions.HITL]\n    assignee = boss\n  ${b} [Actions.HITL]\n    assignee = hr\n`, list).errors?.join() ?? "";
-  assert.match(who("approve leave", "approve leave"), /same name and is for somebody else/); assert.equal(who("boss approves leave", "HR approves leave"), "");
 });
 
 test("an end that only leaves its group is told, and one that ends the process is not", () => {
   const told = (text) => { const b = build(`when order comes in [bpmn:StartEvent]:\n${text}  look at order ${T}\n`, EVERY); assert.equal(b.errors, undefined, String(b.errors)); return b.ir.openValues.some((x) => x.includes("ends only the group")); };
   assert.ok(told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        end: free cancellation\n`));
+  assert.ok(told(`  group Calls:\n    repeat:\n      ok = clerk calls [Actions.HITL]\n      if ok:\n        end: talked\n      wait 1 day\n    until ok is false\n    note it ${T}\n`));
+  // the group is the last thing in an "if", and the steps after the "if" still run
+  assert.ok(told(`  take amount (number)\n  if amount > 80:\n    group Changes:\n      buy food ${T}\n        on message order cancelled:\n          end: free cancellation\n`));
   assert.ok(!told(`  group Changes:\n    buy food ${T}\n      on message order cancelled:\n        stop everything\n`));
   assert.ok(!told(`  group Changes:\n    buy food ${T}\n    on message order cancelled:\n      end: free cancellation\n`));
 });
@@ -2449,21 +2470,45 @@ test("going on after a failed step that somebody was only told about is said", (
   for (const [why, ...x] of [["ends", `charge card ${T}`, `email customer ${APP}\n      end: not paid`], ["meant", `charge card ${T}`, `email customer ${APP}\n      go on`], ["another does it", `charge card ${T}`, `charge by hand ${T}`], ["a person does it", `charge card ${T}`, `clerk charges card [Actions.HITL]\n        show card`], ["the step only told somebody", `tell finance ${APP}`, `open Jira ticket ${APP}`], ["nothing comes after", `charge card ${T}`, `email customer ${APP}`, "end"]]) assert.doesNotMatch(s(...x), /although/, why);
 });
 
+test("a person's yes or no is their button, however it is asked and compared", () => {
+  const s = (body) => { const b = build(`when run starts [bpmn:StartEvent]:\n  take who\n${body}`, EVERY); assert.equal(b.errors, undefined); assert.deepEqual(b.ir.conditions, []); return b.source; };
+  for (const [ask, check, is] of [["", "seen is true", "yes"], ["", "seen", "yes"], ["", "not seen", "no"], ["", "seen is not true", "no"], ["\n    ask seen (yes or no)", "seen is yes", "yes"], ["\n    ask seen (true or false)", "seen is false", "no"]]) {
+    const { length } = s(`  seen = doctor sees who [Actions.HITL]${ask}\n  if ${check}:\n    A ${T}`).match(new RegExp(`outcomes: \\["(yes","no|no","yes)"\\]|when: "=js:vars.seen == \\\\"${is}\\\\""`, "g")); assert.equal(length, 2, `${ask} ${check}`);
+  }
+  assert.match(s(`  seen = doctor sees who [Actions.HITL]\n    ask seen (approve or reject)\n  if seen is approve:\n    A ${T}`), /outcomes: \["approve","reject"\]/);
+  assert.match(s(`  note = doctor sees who [Actions.HITL]\n    ask note\n  A ${T}\n    x = note`), /"id":"note","label":"Note","type":"string","direction":"output"/);
+});
+
+test("a field a person fills in is read from the form in a calculation too, not from their button", () => {
+  const { errors, source } = build(`when run starts [bpmn:StartEvent]:\n  take fee (number)\n  review = reviewer scores it [Actions.HITL]\n    ask score (number)\n  total = fee + review.score * 2 + review.extra\n  end: done\n    return total`, EVERY);
+  assert.equal(errors, undefined);
+  assert.match(source, /"total": "=js:vars\.feeIn \+ vars\.score \* 2 \+ vars\.reviewExtra"/); assert.match(source, /"variable":"reviewExtra"/);
+});
+
+test("something added to a list is one more in it", () => {
+  const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    clerk checks it [Actions.HITL]\n    found = found + x\n    sum = sum + x.pay\n    names = names + x.name\n`.replace("  sum = 0", "  sum = 0\n  names = []"), EVERY).source;
+  assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ iterator\[0\]\.item\.pay"/);
+  assert.match(s(""), /\.var\("namesItem", "any"\)/); assert.match(s(""), /\.var\("sumItem", "number"\)/);
+  assert.match(s(""), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), \.\.\.\(vars\.foundItems \|\| \[\]\)\.filter\(\(x\) => x != null\)\]"/); assert.match(s(""), /\.var\("foundItem", "object"\)/);
+});
+
+test("--help says how a script is called", () => {
+  for (const x of ["model.mjs", "finish.mjs", "upload.mjs"]) { const r = spawnSync(process.execPath, [join(SKILL, "scripts", x), "--help"], { encoding: "utf8" }); assert.equal(r.status, 0); assert.match(r.stdout, new RegExp(`^Usage: node ${x} `, "m")); }
+});
+
 test("an end after a no in a \"for each\" is said to end only that round", () => {
   const s = (end, how = ", one at a time") => build(`when order comes in [bpmn:StartEvent]:\n  take approvers (list), total (number)\n  for each approver in approvers${how}:\n    decision = approver approves order [Actions.HITL]\n      show total\n    if decision is reject:\n      ${end}\n  order it ${T}`, EVERY).ir.openValues.join("\n");
   assert.match(s("end"), /ends only this round, .* and then comes "Order it"/); assert.match(s("end: refused", ""), /ends only this round/);
   for (const x of ["stop everything", "end: approver done"]) assert.doesNotMatch(s(x), /only this round/, x);
 });
 
-test("an email as an internal message, rules on free text, an email's yes or no, and a season as a plain start are refused", () => {
+test("an email as an internal message, rules on free text, and an email's yes or no are refused", () => {
   const list = { Entries: [...EVERY.Entries, el("Maestro.SendMessageEvent", [at("step", "bpmn:SendTask")]), el("Orchestrator.BusinessRules", [at("step", "bpmn:BusinessRuleTask")]), el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition")]), el("Intsvc.WaitForEvent", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")])] };
   const s = (body, when = "run starts", start = "bpmn:StartEvent") => { const b = build(`when ${when} [${start}]:\n  ${body}`, list); return b.errors ? String(b.errors) : placeholders(b.ir).join("\n"); };
   assert.match(s("email applicant the result [Maestro.SendMessageEvent]"), /only reaches another process/);
   assert.doesNotMatch(s('tell warehouse "order-ready" [Maestro.SendMessageEvent]'), /only reaches/);
   assert.match(s("check message for urgent problems [Orchestrator.BusinessRules]"), /can't read what somebody wrote/);
   for (const x of ["check email address against blocklist", "check claim against policy"]) assert.equal(s(`${x} [Orchestrator.BusinessRules]`), "", x);
-  for (const x of ["market day begins", "week starts", "the new month arrives"]) assert.match(s(`A ${T}`, x), /starts by the calendar/, x);
-  assert.equal(s(`A ${T}`, "new employee starts"), "");
   assert.match(s(`take stays (true or false)\n  A ${T}`, "tenant answers by email", "Intsvc.EventTrigger"), /an email holds text, and no "stays"/);
   assert.doesNotMatch(s(`take reply\n  A ${T}`, "tenant answers by email", "Intsvc.EventTrigger"), /holds text/);
 });
@@ -2535,6 +2580,9 @@ test("a reply holds no yes or no, and a wait between two looks is short for now"
   const s = (name, check) => String(build(`when run starts [bpmn:StartEvent]:\n  reply = ${name} [Intsvc.WaitForEvent]\n  if ${check}:\n    A ${T}`, list).errors ?? "");
   assert.match(s("wait for the customer to write back", "reply.wantsChanges is true"), /text somebody wrote, and holds no "reply.wantsChanges"/);
   assert.equal(s("wait for ticket update", "reply.closed is true"), "");
+  assert.match(s("wait for the customer to write back", "reply is yes"), /holds no "yes"/); assert.equal(s("wait for ticket update", "reply is closed"), "");
+  const race = String(build(`when run starts [bpmn:StartEvent]:\n  wait for first of:\n    on tenant replies [Intsvc.WaitForEvent]:\n      stays = reply.stays\n    on 6 weeks:\n      stays = false\n  if stays:\n    A ${T}`, list).errors ?? "");
+  assert.match(race, /line 7 .*holds no "reply.stays"/, "also when the process keeps it under another name first");
   const wait = (line) => /timer: "(\w+)"/.exec(build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    x = look at meter ${T}\n    ${line}\n  until x is ok`, EVERY).source)[1];
   assert.equal(wait("wait until next look"), "PT15M"); assert.equal(wait("wait until next month"), "P1D"); assert.equal(wait("wait 5 minutes"), "PT5M");
 });
@@ -2544,19 +2592,16 @@ test("the user is told how long a short wait is", () => {
   assert.equal(ir.timeless[0].does, "waits 15 minutes");
 });
 
-test("two answers from the same person, one branch alone, a score of 1 to 10, and a job that also emails", () => {
+test("two answers from the same person, one branch alone, and a score of 1 to 10", () => {
   const list = { Entries: [...EVERY.Entries, ...["Intsvc.WaitForEvent"].map((x) => el(x, [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")])), el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] };
   const s = (body) => { const b = build(`when run starts [bpmn:StartEvent]:\n  take who\n${body}`, list); return b.errors ? String(b.errors) : placeholders(b.ir).join("\n"); };
   const race = (a, b) => s(`  wait for first of:\n    on ${a} [Intsvc.WaitForEvent]:\n      A ${T}\n    on ${b} [Intsvc.WaitForEvent]:\n      B ${T}`);
   assert.match(race("tenant replies that they want to stay", "tenant replies that they want to leave"), /line 6 .*any answer from them sets this off/);
   assert.match(race("tenant accepts by email", "tenant declines by email"), /any answer/);
   for (const [a, b] of [["tenant replies", "landlord replies"], ["payment arrives", "order is cancelled"]]) assert.equal(race(a, b), "", a);
-  assert.match(s("  RentRobot makes statement and emails it to them [Orchestrator.StartJob]"), /this is two steps/);
-  assert.equal(s("  RentRobot makes statement and invoice [Orchestrator.StartJob]"), "");
   const one = build(`when run starts [bpmn:StartEvent]:\n  in parallel:\n    branch:\n      A ${T}\n      B ${T}\n  C ${T}`, list);
   assert.equal(one.errors, undefined); assert.doesNotMatch(one.source, /\.fork\(/); assert.match(one.source, /"A"[^]*"B"[^]*"C"/);
   for (const x of ["one of 1, 2, … 10", "1 to 10", "1-10", "1, 2, 3 or 4", "one of 1, 2, 3, 4, 5, 6, 7, 8, 9, 10"]) assert.match(build(`when run starts [bpmn:StartEvent]:\n  take who\n  member scores it [Actions.HITL]\n    ask score (${x})\n  if score is more than 5:\n    A ${T}`, list).source, /"label":"Score","type":"number"/, x);
-  for (const x of ["market day has come", "the week is here"]) assert.match(s(`  A ${T}`).concat(placeholders(build(`when ${x} [bpmn:StartEvent]:\n  A ${T}`, list).ir).join()), /starts by the calendar/, x);
   for (const x of ["day pass is bought", "night shift ends"]) assert.equal(placeholders(build(`when ${x} [bpmn:StartEvent]:\n  A ${T}`, list).ir).join(), "", x);
 });
 

@@ -445,6 +445,9 @@ export function parse(text) {
   const named = (text) => (phrases.size ? text.split(/("(?:[^"\\]|\\.)*")/).map((x, k) => (k % 2 ? x.replace(/\{([^{}]+)\}/g, (all, p) => (phrases.has(p.trim()) ? `{${phrases.get(p.trim())}}` : all)) : [...phrases].sort((a, b) => b[0].length - a[0].length).reduce((t, [p, n]) => t.replace(new RegExp(`\\b${p}\\b`, 'g'), n), x))).join('') : text);
   // "if all approved": a name that holds true or false says it all by itself. A person's answer is a button, which it is not.
   const pressed = new Set(lines.filter((l) => /\[Actions\.HITL/i.test(l.s)).map((l) => inWords(l.s)?.[1]).filter(Boolean).map(join));
+  // asked for nothing but yes or no, that button is what "is true" means
+  const yesNo = new Set([...pressed].filter((n) => !new RegExp(`\\b${n}\\s+(?:is\\s+(?:not\\s+)?|[!=]=\\s*)(?!(?:not|true|false|yes|no)\\b)`, 'i').test(whole) && !lines.some((l) => new RegExp(`^ask\\b.*\\b${n}\\s*(?:\\((?!\\s*(?:yes|true)\\b)|:)`, 'i').test(l.s))));
+  const answer = (b) => { const m = /^(\s*)(not\s+)?([A-Za-z_]\w*)(?:\s+is\s+(not\s+)?(true|false))?(\s*)$/i.exec(b); return m && yesNo.has(m[3]) ? `${m[1]}${m[3]} is ${(!!m[2] !== !!m[4]) !== /false/i.test(m[5] ?? '') ? 'no' : 'yes'}${m[6]}` : b; };
   // "amount is over limit" compares sizes only when both are known to be numbers. "policy.result is within policy" is the
   // answer of the step that judged it, so it stays text. Anything else that could be either is asked about, never built as a guess.
   const judges = new Map(lines.filter((l) => /\[(Actions\.HITL|Orchestrator\.(BusinessRules|StartAgentJob))/i.test(l.s) && inWords(l.s)).map((l) => [join(inWords(l.s)[1]), inWords(l.s)[2]]));
@@ -459,7 +462,7 @@ export function parse(text) {
     if (!size && (own || (judges.has(root(lhs)) && !other && words.some((x) => about.includes(x))))) return `${lhs} ${is.trim()} "${w} ${said}"`;
     return other || own || size || judges.has(root(lhs)) || /^the\s/i.test(said) ? `${lhs} is measured than ${n}` : all;
   });
-  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : pieces(spans(against(named(spans(text))))).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
+  const asked = (text) => (/^(?:.+?,\s*)?js:/.test(text) ? text : pieces(spans(against(named(spans(text))))).map(answer).map((b) => { const m = /^(not\s+)?([A-Za-z_]\w*(?:\.\w+)*)$/i.exec(b.trim()), name = m?.[2], type = name && typed.find((x) => join(x[0]) === name)?.[1];
     if (!m || !(flags.has(name) || holds.has(name.split('.')[0])) || pressed.has(name)) return b;
     return type && type !== 'boolean' ? `${name} is ${m[1] ? '' : 'not '}null` : `${name} is ${!m[1] ? 'true' : flags.has(name) ? 'false' : 'not true'}`; }).join(''));
   // a date the process holds: "wait until dates.reminder", "on timeout loan date", "2 days before the event date"
@@ -509,6 +512,7 @@ export function parse(text) {
     if ((m = /^on timeout\b\s*(.*)$/i.exec(e)) && !meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     if ((m = /^after\s+(.+)$/i.exec(e)) && meanwhile) return { ...base, kind: 'timer', ...soon(due(m[1]), m[1], true) };
     // "every 3 days, meanwhile": again and again while the step goes on
+    if (!pin && /^on every\s/i.test(e) && schedule(e.slice(3)).period) e = e.slice(3);
     if (/^every\s/i.test(e)) return { ...base, kind: 'timer', meanwhile: true, ...((p) => (p ? { timer: { cycle: `R/${p}` } } : saysTime(e) ? {} : { timer: { cycle: 'R/P1D' }, soon: true }))(schedule(e).period) };
     if ((m = /^on message\s+(.+)$/i.exec(e))) return { ...base, kind: 'message', message: messageIn(m[1].trim()) };
     if ((m = /^on\s+(.+)$/i.exec(e)) && !/^(error|timeout)\b/i.test(m[1])) return { ...base, kind: 'event', message: messageIn(m[1].trim()), ...(pin && !/TimerEvent/.test(pin) ? { timer: due(m[1], true) } : soon(due(m[1], !pin), m[1], !!pin)) };
