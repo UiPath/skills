@@ -126,7 +126,7 @@ before making something new:
 Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. What the request says is done with a result, such as recording, filing or passing it on, is a step too: an `end` line or a `return` does no work. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A person's step starts with who does it: `HR approves leave`. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
 
 ```text
-when invoice received by email [Intsvc.EventTrigger]:       # always first, and no step receives it again
+when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and no step receives it again
   take file, copies (integer), urgent (true or false)       # what the start brings, all the request names; also: number, list, object, file
   invoice = extract invoice fields [IXP.Extraction]         # "name =" keeps the result
   in parallel:                                              # goes on when every branch is done

@@ -188,7 +188,7 @@ export function condition(text) {
   return /^v(ov)*$/.test(shape) ? { parts, reads: [...reads], values } : null;
 }
 
-export const short = (s) => { const w = s.trim().split(/\s+/); return (w.length > 9 ? w.slice(0, 9).join(' ') + '…' : s.trim()).replace(/^./, (c) => c.toUpperCase()); };
+export const short = (s) => { const w = s.trim().split(/\s+/); return (w.length > 9 ? `${w.slice(0, 6).join(' ')} … ${w.slice(-3).join(' ')}` : s.trim()).replace(/^./, (c) => c.toUpperCase()); };
 
 // The element id a keyword stands for, so keyword lines and tagged lines reach the same element.
 export const KEYWORD_ELEMENT = {
@@ -526,14 +526,14 @@ export function parse(text) {
       if ((m = /^when\s+(.+)$/i.exec(head))) {
         if (l.ind !== 0) { bad(l, 'a "when" line stands at the left margin'); kids(); return null; }
         if (!pin) bad(l, 'end the "when" line with its start element in square brackets, before the colon');
-        const takes = taken(l), next = lines[i], on = next?.ind === 0 && /^when\b/i.test(next.s);
+        const takes = written(l, m[1], pin, taken(l)), next = lines[i], on = next?.ind === 0 && /^when\b/i.test(next.s);
         // with no steps of its own, it starts the steps of the "when" after it
         return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), label: short(m[1]), pin, at: 'start', takes, on, steps: on ? [] : kids() };
       }
       const h = /^(on|after|every)\b/i.test(head) && handler(l, head, pin);
       if (h) {
         // what comes with the message or event the process waits for
-        if (['message', 'event'].includes(h.kind) && !h.timer) for (const x of taken(l)) { events.set(x.name, h.message); arrive.push(x.name); if (lines[i] && lines[i].ind <= l.ind) return { ...h, steps: [] }; }
+        if (['message', 'event'].includes(h.kind) && !h.timer) for (const x of written(l, head, pin, taken(l))) { events.set(x.name, h.message); arrive.push(x.name); if (lines[i] && lines[i].ind <= l.ind) return { ...h, steps: [] }; }
         const steps = plain(kids());
         if (undated(h.event, h.timer)) bad(l, NO_DATE); else if (h.kind === 'timer' && !h.timer) bad(l, NO_TIME);
         return { ...h, ...(l.goesOn ? { goesOn: true } : {}), steps };
@@ -695,6 +695,12 @@ export function parse(text) {
     return names.length ? { returns: names, ...(given.length ? { returnTypes: given } : {}) } : {};
   }
   // "take expense id, amount (number)" under a "when": what whoever starts the process hands over
+  // an email holds text: whether somebody agrees in it is for a person or an agent to say
+  function written(l, head, pin, takes) {
+    const yes = /^Intsvc\./.test(pin ?? '') && /(?<!\p{L})(e-?mails?|mail|correo|courriel)(?!\p{L})/iu.test(head) ? takes.filter((x) => x.type === 'boolean') : [];
+    if (yes.length) bad(l, `an email holds text, and no ${yes.map((x) => `"${x.name}"`).join(' or ')}. Take its text, as "take reply", and add a step that reads it and gives the answer: an agent, or a person`);
+    return takes;
+  }
   function taken(l) {
     const out = [];
     for (let m; lines[i]?.ind > l.ind && !TAG.test(lines[i].s) && (m = /^take\s+(.+)$/i.exec(lines[i].s)); i++) for (const x of parts(m[1])) {
