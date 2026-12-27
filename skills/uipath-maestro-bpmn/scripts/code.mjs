@@ -1,12 +1,15 @@
 // The code of a script step, as the engine runs it: it sees the process's variables under `vars`, and nothing by its bare name.
 const DECLARES = (n) => new RegExp(`\\b(?:const|let|var|function|class|catch)\\b[^;=\\n]*[\\s,{[(]${n}\\b|[(,]\\s*${n}\\s*(?:,[^()]*)?\\)\\s*(?:=>|\\{)|\\b${n}\\s*=>`);
+// A pattern such as /urgent/i, which stands where a value can start: not after a name, where "/" divides.
+export const PATTERN = String.raw`(?:(?<![\w$)\]]\s*)|(?<=\b(?:return|typeof|case|in|of|else|do|void)\s*))\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*`;
+const TOKEN = new RegExp(String.raw`\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\`(?:\\.|[^\`\\])*\`|${PATTERN}|\.{3}|[A-Za-z_$][\w$]*|\s+|[^]`, 'g');
 // `return total * 2` -> `return vars.total * 2`, for each of the names the process holds that the code has not made its own.
 export function bare(code, names) {
   const known = new Set([...names].filter((n) => new RegExp(`(?<![\\w$]|(?<!\\.\\.)\\.)${n}\\b`).test(code) && !DECLARES(n).test(code)));
   if (!known.size) return code;
   let out = '', last = '';
   const open = [], put = (x) => { out += x; if (x.trim()) last = x.trim().at(-1); };
-  for (const m of code.matchAll(/\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\.{3}|[A-Za-z_$][\w$]*|\s+|[^]/g)) {
+  for (const m of code.matchAll(TOKEN)) {
     const t = m[0];
     if (/^\/[/*]/.test(t)) { out += t; continue; }
     if (t[0] === '`') { put(t.replace(/\$\{([^{}]*)\}/g, (_, x) => `\${${bare(x, known)}}`)); continue; }
@@ -22,7 +25,7 @@ export function bare(code, names) {
 const WORDS = new Set('true false null undefined typeof instanceof in of new void return if else const let var function this await async delete NaN Infinity'.split(' '));
 // The bare names in an expression that are nothing it can read: not its own, not JavaScript's.
 export function strays(code) {
-  const plain = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|(?<![\w$)\]]\s*)\/(?:\\.|[^/\\\n])+\/[a-z]*/g, '""');
+  const plain = code.replace(new RegExp(String.raw`"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\`(?:\\.|[^\`\\])*\`|${PATTERN}`, 'g'), '""');
   return [...new Set([...plain.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*(?!\s*:(?!:))/g)].map((m) => m[0]))].filter((n) => !WORDS.has(n) && !['vars', 'iterator'].includes(n) && !(n in globalThis) && !DECLARES(n).test(plain));
 }
 // The names a script reads a field of, such as `forecast.current`, that it neither makes nor could know. A name it only
