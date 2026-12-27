@@ -1,0 +1,73 @@
+task_id: skill-bpmn-connected-rate-r6
+description: >
+  TEST ONLY, not for main: the time from the request to a process in Studio Web with every step connected.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, resource]
+
+run_limits:
+  max_turns: 120
+  turn_timeout: 1800
+  task_timeout: 2400
+
+reference:
+  directory: ../../..
+
+initial_prompt: |
+  Build a BPMN process called "RateCheck6".
+
+  It gets an amount in euros. Read the exchange rates from https://open.er-api.com/v6/latest/EUR,
+  which needs no sign-in and gives the dollar rate in rates.USD. Work out the amount in dollars,
+  rounded to two decimals. Over 10,000 dollars, post "<dollars> dollars needs a second look" to the
+  Slack channel "coding-agent-testing". Return the amount in dollars either way.
+
+  Connect every step to what we already have.
+  The Slack connection is in the folder "Shared/uipath-maestro-flow".
+  Put the finished process in Studio Web, in a new solution. I'm away, so don't wait for me.
+
+success_criteria:
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py RateCheck6"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every step is connected"
+    command: "python3 $REFERENCE_DIR/_shared/check_connected.py RateCheck6"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "It is in Studio Web"
+    command: "test -s /tmp/created-solutions"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "UIPTIMES 1"
+    command: "awk 'NR<=70 {printf \"@%s %s %s\", $1, $2, $3; for (i=4;i<=NF;i++) printf \" %s\", $i; printf \";\"}' /tmp/uip-times"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "UIPTIMES 2"
+    command: "awk 'NR>70 && NR<=140 {printf \"@%s %s %s\", $1, $2, $3; for (i=4;i<=NF;i++) printf \" %s\", $i; printf \";\"}' /tmp/uip-times"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0

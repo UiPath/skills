@@ -1,0 +1,80 @@
+task_id: skill-bpmn-connected-outreach-r1
+description: >
+  TEST ONLY, not for main: the time from the request to a process in Studio Web with every step connected.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, resource]
+
+run_limits:
+  max_turns: 120
+  turn_timeout: 1800
+  task_timeout: 2400
+
+reference:
+  directory: ../../..
+
+initial_prompt: |
+  Build a BPMN process called "CustomerOutreach1".
+
+  It gets a customer's email address and a subject. Our EmailDrafter agent writes the text for that
+  subject, and then it is sent to the customer from Outlook, with the subject on it. Return the text
+  that was sent.
+
+  Connect every step to what we already have.
+  The Outlook connection is in the folder "Shared/uipath-maestro-flow".
+  Put the finished process in Studio Web, in a new solution. I'm away, so don't wait for me.
+
+success_criteria:
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py CustomerOutreach1"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every step is connected"
+    command: "python3 $REFERENCE_DIR/_shared/check_connected.py CustomerOutreach1"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The steps use the resources the request names"
+    command: "python3 $REFERENCE_DIR/_shared/check_resources.py CustomerOutreach1 --uses 'StartAgentJob=EmailDrafter (Shared/uipath-agents/EmailDrafter)'"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "It is in Studio Web"
+    command: "test -s /tmp/created-solutions"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "UIPTIMES 1"
+    command: "awk 'NR<=70 {printf \"@%s %s %s\", $1, $2, $3; for (i=4;i<=NF;i++) printf \" %s\", $i; printf \";\"}' /tmp/uip-times"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "UIPTIMES 2"
+    command: "awk 'NR>70 && NR<=140 {printf \"@%s %s %s\", $1, $2, $3; for (i=4;i<=NF;i++) printf \" %s\", $i; printf \";\"}' /tmp/uip-times"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0

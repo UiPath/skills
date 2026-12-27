@@ -588,6 +588,21 @@ jobs:
           seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
           python3 ../.github/scripts/seed-nightly-experiment.py \
             experiments/nightly.yaml "$seeded_experiment" || exit 1
+          # TEST ONLY, not for main: the copies in connected/run_1 to run_3 run on the skill in main, the others on the one in this branch.
+          echo new > "$RUNNER_TEMP/arm"
+          case "$TASK_GLOBS" in *connected/run_[123]/*)
+            echo base > "$RUNNER_TEMP/arm"
+            base_sha=a188bf707f797a977ce5c323af00dbb07f229ad0
+            base_dir="$RUNNER_TEMP/skills-base"; mkdir -p "$base_dir"
+            git -C .. fetch -q --depth 1 origin "$base_sha" && git -C .. archive "$base_sha" | tar x -C "$base_dir" || exit 1
+            python3 - "$seeded_experiment" "$base_dir" <<'PY' || exit 1
+          import sys
+          path, base = sys.argv[1:]
+          text, old = open(path, encoding='utf-8').read(), 'path: "$SKILLS_REPO_PATH"'
+          assert text.count(old) == 1
+          open(path, 'w', encoding='utf-8').write(text.replace(old, f'path: "{base}"'))
+          PY
+          ;; esac
           args=(-e "$seeded_experiment")
 
           # Tenant coordinates for live e2e graders (escalation_is.py
@@ -819,6 +834,11 @@ jobs:
       # anything that publishes the tree — the artifact upload, the job summary,
       # and the evalboard blob — and AFTER the cleanup above, which removes tens
       # of thousands of files this walk would otherwise scan for nothing.
+      # TEST ONLY, not for main: milliseconds and words from a fixed list, kept outside the run folder and printed only after the scrub worked.
+      - name: Time each step
+        if: always()
+        run: python3 .github/scripts/timeline.py /tmp/runs "$(cat "$RUNNER_TEMP/arm" 2>/dev/null || echo new)" > "$RUNNER_TEMP/timeline.txt" 2>/dev/null || true
+
       - name: Redact secrets from the eval report
         id: scrub
         if: always()
@@ -1025,10 +1045,12 @@ jobs:
             exit 1
           fi
           python - "$run_dir" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, pathlib, sys
+          import json, os, pathlib, sys
           rows = [json.loads(p.read_text(encoding='utf-8')) for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json'))]
           for r in rows:
               print(f"{r.get('task_id','?')}: {r.get('final_status','?')}")
+          timed = pathlib.Path(os.environ['RUNNER_TEMP'], 'timeline.txt')  # TEST ONLY
+          print(timed.read_text(encoding='utf-8') if rows and timed.is_file() else 'no timeline')  # no rows: the scrub failed
           # TEST ONLY, not for main: why each task failed, from the scrubbed files the artifact holds.
           for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json')):
               r = json.loads(p.read_text(encoding='utf-8'))
