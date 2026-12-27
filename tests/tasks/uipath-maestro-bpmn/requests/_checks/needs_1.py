@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import re
+from html import unescape
 
 from .process import AI, APP, CALC, PERSON, ROBOT, WORK, dur, io, on_day
 
@@ -446,6 +447,15 @@ def catering(q):
     ti = [t for t in q.timers if set(inv) & g.after(t) and t in g.after(buy)]
     again = lambda i: not q.n[i]["stops"] if q.n[i]["k"] != "intermediateCatchEvent" else i in g.after(i)
     region = lambda i: q.n[i]["on"] or (q.n[i]["parent"] and q.n[q.n[i]["parent"]]["parent"])
+    # a task with the buttons "bought" and "Other" only counts when "bought" was pressed
+    pressed = [
+        (m[1], b, True)
+        for i in buy
+        for m in [re.search(r'source="=Action"[^>]*\bvar="(\w+)"', q.n[i]["xml"])]
+        for b in re.findall(r'"name":\s*"([^"]*(?:bought|done|yes)[^"]*)"', unescape(q.n[i]["xml"]), re.I)
+        if m and not re.search(r"\bnot\b", b, re.I)
+    ]
+    bought = g.after(buy, given=pressed) if len(pressed) == 1 else g.after(buy)
     # a stage that is over as soon as the food is bought: no step or wait comes after it in there
     closes = lambda stage: not [i for i in g.after(buy) if i in q.n and g.inside(i, stage) and (q.n[i]["type"] or i in q.timers)]
     return [
@@ -463,7 +473,7 @@ def catering(q):
             bool(ch and buy)
             and all(
                 q.n[i]["k"] == "intermediateCatchEvent"
-                and i not in g.after(buy)
+                and i not in bought
                 or (
                     region(i)
                     and region(i) in q.n
