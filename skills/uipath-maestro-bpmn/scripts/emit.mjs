@@ -149,7 +149,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of ir.starts) for (const x of s.takes) if (x.type) types.set(x.name, x.type);
   for (const [name, type] of ir.typed ?? []) types.set(name, type);
   for (const s of all(ir)) for (const [name, type] of s.returnTypes ?? []) types.set(name, type);
-  const declare = (name, extra = '') => { if (held.has(name)) return; const x = v(name); if (!vars.has(x)) vars.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
+  const of_ = (loop) => locals.get(loop) ?? locals.set(loop, new Map()).get(loop);
+  const declare = (name, extra = '') => { if (held.has(name)) return; const x = v(name), to = inside.has(name) ? of_(inside.get(name)) : vars; if (!to.has(x)) to.set(x, `  .var(${q(x)}, ${q(types.get(name) ?? 'string')}${extra})`); };
   // values each variable is compared with, so a human task's outcomes are the ones the process branches on
   const compared = {};
   const compare = (cond) => { for (const [k, v] of Object.entries(cond?.values ?? {})) (compared[k] ??= []).push(...v); return cond; };
@@ -187,6 +188,17 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   for (const s of all(ir)) { if (s.t === 'end' && raised.has(s.label.toLowerCase()) && s.target?.def === 'bpmn:ErrorEventDefinition') s.label = raised.get(s.label.toLowerCase()); if (s.code) s.code = raised.get(short(s.code).toLowerCase()) ?? s.code; }
   // A step owns the variable it sets, unless another step sets it too, or the form is inside a group or loop, whose
   // variables end with it: then the process owns it, and the step writes it as an update.
+  // Items of a loop run side by side, and what the process holds is one for all of them: a name only the loop uses is the loop's
+  // own, one for each item. A name that is also used outside it can't be, so then the items take turns.
+  const inside = new Map(), locals = new Map();
+  const uses = (n) => new Set([...reads(ir), ...all(ir).flatMap((s) => [s.cond, ...(s.arms ?? []).map((a) => a.cond)]).flatMap((c) => (c?.parts ?? []).filter((p) => p.rhs?.[0] === '"').map((p) => JSON.parse(p.rhs))), ...all(ir).filter((s) => s !== n).flatMap(setsOf)].map((x) => x.split('.')[0]));
+  if (!ir.inner) for (const s of all(ir)) if (s.t === 'loop' && !s.sequential) {
+    const own = new Set(flat(s.steps).flatMap((k) => [...setsOf(k), ...(k.asks ?? [])])), kept = s.steps;
+    const within = new Set(reads({ starts: [], paths: [{ steps: kept }], anywhere: [] }).map((x) => x.split('.')[0]));
+    s.steps = []; const beyond = uses(s); s.steps = kept;
+    if ([...own].some((x) => beyond.has(x) && within.has(x) && !held.has(x))) { s.sequential = true; continue; }
+    for (const x of own) if (!beyond.has(x) && !held.has(x)) inside.set(x, s); // a loop in a loop comes later, so the innermost one has it
+  }
   const setters = new Map(), nested = new Set();
   for (const s of all(ir)) for (const x of setsOf(s)) setters.set(x, (setters.get(x) ?? 0) + 1);
   for (const s of all(ir)) if (s.t === 'block' || s.t === 'loop' || s.t === 'handler') for (const k of flat(s.steps)) nested.add(k);
@@ -291,9 +303,10 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     return line.replace(/\)$/, () => `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
   };
   // a scope's own event sub-processes ("anywhere" handlers) come after its flow, which they are not part of
-  const scope = (sid, list, ind, items) => {
+  const scope = (sid, list, ind, items, loop) => {
     const steps = list.filter((k) => k.t !== 'handler'), pad = '  '.repeat(ind + 1);
-    return `(sp) => sp.flowMode('sequence')\n${pad}.startEvent(${q(sid + '_start')})\n${chain(steps, ind + 1, items)}${ended(steps) ? '' : `\n${pad}.endEvent(${q(sid + '_end')})`}${list.filter((k) => k.t === 'handler').map((h) => '\n' + eventSub(h, ind + 1, items)).join('')}`;
+    const flow = chain(steps, ind + 1, items), subs = list.filter((k) => k.t === 'handler').map((h) => '\n' + eventSub(h, ind + 1, items)).join('');
+    return `(sp) => sp.flowMode('sequence')${[...(locals.get(loop)?.values() ?? [])].filter(Boolean).map((x) => `\n${pad}${x.trim()}`).join('')}\n${pad}.startEvent(${q(sid + '_start')})\n${flow}${ended(steps) ? '' : `\n${pad}.endEvent(${q(sid + '_end')})`}${subs}`;
   };
   const eventSub = (h, ind, items) => {
     const sid = id(h.event, 'handler'), pad = '  '.repeat(ind);
@@ -313,13 +326,13 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // Where a step's results go: a variable the step owns takes the result as an output; one that another step also sets, or that
   // outlives the group or loop the step is in, belongs to the process and is updated.
   const outputs = (s, sid) => {
-    const job = s.uses?.kind === 'job' || (!s.uses && !done(s) && !/Queue/.test(s.el.id)), out = {}, up = {}, opts = [], own = (x, type) => vars.set(x, `  .var(${q(x)}, ${q(type ?? 'string')}, { elementId: ${q(sid)} })`);
+    const job = s.uses?.kind === 'job' || (!s.uses && !done(s) && !/Queue/.test(s.el.id)), out = {}, up = {}, opts = [], own = (x, type, name) => (inside.has(name) ? of_(inside.get(name)) : vars).set(x, `  .var(${q(x)}, ${q(type ?? 'string')}, { elementId: ${q(sid)} })`);
     const whole = (l) => l.whole && !opts.some((o) => o.startsWith('outputVar: ')), spare = (x) => { let y = `${x}Result`, n = 2; while (ids.has(y)) y = `${x}Result${n++}`; ids.add(y); return y; };
     // a job's result is under one name: the variable that keeps all of it, when there is one
     const all_ = job && lands(s).find((l) => l.whole && !(shares(s, l.name) && s.uses?.kind !== 'rule')), from = all_ ? v(all_.name) : `${sid}_processResponse`;
     for (const l of lands(s)) {
       const x = v(l.name), at = l.from === null ? '' : field(l.from);
-      if (!shares(s, l.name) || s.uses?.kind === 'rule') { if (whole(l)) { opts.push(`outputVar: ${q(x)}`); vars.set(x, ''); } else { own(x, l.type ?? types.get(l.name)); out[x] = source(l.base, l.from); } continue; }
+      if (!shares(s, l.name) || s.uses?.kind === 'rule') { if (whole(l)) { opts.push(`outputVar: ${q(x)}`); vars.set(x, ''); } else { own(x, l.type ?? types.get(l.name), l.name); out[x] = source(l.base, l.from); } continue; }
       declare(l.name);
       if (job) { up[x] = `=js:vars.${from}${at}`; continue; }
       const y = spare(x);
@@ -333,8 +346,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // a name that is not an identifier has to be read with brackets: `=result.a-b` is a subtraction
   const source = (base, f) => (f === null ? `=${base}` : /^[A-Za-z_$][\w$.]*$/.test(f) ? `=${base}.${f}` : `=this[${JSON.stringify(f)}]`);
   const object = (values, items) => `{ ${values.map((x) => `${q(x.name)}: ${s2(give(x.value, items))}`).join(', ')} }`, s2 = (x) => q(x);
-  // a script sees a loop's item only when it is passed in
-  const passed = (code, items) => { const own = items.filter((x) => x !== 'error' && new RegExp(`\\bvars\\.${x}\\b`).test(code)); return own.length ? [`inputs: { ${own.map((x) => `'iterator[${loops.get(x)}]': '=iterator[${loops.get(x)}]'`).join(', ')} }`] : []; };
+  // a script sees a loop's item only when it is passed in, and an inner loop's only with the ones around it
+  const passed = (code, items) => { const own = items.filter((x) => x !== 'error'); return own.some((x) => new RegExp(`\\bvars\\.${x}\\b`).test(code)) ? [`inputs: { ${own.map((x) => `'iterator[${loops.get(x)}]': '=iterator[${loops.get(x)}]'`).join(', ')} }`] : []; };
   // The line of a step that has all it needs, or null when it is still to be connected.
   const complete = (s, sid, pad, items) => {
     const type = s.el.variantOf ?? s.el.id, o = { id: sid, name: s.label, pad }, w = s.uses;
@@ -442,7 +455,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       const n = s.t === 'loop' ? loopCount++ : 0, outer = loops.get(s.item);
       if (s.t === 'loop') { const list = LIST.test(s.list) ? s.list : id(s.list, 'list'); if (!items.includes(list.split('.')[0])) read(list.split('.')[0]); loop = `, loop: { collection: ${q(`=js:${ref(list, items)}`)}, itemVar: ${q(`iterator[${n}]`)}${s.sequential ? ', sequential: true' : ''} }`; }
       if (s.t === 'loop') loops.set(s.item, n);
-      const body = scope(sid, s.steps, ind, inner);
+      const body = scope(sid, s.steps, ind, inner, s);
       if (s.t === 'loop') loops.set(s.item, outer);
       return handlers(`${pad}.subProcess(${q(sid)}, ${body}, { name: ${q(s.label)}${loop} })`, s.handlers, ind, items);
     }

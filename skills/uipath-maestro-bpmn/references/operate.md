@@ -211,6 +211,8 @@ uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 `debug-instance`.
 <!--skill-flavor:debug-run:end-->
 
+A debug run of a process that an app event starts does not wait for one. It takes a recent event that matches, and with none it faults with `102003` ("No Message events found"): make the event happen first, such as by sending the email, then debug.
+
 <!--skill-flavor:offline-checks:start-->
 Never use `debug` as validation. `check`, `validate` and the local engine
 (`flow-debug`, which runs the compiled `.bpmn` on this machine with every
