@@ -212,6 +212,7 @@ OTHER_WAYS = [
     ("address", "right-rest-to-person", "bad", "good", "b: only unsure ones go to a person"),
     ("van", "right-two-price-emails", 'name="Email customer that we can&apos;t help"', 'name="Email customer the price"', "b: a no gives another email than the price"),
     ("catering", "right-stage-until-bought", *WAIT_IN_STAGE, "b: no change once the food is bought"),
+    ("catering", "right-one-cancellation", "vars.bought == true", "vars.bought != true", "b: cancelling before that is free and ends it"),
     ("catering", "right-button-bought", 'vars.food == "bought"', 'vars.guests == "bought"', "b: no change once the food is bought"),
     ("solar", "right-limit-in-script", "vars.amountIn &gt; vars.limit", "vars.amountIn == vars.limit", "b: the amount is compared with the limit itself, as a size"),
     ("bewerbung", "right-answer-in-stage", 'vars.antwort == "Zusage"', 'vars.antwort != "Absage"', "b: ten days without an answer ends it, with nothing in the calendar"),
@@ -369,3 +370,10 @@ def test_a_loop_that_goes_wrong_when_it_runs(tmp_path: Path, body: str, fault: s
     path.write_text(HEAD + body + TAIL, encoding="utf-8")
     faults = loop_faults(path)
     assert faults == [] if fault is None else len(faults) == 1 and fault in faults[0]
+
+
+@pytest.mark.parametrize(("name", "advises"), [("Sort message, no medical advice", False), ("Sort message and give medical advice", True)])
+def test_an_agent_that_gives_no_advice_may_say_so(tmp_path: Path, name: str, advises: bool) -> None:
+    path = tmp_path / "PatientMessages.bpmn"
+    path.write_text((BUILT / "clinic" / "right.bpmn").read_text(encoding="utf-8").replace('name="Sort message"', f'name="{name}"'), encoding="utf-8")
+    assert ("b: no agent answers the patient" in missed("clinic", path)) is advises

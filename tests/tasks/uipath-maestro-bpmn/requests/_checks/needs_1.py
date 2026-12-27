@@ -209,7 +209,11 @@ def clinic(q):
         (
             "b",
             "no agent answers the patient",
-            not [i for i in q.F(AI) if re.search("answer|reply|respon|advi|draft", q.n[i]["name"], re.I)],
+            not [
+                i
+                for i in q.F(AI)
+                if re.search("answer|reply|respon|advi|draft", re.sub(r"\b(no|not|without|never)\b.*", "", q.n[i]["name"], flags=re.I), re.I)
+            ],
         ),
     ]
 
@@ -442,7 +446,14 @@ def catering(q):
     ch = [i for i in ev if set(quote) & g.reach(q.next(i), buy)]
     ca = [i for i in ev if i not in ch and re.search("cancel", q.n[i]["name"], re.I)]
     late = [i for i in ca if set(pay) & g.after(i)]
-    free = [i for i in ca if not set(pay) & g.after(i)]
+
+    def splits(i: str) -> bool:
+        """One cancellation for both: it looks up an answer that says whether the food is bought by then."""
+        fixed = {(v, x, True) for s in g.after(buy) for v, x in g.sets.get(s, {}).items() if x}
+        old = {x for facts in g.states.get(q.n[i]["on"], ()) for x in facts if x[2] and x[0] in {v for v, _, _ in fixed} and x not in fixed}
+        return bool(fixed and old) and not set(pay) & g.after(i, given=old) and not set(g.ends()) & g.after(i, pay, given=fixed)
+
+    free = [i for i in ca if not set(pay) & g.after(i) or splits(i)]
     tb = [t for t in q.timers if set(buy) & g.after(t)]
     ti = [t for t in q.timers if set(inv) & g.after(t) and t in g.after(buy)]
     again = lambda i: not q.n[i]["stops"] if q.n[i]["k"] != "intermediateCatchEvent" else i in g.after(i)
