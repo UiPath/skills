@@ -1032,6 +1032,7 @@ jobs:
           # TEST ONLY, not for main: why each task failed, from the scrubbed files the artifact holds.
           for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json')):
               r = json.loads(p.read_text(encoding='utf-8'))
+              print(f"TIME {r.get('task_id')} {r.get('duration_seconds')}")
               for c in r.get('success_criteria_results') or []:
                   if str(c.get('description')).startswith('COMMAND: ') and (c.get('score') or 0) >= 1:
                       print(f"YES {r.get('task_id')} {c.get('description')}")

@@ -206,6 +206,7 @@ async function build() {
     if (!r.ok) await stop(label, r.detail);
     step(label, t);
   }
+  if (/<bpmn2?:process\b/.test(readFileSync(built, 'utf8')) && !/<bpmndi:BPMNShape\b/.test(readFileSync(built, 'utf8'))) await stop('Format', 'The file came out without its layout, so nobody can open it.');
 }
 // what compile lets through and `check` does not, once a step has values to be wrong about; compile reads what `prepare`
 // recorded by itself, and check has to be told

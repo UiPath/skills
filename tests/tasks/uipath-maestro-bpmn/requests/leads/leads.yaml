@@ -24,6 +24,20 @@ initial_prompt: |
   I'm away, so don't wait for me.
 
 success_criteria:
+  - type: command_executed
+    description: "COMMAND: compiled by hand"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+compile\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called finish.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/finish\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
   - type: run_command
     description: "MEASURE: made"
     command: "python3 $REFERENCE_DIR/requests/_checks/measure.py leads made"
