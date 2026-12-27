@@ -5,7 +5,7 @@ description: >
   warns about goes in `LoyaltyDiscount.result.json`, not in the message.
   The request forbids upload, so the line names the local .bpmn path. Every step
   is a computation, so the build needs no tenant resource and the task runs
-  offline. The id keeps its old name for its history.
+  offline.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:transform"]
 
 run_limits:

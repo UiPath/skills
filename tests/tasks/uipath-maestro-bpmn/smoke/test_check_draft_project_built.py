@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Unit tests for check_draft_word_build.wired_activities. Stdlib and pytest only.
+"""Unit tests for check_draft_project_built.wired_activities. Stdlib and pytest only.
 
-A skeleton's bare boxes must not count; a script task and an assignment task
+The bare boxes of a model must not count; a script task and an assignment task
 (`.task(id, { set })`, compiled to a `uipath:mapping` payload) must.
 """
 
@@ -13,10 +13,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-_spec = importlib.util.spec_from_file_location("check_draft_word_build", HERE / "check_draft_word_build.py")
+_spec = importlib.util.spec_from_file_location("check_draft_project_built", HERE / "check_draft_project_built.py")
 assert _spec and _spec.loader
 build = importlib.util.module_from_spec(_spec)
-sys.modules["check_draft_word_build"] = build
+sys.modules["check_draft_project_built"] = build
 _spec.loader.exec_module(build)
 
 _HEAD = ('<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" '

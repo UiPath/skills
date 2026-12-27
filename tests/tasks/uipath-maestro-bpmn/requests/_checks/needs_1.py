@@ -184,6 +184,30 @@ def payslips(q):
     ]
 
 
+def _beside(g, t, work):
+    """The wait and the task each have a branch of their own, so the wait never stops the task."""
+    return any(
+        t in g.reach([a]) and not set(work) & g.reach([a]) and set(work) & g.reach([b]) and t not in g.reach([b])
+        for i, x in g.n.items()
+        if x["k"] == "parallelGateway"
+        for a in g.e.get(i, ())
+        for b in g.e.get(i, ())
+    )
+
+
+def _unless_done(q, t, work, act):
+    """After this wait the step runs only when what the task gives says that it isn't done."""
+    g = q.g
+    gives = {v for i in work for v in re.findall(r'\bvar="(\w+)"', q.n[i]["xml"])}
+    still_open = r"!==? *true|=== *false|== *false|!\(? *vars|== *null|== *undefined"
+    for f in g.flows:
+        if f["a"] in g.after(t) and gives & set(re.findall(r"vars\.(\w+)", f["cond"])) and re.search(still_open, f["cond"]):
+            others = [o["b"] for o in g.flows if o["a"] == f["a"] and o is not f]
+            if set(act) & g.reach([f["b"]]) and not set(act) & (g.after(t, [f["a"]]) | g.reach(others)):
+                return True
+    return False
+
+
 def clinic(q):
     g = q.g
     ai = q.F(AI)
@@ -191,6 +215,7 @@ def clinic(q):
     page = q.F(APP, "page|pager|doctor|on.?call")
     tick = q.F(APP, "zendesk|ticket")
     tm = [t for t in q.t(10 / 1440) if q.n[t]["on"] in nurse + [u for i in nurse for u in g.up(i)]]
+    beside = [t for t in q.t(10 / 1440) if t not in tm and _beside(g, t, nurse)]
     return [
         ("e", "the site sends the message in", q.called()),
         ("e", "an agent works out what the message is about", bool(ai) and g.always(ai, nurse + tick)),
@@ -204,8 +229,8 @@ def clinic(q):
             and bool(set(nurse) & g.reach(g.starts, tick))
             and bool(set(tick) & g.reach(g.starts, nurse)),
         ),
-        ("b", "the doctor is paged after 10 minutes", any(set(page) & g.after(t) for t in tm)),
-        ("b", "the nurse can still finish it", bool(tm) and all(not q.n[t]["stops"] for t in tm)),
+        ("b", "the doctor is paged after 10 minutes", any(set(page) & g.after(t) for t in tm) or any(_unless_done(q, t, nurse, page) for t in beside)),
+        ("b", "the nurse can still finish it", bool(tm + beside) and all(not q.n[t]["stops"] for t in tm)),
         (
             "b",
             "no agent answers the patient",

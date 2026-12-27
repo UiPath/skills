@@ -3,7 +3,7 @@
 A new process is modelled first and wired second. After modelling, each step is
 one of these, and none of them can run yet:
 
-- a bare ``bpmn:task`` box (a skeleton built by hand);
+- a bare ``bpmn:task`` box (a model built by hand);
 - a typed task with no payload, tagged ``unboundType`` when it stands for an action;
 - an action whose resource is blank or ``UNBOUND``;
 - a script task with no script.

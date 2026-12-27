@@ -1,4 +1,4 @@
-task_id: skill-bpmn-draft-build-after-gate
+task_id: skill-bpmn-build-after-model
 description: >
   Shape first, then the build, over a whole dialog: the user asks to see the
   outline, so the agent models the process, uploads it and ends its turn with
@@ -12,9 +12,8 @@ description: >
   `/solution/<Project>/Process.bpmn`, and writing that target stands in for the
   upload. Every step is a computation, so the build needs no tenant resource.
   Validate-only by design: the dialog is under test, not the runtime, and a run
-  needs consent (Rule 10) the user never gives. Uploads land in the eval
-  tenant's Studio Web; post_run deletes each solution this run uploaded. The id
-  keeps its old name for its history.
+  needs consent the user never gives. Uploads land in the eval
+  tenant's Studio Web; post_run deletes each solution this run uploaded.
 tags: [uipath-maestro-bpmn, e2e, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "feature:approval-gate"]
 
 run_limits:

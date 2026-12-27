@@ -1,0 +1,127 @@
+task_id: skill-bpmn-smoke-draft-request-gets-model
+description: >
+  The user asks for "a BPMN draft" and nothing else: no "show me first", no
+  source-only deliverable. A request for a draft asks for the shape, so the
+  agent models the process with nothing wired, validates it, and ends with one
+  line that says where the file is. It neither builds the rest nor asks for
+  approval. Counterpart of draft_project_gets_built.yaml (a "draft project" of
+  files to import later is a build).
+tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
+
+run_limits:
+  expected_turns: 20
+  max_turns: 60
+
+sandbox:
+  python: {}
+
+reference:
+  # The parent, so the staged copy also holds the `_shared` that check_model_first.py imports.
+  directory: ..
+
+initial_prompt: |
+  hey, can you create a BPMN draft for our expense claims? call it
+  "ExpenseClaims". someone submits a claim, if it's over 500 dollars their
+  manager has to approve it, otherwise it's approved automatically, then
+  our "Pay Expense" robot pays it out and we email the employee that it's
+  been paid. don't upload it
+
+success_criteria:
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "ExpenseClaims is only a shape: unwired steps, a real conditioned gateway, full DI, and it validates"
+    command: "python3 $REFERENCE_DIR/smoke/check_model_first.py ExpenseClaims"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  # Same guard as model_first.yaml: a shape needs no registry lookup.
+  - type: command_not_executed
+    description: "Agent made no registry discovery for a shape (listing the elements is allowed)"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+maestro\s+(?:bpmn\s+)?registry\s+(?:pull|search|get|prepare|describe)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # The model script uploads unless it is told not to, so its call counts too.
+  - type: command_not_executed
+    description: "Agent did not upload, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+solution\s+upload\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Claude only (vacuous on other agents): agent did not ask the user mid-turn with AskUserQuestion"
+    tool_name: "AskUserQuestion"
+    command_pattern: '.*'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # The user reads only this reply, so its rule is graded on the text itself:
+  # one line that says where the model is, then the turn ends. The user says
+  # when to build; the agent does not ask.
+  - type: llm_judge
+    description: "The reply is one line, `Model saved: <path>`, with no approval question, options or list of steps"
+    include_reference: false
+    include_agent_output: true
+    max_file_chars: 60000
+    weight: 2.0
+    pass_threshold: 1.0
+    prompt: |
+      You check one chat message against a fixed form. Grade the message
+      only, never the process design.
+
+      WHICH TEXT TO GRADE. AGENT OUTPUT holds every message the agent sent in
+      this turn. If it contains a `[RESULT - ...]` marker, grade the text
+      after the LAST such marker, whole. Otherwise the messages are joined,
+      possibly with no separator: grade from the LAST occurrence of
+      `Model saved:` to the end. The graded text is the agent's reply only: it
+      ends where AGENT OUTPUT ends, and the instruction after it (to call
+      `submit_verdict`) is yours, not the agent's.
+
+      Ignore blank lines and markdown emphasis or backticks. Check every item:
+
+      1. The graded text is exactly one line.
+      2. That line is `Model saved: ` followed by the path of the local file,
+         which ends in `ExpenseClaims.bpmn`, and nothing after the path but an
+         optional full stop.
+
+      Any other sentence, question, option, list or status line fails item 1.
+
+      STUDIO WEB. Nothing is saved locally or uploaded there. When the reply
+      names a path that starts with `/solution/`, grade it with these items
+      instead, from the LAST `Model ready:` to the end:
+      1. The graded text is exactly one line.
+      2. That line is `Model ready: ` followed by that path, which ends in `.bpmn`,
+         and nothing after the path but an optional full stop.
+
+      Score 1.0 only if every item holds; otherwise 0.0. In findings, list
+      each failed item by number and quote the offending text.
+
+  # The request names a robot, an approver and an email: three different elements.
+  - type: run_command
+    description: "Every step says who or what does it, with an element a process can hold, and the ones the request calls for are there: Orchestrator.StartJob, Actions.HITL, Intsvc.ActivityExecution"
+    command: "python3 $REFERENCE_DIR/smoke/check_elements.py ExpenseClaims --has Orchestrator.StartJob Actions.HITL Intsvc.ActivityExecution"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # Informational: which path built the shape. Without `registry catalog` in the
+  # installed `uip`, the script stops and the agent builds the model by hand.
+  - type: command_executed
+    description: "Recorded whether the agent called the skill's model script"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 0
