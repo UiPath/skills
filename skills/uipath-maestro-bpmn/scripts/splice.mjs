@@ -20,7 +20,17 @@ export function scan(source) {
   for (const m of source.matchAll(/\bid: "([^"]+)"/g)) ids.add(m[1]);
   // an id goes into expressions as it is, so one that is no plain name cannot be used by the new steps
   for (const [k, h] of held) if (!/^[A-Za-z_$][\w$]*$/.test(h.id)) held.delete(k);
-  const loops = Math.max(-1, ...[...source.matchAll(/iterator\[(\d+)\]/g)].map((m) => Number(m[1]))) + 1;
+  // the loops a line is in, from the outside in: where each begins and ends, and its number
+  const around = (n) => {
+    const out = [];
+    for (let i = n, ind = /^\s*/.exec(lines[n])[0].length; i >= 0; i--) {
+      const own = /^\s*/.exec(lines[i])[0].length; if (!lines[i].trim() || own >= ind) continue;
+      ind = own; if (!/\.subProcess\(/.test(lines[i])) continue;
+      const end = lines.findIndex((l, k) => k > i && /^\s*\}/.test(l) && /^\s*/.exec(l)[0].length === own), m = /\bitemVar: "iterator\[(\d+)\]"/.exec(`${lines[i]} ${lines[end]}`);
+      if (m) out.unshift({ start: i, end, n: Number(m[1]) });
+    }
+    return out;
+  };
   // the flow the new steps are put on
   const find = (x) => { const byId = elements.filter((e) => e.id === x); return byId.length ? byId : elements.filter((e) => same(e.name, x)); };
   const label = (id) => { const e = elements.find((k) => k.id === id); return e?.name ? `${e.name} (${id})` : id; };
@@ -32,9 +42,9 @@ export function scan(source) {
     if (!out.length) return { error: `No path leaves "${after}", so nothing can come after it.` };
     if (before) { const b = find(before); out = out.filter((f) => b.some((e) => e.id === f.to)); if (!out.length) return { error: `No path goes from "${after}" straight to "${before}".`, choices: flows.filter((f) => f.from === a.id).map((f) => label(f.to)) }; }
     if (out.length > 1) return { error: `${out.length} paths leave "${after}"; pass --before with the step at the end of the one the new steps go on.`, choices: out.map((f) => label(f.to)) };
-    return { ...out[0], id: /\bid: "([^"]+)"/.exec(FLOW.exec(lines[out[0].n])[4] ?? '')?.[1], inner: out[0].ind.length > 2 };
+    return { ...out[0], id: /\bid: "([^"]+)"/.exec(FLOW.exec(lines[out[0].n])[4] ?? '')?.[1], inner: out[0].ind.length > 2, around: around(out[0].n) };
   };
-  return { held, ids, loops, place, called: (id) => elements.find((e) => e.id === id)?.name || id, reserved: [] };
+  return { held, ids, place, called: (id) => elements.find((e) => e.id === id)?.name || id, reserved: [] };
 }
 
 // `part` is the decompiled process that holds only the new steps, from its own start to its own end.
@@ -60,6 +70,13 @@ export function insert(source, part, at) {
   for (const list of ['vars', 'bindings']) {
     const add = rows(mine, list).filter((r) => !/elementId: "Event_start"/.test(r));
     if (!add.length) continue;
+    // what steps in a loop hold belongs to the loop, since its items run side by side
+    const loop = list === 'vars' && at.around?.at(-1);
+    if (loop) {
+      const ind = /^\s*/.exec(lines[loop.start])[0], end = lines.findIndex((l, k) => k > at.n && l.startsWith(`${ind}}`)), i = lines.findIndex((l, k) => k > loop.start && k < end && l === `${ind}  .vars([`);
+      if (i >= 0) lines.splice(i + 1, 0, ...add.map((l) => ind + l)); else { lines[end - 1] = lines[end - 1].replace(/;\s*$/, ''); lines.splice(end, 0, `${ind}  .vars([`, ...add.map((l) => ind + l), `${ind}  ]);`); }
+      continue;
+    }
     const i = lines.findIndex((l) => l === `  .${list}([`);
     if (i >= 0) lines.splice(lines.findIndex((l, k) => k > i && l === '  ])'), 0, ...add);
     else lines.splice(lines.findIndex((l) => /^(export default|const \w+ =) bpmn\(/.test(l)) + 1, 0, `  .${list}([`, ...add, '  ])');

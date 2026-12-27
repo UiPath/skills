@@ -9,6 +9,8 @@ import { inSolution, kindOf, words } from './lookup.mjs';
 import { JOB } from './recipes.mjs';
 
 const same = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+// An event of an app is written in the source, not named on a line.
+export const byHand = (type) => /^Intsvc\.(EventTrigger|WaitForEvent)$/.test(type ?? '');
 const keyOf = (kind, r) => `${kind}|${r.id ?? r.key ?? ''}|${r.folder ?? ''}|${r.name}`;
 export const place = (r) => (r.folder ? `${r.name} (${r.folder})` : r.name);
 const typeOf = (p) => (['string', 'number', 'integer', 'boolean', 'object', 'array'].includes(p?.type) ? p.type : Array.isArray(p?.type) ? p.type.find((t) => t !== 'null') ?? 'string' : 'any');
@@ -226,6 +228,7 @@ export function binder(run, cwd, { solution, self } = {}) {
       const kind = kindFor(n.type), near = solution && n.found?.some((r) => r.local) ? siblings(solution) : [], rows = (n.found ?? []).map((r) => add(kind, { ...r, ...(r.local ? near.find((x) => same(x.name, r.name)) : {}) }));
       if (!rows.length) return;
       if (kind === 'Connection') {
+        if (byHand(n.type)) return; // an app's event is no operation
         n.operations = await operations(rows[0].connectorKey, n.step, 4);
         await Promise.all(n.operations.slice(0, 2).map(async (o) => { const op = await operation(rows[0].connectorKey, o.operation); if (op.takes) { await choices(rows[0].connectorKey, rows[0].id, op.takes); o.takes = op.takes; } }));
       } else if (kind !== 'Entity' && kind !== 'Queue') await Promise.all(rows.slice(0, 3).map(detail));

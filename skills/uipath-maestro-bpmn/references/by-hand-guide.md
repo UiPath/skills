@@ -147,9 +147,10 @@ What `check`, `compile` and `validate` don't tell you about these. The code for 
 
 **Loops** (`loop` on a `.subProcess()`)
 
-- Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`, then `iterator[1]` for the next loop, nested or beside it: every connected loop has its own index. Read the item as `iterator[0].item` and its 1-based position as `iterator[0].loopCounter`.
+- Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`, then `iterator[1]` for a loop inside it, by how deep it is. A loop beside it is `iterator[0]` again: a script in an `iterator[1]` with no `iterator[0]` around it fails. Read the item as `iterator[0].item` and its 1-based position as `iterator[0].loopCounter`.
 - With any other `itemVar`, such as `'invoice'`, the outer key is that name and the inner key stays `item`: `iterator["invoice"]["item"]`. A looped task outside a looped sub-process reads `iterator.item`. A wrong read fails nothing: it gives `null`. Prove a loop on a real run with `debug-instances variables-all`.
-- A script sees only what it is passed: `inputs: { 'iterator[0]': '=iterator[0]' }`. `validate` then still warns that `iterator` is undefined; ignore that one.
+- Items of a loop that is not `sequential` run side by side. Declare what they set on the loop's own builder, `(sp) => sp.flowMode('sequence').var('price', 'number').startEvent(…)`: on the process it is one variable, and they overwrite each other.
+- A script sees only what it is passed: `inputs: { 'iterator[0]': '=iterator[0]' }`; in an inner loop pass the outer one too. `validate` then still warns that `iterator` is undefined; ignore that one.
 - `loop` takes only `collection`, `itemVar`, `sequential` and `completion`, with no output list. To collect results, declare an `array` with default `[]` (a `jsonSchema` default doesn't arrive as a list) and append to it with `set`, as the last step of the body and in the body's failure handler. Do that only with `sequential: true`: items running at once overwrite each other's appends. When they must run at once, write one record per item to a store the user named and read them back after the loop. A Data Fabric query stops at 100 records unless `limit` says more, and the response is a bare array of records, `[]` when none.
 - One item's failure ends the whole loop unless a failure handler sits directly inside the body.
 

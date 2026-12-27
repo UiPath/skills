@@ -291,15 +291,17 @@ function asText(ir, every, held) {
 // A person who is shown nothing can't tell which case it is about, so a task with no "show" gets what the process holds by then:
 // what the start brought first, then the newest results. A list or an object only when there is nothing else, and never what
 // not everybody may see: that takes a "show" of its own. What was filled in here is kept in the result file.
-const PRIVATE = /\b(ssn|bsn|sin|social ?security|national ?id|tax ?(id|number)|salar(y|ies)|wages?|payroll|passwords?|passwd|pwd|passcode|secrets?|credentials?|tokens?|api ?keys?|ibans?|(bank|credit|debit) ?(accounts?|cards?|details)|(card|account) ?(numbers?|no)|cvv|cvc|pin|passports?|diagnos\w*|medical|health|dob|birth ?(date|day)|date ?of ?birth)\b/i;
-const spacedOut = (n) => n.replace(/[_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2');
+const PRIVATE = /\b(ssns?|bsns?|sins?|social ?security|national ?id|tax ?(id|number)|salar(y|ies)|wages?|payroll|passwords?|passwd|pwd|passcode|secrets?|credentials?|tokens?|api ?keys?|ibans?|(bank|credit|debit) ?(accounts?|cards?|details)|(card|account) ?(numbers?|no)|cvvs?|cvcs?|pins?|passports?|diagnos\w*|medical|health|dobs?|birth ?(date|day)|date ?of ?birth|salario|sueldo|nomina|gehalt|lohn|salaire|stipendio|salaris|loon|wynagrodzenie|contrasena|senha|passwort|mot de passe|wachtwoord|haslo|konto\w*|numer konta|cuenta|conto|compte|rekening\w*|codice fiscale|steuer\w*|nif|dni|pesel|cpf|(?:fecha )?(?:de )?nacimiento|geburt\w*|naissance|nascita|nascimento|geboorte\w*|urodzenia|gesundheit\w*|salud|sante|salute|saude|gezondheid\w*|zdrowi\w*|krankheit\w*|enfermedad|maladie|malattia)\b/i;
+const spacedOut = (n) => n.replace(/[_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z](?!s(?![a-z]))[a-z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2');
 function shown(ir) {
   const types = new Map([...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
+  // next to private data only what is surely one value is shown: what a step or a loop gives may hold the rest of the record
+  const flat_ = new Set([...takes(ir), ...all(ir).filter((s) => s.t === 'task' && isForm(s)).flatMap((s) => s.asks ?? [])]);
   const walk = (list, before) => {
     const has = [...before], add = (names) => { for (const n of names) if (!has.includes(n)) has.push(n); };
     for (const s of list) {
       if (s.t === 'task' && isForm(s) && !s.uses && !s.shows?.length && !s.values?.length) {
-        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(spacedOut(n))), hidden = has.some((n) => PRIVATE.test(spacedOut(n))), plain = free.filter((n) => !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length || hidden ? plain : free;
+        const own = setsOf(s), free = has.filter((n) => !own.includes(n) && !own.includes(n.split('.')[0]) && n !== 'error' && !PRIVATE.test(spacedOut(n))), hidden = has.some((n) => PRIVATE.test(spacedOut(n))), plain = free.filter((n) => (!hidden || flat_.has(n)) && !/^(list|array|object)$/.test(types.get(n) ?? '')), all_ = plain.length || hidden ? plain : free;
         if (all_.length) s.shows = all_.length > 8 ? [...all_.slice(0, 5), ...all_.slice(-3)] : all_;
         if (all_.length) (ir.shown ??= []).push({ step: s.label, shows: s.shows });
         else { const kept = has.filter((n) => !own.includes(n.split('.')[0]) && n !== 'error'); if (kept.length) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): shows nothing, since the process only holds ${kept.join(', ')}, which not everybody may see. When this person may, add "show ${kept[0]}" under it`); }
@@ -321,11 +323,18 @@ const TELLS = /^(tell|inform|remind|nudge|notify|alert|e-?mail|escalate)\s/i, SE
 const MAIL = /(?<!\p{L})(e-?mails?|correo|courriel|sms|slack)(?!\p{L})/iu;
 export function placeholders(ir) {
   const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)) || (s.pin === 'bpmn:IntermediateThrowEvent' && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) || (s.pin === 'bpmn:SendTask' && MAIL.test(s.label)));
+  // "on tenant replies that they stay" beside "on tenant replies that they leave": the app reports a reply, not what it says
+  const twins = all(ir).filter((s) => s.t === 'race').flatMap((s) => {
+    const who = (a) => /^Intsvc\./.test(a.pin ?? '') && /^(.*?\b(?:repl(?:y|ies)|writes?|answers?|responds?|e-?mails?|says?|confirms?|declines?|accepts?|refuses?))\b/i.exec(a.event ?? '')?.[1].toLowerCase().replace(/\b(confirms?|declines?|accepts?|refuses?|says?|writes?|answers?|responds?|repl(?:y|ies)|e-?mails?)$/, '').trim();
+    return s.arms.filter((a, i) => who(a) && s.arms.slice(0, i).some((b) => who(b) === who(a))).map((a) => `line ${a.n} "${a.src}": any answer from them sets this off, and the line before it too, whatever it says. Keep one "on" line for their answer, take its text, and add a step that reads it, such as an agent; an "if" on what that step gives then parts the ways`);
+  });
+  // a robot or an agent is one job; the email after it is a step people want to see, and to change
+  const both = tasks.filter((s) => /^Orchestrator\.Start(Agent)?Job$/.test(s.pin ?? '') && /\S\s+(?:and|then)\s+(?:then\s+)?(?:e-?mails?|sends? (?:it|them|this) (?:by|to|via)|mails?)\b/i.test(s.label ?? '')).map((s) => `line ${s.n} "${s.src}": this is two steps. Leave the email out of this line, and give it a line of its own after it with [Intsvc.ActivityExecution]`);
   const mailed = all(ir).filter((s) => /^(Maestro\.SendMessageEvent|bpmn:(IntermediateThrow|End)Event\|bpmn:MessageEventDefinition)$/.test(s.pin ?? '') && MAIL.test(s.label ?? '')), reads = tasks.filter((s) => s.pin === 'Orchestrator.BusinessRules' && /\b(messages?|free text|text|e-?mails?|repl(y|ies)|letters?|comments?|complaints?)\b(?!\s+(address|domain|type|kind|length|count|size|format|id))/i.test(s.label));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
   // a start at a time of its own is a schedule, and the user is asked for the time
-  const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^((on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)|(?:\S+\s+){0,3}?\S*(day|week|weekend|month|quarter|year|morning|evening|night)\s+(begins?|starts?|arrives?|comes?|ends?|is here|dawns))$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
-  return [...timed, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another process that waits for this message, so no email goes out. Give the email a step of its own with [Intsvc.ActivityExecution], also when the user picks the app later`),
+  const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^((on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)|(?:\S+\s+){0,3}?\S*(?:day|week|weekend|month|quarter|year|morning|evening|night)\s+(?:(?:has|had) (?:come|arrived|begun|started)|is (?:here|due|reached|over)|begins?|starts?|arrives?|comes?|ends?|dawns|nears|approaches)\b.*)$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
+  return [...timed, ...twins, ...both, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another process that waits for this message, so no email goes out. Give the email a step of its own with [Intsvc.ActivityExecution], also when the user picks the app later`),
     ...reads.map((s) => `line ${s.n} "${s.src}": business rules compare values and can't read what somebody wrote. End the line with [Orchestrator.StartAgentJob]. When the rules do look at a value, name that value in the line`), ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
@@ -334,11 +343,11 @@ function systems(sure, rest) {
 // What went wrong comes as free text, so no fixed words will match it.
 function judged(ir) {
   // so does what somebody writes back, which has to be read first
-  // code that looks for words in what somebody wrote takes "no change needed" for a change; a step's name says when the request names the words
+  // code that looks for words in what somebody wrote takes "no change needed" for a change
   const WRITTEN = /(?<![\w$.])(?:vars\.)?((?!vars\b|error\b|response\b)[\w.]*(?:reply|message|body|text|comment|feedback)s?)(?:In)?\b/i, words = (code) => [...code.matchAll(new RegExp(`${PATTERN}|"[^"\\n]*"|'[^'\\n]*'|\`[^\`]*\``, 'g'))].map((m) => m[0].replace(/\/[a-z]*$/, '')).filter((x) => !/\\[dw]|\[/.test(x)).flatMap((x) => x.toLowerCase().match(/\p{L}{3,}/gu) ?? []);
   const sought = all(ir).flatMap((s) => {
     const n = s.script && /\.(?:test|includes|match|search|indexOf)\(/.test(s.script) && WRITTEN.exec(s.script)?.[1], of = n ? words(s.script) : [];
-    return of.length && !of.some((w) => s.label.toLowerCase().includes(w)) ? [`line ${s.n} "${s.src}": this looks for words in "${n}", which somebody wrote, so "no change needed" counts as a change. End the line with [Orchestrator.StartAgentJob], which reads it and gives the answer. Only when the request itself names the words, keep the code and put them in the step's name, as "look for STOP in the message"`] : [];
+    return of.length ? [`line ${s.n} "${s.src}": this looks for words in "${n}", which somebody wrote, so "no change needed" counts as a change. End the line with [Orchestrator.StartAgentJob], which reads it and gives the answer, also when the request names the words`] : [];
   });
   for (const s of all(ir)) for (const a of s.arms ?? []) { const n = /\s+contains\s/i.test(a.text ?? '') && WRITTEN.exec(a.text)?.[1]; if (n) (ir.maybeEmpty ??= []).push(`"${a.src}" (line ${a.n}): looks for words in "${n}", which somebody wrote. When it has to know what they mean, a step before it reads it and gives the answer, such as an agent; when the request itself names the words, leave it`); }
   // nor does what they wrote come with a yes or no: "reply.wantsChanges is true"

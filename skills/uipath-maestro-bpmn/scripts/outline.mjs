@@ -207,11 +207,11 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
-const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(,?\s*one at a time)?$/i;
+const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(one at a time|one by one|one after (?:the other|another)|in (?:order|sequence)|sequentially)|(?:all )?(?:at the same time|at once|together|side by side|in parallel)))?$/i;
 const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string', file: 'file', document: 'file', files: 'array', json: 'object', record: 'object',
   whole: 'integer', int: 'integer', decimal: 'number', amount: 'number', money: 'number', currency: 'number', 'true/false': 'boolean', 'yes or no': 'boolean', 'yes/no': 'boolean', bool: 'boolean', checkbox: 'boolean' };
 // The type a note in brackets says, or undefined for one that says something else, such as "(optional)".
-const typeIn = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : undefined);
+const typeIn = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : /^(?:(?:one of|from|between)\s+)?\d+(?:\s*(?:,|to|and|or|-|–|\/|…|\.{2,3})\s*(?:(?:or|and|…|\.{3})\s*,?\s*)?\d*)*\d$/i.test(note.trim()) && /\D\d/.test(note.trim()) ? 'number' : undefined);
 // "amount (number), choice (yes, no)" -> its parts: a comma in brackets or quotes splits nothing.
 const parts = (s) => s.match(/(?:"(?:[^"\\]|\\.)*"|\([^()]*\)|[^,])+/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
 const NOTED = /^(.+?)\s*\(([^()]*)\)$/;
@@ -223,7 +223,7 @@ const NO_TIME = 'this time cannot be read. Write a duration such as "3 days", a 
 const EVENTS = 'say which event: "on error", "on timeout <duration>", "after <duration>, meanwhile", "every <duration>, meanwhile", "on message <name>", or "on <event> [element id]"';
 
 // A block line as the language has it: its colon, no tag of its own but on a "when" or an "on", and its steps on lines of their own.
-const BLOCK = /^(?:if\s.+|else(?:\s+if\s.+)?|for each\s.+|in parallel|any of|repeat|group\s.+|branch(?:\s.*)?|wait for first of|on\s.+|after\s.+|every\s.+|when\s.+)$/i;
+const BLOCK = /^(?!\w+\s*=(?!=))(?:if\s.+|else(?:\s+if\s.+)?|for each\s.+|in parallel|any of|repeat|group\s.+|branch(?:\s.*)?|wait for first of|on\s.+|after\s.+|every\s.+|when\s.+)$/i;
 function blocks(lines, k) {
   const l = lines[k], kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null; let m;
   if (/^on (any |an )?(failure|fail|failed|errors|exception)\s*(?=[:,]|$)/i.test(l.s)) l.s = l.s.replace(/^on (any |an )?\w+/i, 'on error');
@@ -242,7 +242,7 @@ function blocks(lines, k) {
   if (!kid && (m = /^((?:else\s+)?if\s[^:"]+|else|branch|(?:on|after|every)\s[^:"[]+):\s+(\S.*)$/i.exec(l.s)) && !/\bjs$/i.test(m[1])) { lines.splice(k, 1, { ...l, s: `${m[1]}:` }, { ...l, s: m[2], ind: l.ind + 1 }); return; }
   if (/^until\s.*:$/i.test(l.s)) l.s = l.s.slice(0, -1);
   if (/^repeat until\s/i.test(l.s) && kid) { let to = k + 1; while (lines[to]?.ind > l.ind) to++; lines.splice(to, 0, { ...l, s: l.s.replace(/^repeat\s+/i, '').replace(/:$/, '') }); l.s = 'repeat:'; return; }
-  if (kid && !l.s.endsWith(':') && BLOCK.test(TAG.exec(l.s)?.[1] ?? l.s) && (!TAG.test(l.s) || /^(when|on|if|else|for each|in parallel|any of|repeat|group|branch)\b/i.test(l.s))) l.s += ':';
+  if (kid && !l.s.endsWith(':') && BLOCK.test(TAG.exec(l.s)?.[1] ?? l.s) && (!TAG.test(l.s) || /^(when|on|if|else|for each|in parallel|any of|repeat|group|branch)\b(?!\s*=)/i.test(l.s))) l.s += ':';
   const own = l.s.endsWith(':') && TAG.exec(l.s.slice(0, -1).trim());
   if (own && !/^(when|on)\s/i.test(own[1])) l.s = BLOCK.test(own[1]) ? `${own[1]}:` : l.s.slice(0, -1).trim();
   if (/^on error\b.*,\s*meanwhile/i.test(l.s)) l.s = l.s.replace(/,\s*meanwhile/i, '');
@@ -305,7 +305,7 @@ function tidy(lines, typed) {
     if ((m = /^end:\s*(.+?)(?:\s*[,;]|\s+and)\s+returns?\s+(.+)$/i.exec(l.s)) && !TAG.test(l.s) && parts(m[2]).every((x) => /^[\p{L}_][\p{L}\p{N}_.]*( [\p{L}\p{N}_]+){0,3}(\s*(\(|=).*)?$/u.test(x)) && parts(m[2]).some((x) => x.includes('=') || holds(x))) { put(k, { s: `end: ${m[1]}` }, { s: `return ${m[2]}`, ind: l.ind + 2 }); k--; continue; }
     // a fixed value under a step, 'season <- "Spring"', is what the process holds after it, and no result of the step's
     if (tag && kid) {
-      const plain = /^(set|update|mark)\s+(\S.*)$/i.exec(tag[1])?.[2], own = /^bpmn:(Service|Manual)?Task$/i.test(tag[2]), FIXED = /^("(?:[^"\\]|\\.)*"|-?\d+(\.\d+)?|true|false)$/;
+      const plain = /^(set|update|mark)\s+(?!=)(\S.*)$/i.exec(tag[1])?.[2], own = /^bpmn:(Service|Manual)?Task$/i.test(tag[2]), FIXED = /^("(?:[^"\\]|\\.)*"|-?\d+(\.\d+)?|true|false)$/;
       let to = k + 1; while (lines[to]?.ind > l.ind) to++;
       const moved = lines.slice(k + 1, to).filter((x) => { const y = x.ind === kid.ind && !x.code && /^([\p{L}_][\p{L}\p{N}_ ]*?)\s*(<-|=(?!=))\s*(.+)$/u.exec(x.s); return y && ((y[2] === '<-' && FIXED.test(y[3])) || (y[2] === '=' && own && plain && y[1].toLowerCase() === plain.toLowerCase())); });
       if (moved.length) {
@@ -338,7 +338,7 @@ function tidy(lines, typed) {
     }
     // the type of a value, where the line names it
     if ((m = /^(show|ask)\s+([^:]+)$/i.exec(l.s)) && m[2].includes('(')) {
-      const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
+      const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/^\s*(?:one of|either)\s+/i, '').replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
       put(k, ...(names.length ? [{ s: `${m[1]} ${names.join(', ')}` }] : []), ...picks); k += (names.length ? 1 : 0) + picks.length - 1; continue;
     }
     if ((m = /^([\p{L}_][\p{L}\p{N}_ ]*?)\s*\(([^()]*)\)\s*(=(?!=)|<-)\s*(.*)$/u.exec(l.s))) { note(m[1], typeIn(m[2])); l.s = `${m[1]} ${m[3]} ${m[4]}`; }
@@ -489,7 +489,7 @@ export function parse(text) {
   // a timer the request gives no time for: it waits a day for now, and the user is asked
   const soon = (timer, text, sure) => (timer || saysTime(text) || !(sure || passes(text)) ? { timer } : { timer: 'P1D', soon: true });
   let i = 0;
-  const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(k); } return out; };
+  const block = (ind, inRace) => { const out = []; while (i < lines.length && lines[i].ind > ind) { const k = node(inRace); if (k) out.push(...(k.t === 'fork' && k.branches.length === 1 ? k.branches[0] : [k])); } return out; }; // one branch alone is no split
   const isHandler = (k) => k.t === 'handler';
 
   // "on error", "on timeout 3 days", "after 2 days, meanwhile", "on message X[, meanwhile]", or "on <event>" with a tag;
@@ -550,7 +550,7 @@ export function parse(text) {
         return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.goesOn ? { goesOn: true } : {}), ...(k.span ? { span: k.span } : {}), steps: k.steps })) };
       }
       if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
-      if ((m = /^group\s+(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
+      if ((m = /^group\s+(?!=)(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
       if (/^repeat$/i.test(head)) {
         const steps = plain(kids());
         if (lines[i] && lines[i].ind === l.ind && (m = /^until\s+(.+)$/i.exec(lines[i].s))) { const u = lines[i++]; return { t: 'repeat', n: l.n, src: l.s, steps, until: asked(m[1]), says: u.said ?? says(m[1]), untilAt: { n: u.n, src: u.s } }; }
@@ -586,7 +586,7 @@ export function parse(text) {
       if (m && PHRASE.test(m[2]) && !(lines[i]?.ind > l.ind)) { const out = join(m[1]), at = { n: l.n, src: l.s }; return { t: 'set', ...at, label: short(`Set ${m[1]}`), out, phrase: true, values: [{ name: out, value: { lit: m[2] }, ...at }] }; }
       if (/^retry\b/i.test(head)) bad(l, '"retry" goes under the step to try again, as "retry 3 times, 1 minute apart"');
       else if (/^until\b/i.test(head)) bad(l, '"until" goes right after its "repeat:" block, at the same indent as "repeat:"');
-      else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after|every)\b/i.test(head)) bad(l, 'a block line ends with ":"');
+      else if (/^(else|if|when|for each|in parallel|any of|repeat|group|branch|on|after|every)\b(?!\s*=)/i.test(head)) bad(l, 'a block line ends with ":"');
       else bad(l, `end each step with its element id in square brackets, or use a keyword${m ? '; a fixed text goes in double quotes' : ''}; a remark starts with "# "`);
       kids(); return null;
     }
@@ -606,7 +606,7 @@ export function parse(text) {
   }
   function step(l, head, pin, bind) {
     // a step: [name =] what happens, who or what does it [element id]; "on …" handlers may sit under it
-    const a = !/^(set|let|make|mark|update|calculate|compute)\s/i.test(head) && inWords(head), sentence = a ? a[2] : head;
+    const a = !/^(set|let|make|mark|update|calculate|compute)\s+(?!=)/i.test(head) && inWords(head), sentence = a ? a[2] : head;
     return { t: 'task', n: l.n, src: l.s, label: short(sentence), text: sentence, out: a ? join(a[1]) : undefined, pin, at: 'step', timer: duration(sentence), message: messageIn(sentence), ...(bind ? { bind } : {}), ...stepBody(l) };
   }
   // "<element id> -> <resource> (<folder>)", with ": <operation>" after it for a connector
