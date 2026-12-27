@@ -26,7 +26,8 @@ from _shared.bpmn_check import (  # noqa: E402
 )
 from _shared.process_run import decide, finished, process_run  # noqa: E402
 
-PEOPLE = r"complian|review|approv"
+# Not "Onboard approved vendor", a later step that a person may do too.
+PEOPLE = r"complian|review|approv(?!ed)"
 
 
 def main() -> None:
@@ -35,7 +36,7 @@ def main() -> None:
         fail("no step where a person decides (bpmn:userTask with Actions.HITL)" + tag_case_hint(root, "userTask"))
 
     # The officer's own step may be called "approves or rejects vendor": what counts is what follows it.
-    asked = {t.get("name") for t in elements(root, "userTask")}
+    asked = {n for t in elements(root, "userTask") if re.search(PEOPLE, n := t.get("name", ""), re.IGNORECASE)}
     ends = {}
     for yes, wanted, other in ((True, r"onboard", r"reject"), (False, r"reject", r"onboard")):
         case = "the officer approves" if yes else "the officer rejects"
