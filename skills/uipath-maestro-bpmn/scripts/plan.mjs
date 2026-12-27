@@ -273,7 +273,10 @@ function asText(ir, every, held) {
   for (const s of [...words, ...phrases].filter((w) => w.values[0].value.lit && !held.has(w.out))) {
     const setters = every.filter((k) => setsOf(k).includes(s.out)), texts = setters.map((k) => (k.t === 'set' ? k.values[0].value.lit : undefined));
     const against = compared(every, s.out);
-    if (against.length && texts.every((t) => typeof t === 'string' && !against.includes(t.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": "${s.out}" would only ever hold the text "${s.values[0].value.lit}", which nothing asks for. For work that gives ${s.out}, end the line with the element that does it; for a text, put it in quotes`);
+    // "accepted = reply" under "on message reply": the word names what came in, and the process does not hold that
+    const near = every.find((k) => (k.event || k.arms?.some((a) => a.event)) && [k, ...(k.arms ?? [])].some((e) => e.event && flat(e.steps ?? []).includes(s) && e.event.toLowerCase().split(/[^\p{L}]+/u).includes(s.values[0].value.lit.toLowerCase())));
+    if (near && against.length && !asked(s)) errors.push(`line ${s.n} "${s.src}": the process does not hold "${s.values[0].value.lit}", so this would only keep that word, and no check on "${s.out}" would see what was answered. Keep what the event brings with "<name> <- <its result>", or add a step that reads it; for a text, put it in quotes`);
+    else if (against.length && texts.every((t) => typeof t === 'string' && !against.includes(t.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": "${s.out}" would only ever hold the text "${s.values[0].value.lit}", which nothing asks for. For work that gives ${s.out}, end the line with the element that does it; for a text, put it in quotes`);
     else if (!read.has(s.out) || (s.phrase && !asked(s))) (ir.justText ??= []).push(`"${s.src}" only keeps the text "${s.values[0].value.lit}". When it is work to do, end the line with the element that does it`);
   }
   return errors;
@@ -419,12 +422,15 @@ function goesOn(ir) {
 function whole(ir, every) {
   const errors = [], used = reads(ir);
   for (const s of every) {
+    // what is read from a document is all its fields, never one word, and a document that can't be read fails the step
+    const word = typeOf(s) === 'IXP.Extraction' && s.out && !s.sets?.some((x) => x.name === s.out) && compared(every, s.out)[0];
+    if (word) errors.push(`line ${s.n} "${s.src}": "${s.out}" is every field of the document, so comparing it with "${word}" never holds. Compare a field of it, as ${s.out}.<field>; what happens when it can't be read goes under this step, as "on error:"`);
     const has = s.script && s.out && every.filter((k) => setsOf(k).includes(s.out)).length === 1 ? gives(s.script) : null;
     if (!has || s.sets?.some((x) => x.name === s.out)) continue;
     const at = `line ${s.n} "${s.src}"`, list_ = [...has].join(', '), dotted = used.filter((n) => n.startsWith(`${s.out}.`)).map((n) => n.split('.')[1]);
-    const compared = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).some((t) => { const c = t && condition(t); return c?.js ? new RegExp(`\\bvars\\.${s.out}\\s*(?:[=!]==?|[<>]=?)(?!\\s*(?:null|undefined)\\b)`).test(c.js) : c?.parts?.some((p) => p.lhs === s.out && p.rhs !== 'null'); });
-    if (compared && has.has(s.out) && !dotted.length) { (s.sets ??= []).push({ name: s.out, from: s.out, n: s.n, src: s.src }); continue; }
-    if (compared) errors.push(`${at}: "${s.out}" is all its code gives (${list_}), so comparing it with one value never holds. Compare a field of it: ${s.out}.${has.has(s.out) ? s.out : [...has][0]}`);
+    const asked = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).some((t) => { const c = t && condition(t); return c?.js ? new RegExp(`\\bvars\\.${s.out}\\s*(?:[=!]==?|[<>]=?)(?!\\s*(?:null|undefined)\\b)`).test(c.js) : c?.parts?.some((p) => p.lhs === s.out && p.rhs !== 'null'); });
+    if (asked && has.has(s.out) && !dotted.length) { (s.sets ??= []).push({ name: s.out, from: s.out, n: s.n, src: s.src }); continue; }
+    if (asked) errors.push(`${at}: "${s.out}" is all its code gives (${list_}), so comparing it with one value never holds. Compare a field of it: ${s.out}.${has.has(s.out) ? s.out : [...has][0]}`);
     const none = [...new Set(dotted)].filter((f) => !has.has(f));
     if (none.length) errors.push(`${at}: its code gives no "${none.join('", "')}"; it gives ${list_}`);
   }

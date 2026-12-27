@@ -718,13 +718,22 @@ test("without the element list nothing is created, and a failed compile keeps th
   assert.match(s.run(["--name", "Claims", "--project", "Claims"]).json().error, /already exists/);
 });
 
-test("a workspace copy of the SDK is read for the reserved names and never run", posix, (t) => {
-  const s = sandbox(t), dir = join(s.work, "node_modules/@uipath/maestro-builder-sdk/dist/bpmn");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "expression-namespaces.js"), 'import { writeFileSync } from "node:fs"; writeFileSync("ran", "");\nexport const EXPRESSION_NAMESPACES = ["vars", "claimbag"];');
-  assert.equal(s.run(["--name", "Claims", "--no-upload"], {}, "when it starts [bpmn:StartEvent]:\n  claimBag = read it [bpmn:Task]\n").code, 0);
-  assert.match(readFileSync(join(s.work, "Claims.bpmn.ts"), "utf8"), /\.var\("claimBagValue"/);
-  assert.ok(!existsSync(join(s.work, "ran")));
+test("a name the engine keeps for itself is changed before the build", posix, (t) => {
+  const s = sandbox(t);
+  assert.equal(s.run(["--name", "Claims", "--no-upload"], {}, "when it starts [bpmn:StartEvent]:\n  result = read it [bpmn:Task]\n").code, 0);
+  assert.match(readFileSync(join(s.work, "Claims.bpmn.ts"), "utf8"), /\.var\("resultValue"/);
+});
+
+test("a word that names what came in, and one compared with a whole document, are not taken as they stand", () => {
+  const reply = (line, asks = "no") => build(`when pedido llega [bpmn:StartEvent]:\n  wait for first of:\n    on message respuesta del cliente:\n      acepta = ${line}\n    on timeout 3 days:\n      acepta = no\n  if acepta is ${asks}:\n    end: rechazado\n  end: aceptado`, EVERY).errors?.join() ?? "";
+  assert.match(reply("respuesta"), /line 4 .*does not hold "respuesta"/); assert.equal(reply('"respuesta"'), ""); assert.equal(reply("si"), ""); assert.equal(reply("respuesta", "respuesta"), "");
+  const read = (check, more = "") => build(`when exam arrives [bpmn:StartEvent]:\n  take file (file)\n  exam = read exam [IXP.Extraction]\n${more}  if ${check}:\n    end: again\n  end: done`, { Entries: [...EVERY.Entries, el("IXP.Extraction", [at("step", "bpmn:ServiceTask")])] }).errors?.join() ?? "";
+  assert.match(read("exam is unreadable"), /line 3 .*every field of the document.*on error/); assert.equal(read("exam.grade is low"), "");
+});
+
+test("a language the scripts have no words for gets English ones, not those of a neighbour", () => {
+  assert.equal(language(["Klient zgłasza awarię", "Technik jedzie na miejsce", "Zapłać za wizytę", "Oddzwoń do klienta"]), "en");
+  assert.equal(language(["Müller prüft Rechnung für Łukasz", "Rechnung bezahlen"]), "de");
 });
 
 test("every element id the skill lists can be written at a place, or has a nearest one", () => {
