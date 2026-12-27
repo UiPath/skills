@@ -256,7 +256,7 @@ function blocks(lines, k) {
 }
 
 // Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
-function tidy(lines, typed) {
+function tidy(lines, typed, bad) {
   // whether a line sets this name, or takes or asks for it: "end: return goods" may only be the name of an end
   const holds = (x, upTo = lines.length) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.slice(0, upTo).some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
   const note = (name, type) => type && typed.push([name.trim(), type]), put = (k, ...now) => lines.splice(k, 1, ...now.map((x) => ({ ...lines[k], ...x })));
@@ -280,14 +280,18 @@ function tidy(lines, typed) {
     if (to < k) lines.splice(to, 0, ...lines.splice(k, 1));
   }
   // "on reject:" under a person's step is the button they press: the ways out of the answer, after the step
-  const like = (a, b) => { const [x, y] = [a, b].map((s) => s.toLowerCase().replace(/^"|"$/g, '').trim()); return x === y || (x.length > 4 && y.length > 4 && x.slice(0, 5) === y.slice(0, 5)); };
+  const bare = (s) => s.toLowerCase().replace(/"/g, '').trim(), near = (x, y) => x.length > 4 && y.length > 4 && x.slice(0, 5) === y.slice(0, 5);
+  // the button itself, else the ones that begin like it: "on rejection" is "reject"
+  const meant = (names, word) => { const same = names.filter((n) => bare(n) === bare(word)); return same.length ? same.slice(0, 1) : names.filter((n) => near(bare(n), bare(word))); };
   for (let k = lines.length - 1; k >= 0; k--) {
     const l = lines[k]; if (l.code || !/\[Actions\.HITL[^\]]*\]:?$/i.test(l.s)) continue;
     let to = k + 1; while (lines[to]?.ind > l.ind) to++;
     const kids = lines.slice(k + 1, to), ons = kids.filter((x) => x.ind === kids[0].ind && !x.code && !/# @/.test(x.raw) && /^on\s+("[^"]+"|[\p{L} ]+):$/iu.test(x.s)), said = (x) => x.s.slice(3, -1).trim();
     const listed = kids.map((x) => /^(?:(?:buttons?|options|choices|outcomes):?|ask\s+([A-Za-z_]\w*)\s*[:(])\s*(.+?)\)?$/i.exec(x.s)).find((x) => x && /,|\bor\b/.test(x[2])), plain = ons.filter((x) => /^"?(approv|reject|accept|declin)\p{L}*"?$/iu.test(said(x)));
     const names = listed ? listed[2].split(/\s*(?:,|\bor\b)\s*/).filter(Boolean) : plain.length > 1 ? plain.map((x) => said(x).replace(/"/g, '')) : plain.length && /^"?(approv|reject)/i.test(said(plain[0])) ? ['approve', 'reject'] : [];
-    const ways = ons.map((x) => [x, names.find((n) => like(n, said(x)))]).filter(([, n]) => n); if (!ways.length) continue;
+    const found = ons.map((x) => [x, meant(names, said(x))]).filter(([, n]) => n.length), ways = found.map(([x, n]) => [x, n[0]]); if (!ways.length) continue;
+    const unsure = found.filter(([, n], i) => n.length > 1 || ways.findIndex(([, w]) => w === n[0]) !== i);
+    if (unsure.length) { for (const [x] of unsure) bad(x, `which button this is for is not certain. Name one of ${names.join(', ')}, each once`); continue; }
     let name = /^([A-Za-z_]\w*)\s*=(?!=)/.exec(l.s)?.[1] ?? listed?.[1]; if (!name) { let n = 2; name = 'decision'; while (lines.some((x) => new RegExp(`\\b${name}\\b`).test(x.s))) name = `decision${n++}`; l.s = `${name} = ${l.s}`; }
     const out = [], gone = new Set();
     ways.forEach(([x, n], i) => {
@@ -392,7 +396,7 @@ export function parse(text) {
     if (reads === null) bad(l, 'which parts belong together is not certain. Put brackets around them, as "(a > 1 and b is x) or c is y", without "both", "either" or "neither"'); else l.s = m[1] + ' ' + reads + l.s.slice(m[0].length);
   }
   for (const l of lines) if (!l.code && /\[(?:bpmn:\w+|[A-Z]\w+\.\w+)[^\]]*\]\s*\[/.test(l.s)) bad(l, 'a line names one element. Keep the one that does this step, or write two steps');
-  tidy(lines, typed);
+  tidy(lines, typed, bad);
   // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
   const inWords = (s) => /^([A-Za-z_]\w*(?: \w+){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
   const phrases = new Map(), above = [];

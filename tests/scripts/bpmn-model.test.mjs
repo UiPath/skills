@@ -2459,6 +2459,11 @@ test("\"on reject:\" under a person's step is their button, not a message nobody
   assert.match(both, /vars\.answer == \\"approve\\"[^]*otherwise: true[^]*endEvent\("rejected"/); assert.doesNotMatch(both, /onMessage/);
   const mixed = s("    ask verdict (yes, no, later)\n    on later:\n      end: later\n    on timeout after 3 days:\n      end: late\n    on request withdrawn:\n      end: withdrawn\n");
   assert.match(mixed, /vars\.verdict == \\"later\\"/); assert.match(mixed, /onTimer\("P3D"/); assert.match(mixed, /onMessage\("request withdrawn"/, "what is no button is still a message");
+  const near = (under) => build(`when run starts [bpmn:StartEvent]:\n  answer = boss decides [Actions.HITL]\n    buttons: approve, approve with changes, reject\n${under}  end: done`, EVERY);
+  const three = near(`    on approve with changes:\n      change it ${T}\n    on approve:\n      pay it ${T}\n`); assert.equal(three.errors, undefined, String(three.errors));
+  assert.match(three.source, /== \\"approve with changes\\"[^]*"changeIt"[^]*== \\"approve\\"[^]*"payIt"[^]*otherwise: true/);
+  assert.match(String(near(`    on approval:\n      pay it ${T}\n`).errors), /which button this is for is not certain/);
+  assert.match(String(near(`    on reject:\n      A ${T}\n    on rejected:\n      B ${T}\n`).errors), /which button this is for is not certain/, "two ways for one button never leave another button to the last of them");
 });
 
 test("something added to a list is one more in it", () => {
