@@ -20,6 +20,7 @@ sys.path[:0] = [str(TASKS), str(TASKS / "requests")]
 from _checks.check_request import KINDS, judge  # noqa: E402
 from _checks.process import Graph, Process, _settled, read_process, size  # noqa: E402
 from _checks.requests import REQUESTS  # noqa: E402
+from _shared.answers import answer_faults  # noqa: E402
 from _shared.loops import loop_faults  # noqa: E402
 
 BUILT = TASKS.parents[1] / "fixtures" / "uipath-maestro-bpmn" / "requests"
@@ -376,6 +377,22 @@ def test_a_loop_that_goes_wrong_when_it_runs(tmp_path: Path, body: str, fault: s
     path = tmp_path / "x.bpmn"
     path.write_text(HEAD + body + TAIL, encoding="utf-8")
     faults = loop_faults(path)
+    assert faults == [] if fault is None else len(faults) == 1 and fault in faults[0]
+
+
+PRESSED = '<uipath:output name="review" source="=Action" var="review"/><uipath:output name="score" source="=score" var="typed"/>'
+
+
+@pytest.mark.parametrize(("body", "fault"), [
+    (PRESSED + '<uipath:output name="total" source="=js:vars.total + vars.review.score" var="total"/>', "review.score holds nothing"),
+    (PRESSED + '<uipath:output name="total" source="=js:vars.total + vars.typed" var="total"/>', None),
+    (PRESSED + "<bpmn:conditionExpression>=js:vars.review.toLowerCase() == 'yes'</bpmn:conditionExpression>", None),
+    (PRESSED.replace('"=Action"', '"=response"') + '<uipath:output name="total" source="=js:vars.review.score" var="total"/>', None),
+])  # fmt: skip
+def test_a_button_holds_nothing_the_person_typed(tmp_path: Path, body: str, fault: str | None) -> None:
+    path = tmp_path / "x.bpmn"
+    path.write_text(HEAD + body + TAIL, encoding="utf-8")
+    faults = answer_faults(path)
     assert faults == [] if fault is None else len(faults) == 1 and fault in faults[0]
 
 
