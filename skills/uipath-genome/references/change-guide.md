@@ -6,7 +6,7 @@
 
 A request is `change`'s when all of these hold:
 
-- The genome describes the automation as it runs today, and the projects of that version are at hand: `Built` in Status names them, or the Source Map does, with no rebuild of them still to come.
+- The genome describes the automation as it runs today, and the projects of that version are at hand: `Built` in Status names them, or the Source Map does, with no rebuild of them still to come. A genome without the Status table is completed first ([build-guide.md § Start](build-guide.md)).
 - The change stays inside those projects: it adds and retires no project, application, connector or product, and what counts as one work item stays.
 - Nobody wants to approve the change in the genome before it is made, and none waits there: no `Approved change` row, and no row of Decided after the last decision `Built` names.
 
