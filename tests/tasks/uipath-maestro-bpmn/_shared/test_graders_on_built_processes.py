@@ -128,3 +128,11 @@ def test_a_trigger_named_only_by_its_message_is_still_open(tmp_path: Path) -> No
     assert [(e.get("id"), kind) for e, kind in open_events(root).items()] == [("s", "Intsvc.EventTrigger")]
     start = next(e for e in root.iter() if e.get("id") == "s")
     assert has_type(start, "Intsvc.EventTrigger")
+
+
+def test_a_person_may_onboard_the_approved_vendor(tmp_path: Path) -> None:
+    """Their step is named after the approval, and is not the decision."""
+    shutil.copytree(BUILT / "VendorApprovalBpmn-by-a-person", tmp_path / "VendorApprovalBpmn")
+    grader = TASKS / GRADERS["VendorApprovalBpmn"]
+    result = subprocess.run([sys.executable, str(grader)], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
