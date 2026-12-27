@@ -443,6 +443,8 @@ function whole(ir, every) {
     const has = s.script && s.out && every.filter((k) => setsOf(k).includes(s.out)).length === 1 ? gives(s.script) : null;
     if (!has || s.sets?.some((x) => x.name === s.out)) continue;
     const at = `line ${s.n} "${s.src}"`, list_ = [...has].join(', '), dotted = used.filter((n) => n.startsWith(`${s.out}.`)).map((n) => n.split('.')[1]);
+    // "note = ..." with "return { note: ... }" means that field, unless something reads it as note.note
+    if (has.size === 1 && has.has(s.out) && !dotted.includes(s.out)) { (s.sets ??= []).push({ name: s.out, from: s.out, n: s.n, src: s.src }); continue; }
     const asked = every.flatMap((k) => [...(k.arms ?? []).map((a) => a.text), k.until]).some((t) => { const c = t && condition(t); return c?.js ? new RegExp(`\\bvars\\.${s.out}\\s*(?:[=!]==?|[<>]=?)(?!\\s*(?:null|undefined)\\b)`).test(c.js) : c?.parts?.some((p) => p.lhs === s.out && p.rhs !== 'null'); });
     if (asked && has.has(s.out) && !dotted.length) { (s.sets ??= []).push({ name: s.out, from: s.out, n: s.n, src: s.src }); continue; }
     if (asked) errors.push(`${at}: "${s.out}" is all its code gives (${list_}), so comparing it with one value never holds. Compare a field of it: ${s.out}.${has.has(s.out) ? s.out : [...has][0]}`);

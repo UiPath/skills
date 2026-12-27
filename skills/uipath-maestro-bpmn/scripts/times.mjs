@@ -26,6 +26,14 @@ export function moment(text) {
   if (Number.isNaN(real.getTime()) || real.toISOString().slice(0, 19) !== at) return null;
   return { date: `${at}${/^[+-]/.test(m[14] ?? '') ? m[14] : 'Z'}`, ...(m[10] === undefined ? { day: true } : {}) };
 }
+// "03:00 UTC", "deadline 5 pm": the next time the clock says so, from when the process gets there -> { date, clock, utc }, or null.
+export function nextClock(text) {
+  const m = /^(?:(?:the|until|by|before|at|deadline)\s+)*(?:(\d{1,2}):(\d{2})\s*(am|pm)?|(\d{1,2})\s*(am|pm)|(noon|midnight))\s*(z|utc|gmt)?$/i.exec(text.trim());
+  if (!m) return null;
+  const half = (m[3] ?? m[5] ?? '').toLowerCase(), said = Number(m[1] ?? m[4] ?? (/noon/i.test(m[6]) ? 12 : 0)), h = half ? (said % 12) + (half === 'pm' ? 12 : 0) : said, min = Number(m[2] ?? 0), at = (h * 60 + min) * 6e4;
+  if (h > 23 || min > 59 || (half && (said < 1 || said > 12))) return null;
+  return { date: `=js:new Date((Math.floor((new Date().getTime() - ${at}) / 864e5) + 1) * 864e5 + ${at}).toISOString()`, clock: `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`, utc: !!m[7] };
+}
 export const COUNT = { ...WORDNUM, other: 2, second: 2, third: 3, fourth: 4 };
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const DAY = '(?:sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday|s|rs?)?s?';
