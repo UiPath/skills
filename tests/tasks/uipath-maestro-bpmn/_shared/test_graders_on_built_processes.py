@@ -36,6 +36,7 @@ GRADERS = {
     "SupportTriage": "patterns/smart_triage/check_greenfield.py",
     "SeasonLookup": "single_node/switch/check_switch.py",
     "VendorDocs": "patterns/external_wait/check_greenfield.py",
+    "VendorApprovalBpmn": "_shared/check_quality_boolean_decision.py",
     "PayrollRun": "patterns/failure_escalation/check_greenfield.py",
 }
 
@@ -59,6 +60,8 @@ def test_a_correct_process_passes(tmp_path: Path, name: str) -> None:
 
 # what is broken: (process, correct text, broken text, what the grader says)
 BROKEN = {
+    "a rejected vendor is onboarded": ("VendorApprovalBpmn", 'sourceRef="decisionIsApprove" targetRef="tellVendorTheyAreRejected"', 'sourceRef="decisionIsApprove" targetRef="onboardVendor"', "the officer rejects"),
+    "both answers have the same name": ("VendorApprovalBpmn", 'name="Vendor rejected"', 'name="Vendor onboarded"', "the officer rejects"),
     "small invoices are not approved": ("InvoiceTriageBpmn", '=js:&quot;approved&quot;', '=js:&quot;pending&quot;', "expected automatic approval"),
     "the limit is off by one": ("InvoiceTriageBpmn", "vars.amountIn &gt;= 1000", "vars.amountIn &gt; 1000", "expected the manager"),
     "a person's pick can't be Billing": ("SupportTriage", 'sourceRef="personPicksTheCategory" targetRef="confidence08_join"', 'sourceRef="personPicksTheCategory" targetRef="categoryIsTechnical"', "duplicated"),

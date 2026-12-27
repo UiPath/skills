@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="VendorApprovalBpmn" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="vendorName" name="vendorName" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="creditScore" name="creditScore" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="complianceOfficerApprovesOrRejects" />
+        <uipath:inputOutput id="riskNotes" name="riskNotes" type="string" elementId="complianceOfficerApprovesOrRejects" />
+        <uipath:inputOutput id="answersApprove" name="answersApprove" type="string" elementId="complianceOfficerApprovesOrRejects" />
+        <uipath:inputOutput id="reject" name="reject" type="string" elementId="complianceOfficerApprovesOrRejects" />
+        <uipath:inputOutput id="onboardVendor_processResponse" name="onboardVendor_processResponse" type="json" elementId="onboardVendor" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Someone starts it">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="00fe81ad-c147-4f35-852a-f4b66c86b703" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setVendorname</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setVendorname" name="Set vendorName">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="vendorName" type="string" source="=js:&quot;Acme&quot;" var="vendorName" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setVendorname</bpmn:incoming>
+      <bpmn:outgoing>Flow_setVendorname_setCreditscore</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setCreditscore" name="Set creditScore">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="creditScore" type="string" source="=js:710" var="creditScore" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setVendorname_setCreditscore</bpmn:incoming>
+      <bpmn:outgoing>Flow_setCreditscore_complianceOfficerApprovesOrRejects</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="complianceOfficerApprovesOrRejects" name="Compliance officer approves or rejects vendor">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"7c3b49c3-ea6c-51a1-9cb7-c0843b1036f5","fields":[{"id":"vendorName","label":"Vendor name","type":"string","direction":"input","binding":"vars.vendorName"},{"id":"creditScore","label":"Credit score","type":"string","direction":"input","binding":"vars.creditScore"},{"id":"riskNotes","label":"Risk notes","type":"string","direction":"output","variable":"vars.riskNotes"},{"id":"answersApprove","label":"Answers approve","type":"string","direction":"output","variable":"vars.answersApprove"},{"id":"reject","label":"Reject","type":"string","direction":"output","variable":"vars.reject"}],"outcomes":[{"id":"approve","name":"approve","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"reject","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="7c3b49c3-ea6c-51a1-9cb7-c0843b1036f5" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"vendorName":"vars.vendorName","creditScore":"vars.creditScore"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Compliance officer approves or rejects vendor" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"vendorName":{"type":"string","title":"Vendor name"},"creditScore":{"type":"string","title":"Credit score"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"vendorName":"=js:vars.vendorName","creditScore":"=js:vars.creditScore"}]]></uipath:input>
+          <uipath:output name="riskNotes" type="string" source="=riskNotes" var="riskNotes" custom="true" />
+          <uipath:output name="answersApprove" type="string" source="=answersApprove" var="answersApprove" custom="true" />
+          <uipath:output name="reject" type="string" source="=reject" var="reject" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setCreditscore_complianceOfficerApprovesOrRejects</bpmn:incoming>
+      <bpmn:outgoing>Flow_complianceOfficerApprovesOrRejects_decisionIsApprove</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsApprove" name="Decision is approve?" default="Flow_decisionIsApprove_tellVendorTheyAreRejected">
+      <bpmn:incoming>Flow_complianceOfficerApprovesOrRejects_decisionIsApprove</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsApprove_onboardVendor</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsApprove_tellVendorTheyAreRejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="onboardVendor" name="Onboard vendor">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="onboardVendor_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApprove_onboardVendor</bpmn:incoming>
+      <bpmn:outgoing>Flow_onboardVendor_vendorOnboarded</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="vendorOnboarded" name="Vendor onboarded">
+      <bpmn:incoming>Flow_onboardVendor_vendorOnboarded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="tellVendorTheyAreRejected" name="Tell vendor they are rejected">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApprove_tellVendorTheyAreRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellVendorTheyAreRejected_vendorRejected</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="vendorRejected" name="Vendor rejected">
+      <bpmn:incoming>Flow_tellVendorTheyAreRejected_vendorRejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setVendorname" sourceRef="Event_start" targetRef="setVendorname" />
+    <bpmn:sequenceFlow id="Flow_setVendorname_setCreditscore" sourceRef="setVendorname" targetRef="setCreditscore" />
+    <bpmn:sequenceFlow id="Flow_setCreditscore_complianceOfficerApprovesOrRejects" sourceRef="setCreditscore" targetRef="complianceOfficerApprovesOrRejects" />
+    <bpmn:sequenceFlow id="Flow_complianceOfficerApprovesOrRejects_decisionIsApprove" sourceRef="complianceOfficerApprovesOrRejects" targetRef="decisionIsApprove" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApprove_onboardVendor" name="Decision is approve" sourceRef="decisionIsApprove" targetRef="onboardVendor">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "approve"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_onboardVendor_vendorOnboarded" sourceRef="onboardVendor" targetRef="vendorOnboarded" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApprove_tellVendorTheyAreRejected" name="Otherwise" sourceRef="decisionIsApprove" targetRef="tellVendorTheyAreRejected" />
+    <bpmn:sequenceFlow id="Flow_tellVendorTheyAreRejected_vendorRejected" sourceRef="tellVendorTheyAreRejected" targetRef="vendorRejected" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_complianceOfficerApprovesOrRejects" bpmnElement="complianceOfficerApprovesOrRejects"><dc:Bounds x="638" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsApprove" bpmnElement="decisionIsApprove"><dc:Bounds x="788" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onboardVendor" bpmnElement="onboardVendor"><dc:Bounds x="888" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setCreditscore" bpmnElement="setCreditscore"><dc:Bounds x="488" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setVendorname" bpmnElement="setVendorname"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_tellVendorTheyAreRejected" bpmnElement="tellVendorTheyAreRejected"><dc:Bounds x="888" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_vendorOnboarded" bpmnElement="vendorOnboarded"><dc:Bounds x="1038" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_vendorRejected" bpmnElement="vendorRejected"><dc:Bounds x="1038" y="344" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_complianceOfficerApprovesOrRejects_decisionIsApprove" bpmnElement="Flow_complianceOfficerApprovesOrRejects_decisionIsApprove"><di:waypoint x="738" y="232" /><di:waypoint x="788" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsApprove_onboardVendor" bpmnElement="Flow_decisionIsApprove_onboardVendor"><di:waypoint x="838" y="232" /><di:waypoint x="888" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsApprove_tellVendorTheyAreRejected" bpmnElement="Flow_decisionIsApprove_tellVendorTheyAreRejected"><di:waypoint x="838" y="232" /><di:waypoint x="862" y="232" /><di:waypoint x="862" y="362" /><di:waypoint x="888" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_setVendorname" bpmnElement="Flow_Event_start_setVendorname"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onboardVendor_vendorOnboarded" bpmnElement="Flow_onboardVendor_vendorOnboarded"><di:waypoint x="988" y="232" /><di:waypoint x="1038" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setCreditscore_complianceOfficerApprovesOrRejects" bpmnElement="Flow_setCreditscore_complianceOfficerApprovesOrRejects"><di:waypoint x="588" y="232" /><di:waypoint x="638" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setVendorname_setCreditscore" bpmnElement="Flow_setVendorname_setCreditscore"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_tellVendorTheyAreRejected_vendorRejected" bpmnElement="Flow_tellVendorTheyAreRejected_vendorRejected"><di:waypoint x="988" y="362" /><di:waypoint x="1038" y="362" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

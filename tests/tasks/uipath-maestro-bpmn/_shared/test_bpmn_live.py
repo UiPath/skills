@@ -6,6 +6,7 @@ import ast
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -264,6 +265,28 @@ def test_import_exact_imports_from_the_solution_dir_without_flags(
     assert arguments[-1] == str(project.resolve())
     assert "--solution-file" not in arguments
     assert cwd == solution
+
+
+def test_import_exact_never_copies_the_run_directory_into_itself(monkeypatch, tmp_path) -> None:
+    """The process sits in the workspace itself, which also holds the solution the grader makes."""
+    bpmn = tmp_path / "Proj.bpmn"
+    bpmn.write_text("<x/>")
+    (tmp_path / "project.uiproj").write_text("{}")
+    solution = tmp_path / "live" / "Sol"
+
+    def fake_run_cli(arguments, *, timeout, log_file=None, cwd=None):
+        if arguments[2] == "init":
+            solution.mkdir()
+            (solution / "Sol.uipx").write_text("{}")
+        else:
+            source = Path(arguments[-1])
+            assert source not in solution.resolve().parents
+            assert sorted(f.name for f in source.iterdir()) == ["Proj.bpmn", "project.uiproj"]
+            shutil.copytree(source, solution / source.name)
+        return subprocess.CompletedProcess(arguments, 0, '{"Result": "Success", "Data": {}}', "")
+
+    monkeypatch.setattr(bpmn_live, "run_cli", fake_run_cli)
+    assert bpmn_live.import_exact(bpmn, tmp_path, solution) == solution / "Proj"
 
 
 def _rule_process(*, task_name: str = "Rate", script: str, documentation: str = "") -> str:

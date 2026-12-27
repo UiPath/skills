@@ -27,19 +27,15 @@ try:
     from _shared.bpmn_live import (
         BPMN_NS, INCIDENTS_TIMEOUT, UIPATH_NS, VARIABLES_ALL_TIMEOUT, CheckFailure, DebugEvidence,
         declarations, element_output_records, fetch_incidents, fetch_variables, get_ci, import_exact,
-        normalized_identifier, q, root_scope, run_cli,
+        normalized_identifier, q, root_scope, run_cli, stage_project,
     )
 except ImportError:  # imported with _shared itself on sys.path (unit tests)
     import bpmn_check
     from bpmn_live import (
         BPMN_NS, INCIDENTS_TIMEOUT, UIPATH_NS, VARIABLES_ALL_TIMEOUT, CheckFailure, DebugEvidence,
         declarations, element_output_records, fetch_incidents, fetch_variables, get_ci, import_exact,
-        normalized_identifier, q, root_scope, run_cli,
+        normalized_identifier, q, root_scope, run_cli, stage_project,
     )
-
-PROJECT_FILE = "project.uiproj"
-# What `uip maestro bpmn init` scaffolds beside the .bpmn.
-SCAFFOLD_FILES = (PROJECT_FILE, "entry-points.json", "operate.json", "package-descriptor.json", "bindings_v2.json")
 
 FLOW_NODES = frozenset({
     "task", "scriptTask", "serviceTask", "sendTask", "receiveTask", "userTask", "manualTask",
@@ -82,34 +78,6 @@ def require_only(definitions: ET.Element, nodes: set[str], types: frozenset[str]
         problems.append(f"extension types {kinds} (this task runs only {sorted(types)})")
     if problems:
         raise CheckFailure(f"not run: the process uses {'; '.join(problems)}")
-
-
-def stage_project(bpmn_path: Path, stage_dir: Path) -> Path:
-    """Copy the project's scaffold files and its .bpmn into `stage_dir/<Name>/`.
-
-    The skill scaffolds a root-level `<Name>.bpmn` with `bpmn init --path .`, so
-    the project directory can be the workspace itself. Importing that directly
-    copies the grader's own run directory into itself (`ENAMETOOLONG`). Copying
-    only regular scaffold files keeps the rest of the workspace off Studio Web.
-    """
-
-    project_dir = bpmn_path.parent
-    if not (project_dir / PROJECT_FILE).is_file():
-        raise CheckFailure(
-            f"no {PROJECT_FILE} beside {bpmn_path}: the process is not a runnable Maestro "
-            "project (`uip maestro bpmn init` scaffolds one)"
-        )
-    target = stage_dir / bpmn_path.stem
-    if target.exists():
-        shutil.rmtree(target)
-    target.mkdir(parents=True)
-    for name in (*SCAFFOLD_FILES, bpmn_path.name):
-        source = project_dir / name
-        if source.is_symlink():
-            raise CheckFailure(f"{source} is a symlink; the grader uploads only regular project files")
-        if source.is_file():
-            shutil.copyfile(source, target / name)
-    return target / bpmn_path.name
 
 
 @contextmanager
