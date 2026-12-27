@@ -211,7 +211,9 @@ const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(o
 const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string', file: 'file', document: 'file', files: 'array', json: 'object', record: 'object',
   whole: 'integer', int: 'integer', decimal: 'number', amount: 'number', money: 'number', currency: 'number', 'true/false': 'boolean', 'yes or no': 'boolean', 'yes/no': 'boolean', bool: 'boolean', checkbox: 'boolean' };
 // The type a note in brackets says, or undefined for one that says something else, such as "(optional)".
-const typeIn = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : /^(?:(?:one of|from|between)\s+)?\d+(?:\s*(?:,|to|and|or|-|–|\/|…|\.{2,3})\s*(?:(?:or|and|…|\.{3})\s*,?\s*)?\d*)*\d$/i.test(note.trim()) && /\D\d/.test(note.trim()) ? 'number' : undefined);
+const typeOnly = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : /^(?:(?:one of|from|between)\s+)?\d+(?:\s*(?:,|to|and|or|-|–|\/|…|\.{2,3})\s*(?:(?:or|and|…|\.{3})\s*,?\s*)?\d*)*\d$/i.test(note.trim()) && /\D\d/.test(note.trim()) ? 'number' : undefined);
+// "integer, 1 to 10" and "number, in euros" are a type and what else is said of it; "text, file" are two things to pick from
+const typeIn = (note) => { const own = typeOnly(note), [first, ...rest] = note.split(/\s*[,;:]\s*|\s+(?=(?:from|between|in|up to)\s)/); return own ?? (rest.length && !rest.every((x) => TYPES[x.trim().toLowerCase()]) ? TYPES[first.trim().toLowerCase()] : undefined); };
 // "amount (number), choice (yes, no)" -> its parts: a comma in brackets or quotes splits nothing.
 const parts = (s) => s.match(/(?:"(?:[^"\\]|\\.)*"|\([^()]*\)|[^,])+/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
 const NOTED = /^(.+?)\s*\(([^()]*)\)$/;
@@ -256,7 +258,7 @@ function blocks(lines, k) {
 }
 
 // Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
-function tidy(lines, typed) {
+function tidy(lines, typed, bad) {
   // whether a line sets this name, or takes or asks for it: "end: return goods" may only be the name of an end
   const holds = (x, upTo = lines.length) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.slice(0, upTo).some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
   const note = (name, type) => type && typed.push([name.trim(), type]), put = (k, ...now) => lines.splice(k, 1, ...now.map((x) => ({ ...lines[k], ...x })));
@@ -278,6 +280,28 @@ function tidy(lines, typed) {
     if (w < 0 || !/^take\s/i.test(lines[k].s) || TAG.test(lines[k].s) || lines[k].ind !== lines[w + 1].ind) continue;
     let to = w + 1; while (/^take\s/i.test(lines[to].s) && to < k) to++;
     if (to < k) lines.splice(to, 0, ...lines.splice(k, 1));
+  }
+  // "on reject:" under a person's step is the button they press: the ways out of the answer, after the step
+  const bare = (s) => s.toLowerCase().replace(/"/g, '').trim(), near = (x, y) => x.length > 4 && y.length > 4 && x.slice(0, 5) === y.slice(0, 5);
+  // the button itself, else the ones that begin like it: "on rejection" is "reject"
+  const meant = (names, word) => { const same = names.filter((n) => bare(n) === bare(word)); return same.length ? same.slice(0, 1) : names.filter((n) => near(bare(n), bare(word))); };
+  for (let k = lines.length - 1; k >= 0; k--) {
+    const l = lines[k]; if (l.code || !/\[Actions\.HITL[^\]]*\]:?$/i.test(l.s)) continue;
+    let to = k + 1; while (lines[to]?.ind > l.ind) to++;
+    const kids = lines.slice(k + 1, to), ons = kids.filter((x) => x.ind === kids[0].ind && !x.code && !/# @/.test(x.raw) && /^on\s+("[^"]+"|[\p{L} ]+):$/iu.test(x.s)), said = (x) => x.s.slice(3, -1).trim();
+    const listed = kids.map((x) => /^(?:(?:buttons?|options|choices|outcomes):?|ask\s+([A-Za-z_]\w*)\s*[:(])\s*(.+?)\)?$/i.exec(x.s)).find((x) => x && /,|\bor\b/.test(x[2])), plain = ons.filter((x) => /^"?(approv|reject|accept|declin)\p{L}*"?$/iu.test(said(x)));
+    const names = listed ? listed[2].split(/\s*(?:,|\bor\b)\s*/).filter(Boolean) : plain.length > 1 ? plain.map((x) => said(x).replace(/"/g, '')) : plain.length && /^"?(approv|reject)/i.test(said(plain[0])) ? ['approve', 'reject'] : [];
+    const found = ons.map((x) => [x, meant(names, said(x))]).filter(([, n]) => n.length), ways = found.map(([x, n]) => [x, n[0]]); if (!ways.length) continue;
+    const unsure = found.filter(([, n], i) => n.length > 1 || ways.findIndex(([, w]) => w === n[0]) !== i);
+    if (unsure.length) { for (const [x] of unsure) bad(x, `which button this is for is not certain. Name one of ${names.join(', ')}, each once`); continue; }
+    let name = /^([A-Za-z_]\w*)\s*=(?!=)/.exec(l.s)?.[1] ?? listed?.[1]; if (!name) { let n = 2; name = 'decision'; while (lines.some((x) => new RegExp(`\\b${name}\\b`).test(x.s))) name = `decision${n++}`; l.s = `${name} = ${l.s}`; }
+    const out = [], gone = new Set();
+    ways.forEach(([x, n], i) => {
+      let j = lines.indexOf(x), by = x.ind - l.ind; gone.add(x); const last = i && i === names.length - 1;
+      out.push({ ...x, ind: l.ind, said: `${name} is ${n}`, s: last ? 'else:' : `${i ? 'else ' : ''}if ${name} is "${n.replace(/"/g, '')}":` });
+      while (lines[++j]?.ind > x.ind) { gone.add(lines[j]); out.push({ ...lines[j], ind: lines[j].ind - by, raw: lines[j].raw.replace(new RegExp(`^ {0,${by}}`), '') }); }
+    });
+    lines.splice(k + 1, to - k - 1, ...(listed ? [] : [{ ...l, ind: kids[0].ind, s: `buttons: ${names.join(', ')}` }]), ...kids.filter((x) => !gone.has(x)), ...out);
   }
   for (let k = 0; k < lines.length; k++) {
     const l = lines[k]; let m;
@@ -336,6 +360,8 @@ function tidy(lines, typed) {
       });
       put(k, ...rows.map((s) => ({ s }))); k -= rows.length && /Actions\.HITL/i.test(parent.s) ? 1 : 1 - rows.length; continue;
     }
+    // "ask score from 1 to 10" asks for a number called score
+    if (/^ask\s+[^:]+$/i.test(l.s)) l.s = `ask ${parts(l.s.slice(4)).map((x) => { const p = /^([^()"]+?)\s+((?:from|between|of)?\s*\d.*)$/i.exec(x); return p && typeOnly(p[2]) ? `${p[1]} (${p[2].trim()})` : x; }).join(', ')}`;
     // the type of a value, where the line names it
     if ((m = /^(show|ask)\s+([^:]+)$/i.exec(l.s)) && m[2].includes('(')) {
       const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/^\s*(?:one of|either)\s+/i, '').replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
@@ -374,7 +400,7 @@ export function parse(text) {
     if (reads === null) bad(l, 'which parts belong together is not certain. Put brackets around them, as "(a > 1 and b is x) or c is y", without "both", "either" or "neither"'); else l.s = m[1] + ' ' + reads + l.s.slice(m[0].length);
   }
   for (const l of lines) if (!l.code && /\[(?:bpmn:\w+|[A-Z]\w+\.\w+)[^\]]*\]\s*\[/.test(l.s)) bad(l, 'a line names one element. Keep the one that does this step, or write two steps');
-  tidy(lines, typed);
+  tidy(lines, typed, bad);
   // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
   const inWords = (s) => /^([A-Za-z_]\w*(?: \w+){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
   const phrases = new Map(), above = [];
