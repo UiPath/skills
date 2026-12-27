@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="JobAds" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="jobTitle" name="jobTitle" type="string" elementId="Event_start" />
+        <uipath:input id="shortDescriptionIn" name="shortDescription" type="string" elementId="Event_start" />
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:input id="lastDay" name="lastDay" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="jobTitleIn" name="jobTitleIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="shortDescription" name="shortDescription" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="lastDayIn" name="lastDayIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="teamLeadReadsTheJob" />
+        <uipath:inputOutput id="closingDate" name="closingDate" type="string" elementId="workOutTheDayAfter" />
+        <uipath:inputOutput id="ad" name="ad" type="json" elementId="agentWritesTheJobAd" />
+        <uipath:inputOutput id="changes" name="changes" type="string" elementId="teamLeadReadsTheJob" />
+        <uipath:inputOutput id="robotPostjobPutsTheJob_processResponse" name="robotPostjobPutsTheJob_processResponse" type="json" elementId="robotPostjobPutsTheJob" />
+        <uipath:inputOutput id="workOutTheDayAfter_response" name="workOutTheDayAfter_response" type="json" elementId="workOutTheDayAfter" />
+        <uipath:inputOutput id="workOutTheDayAfter_Error" name="workOutTheDayAfter_Error" type="json" elementId="workOutTheDayAfter" />
+        <uipath:inputOutput id="robotRemovejobTakesTheJob_processResponse" name="robotRemovejobTakesTheJob_processResponse" type="json" elementId="robotRemovejobTakesTheJob" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="agentWritesTheJobAd_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="agentWritesTheJobAd_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="A team lead asks for a … on the intranet">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="ac6351ad-32bd-435c-970d-b12b3208b81a" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="jobTitle" type="string" source="=vars.jobTitle" var="jobTitleIn" />
+          <uipath:output name="shortDescription" type="string" source="=vars.shortDescriptionIn" var="shortDescription" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+          <uipath:output name="lastDay" type="string" source="=vars.lastDay" var="lastDayIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_agentWritesTheJobAd</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="agentWritesTheJobAd" name="Agent writes the job ad">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.agentWritesTheJobAd_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.agentWritesTheJobAd_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"jobTitle":"=js:vars.jobTitleIn","shortDescription":"=js:vars.shortDescription","lastDay":"=js:vars.lastDayIn"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="ad" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_agentWritesTheJobAd</bpmn:incoming>
+      <bpmn:incoming>Flow_decisionIsFine_agentWritesTheJobAd</bpmn:incoming>
+      <bpmn:outgoing>Flow_agentWritesTheJobAd_teamLeadReadsTheJob</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="teamLeadReadsTheJob" name="Team lead reads the job ad">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"bbefd461-9220-5c5b-9283-a9430c153925","fields":[{"id":"ad_text","label":"Text","type":"string","direction":"input","binding":"vars.ad.text"},{"id":"changes","label":"Changes","type":"string","direction":"output","variable":"vars.changes"}],"outcomes":[{"id":"fine","name":"fine","type":"string","isPrimary":true,"action":"Continue"},{"id":"change-it","name":"change it","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="bbefd461-9220-5c5b-9283-a9430c153925" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"ad_text":"vars.ad.text"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Team lead reads the job ad" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"ad_text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"ad_text":"=js:vars.ad.text"}]]></uipath:input>
+          <uipath:output name="changes" type="string" source="=changes" var="changes" custom="true" />
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_agentWritesTheJobAd_teamLeadReadsTheJob</bpmn:incoming>
+      <bpmn:outgoing>Flow_teamLeadReadsTheJob_decisionIsChangeIt</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsChangeIt" name="Decision is change it?" default="Flow_decisionIsChangeIt_decisionIsChangeIt_join">
+      <bpmn:incoming>Flow_teamLeadReadsTheJob_decisionIsChangeIt</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsChangeIt_setShortdescription</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsChangeIt_decisionIsChangeIt_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="setShortdescription" name="Set shortDescription">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="shortDescription" type="string" source="=js:vars.shortDescription + &quot;\nChange: &quot; + vars.changes" var="shortDescription" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsChangeIt_setShortdescription</bpmn:incoming>
+      <bpmn:outgoing>Flow_setShortdescription_decisionIsChangeIt_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="decisionIsChangeIt_join">
+      <bpmn:incoming>Flow_setShortdescription_decisionIsChangeIt_join</bpmn:incoming>
+      <bpmn:incoming>Flow_decisionIsChangeIt_decisionIsChangeIt_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsChangeIt_join_decisionIsFine</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="decisionIsFine" name="Decision is fine?" default="Flow_decisionIsFine_agentWritesTheJobAd">
+      <bpmn:incoming>Flow_decisionIsChangeIt_join_decisionIsFine</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsFine_agentWritesTheJobAd</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsFine_parallel</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_decisionIsFine_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_robotPostjobPutsTheJob</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_postTheJobAdOn</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="robotPostjobPutsTheJob" name="Robot PostJob puts the job ad on the website">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"adText":"=js:vars.ad.text"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="robotPostjobPutsTheJob_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_robotPostjobPutsTheJob</bpmn:incoming>
+      <bpmn:outgoing>Flow_robotPostjobPutsTheJob_parallel_join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="postTheJobAdOn" name="Post the job ad on LinkedIn">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_postTheJobAdOn</bpmn:incoming>
+      <bpmn:outgoing>Flow_postTheJobAdOn_parallel_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_robotPostjobPutsTheJob_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_postTheJobAdOn_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_workOutTheDayAfter</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:scriptTask id="workOutTheDayAfter" name="Work out the day after the last day" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="workOutTheDayAfter_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="workOutTheDayAfter_Error" />
+          <uipath:output name="closingDate" type="string" source="=result.response" var="closingDate" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_join_workOutTheDayAfter</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutTheDayAfter_waitUntilClosingdate</bpmn:outgoing>
+      <bpmn:script>return new Date(new Date(vars.lastDayIn).getTime() + 86400000).toISOString();</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:intermediateCatchEvent id="waitUntilClosingdate" name="Wait until closingDate">
+      <bpmn:incoming>Flow_workOutTheDayAfter_waitUntilClosingdate</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitUntilClosingdate_robotRemovejobTakesTheJob</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=js:new Date(vars.closingDate).toISOString()</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="robotRemovejobTakesTheJob" name="Robot RemoveJob takes the job ad off the website">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"jobTitle":"=js:vars.jobTitleIn"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="robotRemovejobTakesTheJob_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_waitUntilClosingdate_robotRemovejobTakesTheJob</bpmn:incoming>
+      <bpmn:outgoing>Flow_robotRemovejobTakesTheJob_emailTheTeamLeadThat</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailTheTeamLeadThat" name="Email the team lead that the job is closed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_robotRemovejobTakesTheJob_emailTheTeamLeadThat</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailTheTeamLeadThat_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailTheTeamLeadThat_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_agentWritesTheJobAd" sourceRef="Event_start" targetRef="agentWritesTheJobAd" />
+    <bpmn:sequenceFlow id="Flow_agentWritesTheJobAd_teamLeadReadsTheJob" sourceRef="agentWritesTheJobAd" targetRef="teamLeadReadsTheJob" />
+    <bpmn:sequenceFlow id="Flow_teamLeadReadsTheJob_decisionIsChangeIt" sourceRef="teamLeadReadsTheJob" targetRef="decisionIsChangeIt" />
+    <bpmn:sequenceFlow id="Flow_decisionIsChangeIt_setShortdescription" name="Decision is change it" sourceRef="decisionIsChangeIt" targetRef="setShortdescription">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "change it"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setShortdescription_decisionIsChangeIt_join" sourceRef="setShortdescription" targetRef="decisionIsChangeIt_join" />
+    <bpmn:sequenceFlow id="Flow_decisionIsChangeIt_decisionIsChangeIt_join" name="Otherwise" sourceRef="decisionIsChangeIt" targetRef="decisionIsChangeIt_join" />
+    <bpmn:sequenceFlow id="Flow_decisionIsChangeIt_join_decisionIsFine" sourceRef="decisionIsChangeIt_join" targetRef="decisionIsFine" />
+    <bpmn:sequenceFlow id="Flow_decisionIsFine_agentWritesTheJobAd" name="Again" sourceRef="decisionIsFine" targetRef="agentWritesTheJobAd" />
+    <bpmn:sequenceFlow id="Flow_decisionIsFine_parallel" name="Done" sourceRef="decisionIsFine" targetRef="parallel">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "fine"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_parallel_robotPostjobPutsTheJob" sourceRef="parallel" targetRef="robotPostjobPutsTheJob" />
+    <bpmn:sequenceFlow id="Flow_parallel_postTheJobAdOn" sourceRef="parallel" targetRef="postTheJobAdOn" />
+    <bpmn:sequenceFlow id="Flow_robotPostjobPutsTheJob_parallel_join" sourceRef="robotPostjobPutsTheJob" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_postTheJobAdOn_parallel_join" sourceRef="postTheJobAdOn" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_workOutTheDayAfter" sourceRef="parallel_join" targetRef="workOutTheDayAfter" />
+    <bpmn:sequenceFlow id="Flow_workOutTheDayAfter_waitUntilClosingdate" sourceRef="workOutTheDayAfter" targetRef="waitUntilClosingdate" />
+    <bpmn:sequenceFlow id="Flow_waitUntilClosingdate_robotRemovejobTakesTheJob" sourceRef="waitUntilClosingdate" targetRef="robotRemovejobTakesTheJob" />
+    <bpmn:sequenceFlow id="Flow_robotRemovejobTakesTheJob_emailTheTeamLeadThat" sourceRef="robotRemovejobTakesTheJob" targetRef="emailTheTeamLeadThat" />
+    <bpmn:sequenceFlow id="Flow_emailTheTeamLeadThat_done" sourceRef="emailTheTeamLeadThat" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_agentWritesTheJobAd" bpmnElement="agentWritesTheJobAd"><dc:Bounds x="338" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsChangeIt" bpmnElement="decisionIsChangeIt"><dc:Bounds x="638" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsChangeIt_join" bpmnElement="decisionIsChangeIt_join"><dc:Bounds x="738" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsFine" bpmnElement="decisionIsFine"><dc:Bounds x="854.6666666666666" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="1874" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_emailTheTeamLeadThat" bpmnElement="emailTheTeamLeadThat"><dc:Bounds x="1724" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="344" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel" bpmnElement="parallel"><dc:Bounds x="988" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel_join" bpmnElement="parallel_join"><dc:Bounds x="1238" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_postTheJobAdOn" bpmnElement="postTheJobAdOn"><dc:Bounds x="1088" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_robotPostjobPutsTheJob" bpmnElement="robotPostjobPutsTheJob"><dc:Bounds x="1088" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_robotRemovejobTakesTheJob" bpmnElement="robotRemovejobTakesTheJob"><dc:Bounds x="1574" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setShortdescription" bpmnElement="setShortdescription"><dc:Bounds x="838" y="208" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_teamLeadReadsTheJob" bpmnElement="teamLeadReadsTheJob"><dc:Bounds x="488" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitUntilClosingdate" bpmnElement="waitUntilClosingdate"><dc:Bounds x="1488" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_workOutTheDayAfter" bpmnElement="workOutTheDayAfter"><dc:Bounds x="1338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_agentWritesTheJobAd_teamLeadReadsTheJob" bpmnElement="Flow_agentWritesTheJobAd_teamLeadReadsTheJob"><di:waypoint x="438" y="362" /><di:waypoint x="488" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsChangeIt_decisionIsChangeIt_join" bpmnElement="Flow_decisionIsChangeIt_decisionIsChangeIt_join"><di:waypoint x="688" y="362" /><di:waypoint x="738" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsChangeIt_join_decisionIsFine" bpmnElement="Flow_decisionIsChangeIt_join_decisionIsFine"><di:waypoint x="788" y="362" /><di:waypoint x="854.6666666666666" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsChangeIt_setShortdescription" bpmnElement="Flow_decisionIsChangeIt_setShortdescription"><di:waypoint x="688" y="362" /><di:waypoint x="712" y="362" /><di:waypoint x="712" y="312" /><di:waypoint x="812" y="312" /><di:waypoint x="812" y="248" /><di:waypoint x="838" y="248" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsFine_agentWritesTheJobAd" bpmnElement="Flow_decisionIsFine_agentWritesTheJobAd"><di:waypoint x="904.6666666666666" y="362" /><di:waypoint x="962" y="362" /><di:waypoint x="962" y="426" /><di:waypoint x="312" y="426" /><di:waypoint x="312" y="362" /><di:waypoint x="338" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsFine_parallel" bpmnElement="Flow_decisionIsFine_parallel"><di:waypoint x="904.6666666666666" y="362" /><di:waypoint x="988" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_emailTheTeamLeadThat_done" bpmnElement="Flow_emailTheTeamLeadThat_done"><di:waypoint x="1824" y="232" /><di:waypoint x="1874" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_agentWritesTheJobAd" bpmnElement="Flow_Event_start_agentWritesTheJobAd"><di:waypoint x="288" y="362" /><di:waypoint x="338" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_join_workOutTheDayAfter" bpmnElement="Flow_parallel_join_workOutTheDayAfter"><di:waypoint x="1288" y="232" /><di:waypoint x="1338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_postTheJobAdOn" bpmnElement="Flow_parallel_postTheJobAdOn"><di:waypoint x="1038" y="362" /><di:waypoint x="1062" y="362" /><di:waypoint x="1062" y="232" /><di:waypoint x="1088" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_robotPostjobPutsTheJob" bpmnElement="Flow_parallel_robotPostjobPutsTheJob"><di:waypoint x="1038" y="362" /><di:waypoint x="1088" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_postTheJobAdOn_parallel_join" bpmnElement="Flow_postTheJobAdOn_parallel_join"><di:waypoint x="1188" y="232" /><di:waypoint x="1238" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_robotPostjobPutsTheJob_parallel_join" bpmnElement="Flow_robotPostjobPutsTheJob_parallel_join"><di:waypoint x="1188" y="362" /><di:waypoint x="1212" y="362" /><di:waypoint x="1212" y="232" /><di:waypoint x="1238" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_robotRemovejobTakesTheJob_emailTheTeamLeadThat" bpmnElement="Flow_robotRemovejobTakesTheJob_emailTheTeamLeadThat"><di:waypoint x="1674" y="232" /><di:waypoint x="1724" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setShortdescription_decisionIsChangeIt_join" bpmnElement="Flow_setShortdescription_decisionIsChangeIt_join"><di:waypoint x="938" y="248" /><di:waypoint x="962" y="248" /><di:waypoint x="962" y="312" /><di:waypoint x="712" y="312" /><di:waypoint x="712" y="362" /><di:waypoint x="738" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_teamLeadReadsTheJob_decisionIsChangeIt" bpmnElement="Flow_teamLeadReadsTheJob_decisionIsChangeIt"><di:waypoint x="588" y="362" /><di:waypoint x="638" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitUntilClosingdate_robotRemovejobTakesTheJob" bpmnElement="Flow_waitUntilClosingdate_robotRemovejobTakesTheJob"><di:waypoint x="1524" y="232" /><di:waypoint x="1574" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_workOutTheDayAfter_waitUntilClosingdate" bpmnElement="Flow_workOutTheDayAfter_waitUntilClosingdate"><di:waypoint x="1438" y="232" /><di:waypoint x="1488" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

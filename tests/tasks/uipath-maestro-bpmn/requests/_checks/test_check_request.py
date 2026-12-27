@@ -217,6 +217,8 @@ OTHER_WAYS = [
     ("catering", "right-button-bought", 'vars.food == "bought"', 'vars.guests == "bought"', "b: no change once the food is bought"),
     ("solar", "right-limit-in-script", "vars.amountIn &gt; vars.limit", "vars.amountIn == vars.limit", "b: the amount is compared with the limit itself, as a size"),
     ("euros", "right-when-it-holds-a-rate", "vars.hasRate == true", "vars.hasRate == false", "b: the last rate is used only then"),
+    ("clinic", "right-wait-beside-the-nurse", "vars.nurseDone != true", "vars.nurseDone == true", "b: the doctor is paged after 10 minutes"),
+    ("jobad", "right-wish-in-description", "vars.changes", "vars.jobTitle", "d: the agent is told what should change"),
     ("bewerbung", "right-answer-in-stage", 'vars.antwort == "Zusage"', 'vars.antwort != "Absage"', "b: ten days without an answer ends it, with nothing in the calendar"),
 ]  # fmt: skip
 
@@ -283,6 +285,16 @@ ANOTHER_WAY = [
 def test_another_way_to_build_it(request_name: str, built: str) -> None:
     """A cancellation is no reply to the picture; a robot that is late is still waited for, also on the second try."""
     assert missed(request_name, BUILT / request_name / f"{built}.bpmn") == []
+
+
+def test_the_amount_of_an_open_step_can_stand_in_its_notes(tmp_path: Path) -> None:
+    need = "b: a no costs the inspection and nothing is repaired"
+    text = (BUILT / "taller" / "right-reception-reads.bpmn").read_text(encoding="utf-8")
+    path = tmp_path / "ReparacionCoches.bpmn"
+    path.write_text(text.replace("cobra 40 euros de la", "cobra la").replace("Cobra40EurosDe", "CobraLa"), encoding="utf-8")
+    assert missed("taller", path) == [need]
+    path.with_suffix(".result.json").write_text('{"ask": "Recepción cobra la revisión: a connection (importe 40, moneda EUR)"}', encoding="utf-8")
+    assert missed("taller", path) == []
 
 
 def test_the_notes_of_a_call_can_be_a_task_of_their_own(tmp_path: Path) -> None:
