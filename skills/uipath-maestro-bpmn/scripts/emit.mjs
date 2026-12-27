@@ -192,7 +192,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   // own, one for each item. A name that is also used outside it can't be, so then the items take turns.
   const inside = new Map(), locals = new Map();
   const uses = (n) => new Set([...reads(ir), ...all(ir).flatMap((s) => [s.cond, ...(s.arms ?? []).map((a) => a.cond)]).flatMap((c) => (c?.parts ?? []).filter((p) => p.rhs?.[0] === '"').map((p) => JSON.parse(p.rhs))), ...all(ir).filter((s) => s !== n).flatMap(setsOf)].map((x) => x.split('.')[0]));
-  if (!ir.inner) for (const s of all(ir)) if (s.t === 'loop' && !s.sequential) {
+  for (const s of all(ir)) if (s.t === 'loop' && !s.sequential) {
     const own = new Set(flat(s.steps).flatMap((k) => [...setsOf(k), ...(k.asks ?? [])])), kept = s.steps;
     const within = new Set(reads({ starts: [], paths: [{ steps: kept }], anywhere: [] }).map((x) => x.split('.')[0]));
     s.steps = []; const beyond = uses(s); s.steps = kept;
@@ -260,21 +260,27 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     vars.set(o.x, `  .output(${q(o.x)}, ${q(o.type)}, { name: ${q(as)}${o.shared ? '' : `, elementId: ${q(o.end)}`} })`);
     return { name: as, type: o.type, source, var: o.x };
   };
-  // A loop is named the way Studio Web names it, `iterator[N]` with its own N, and its item is read under `.item`; under any
-  // other name the engine gives null, and nothing fails.
+  // A loop is named the way Studio Web names it, `iterator[N]`, and its item is read under `.item`; under any other name the
+  // engine gives null, and nothing fails. N is how deep the loop is: a script in `iterator[1]` with no `iterator[0]` around it fails.
   const loops = new Map();
   const item = (root) => (root === 'error' ? caught : `iterator[${loops.get(root)}].item`), counter = (x) => x.replace(/\]\.item\.loopCounter\b/g, '].loopCounter');
   // `error` in an "on error" is what went wrong there, unless the outline has a name of its own for it
   let caught = null;
   const usesError = (h) => h.kind === 'error' && !named.has('error') && reads({ starts: [], paths: [{ steps: h.steps }], anywhere: [] }).some((x) => x.split('.')[0] === 'error');
   const within = (as, items, write) => { const was = caught; caught = as; const out = write([...items.filter((x) => x !== 'error'), 'error']); caught = was; return out; };
-  let loopCount = ir.loops ?? 0;
-  const ref = (name, items) => { const [root, ...rest] = name.split('.'); return items.includes(root) ? counter([item(root), ...(root === 'error' && !rest.length ? ['message'] : rest)].join('.')) : `vars.${path(name)}`; };
+  const around = ir.around ?? []; // the loops that new steps are put in
+  // what went wrong is in the detail; the message only says what kind of step failed
+  const wrong = () => `(${caught}.detail || ${caught}.message)`;
+  const ref = (name, items) => { const [root, ...rest] = name.split('.'); if (root === 'error' && items.includes(root) && /^(message)?$/.test(rest.join('.'))) return wrong(); return items.includes(root) ? counter([item(root), ...rest].join('.')) : `vars.${path(name)}`; };
   // what the start takes is read as a value where sizes are compared, or where both are of one type: "priority is urgent" is text beside a yes-or-no called urgent
   const like = (p, w) => /^[<>]/.test(p.op) || (types.get(p.lhs) ?? 'string') === (types.get(w) ?? 'string');
   const value = (p, items) => { const rhs = p.rhs, w = rhs.startsWith('"') ? JSON.parse(rhs) : null; return w && !p.quoted && !(/=$/.test(p.op) && !/^[<>]/.test(p.op) && answers.has(p.lhs)) && (named.has(w.split('.')[0]) || (taking.has(w.split('.')[0]) && like(p, w)) || items.includes(w.split('.')[0])) && /^[A-Za-z_][\w.]*$/.test(w) ? (items.includes(w.split('.')[0]) || read(w.split('.')[0]), ref(w, items)) : rhs; };
   // code the outline gives, with each variable under the id it got
-  const js = (code, items) => counter(code.replace(/\bvars\.([A-Za-z_]\w*)/g, (_, root) => { if (items.includes(root)) return item(root); read(root); return `vars.${path(root)}`; }));
+  const js = (code, items) => counter(code.replace(/\bvars\.([A-Za-z_]\w*)(\.message\b)?/g, (m, root, says = '', at) => {
+    if (root === 'error' && items.includes(root)) return says ? wrong() : /^\s*(\?\.|[.[])/.test(code.slice(at + m.length)) ? caught : `Object.assign({}, ${caught}, { message: ${caught}.detail || ${caught}.message })`;
+    if (items.includes(root)) return item(root) + says;
+    read(root); return `vars.${path(root)}${says}`;
+  }));
   // a value the outline gives a step, as the builder takes it
   const give = (x, items) => {
     if (x.type) return `=js:${x.js.split(/("(?:[^"\\]|\\.)*")/).map((t, i) => (i % 2 ? t : js(t, items))).join('')}`;
@@ -347,7 +353,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const source = (base, f) => (f === null ? `=${base}` : /^[A-Za-z_$][\w$.]*$/.test(f) ? `=${base}.${f}` : `=this[${JSON.stringify(f)}]`);
   const object = (values, items) => `{ ${values.map((x) => `${q(x.name)}: ${s2(give(x.value, items))}`).join(', ')} }`, s2 = (x) => q(x);
   // a script sees a loop's item only when it is passed in, and an inner loop's only with the ones around it
-  const passed = (code, items) => { const own = items.filter((x) => x !== 'error'); return own.some((x) => new RegExp(`\\bvars\\.${x}\\b`).test(code)) ? [`inputs: { ${own.map((x) => `'iterator[${loops.get(x)}]': '=iterator[${loops.get(x)}]'`).join(', ')} }`] : []; };
+  const passed = (code, items) => { const own = items.filter((x) => x !== 'error'); return own.some((x) => new RegExp(`\\bvars\\.${x}\\b`).test(code)) ? [`inputs: { ${[...around, ...own.map((x) => loops.get(x))].map((n) => `'iterator[${n}]': '=iterator[${n}]'`).join(', ')} }`] : []; };
   // The line of a step that has all it needs, or null when it is still to be connected.
   const complete = (s, sid, pad, items) => {
     const type = s.el.variantOf ?? s.el.id, o = { id: sid, name: s.label, pad }, w = s.uses;
@@ -452,7 +458,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (s.t === 'loop' || s.t === 'block') {
       const sid = (s._id = id(s.label, 'block')), inner = s.t === 'loop' ? [...items, s.item] : items;
       let loop = '';
-      const n = s.t === 'loop' ? loopCount++ : 0, outer = loops.get(s.item);
+      const n = Math.max(-1, ...around, ...items.map((x) => loops.get(x) ?? -1)) + 1, outer = loops.get(s.item);
       if (s.t === 'loop') { const list = LIST.test(s.list) ? s.list : id(s.list, 'list'); if (!items.includes(list.split('.')[0])) read(list.split('.')[0]); loop = `, loop: { collection: ${q(`=js:${ref(list, items)}`)}, itemVar: ${q(`iterator[${n}]`)}${s.sequential ? ', sequential: true' : ''} }`; }
       if (s.t === 'loop') loops.set(s.item, n);
       const body = scope(sid, s.steps, ind, inner, s);
