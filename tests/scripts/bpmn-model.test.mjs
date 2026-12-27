@@ -2414,3 +2414,37 @@ test("going on after a failed step that somebody was only told about is said", (
   assert.match(s(`charge card ${T}`, `open Jira ticket ${APP}`), told);
   for (const [why, ...x] of [["ends", `charge card ${T}`, `email customer ${APP}\n      end: not paid`], ["meant", `charge card ${T}`, `email customer ${APP}\n      go on`], ["another does it", `charge card ${T}`, `charge by hand ${T}`], ["a person does it", `charge card ${T}`, `clerk charges card [Actions.HITL]\n        show card`], ["the step only told somebody", `tell finance ${APP}`, `open Jira ticket ${APP}`], ["nothing comes after", `charge card ${T}`, `email customer ${APP}`, "end"]]) assert.doesNotMatch(s(...x), /although/, why);
 });
+
+test("an end after a no in a \"for each\" is said to end only that round", () => {
+  const s = (end, how = ", one at a time") => build(`when order comes in [bpmn:StartEvent]:\n  take approvers (list), total (number)\n  for each approver in approvers${how}:\n    decision = approver approves order [Actions.HITL]\n      show total\n    if decision is reject:\n      ${end}\n  order it ${T}`, EVERY).ir.openValues.join("\n");
+  assert.match(s("end"), /ends only this round, .* and then comes "Order it"/); assert.match(s("end: refused", ""), /ends only this round/);
+  for (const x of ["stop everything", "end: approver done"]) assert.doesNotMatch(s(x), /only this round/, x);
+});
+
+test("an email as an internal message, rules on free text, an email's yes or no, and a season as a plain start are refused", () => {
+  const list = { Entries: [...EVERY.Entries, el("Maestro.SendMessageEvent", [at("step", "bpmn:SendTask")]), el("Orchestrator.BusinessRules", [at("step", "bpmn:BusinessRuleTask")]), el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition")]), el("Intsvc.WaitForEvent", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")])] };
+  const s = (body, when = "run starts", start = "bpmn:StartEvent") => { const b = build(`when ${when} [${start}]:\n  ${body}`, list); return b.errors ? String(b.errors) : placeholders(b.ir).join("\n"); };
+  assert.match(s("email applicant the result [Maestro.SendMessageEvent]"), /only reaches another Maestro process/);
+  assert.doesNotMatch(s('tell warehouse "order-ready" [Maestro.SendMessageEvent]'), /only reaches/);
+  assert.match(s("check message for urgent problems [Orchestrator.BusinessRules]"), /can't read what somebody wrote/);
+  for (const x of ["check email address against blocklist", "check claim against policy"]) assert.equal(s(`${x} [Orchestrator.BusinessRules]`), "", x);
+  for (const x of ["market day begins", "week starts", "the new month arrives"]) assert.match(s(`A ${T}`, x), /starts by the calendar/, x);
+  assert.equal(s(`A ${T}`, "new employee starts"), "");
+  assert.match(s(`take stays (true or false)\n  A ${T}`, "tenant answers by email", "Intsvc.EventTrigger"), /an email holds text, and no "stays"/);
+  assert.doesNotMatch(s(`take reply\n  A ${T}`, "tenant answers by email", "Intsvc.EventTrigger"), /holds text/);
+});
+
+test("what a person gets hold of and never gives to the process is said", () => {
+  const s = (task) => build(`when run starts [bpmn:StartEvent]:\n  take who\n  ${task}\n  A ${T}`, EVERY).ir.openValues.join("\n");
+  assert.match(s("HR collects passport copy [Actions.HITL]\n    show who"), /nothing of this comes back.*"ask/);
+  assert.doesNotMatch(s("HR collects passport copy [Actions.HITL]\n    show who\n    ask copy (file)"), /comes back/);
+  assert.doesNotMatch(s("warehouse packs pallet [Actions.HITL]\n    show who"), /comes back/);
+});
+
+test("a pattern in code is left as it is, and a long step name keeps its last words", () => {
+  const s = (js) => build(`when run starts [bpmn:StartEvent]:\n  take reply, i (number), change\n  x = read it [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`, EVERY);
+  for (const [js, out] of [["return /change/i.test(reply)", "return /change/i.test(vars.reply"], ["return /[/]change/.test(reply) || i / 2 > 1", "/[/]change/.test(vars.reply"]]) { const b = s(js); assert.equal(b.errors, undefined, String(b.errors)); assert.ok(b.source.replace(/\\\\/g, "\\").includes(out), b.source); }
+  const free = build(`when run starts [bpmn:StartEvent]:\n  take reply\n  x = read it [BPMN.ScriptTask]\n    js: return /change/i.test(vars.reply)\n  if x is true:\n    A ${T}`, EVERY);
+  assert.equal(free.errors, undefined, String(free.errors));
+  assert.match(build(`when run starts [bpmn:StartEvent]:\n  post that the order is still waiting for Packing in Teams ${T}`, EVERY).source, /name: "Post that the order is still … Packing in Teams"/);
+});
