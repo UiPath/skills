@@ -1,7 +1,7 @@
 // The code of a script step, as the engine runs it: it sees the process's variables under `vars`, and nothing by its bare name.
 const DECLARES = (n) => new RegExp(`\\b(?:const|let|var|function|class|catch)\\b[^;=\\n]*[\\s,{[(]${n}\\b|[(,]\\s*${n}\\s*(?:,[^()]*)?\\)\\s*(?:=>|\\{)|\\b${n}\\s*=>`);
 // A pattern such as /urgent/i, which stands where a value can start: not after a name, where "/" divides.
-const PATTERN = String.raw`(?:(?<![\w$)\]]\s*)|(?<=\b(?:return|typeof|case|in|of|else|do|void)\s*))\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*`;
+export const PATTERN = String.raw`(?:(?<![\w$)\]]\s*)|(?<=\b(?:return|typeof|case|in|of|else|do|void)\s*))\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*`;
 const TOKEN = new RegExp(String.raw`\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\`(?:\\.|[^\`\\])*\`|${PATTERN}|\.{3}|[A-Za-z_$][\w$]*|\s+|[^]`, 'g');
 // `return total * 2` -> `return vars.total * 2`, for each of the names the process holds that the code has not made its own.
 export function bare(code, names) {

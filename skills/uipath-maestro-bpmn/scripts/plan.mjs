@@ -2,7 +2,7 @@
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
 import { condition, valueReads, pieces, short } from './outline.mjs';
-import { bare, gives, ofError, strays, fieldless, unheld } from './code.mjs';
+import { PATTERN, bare, gives, ofError, strays, fieldless, unheld } from './code.mjs';
 import { language } from './language.mjs';
 
 const typeOf = (s) => s.el?.variantOf ?? s.el?.id;
@@ -291,9 +291,13 @@ export function placeholders(ir) {
   const tasks = all(ir).filter((s) => s.t === 'task'), unsent = tasks.filter((s) => (/^bpmn:(Manual)?Task$/.test(s.pin) && TELLS.test(s.label)) || (s.pin === 'bpmn:Task' && SENDS.test(s.label)) || (s.pin === 'bpmn:IntermediateThrowEvent' && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) || (s.pin === 'bpmn:SendTask' && MAIL.test(s.label)));
   const mailed = all(ir).filter((s) => /^(Maestro\.SendMessageEvent|bpmn:(IntermediateThrow|End)Event\|bpmn:MessageEventDefinition)$/.test(s.pin ?? '') && MAIL.test(s.label ?? '')), reads = tasks.filter((s) => s.pin === 'Orchestrator.BusinessRules' && /\b(messages?|free text|text|e-?mails?|repl(y|ies)|letters?|comments?|complaints?)\b(?!\s+(address|domain|type|kind|length|count|size|format|id))/i.test(s.label));
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)), sure = boxes.filter((s) => SYSTEM.test(s.label)), rest = boxes.filter((s) => !sure.includes(s));
+  // a person who is shown nothing can't tell which case it is about
+  const holds = (n) => [...new Set([...ir.starts.flatMap((s) => s.takes.map((x) => x.name)), ...all(ir).filter((s) => s.n < n).flatMap((s) => [...setsOf(s), ...(s.t === 'loop' && s.item ? [s.item] : [])])])];
+  const blind = tasks.filter((s) => isForm(s) && !s.uses && !s.shows?.length && !s.values?.length).map((s) => [s, holds(s.n)]).filter(([, has]) => has.length);
   // a start at a time of its own is a schedule, and the user is asked for the time
   const timed = ir.starts.filter((s) => s.pin === 'bpmn:StartEvent' && /^((on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)|(?:\S+\s+){0,3}?\S*(day|week|weekend|month|quarter|year|morning|evening|night)\s+(begins?|starts?|arrives?|comes?|ends?|is here|dawns))$/i.test(s.trigger ?? '')).map((s) => `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`);
   return [...timed, ...mailed.map((s) => `line ${s.n} "${s.src}": [${s.pin}] only reaches another process that waits for this message, so no email goes out. Give the email a step of its own with [Intsvc.ActivityExecution], also when the user picks the app later`),
+    ...blind.map(([s, has]) => `line ${s.n} "${s.src}": this person sees nothing but the name of the step. Add "show <name>, <name>" under it with what they need to do it. The process holds ${has.slice(0, 12).join(', ')}`),
     ...reads.map((s) => `line ${s.n} "${s.src}": business rules compare values and can't read what somebody wrote. End the line with [Orchestrator.StartAgentJob]. When the rules do look at a value, name that value in the line`), ...unsent.map((s) => `line ${s.n} "${s.src}": [${s.pin}] sends nothing, so nobody hears of it. End the line with what sends it, such as [Intsvc.ActivityExecution] for mail or a chat app, also when the user picks the app later, or [Actions.HITL] when that person does something the process waits for${SENDS.test(s.label) ? '; [bpmn:ManualTask] only for goods a person hands over or sends' : ''}`), ...systems(sure, rest)];
 }
 function systems(sure, rest) {
@@ -302,13 +306,18 @@ function systems(sure, rest) {
 // What went wrong comes as free text, so no fixed words will match it.
 function judged(ir) {
   // so does what somebody writes back, which has to be read first
-  const WRITTEN = '(?:reply|message|body|text|comment|feedback|e?mail)s?';
-  for (const s of all(ir)) for (const code of [s.script, ...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').map((a) => a.text)].filter(Boolean)) {
-    const n = new RegExp(`/[a-z]*\\.test\\(\\s*(?:String\\()?\\s*(?:vars\\.)?([\\w.]*${WRITTEN}(?:In)?)\\b`, 'i').exec(code)?.[1] ?? new RegExp(`(?<![\\w$.])(?:vars\\.)?([\\w.]*${WRITTEN})\\b[^;\\n]*?(?:\\.(?:includes|match|search|indexOf)\\(\\s*["'/]|\\s+contains\\s)`, 'i').exec(code)?.[1];
-    if (n && !/^(?:vars\.)?(error|response)\b/.test(n)) (ir.maybeEmpty ??= []).push(`${s.label ?? s.src ?? 'A decision'} (line ${s.n}): looks for words in "${n}", which somebody wrote, so "no change needed" counts as a change. When it has to know what they mean, a step before it reads it and gives the answer, such as an agent; when the request itself names the words, leave it`);
-  }
+  // code that looks for words in what somebody wrote takes "no change needed" for a change; a step's name says when the request names the words
+  const WRITTEN = /(?<![\w$.])(?:vars\.)?((?!vars\b|error\b|response\b)[\w.]*(?:reply|message|body|text|comment|feedback)s?)(?:In)?\b/i, words = (code) => [...code.matchAll(new RegExp(`${PATTERN}|"[^"\\n]*"|'[^'\\n]*'|\`[^\`]*\``, 'g'))].map((m) => m[0].replace(/\/[a-z]*$/, '')).filter((x) => !/\\[dw]|\[/.test(x)).flatMap((x) => x.toLowerCase().match(/\p{L}{3,}/gu) ?? []);
+  const sought = all(ir).flatMap((s) => {
+    const n = s.script && /\.(?:test|includes|match|search|indexOf)\(/.test(s.script) && WRITTEN.exec(s.script)?.[1], of = n ? words(s.script) : [];
+    return of.length && !of.some((w) => s.label.toLowerCase().includes(w)) ? [`line ${s.n} "${s.src}": this looks for words in "${n}", which somebody wrote, so "no change needed" counts as a change. End the line with [Orchestrator.StartAgentJob], which reads it and gives the answer. Only when the request itself names the words, keep the code and put them in the step's name, as "look for STOP in the message"`] : [];
+  });
+  for (const s of all(ir)) for (const a of s.arms ?? []) { const n = /\s+contains\s/i.test(a.text ?? '') && WRITTEN.exec(a.text)?.[1]; if (n) (ir.maybeEmpty ??= []).push(`"${a.src}" (line ${a.n}): looks for words in "${n}", which somebody wrote. When it has to know what they mean, a step before it reads it and gives the answer, such as an agent; when the request itself names the words, leave it`); }
+  // nor does what they wrote come with a yes or no: "reply.wantsChanges is true"
+  const texts = new Set(all(ir).filter((s) => s.out && /^Intsvc\.WaitForEvent/.test(s.pin ?? '') && /\b(writes?|wrote|repl(?:y|ies)|answers?|responds?|response|e-?mails?|messages?)\b/i.test(s.label)).map((s) => s.out));
+  const claims = all(ir).flatMap((s) => [...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else'), ...(s.until ? [{ text: s.until, ...s.untilAt }] : [])]).flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^(true|false)$/.test(x.rhs) && texts.has(x.lhs.split('.')[0])); return p ? [`line ${a.n} "${a.src}": what comes back is text somebody wrote, and holds no "${p.lhs}". Add a step before this that reads it and gives the answer, such as an agent, and ask for that answer here`] : []; });
   const wrote = (n) => ir.events?.has(n.split('.')[0]) && /(reply|message|body|text|content|answer|response|comment)s?$/i.test(n);
-  const read = all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^[=!]=$/.test(x.op) && x.rhs[0] === '"' && (wrote(x.lhs) || (ir.events?.has(x.lhs.split('.')[0]) && x.rhs.trim().split(/\s+/).length > 2))); return p ? [`line ${a.n} "${a.src}": "${p.lhs}" is what somebody wrote, which never equals fixed words. Add a step before this that reads it and keeps its answer, such as an agent, and ask for that answer here`] : []; }));
+  const read = [...sought, ...claims, ...all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else').flatMap((a) => { const p = condition(a.text)?.parts?.find((x) => x.lhs && /^[=!]=$/.test(x.op) && x.rhs[0] === '"' && (wrote(x.lhs) || (ir.events?.has(x.lhs.split('.')[0]) && x.rhs.trim().split(/\s+/).length > 2))); return p ? [`line ${a.n} "${a.src}": "${p.lhs}" is what somebody wrote, which never equals fixed words. Add a step before this that reads it and keeps its answer, such as an agent, and ask for that answer here`] : []; }))];
   if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return read;
   return [...read, ...all(ir).flatMap((s) => (s.arms ?? []).filter((a) => a.kw && a.kw !== 'else' && condition(a.text)?.parts?.some((p) => /^error(\.message)?$/.test(p.lhs ?? '') && p.rhs[0] === '"')).map((a) => `line ${a.n} "${a.src}": an error comes as free text, which never equals fixed words. Add a step before this that judges {error.message} and keeps its answer, such as an agent, and ask for that answer here`))];
 }

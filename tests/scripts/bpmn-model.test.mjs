@@ -2193,9 +2193,9 @@ test("a web request's own name with a field read of it later has to say which is
 });
 
 test("a path that only ends is pointed out without asking for a second run", posix, (t) => {
-  const s = sandbox(t), o = "when leave asked [bpmn:StartEvent]:\n  take employee\n  decision = manager decides [Actions.HITL]\n  if decision is approve:\n    book leave [bpmn:Task]\n    end: booked\n  else:\n    end: rejected\n";
+  const s = sandbox(t), o = "when leave asked [bpmn:StartEvent]:\n  take employee\n  decision = manager decides [Actions.HITL]\n    show employee\n  if decision is approve:\n    book leave [bpmn:Task]\n    end: booked\n  else:\n    end: rejected\n";
   const r = s.run(["--name", "Claims"], ON, o).json();
-  assert.deepEqual(r.onlyEnds, ['"else" (line 8): nothing is done here, it only ends']); assert.equal(r.openValues, undefined);
+  assert.deepEqual(r.onlyEnds, ['"else" (line 9): nothing is done here, it only ends']); assert.equal(r.openValues, undefined);
   const only = sandbox(t), look = only.run(["--name", "Claims", "--model-only"], ON, o).json();
   assert.deepEqual(JSON.parse(readFileSync(resolve(only.work, look.result), "utf8")).onlyEnds, r.onlyEnds, "a first look keeps it in the result file");
   assert.match(r.next, /^When the request says something happens at a line in `onlyEnds`.* Otherwise change nothing: your whole reply is/);
@@ -2442,9 +2442,9 @@ test("what a person gets hold of and never gives to the process is said", () => 
 });
 
 test("a pattern in code is left as it is, and a long step name keeps its last words", () => {
-  const s = (js) => build(`when run starts [bpmn:StartEvent]:\n  take reply, i (number), change\n  x = read it [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`, EVERY);
+  const s = (js) => build(`when run starts [bpmn:StartEvent]:\n  take reply, i (number), change\n  x = look for change [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`, EVERY);
   for (const [js, out] of [["return /change/i.test(reply)", "return /change/i.test(vars.reply"], ["return /[/]change/.test(reply) || i / 2 > 1", "/[/]change/.test(vars.reply"]]) { const b = s(js); assert.equal(b.errors, undefined, String(b.errors)); assert.ok(b.source.replace(/\\\\/g, "\\").includes(out), b.source); }
-  const free = build(`when run starts [bpmn:StartEvent]:\n  take reply\n  x = read it [BPMN.ScriptTask]\n    js: return /change/i.test(vars.reply)\n  if x is true:\n    A ${T}`, EVERY);
+  const free = build(`when run starts [bpmn:StartEvent]:\n  take reply\n  x = look for change [BPMN.ScriptTask]\n    js: return /change/i.test(vars.reply)\n  if x is true:\n    A ${T}`, EVERY);
   assert.equal(free.errors, undefined, String(free.errors));
   assert.match(build(`when run starts [bpmn:StartEvent]:\n  post that the order is still waiting for Packing in Teams ${T}`, EVERY).source, /name: "Post that the order is still … Packing in Teams"/);
 });
@@ -2456,7 +2456,7 @@ test("a named answer that is only a pressed button, with no buttons named, is re
   assert.match(s("score = member scores application [Actions.HITL]\n    show who", `  if score is more than 5:\n    A ${T}`), told);
   assert.equal(s("member scores application [Actions.HITL]\n    show who\n    ask score (number)", sum), "");
   assert.equal(s("score = member scores application [Actions.HITL]\n    show who", `  if score is good:\n    A ${T}\n  B ${T}\n    said = score`), "");
-  assert.equal(s("score = member scores application [Actions.HITL]\n    show who", `  x = read it [BPMN.ScriptTask]\n    js: return vars.score === "good"\n  if x is true:\n    A ${T}`), "");
+  assert.equal(s("score = member scores application [Actions.HITL]\n    show who", `  x = look for change [BPMN.ScriptTask]\n    js: return vars.score === "good"\n  if x is true:\n    A ${T}`), "");
 });
 
 test("a start by the calendar in other words, the user's own app, an email as a message event, and words looked for in a reply", () => {
@@ -2470,4 +2470,24 @@ test("a start by the calendar in other words, the user's own app, an email as a 
   const look = (js) => s("run starts", plain, `x = read it [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`);
   for (const js of ["return /change/i.test(vars.reply)", 'return reply.toLowerCase().includes("change")']) assert.match(look(js), /looks for words in/, js);
   assert.doesNotMatch(look("return vars.reply.length > 5"), /looks for words/);
+});
+
+test("a person has to be shown something, and what somebody wrote is read and not searched", () => {
+  const s = (body, take = "  take photo, reply\n") => { const b = build(`when run starts [bpmn:StartEvent]:\n${take}  ${body}\n  A ${T}`, EVERY); return b.errors ? String(b.errors) : placeholders(b.ir).join("\n"); };
+  assert.match(s("artist paints it [Actions.HITL]"), /sees nothing but the name of the step.*The process holds photo, reply/);
+  assert.match(s("artist paints it [Actions.HITL]\n    ask colour"), /sees nothing/);
+  assert.equal(s("artist paints it [Actions.HITL]\n    show photo"), ""); assert.equal(s("artist paints it [Actions.HITL]", ""), "");
+  const look = (name, js) => s(`x = ${name} [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`);
+  for (const js of ["return /chest pain|bleeding/i.test(vars.reply)", 'const t = vars.reply.toLowerCase(); return ["pain", "blood"].some((w) => t.includes(w))']) assert.match(look("judge urgency", js), /looks for words in "reply"/, js);
+  assert.doesNotMatch(look("look for STOP", "return /stop/i.test(vars.reply)"), /looks for words/);
+  for (const js of ["return vars.reply.length > 5", "return /\\d+/.test(vars.reply)", 'return vars.photo.includes("png")']) assert.doesNotMatch(look("judge it", js), /looks for words/, js);
+});
+
+test("a reply holds no yes or no, and a wait between two looks is short for now", () => {
+  const list = { Entries: [...EVERY.Entries, el("Intsvc.WaitForEvent", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")])] };
+  const s = (name, check) => String(build(`when run starts [bpmn:StartEvent]:\n  reply = ${name} [Intsvc.WaitForEvent]\n  if ${check}:\n    A ${T}`, list).errors ?? "");
+  assert.match(s("wait for the customer to write back", "reply.wantsChanges is true"), /text somebody wrote, and holds no "reply.wantsChanges"/);
+  assert.equal(s("wait for ticket update", "reply.closed is true"), "");
+  const wait = (line) => /timer: "(\w+)"/.exec(build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    x = look at meter ${T}\n    ${line}\n  until x is ok`, EVERY).source)[1];
+  assert.equal(wait("wait until next look"), "PT15M"); assert.equal(wait("wait until next month"), "P1D"); assert.equal(wait("wait 5 minutes"), "PT5M");
 });

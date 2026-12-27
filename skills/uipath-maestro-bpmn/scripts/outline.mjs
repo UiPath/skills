@@ -750,6 +750,9 @@ export function parse(text) {
   const first = (x) => (x.meanwhile ? 0 : /remind|nudge|follow|chase/i.test(x.event) ? 1 : 2);
   // every handler, now that its place is known
   const walk = (list) => { for (const k of list) { if (isHandler(k)) settle(k); [...(k.handlers ?? []), ...(k.t === 'race' ? k.arms : [])].filter((x) => x.soon && !x.timer.cycle).sort((a, b) => first(a) - first(b)).forEach((x, n) => { x.timer = `P${n + 1}D`; }); for (const x of ['steps', 'handlers']) if (k[x]) walk(k[x]); k.branches?.forEach(walk); k.arms?.forEach((a) => walk(a.steps)); } };
+  // a wait between two looks, "wait until next check" in a "repeat:", is short: with a day for now it would look once a day
+  const paced = (list, round) => { for (const k of list) { if (round && k.t === 'task' && k.soon && !/(day|week|month|morning|evening|night|year)/i.test(k.label)) k.timer = 'PT15M'; for (const x of [k.steps, ...(k.branches ?? []), ...(k.arms ?? []).map((a) => a.steps), ...(k.handlers ?? []).map((h) => h.steps)]) if (x) paced(x, round || k.t === 'repeat'); } };
+  paths.forEach((p) => paced(p.steps, false));
   paths.forEach((p) => walk(p.steps)); walk(anywhere);
   return { paths, anywhere, errors, events, arrive, spelled, untyped, doubtful, typed: typed.map(([n, t]) => [join(latin(n)), t]) };
 }
