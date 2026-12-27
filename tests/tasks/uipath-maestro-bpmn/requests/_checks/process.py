@@ -49,7 +49,7 @@ OPEN_KINDS = (
 )
 
 # A choice on a fixed answer, such as =js:vars.decision == "approve", with nothing else in it.
-IS_TEXT = re.compile(r"""^\s*=js:\s*\(*vars\.(\w+)\s*(===?|!==?)\s*["']([^"']*)["']\)*\s*$""")
+IS_TEXT = re.compile(r"""^\s*=js:\s*\(*vars\.(\w+)\s*(===?|!==?)\s*["']?((?<=["'])[^"']*(?=["'])|true|false|\d+)["']?\)*\s*$""")
 
 
 def _clash(x: tuple[str, str, bool], y: tuple[str, str, bool]) -> bool:
@@ -82,6 +82,7 @@ class Graph:
         for node in self.n.values():
             self._untyped(node, lenient)
         self._connect()
+        self._settle()
         self.starts = [i for i, x in self.n.items() if x["k"] == "startEvent" and not x["parent"]]
         self.globals = [i for i, x in self.n.items() if x["event"] and not x["parent"]]
 
@@ -207,53 +208,68 @@ class Graph:
             and (f is None or f(x))
         ]
 
-    def reach(self, a, without: Iterable[str] = ()) -> set[str]:
-        walls, seen = set(without), set()
-        todo = [i for i in ([a] if isinstance(a, str) else a) if i not in walls]
+    def _settle(self) -> None:
+        """What a choice on a fixed answer settles for the choices after it, and which step sets the answer anew.
+
+        "If approved" followed by "if rejected" never runs both, so no path here does either. An answer that a step can
+        change while another path runs, beside a split or in a "meanwhile", settles nothing."""
+        self.known: dict[tuple[str, str], frozenset] = {}
+        for i in {f["a"] for f in self.flows}:
+            out = {f["b"]: IS_TEXT.search(f["cond"]) for f in self.flows if f["a"] == i and f["cond"]}
+            told = {b: (m[1], m[3], m[2][0] == "=") for b, m in out.items() if m}
+            for f in self.flows:
+                if f["a"] == i and (f["b"] in told or not f["cond"]):
+                    here = [told[f["b"]]] if f["b"] in told else [(v, x, not same) for v, x, same in told.values()]
+                    self.known[i, f["b"]] = frozenset(here)
+        answers = {fact[0] for facts in self.known.values() for fact in facts}
+        writes = {i: set(re.findall(r'\bvar="(\w+)"', x["xml"])) & answers for i, x in self.n.items()}
+        beside = [i for i, x in self.n.items() if x["k"] in ("parallelGateway", "inclusiveGateway") or x["event"] or not x["stops"]]
+        shared = {v for i in self._walk([(i, frozenset()) for i in beside], (), {})[0] for v in writes.get(i, ())}
+        self.known = {way: frozenset(x for x in facts if x[0] not in shared) for way, facts in self.known.items()}
+        self.sets = {
+            i: {v: re.search(rf'source="=js:(?:&quot;([^&"]*)&quot;|(true|false|\d+))"[^>]*\bvar="{v}"', self.n[i]["xml"]) for v in found}
+            for i, found in writes.items()
+            if found
+        }
+        begin = [(i, frozenset()) for i, x in self.n.items() if x["k"] == "startEvent" and not x["parent"] or x["event"]]
+        self.states = self._walk(begin, (), self.known)[1]
+
+    def _walk(self, begin, walls, known) -> tuple[set[str], dict[str, set[frozenset]]]:
+        states: dict[str, set[frozenset]] = {}
+        todo = [(i, facts) for i, facts in begin if i not in walls]
         while todo:
-            i = todo.pop()
-            if i not in seen:
-                seen.add(i)
-                todo += [j for j in self.e.get(i, ()) if j not in seen and j not in walls]
-        return seen
+            i, facts = todo.pop()
+            if facts in states.setdefault(i, set()):
+                continue
+            states[i].add(facts)
+            for j in self.e.get(i, ()):
+                new = known.get((i, j), frozenset())
+                if j in walls or any(_clash(x, y) for x in facts for y in new):
+                    continue
+                todo += self._step(i, j, facts) if known else [(j, facts)]
+        return set(states), states
+
+    def _step(self, i: str, j: str, facts: frozenset) -> list[tuple[str, frozenset]]:
+        """At ``j`` after ``i``, with what is settled by then."""
+        kept = set(facts | self.known.get((i, j), frozenset()))
+        for v, fixed in self.sets.get(j, {}).items():
+            kept = {x for x in kept if x[0] != v} | ({(v, fixed[1] or fixed[2], True)} if fixed else set())
+        return [(j, frozenset(kept))]
+
+    def reach(self, a, without: Iterable[str] = ()) -> set[str]:
+        begin = [(i, facts) for i in ([a] if isinstance(a, str) else a) for facts in self.states.get(i, {frozenset()})]
+        return self._walk(begin, set(without), self.known)[0]
 
     def after(self, a, without: Iterable[str] = ()) -> set[str]:
         """What can come after ``a``; ``a`` itself only when a path leads back to it."""
-        found: set[str] = set()
+        walls, found = set(without), set()
         for i in [a] if isinstance(a, str) else a:
-            found |= self.reach([*self.e.get(i, ()), *self.e.get(i + "/out", ())], without)
+            for out in (i, i + "/out"):
+                for facts in self.states.get(out, {frozenset()}):
+                    for j in self.e.get(out, ()):
+                        if j not in walls and not any(_clash(x, y) for x in facts for y in self.known.get((out, j), ())):
+                            found |= self._walk(self._step(out, j, facts), walls, self.known)[0]
         return found
-
-    def _choices(self, i: str) -> list[tuple[str, frozenset]]:
-        """Where ``i`` can go, each with what a choice there settles: (value, text, whether it is that text)."""
-        known = {f["b"]: IS_TEXT.search(f["cond"]) for f in self.flows if f["a"] == i and f["cond"]}
-        settled = {b: (m[1], m[3], m[2][0] == "=") for b, m in known.items() if m}
-        otherwise = frozenset((v, text, not same) for v, text, same in settled.values())
-        return [
-            (j, frozenset([settled[j]]) if j in settled else frozenset() if j in known else otherwise)
-            for out in (i, i + "/out")
-            for j in self.e.get(out, ())
-        ]
-
-    def together(self, a: str) -> list[set[str]]:
-        """What one run can pass after ``a``, for every way through. A later choice on the same answer agrees with the
-        earlier one, so "if approved" followed by "if rejected" never runs both."""
-        runs, todo, seen = [], [(a, frozenset(), frozenset())], set()
-        while todo:
-            i, facts, passed = todo.pop()
-            if (i, facts, passed) in seen:
-                continue
-            seen.add((i, facts, passed))
-            ways = []
-            for j, new in self._choices(i):
-                if j in passed or any(_clash(x, y) for x in facts for y in new):
-                    continue
-                kept = {x for x in facts | new if f'var="{x[0]}"' not in (self.n[j]["xml"] if j in self.n else "")}
-                ways.append((j, frozenset(kept), passed | {j}))
-            todo += ways
-            if not ways:
-                runs.append(set(passed))
-        return runs
 
     def all(self) -> set[str]:
         return self.reach(self.starts + self.globals)

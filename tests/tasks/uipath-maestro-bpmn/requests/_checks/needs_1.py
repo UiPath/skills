@@ -176,8 +176,9 @@ def payslips(q):
             "b",
             "a no from Ines sends HR an email and nothing to the bank",
             bool(hr and bank)
-            and any(set(hr) & run for i in ok for run in g.together(i))
-            and not any(set(hr) & run and set(bank) & run for i in ok for run in g.together(i)),
+            and (not set(bank) & g.after(hr))
+            and (not set(hr) & g.after(bank))
+            and any(set(hr) & g.after(i) for i in ok),
         ),
     ]
 
