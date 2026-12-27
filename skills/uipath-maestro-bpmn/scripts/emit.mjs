@@ -139,6 +139,8 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const vars = new Map(); // name -> declaration line
   // An outline name becomes a variable id: never one of the engine's expression namespaces, never an element's id.
   const safe = new Map();
+  // "scores = scores + score" on a list puts one more in it
+  const listed = (s, x) => { const m = types.get(s.out) === 'array' && /^=js:\((vars\.\w+) \|\| 0\) \+ (.+)$/s.exec(x); return m ? `=js:[...(${m[1]} || []), ${m[2]}]` : x; };
   const v = (name) => { if (held.has(name)) return held.get(name).id; if (!safe.has(name)) { let x = reserved.has(name.toLowerCase()) ? name + 'Value' : name, n = 2; const b = x; while (ids.has(x)) x = b + n++; ids.add(x); safe.set(name, x); } return safe.get(name); };
   const taken = new Map(); // process input -> the start's variable that holds it, since only the start reads an input itself
   const path = (name) => { const [root, ...rest] = name.split('.'), x = v(root); return [taken.get(x) ?? x, ...rest].join('.'); };
@@ -410,7 +412,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     return steps.map((s, at) => {
     const pad = '  '.repeat(ind);
     if ((s.t === 'fork' || s.inclusive) && twoWays(steps[at - 1])) return `${merge(ind)}\n${chain([s], ind, items)}`;
-    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : give(s.values[0].value, items); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
+    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : listed(s, give(s.values[0].value, items)); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)} } })`; }
     if (s.t === 'task') {
       const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
       if (s.out) {
