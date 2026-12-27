@@ -26,7 +26,7 @@ A source's own check steps ("the value was accepted", "the page arrived", "the f
 | a field or label must change value | mode `TextChanges` |
 | the step is a checkpoint with no follow-up behaviour | still `VerifyOptions` — a failed verify raises, which is the checkpoint |
 | an outcome after an activity without `VerifyOptions` (Select Item, Check/Uncheck, a navigation, a process start) | the check the UIA package guide's *Execution Verification Policy* prescribes there, at the source's budget for that check |
-| the source branches on the result (retry, alternate path, optional dialog) | a Check activity — this is control flow, not verification |
+| the source branches on the result (retry, alternate path, optional dialog) | a Check activity — this is control flow, not verification. It asks no more than the source: where that asks whether the element exists, `CheckVisibility` and `CheckWindowActive` stay off, since with them a banner on a page behind another window counts as absent |
 | the source branches on a control going (a dialog closing, a row deleted) | a Check App State in its disappear mode at the source's budget: one activity, not a loop of short checks |
 | the source waits until one of several conditions holds, one branch each | a Pick of Check App States, the winning condition's work after it (below) |
 

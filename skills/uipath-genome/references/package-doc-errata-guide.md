@@ -49,6 +49,7 @@ The owning skill's contract reads the installed package's per-activity doc for e
 
 | Activity | Installed doc says | The activity does |
 |---|---|---|
+| Extract Data (`NExtractDataGeneric`) | `ExtractMetadata` is "an XML string that defines what data to extract", with no form given | A whole table takes `<extract-table get_columns_name='1' get_empty_columns='1' />` with the table as target; the columns are then named by its header row. `<extract …>` is the form for columns listed one by one inside it: with none listed, the run returns an empty table and reports nothing, and validation, analyzer and build pass |
 | Select Item (`NSelectItem`) on an SAP GUI drop-down | nothing on a choice after which SAP rebuilds the screen | Where the rebuilt screen gives the drop-down another `id`, the entry is chosen and the activity then fails with `Value does not fall within the expected range.`: it checks the choice under the old `id`. Such a Select Item goes in a Retry Scope, whose second attempt finds the entry chosen and succeeds. An entry the list does not hold fails every attempt |
 
 ## `UiPath.DocumentProcessing.Contracts` — docs shipped with 2.6.0 and earlier
