@@ -345,11 +345,11 @@ test("a handler reads what failed, and a step where it is in the loop", () => {
   const text = "when run starts [bpmn:StartEvent]:\n  take claims (list)\n  for each claim in claims:\n    place = claim.loopCounter\n    book it [bpmn:ServiceTask]\n      on error:\n        reason = error.message\n        kind = error.category\n  on error:\n    why = error";
   const s = build(text, WIDER).source;
   assert.match(s, /errorVar: "failure"/);
-  assert.match(s, /"reason": "=js:vars\.failure\.message"/);
+  assert.match(s, /"reason": "=js:\(vars\.failure\.detail \|\| vars\.failure\.message\)"/);
   assert.match(s, /"kind": "=js:vars\.failure\.category"/);
   assert.match(s, /"place": "=js:iterator\[0\]\.loopCounter"/);
   assert.match(s, /\.var\("place", "integer"\)/);
-  assert.match(s, /"why": "=js:JSON\.parse\(vars\.onError\w*_Error\)\.message"/, "at the margin what failed arrives as text");
+  assert.match(s, /"why": "=js:\(JSON\.parse\(vars\.onError\w*_Error\)\.detail \|\| /, "at the margin what failed arrives as text");
   assert.doesNotMatch(s, /\.input\("error"/);
   const own = build("when run starts [bpmn:StartEvent]:\n  error = none\n  book it [bpmn:ServiceTask]\n    on error:\n      last = error", WIDER).source;
   assert.match(own, /"last": "=js:vars\.error"/, "a name of the outline's own stays that");
@@ -1261,7 +1261,7 @@ test("a count starts from nothing, and a loop that counts takes its items one at
   assert.match(source, /"list": "=js:\(vars\.list \|\| \\"\\"\) \+ \\"; \\" \+ iterator\[0\]\.item\.name"/);
   assert.match(source, /"share": "=js:vars\.failed \/ \( vars\.failed \+ vars\.totalIn \)"/);
   assert.match(source, /itemVar: "iterator\[0\]", sequential: true/);
-  assert.match(source, /itemVar: "iterator\[1\]" \}/);
+  assert.match(source, /itemVar: "iterator\[0\]" \}/);
   assert.match(source, /\.var\("failed", "number"\)/);
   assert.deepEqual(["a + (b", "a (+ b)", "a + + b", "follow-up", "a + two words"].map(valueOf), [null, null, null, null, null]);
 });
@@ -1880,8 +1880,8 @@ test("a name of several words is kept and read as one, also as a field", () => {
 test("code that names the error, or a value of the process, reads it as the engine holds it", () => {
   const start = "when run starts [bpmn:StartEvent]:\n  take z\n", code = (js) => `note = explain it [BPMN.ScriptTask]\n      js: ${js}`;
   for (const js of ["const e = JSON.parse(vars.Error); return e.message", "const e = JSON.parse(vars.error); return e.message", "const e = JSON.parse(String(vars.error)); return e.message", 'const e = JSON.parse(vars.error || "{}"); return e.message', "const e = error; return e.message"]) {
-    assert.match(build(`${start}  A ${T}\n    on error:\n      ${code(js).replace(/\n/g, "\n  ")}`, EVERY).source, /script: "const e = vars\.failure; return e\.message"/, js);
-    assert.match(build(`${start}  A ${T}\non error anywhere:\n    ${code(js)}`, EVERY).source, /script: "const e = JSON\.parse\(vars\.onError_Error\); return e\.message"/, js);
+    assert.match(build(`${start}  A ${T}\n    on error:\n      ${code(js).replace(/\n/g, "\n  ")}`, EVERY).source, /script: "const e = Object\.assign\(\{\}, vars\.failure, \{ message: vars\.failure\.detail \|\| vars\.failure\.message \}\); return e\.message"/, js);
+    assert.match(build(`${start}  A ${T}\non error anywhere:\n    ${code(js)}`, EVERY).source, /script: "const e = Object\.assign\(\{\}, JSON\.parse\(vars\.onError_Error\), \{ message: .*; return e\.message"/, js);
   }
   assert.match(build(`${start}  if js: z.length > 1000:\n    A ${T}`, EVERY).source, /when: "=js:vars\.zIn\.length > 1000", label: "Z\.length > 1000"/);
   assert.match(build(`${start}  A ${T}\n  n = js: z * 2\n  end: done\n    return n`, EVERY).source, /"=js:vars\.zIn \* 2"/);
@@ -2548,4 +2548,13 @@ test("an app's event is offered no operations, since its line takes none", posix
   const r = s.run(["--name", "Claims", "--studio-web"], env, "when message arrives in Slack [Intsvc.EventTrigger]:\n  take words\n  look at {words} [bpmn:Task]\n").json(), n = r.needs.find((x) => /Slack/.test(x.step));
   assert.match(n.byHand, /connector-events says, on Team Slack \(Shared\)/); assert.equal(n.found, undefined); assert.equal(n.operations, undefined);
   assert.match(r.ask, /Team Slack/, "the user still hears which connection there is");
+});
+
+test("loops are numbered by how deep they are, and a value may be called group or branch", () => {
+  const list = { Entries: [...EVERY.Entries, el("BPMN.ScriptTask", [at("step", "bpmn:ScriptTask")])] };
+  const each = (x, more = "") => `  for each ${x} in ${x}s:\n    ${x}Code = read ${x} [BPMN.ScriptTask]\n      js: return vars.${x}.code\n${more}`;
+  const b = build(`when run starts [bpmn:StartEvent]:\n  take orders (list), bills (list)\n${each("order")}${each("bill")}`, list);
+  assert.equal(b.errors, undefined);
+  assert.equal(b.source.match(/itemVar: "iterator\[0\]"/g).length, 2); assert.doesNotMatch(b.source, /iterator\[1\]/);
+  for (const x of ["group", "branch", "repeat", "after", "mark", "update"]) { const g = build(`when run starts [bpmn:StartEvent]:\n  take age (number)\n  ${x} = decide it [BPMN.ScriptTask]\n    js: return 1\n  if ${x} is 1:\n    A ${T}`, list); assert.equal(g.errors, undefined, x); assert.match(g.source, /\.scriptTask\("decideIt"/, x); }
 });
