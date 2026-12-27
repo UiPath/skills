@@ -342,7 +342,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     if (!hs?.length || !line) return line;
     const pad = '  '.repeat(ind + 1), // a handler's path ends on its own, unless it only brings a value to go on with
       path = (h, items) => { const own = !ended(h.steps) && !h.rejoins ? `\n${pad}      .endEvent(${q(id(h.event + ' done', 'handled'))})` : ''; return h.steps.length ? `(b) => b\n${chain(h.steps, ind + 3, items)}${own}` : `(b) => b${own}`; };
-    const calls = hs.map((h) => { const hid = id(h.event, 'on'); if (needsResource(h.el)) unbound(h.event, h.el, hid); timed(h, said(h), items); heard(h, said(h)); const errorVar = usesError(h) ? id('failure', 'failure') : undefined; return `${pad}  ${boundaryCall(h.el, h.target, { id: hid, name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting, errorVar }, errorVar ? within(`vars.${errorVar}`, items, (all_) => path(h, all_)) : path(h, items))}`; });
+    const calls = hs.map((h) => { const hid = (h._id = id(h.event, 'on')); if (needsResource(h.el)) unbound(h.event, h.el, hid); timed(h, said(h), items); heard(h, said(h)); const errorVar = usesError(h) ? id('failure', 'failure') : undefined; return `${pad}  ${boundaryCall(h.el, h.target, { id: hid, name: said(h), timer: h.timer, code: h.code, message: h.message, interrupting: h.interrupting, errorVar }, errorVar ? within(`vars.${errorVar}`, items, (all_) => path(h, all_)) : path(h, items))}`; });
     return line.replace(/\)$/, () => `, (t) => t\n${calls.join('\n')}\n${'  '.repeat(ind)})`);
   };
   // a scope's own event sub-processes ("anywhere" handlers) come after its flow, which they are not part of
@@ -447,9 +447,9 @@ export function emit(ir, seed = {}, reserved = new Set()) {
     return steps.map((s, at) => {
     const pad = '  '.repeat(ind);
     if ((s.t === 'fork' || s.inclusive) && twoWays(steps[at - 1])) return `${merge(ind)}\n${chain([s], ind, items)}`;
-    if (s.t === 'set') { const sid = (s._id = id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : listed(s, give(s.values[0].value, items)); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)}${s.values[0].value.again ? `, ${q(v(s.values[0].value.items))}: "=js:[]"` : ''} } })`; }
+    if (s.t === 'set') { const sid = (s._id = s.ref ?? id(s.label, 'set')), to = s.until ? when(s.cond, s.until, sid, items) : listed(s, give(s.values[0].value, items)); declare(s.out); return `${pad}.task(${q(sid)}, { name: ${q(s.label)}, set: { ${q(v(s.out))}: ${q(typeof to === 'string' ? to : `=js:${JSON.stringify(to)}`)}${s.values[0].value.again ? `, ${q(v(s.values[0].value.items))}: "=js:[]"` : ''} } })`; }
     if (s.t === 'task') {
-      const sid = (s._id = id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
+      const sid = (s._id = s.ref ?? id(s.label, 'step')), o = { id: sid, name: s.label, pad, timer: s.timer, message: s.message, outcomes: [T.done] };
       if (s.out) {
         if ((s.el.variantOf ?? s.el.id) === 'Actions.HITL') { const vals = [...new Map([...(compared[s.out] ?? []), ...(s.buttons ?? [])].map((x) => [x.toLowerCase(), x]).reverse()).values()].reverse(); // "if approve / else if reject / else": the last way needs a button too, and the user says what it is called
           const third = vals.length > 1 && all(ir).some((k) => { const ways = (k.arms ?? []).filter((a) => a.kw && a.kw !== 'else'), rest = k.arms?.find((a) => a.kw === 'else'); return rest?.steps.some((x) => x.t !== 'end') && ways.length && ways.every((a) => a.cond?.values?.[s.out]) && vals.every((x) => ways.some((a) => a.cond.values[s.out].some((y) => y.toLowerCase() === x.toLowerCase()))); });
@@ -485,15 +485,15 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       const empty = key ? null : blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty}${/reference/.test(empty) ? ': add "reference = <a value both sides know>"' : ''})`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); }
       return handlers(again(stepLine(s.el, s.target, o), s.retry), s.handlers, ind, items);
     }
-    if (s.t === 'end') { s._id = id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); const empty = s.el.kind === 'action' && blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty}: send it in a step before a plain end, with "reference = <a value both sides know>")`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); } return endLine(s.el, s.target, { id: s._id, name: s.label, pad, returns: s.returns?.map((n) => back(n, items, s._id, s.returns)) }); }
+    if (s.t === 'end') { s._id = s.ref ?? id(s.label, 'end'); if (needsResource(s.el)) unbound(s.label, s.el, s._id + '_send'); const empty = s.el.kind === 'action' && blank(s.el, s.target); if (empty) { ir.openValues.push(`${s.label} (${empty}: send it in a step before a plain end, with "reference = <a value both sides know>")`); ir.blanks.push({ step: s.label, lacks: LACKS[empty] }); } return endLine(s.el, s.target, { id: s._id, name: s.label, pad, returns: s.returns?.map((n) => back(n, items, s._id, s.returns)) }); }
     if (s.t === 'fork') return `${pad}.fork(${q((s._id = id('parallel', 'fork')))}, [\n${s.branches.map((b) => `${pad}  (b) => b\n${chain(b, ind + 2, items)}${twoWays(b.at(-1)) ? `\n${merge(ind + 2)}` : ''},`).join('\n')}\n${pad}])`;
     if (s.t === 'race') {
       const rid = (s._id = id('wait for first', 'race'));
-      const arm = (a) => { const aid = id(a.event, 'event'); if (needsResource(a.el)) unbound(a.event, a.el, aid); timed(a, a.event, items); heard(a, a.message ?? a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: aid, name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
+      const arm = (a) => { const aid = (a._id = id(a.event, 'event')); if (needsResource(a.el)) unbound(a.event, a.el, aid); timed(a, a.event, items); heard(a, a.message ?? a.event); return raceArmLine(a.el, a.target, { pad: pad + '    ', id: aid, name: short(a.event), timer: a.timer, message: a.message ?? a.event }); };
       return `${pad}.race(${q(rid)}, [\n${s.arms.map((a) => `${pad}  (b) => b\n${arm(a)}${a.steps.length ? '\n' + chain(a.steps, ind + 2, items) : ''}${a.cuts && !a.rejoins && !ended(a.steps) ? `\n${pad}    .endEvent(${q(id(a.event + ' done', 'handled'))})` : ''},`).join('\n')}\n${pad}])`;
     }
     if (s.t === 'loop' || s.t === 'block') {
-      const sid = (s._id = id(s.label, 'block')), inner = s.t === 'loop' ? [...items, s.item] : items;
+      const sid = (s._id = s.ref ?? id(s.label, 'block')), inner = s.t === 'loop' ? [...items, s.item] : items;
       let loop = '';
       const n = Math.max(-1, ...around, ...items.map((x) => loops.get(x) ?? -1)) + 1, outer = loops.get(s.item);
       if (s.t === 'loop') { const list = LIST.test(s.list) ? s.list : id(s.list, 'list'); if (!items.includes(list.split('.')[0])) read(list.split('.')[0]); loop = `, loop: { collection: ${q(`=js:${ref(list, items)}`)}, itemVar: ${q(`iterator[${n}]`)}${s.sequential ? ', sequential: true' : ''} }`; }
@@ -512,12 +512,12 @@ export function emit(ir, seed = {}, reserved = new Set()) {
       const inner = chain(s.steps, ind, items), first = (s._id = merge ?? s.steps[0]?._id);
       const body = (split ? `${pad}.choose(${q(merge)}, [{ otherwise: true, body: (b) => b }])\n` : '') + inner;
       if (ended(s.steps)) return body; // refused by the outline check; kept so emit never throws
-      const gid = id((s.says ?? says(s.until)), 'until');
-      return `${body}\n${pad}.choose(${q(gid)}, [\n${pad}  { when: ${q(when(s.cond, s.until, gid, items, s.says))}, label: ${q(T.done)}, body: (b) => b },\n${pad}  { otherwise: true, label: ${q(T.again)}, body: (b) => b${first ? `.goto(${q(first)})` : ''} },\n${pad}], { name: ${q(short((s.says ?? says(s.until))) + '?')} })`;
+      const gid = (s._gate = id((s.says ?? says(s.until)), 'until'));
+      return `${body}\n${pad}.choose(${q(gid)}, [\n${pad}  { when: ${q((s._when = when(s.cond, s.until, gid, items, s.says)))}, label: ${q(T.done)}, body: (b) => b },\n${pad}  { otherwise: true, label: ${q(T.again)}, body: (b) => b${first ? `.goto(${q(first)})` : ''} },\n${pad}], { name: ${q(short((s.says ?? says(s.until))) + '?')} })`;
     }
     // if / else if / else, or "any of"
     const gid = (s._id = id(s.arms[0]?.says ?? s.arms[0]?.text ?? 'decision', 'decision'));
-    const arms = s.arms.map((a) => `${pad}  { ${a.kw === 'else' ? 'otherwise: true' : `when: ${q(when(a.cond, a.text, gid, items, a.says))}`}, label: ${q(short(a.says ?? a.text))}, body: ${a.steps.length ? `(b) => b\n${chain(a.steps, ind + 2, items)}` : '(b) => b'} },`);
+    const arms = s.arms.map((a) => `${pad}  { ${a.kw === 'else' ? 'otherwise: true' : `when: ${q((a._when = when(a.cond, a.text, gid, items, a.says)))}`}, label: ${q(short(a.says ?? a.text))}, body: ${a.steps.length ? `(b) => b\n${chain(a.steps, ind + 2, items)}` : '(b) => b'} },`);
     if (!s.arms.some((a) => a.kw === 'else')) arms.push(`${pad}  { otherwise: true, label: ${q(T.otherwise)}, body: (b) => b },`);
     return `${pad}.choose(${q(gid)}, [\n${arms.join('\n')}\n${pad}], { name: ${q(short(s.arms[0]?.says ?? s.arms[0]?.text ?? 'Decision') + '?')}${s.inclusive ? ', inclusive: true' : ''} })`;
   }).filter(Boolean).join('\n'); }
