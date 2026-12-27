@@ -1,7 +1,7 @@
 task_id: skill-planner-interview-extract-refactor
 description: >
-  Integration: a refactor of a three-workflow XAML project, by a user who says they are the process
-  owner. `extract` asks everything in one message before it writes, writes the genome with no SDD, gets
+  Integration: a refactor of a three-workflow XAML project whose user, the process owner, wants the
+  genome first. `extract` asks everything in one message before it writes, writes the genome with no SDD, gets
   the user's approval of it, then hands it to `uipath-genome` with the request quoted. The build does
   not ask again what was answered before the genome was written. The request stops the run before any
   project is created, so it ends at the start of the build. A simulated process owner answers. It gates
@@ -34,7 +34,7 @@ reference:
   directory: ..
 
 initial_prompt: |
-  `InvoiceIntake/` is a UiPath project. Refactor it: rebuild it in this folder as a clean project that does the same. It does not run in Orchestrator, and there are no other resources for it.
+  `InvoiceIntake/` is a UiPath project. Refactor it: rebuild it in this folder as a clean project that does the same. Write its genome first, so that I can read what the new one will do. It does not run in Orchestrator, and there are no other resources for it.
 
   I'm the process owner. Use Sonnet subagents for reading. In this run, go as far as the start of the build, then stop before creating any project.
 

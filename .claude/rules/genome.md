@@ -50,8 +50,8 @@ Paths are relative to the skill folder.
 |---|---|
 | Verb choice | `SKILL.md` |
 | `build` start, verb rules, read plan | `references/build-guide.md` (§ Start, § Verb Rules, § Read Plan) |
-| `build` of a genome in one file with its steps in it and no source: the brief of the agent that builds it, how several projects are joined, what the build keeps to, its check, the genome completed as the record | `references/new-automation-build-guide.md`; which guide builds which genome: `references/build-guide.md` § Which Way |
-| `build` of a genome in one file whose steps stand in a source: its check in three directions, the genome completed as the record, its hand-off of a setup list and live checks, the offer to write the steps in | `references/course-build-guide.md`, which names the sections of the migration guides its builder reads |
+| `build` of a genome with its steps in it and no source: who builds, the brief of the agent that builds larger work, how several projects are joined, what the build keeps to, its check, the genome completed as the record | `references/new-automation-build-guide.md`; which guide builds which genome: `references/build-guide.md` § Which Way |
+| `build` of a genome whose steps stand in a source: who builds, its check in three directions, the genome completed as the record, its hand-off of a setup list and live checks, the offer to write the steps in | `references/course-build-guide.md`, which names the sections of the migration guides its builder reads |
 | `prepare`: the build's questions, asked as far as the user answers them, and the readiness file with the answers, the rest, the build's tasks and the decisions still open | `references/prepare-guide.md` |
 | What each genome section means at build | `references/genome-reading-guide.md` |
 | Execution: phases, target project resolution, skill groups, owning-skill contract, self-check and integration review, acceptance verdicts | `references/execution-guide.md` |
@@ -158,7 +158,7 @@ One change, every file in its row, same PR.
 | New content | Home |
 |---|---|
 | New question asked before a genome that goes to a build is written | planner `author-guide.md` Step 3 for a new automation, `course-extraction-guide.md` § 2 for a rebuild |
-| How a genome in one file is built, checked or completed | builder `new-automation-build-guide.md` with its steps in it and no source, `course-build-guide.md` with a source |
+| How a genome one or two builders hold is built, checked or completed | builder `new-automation-build-guide.md` with its steps in it and no source, `course-build-guide.md` with a source |
 | What the approval message shows, what counts as a yes, the hand-over | planner `genome-approval-guide.md` |
 | New genome section or content rule | planner `genome-format-guide.md` (+ the template); a rule for one kind of component or step: `genome-component-kinds-guide.md`; Configuration Questions, Open Decisions or `*[Inferred]*` rule: `genome-questions-guide.md`; a section only a process genome has: `process-genome-sections-guide.md`; Transactional Shape rule: `transactional-shape-guide.md`; Source Map, source-value or source-defect rule: `extracted-genome-guide.md`. Its build consequence: builder `genome-reading-guide.md`; for a Data model objects or Data model use table, builder `data-model-objects-guide.md` |
 | New edit request or edit rule | planner `edit-guide.md`; one only a finished automation or an extracted genome gets: `built-and-extracted-edits-guide.md` |

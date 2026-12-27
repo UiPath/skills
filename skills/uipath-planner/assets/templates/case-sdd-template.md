@@ -647,9 +647,9 @@ This SDD captures architecture and decisions; `uipath-maestro-case` builds the c
 
 > Load `uipath-planner`. SDD path: `<this-file>`.
 
-**Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome, which hands this SDD to `uipath-maestro-case`. Without `uipath-genome` installed, the genome stays on disk for a later build.
+**What happens then.** `uipath-maestro-case` builds the case from this SDD, and the skill of each resource it needs builds that. Ask for its genome first when people should read every step before the build, or somebody else will build it later: `uipath-planner` writes it beside this SDD, and `uipath-genome` builds from it.
 
-Implementation steps **do not live in this SDD** — the genome carries them.
+Implementation steps **do not live in this SDD** — the build skill works them out, or the genome carries them when one was asked for.
 
 ---
 

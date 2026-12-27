@@ -43,7 +43,7 @@ Checked in order; the first match decides.
 5. **A genome plus a request to get it ready** ("prepare the build", "what will the build ask", "list the build questions") → `prepare`.
 6. **A genome plus build intent** ("build", "execute", "implement", "follow", "run the migration", "execute the refactor") → `build`; also a genome whose automation is built, with a request to do its live checks now that a system can be reached. A genome extracted from a UiPath source builds as a refactor; one from another framework as a migration, or a refactor when the request asks for one.
 7. **Check or validate a genome → invoke `uipath-planner` with the request, then stop.**
-8. **A refactor or migration with no genome yet** → `uipath-planner` writes it first (item 3), then `build` here. An upgrade of a Windows-Legacy project's activities in place is `uipath-activity-migrator`'s.
+8. **A migration with no genome yet** → `uipath-planner` writes it first (item 3), then `build` here. Any other build with no genome is the skill's that builds the product. An upgrade of a Windows-Legacy project's activities in place is `uipath-activity-migrator`'s.
 
 Any other input is another skill's job: say which, and stop.
 
