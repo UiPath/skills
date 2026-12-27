@@ -21,6 +21,7 @@ def waits(q, name=None):
         for i, x in q.n.items()
         if i in q.A
         and i not in q.g.starts
+        and x["k"] != "startEvent"
         and (
             x["ev"] in ("message", "signal")
             and x["k"] != "intermediateThrowEvent"
@@ -293,7 +294,7 @@ def portrait(q):
     m = [i for i in q.F(APP, "mail|picture|send|show") if i not in ref]
     can = waits(q, "cancel")
     rep = [i for i in waits(q) if i not in can]
-    ship = [i for i in q.F(None, "ship") if q.n[i]["k"].lower().endswith("task")]
+    ship = [i for i in q.F(None, "ship") if q.n[i]["k"].lower().endswith("task") and q.n[i]["type"] != "BPMN.Variables"]
     can += [
         i
         for i, x in q.n.items()
