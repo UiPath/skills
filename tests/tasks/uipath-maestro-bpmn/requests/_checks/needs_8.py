@@ -170,8 +170,9 @@ def taller(q):
     g = q.g
     hu = q.F(PERSON)
     look = named(q, hu, "revis|inspec|diagn")
-    phone = rest(named(q, hu, "llam|recep|tel[eé]f|call|phone"), look)
-    fix = rest(hu, look, phone) or rest(said(q, "mec[aá]nico.*repar"), look, phone)
+    phone = rest(named(q, hu, "llam|tel[eé]f|call|phone"), look) or rest(named(q, hu, "recep"), look)
+    # reception may also be the one who reads the email that came back
+    fix = rest(named(q, hu, "repar"), look, phone) or rest(hu, look, phone) or rest(said(q, "mec[aá]nico.*repar"), look, phone)
     pay = app(q, "stripe|cobr|pago|charge")
     quote = rest(app(q, "presup|cotiz|quote"), pay)
     m = rest(app(q, "recog|list[oa]|avis|correo|mail|notif|enviar|collect|ready"), pay, quote)
