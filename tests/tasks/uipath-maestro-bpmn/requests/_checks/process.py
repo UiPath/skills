@@ -294,6 +294,10 @@ class Graph:
     def _step(self, i: str, j: str, facts: frozenset) -> list[tuple[str, frozenset]]:
         """At ``j`` after ``i``, with what is settled by then."""
         kept = set(facts | self.known.get((i, j), frozenset()))
+        if self.n.get(j, {}).get("on") == i and self.n[i]["k"] in STAGES:
+            # what stops a stage can come at any moment in it, so an answer set in there is either the old one or the new
+            changed = {v for x, found in self.sets.items() if self.inside(x, i) for v in found}
+            kept = {x for x in kept if x[0] not in changed}
         for v, fixed in self.sets.get(j, {}).items():
             kept = {x for x in kept if x[0] != v} | ({(v, fixed, True)} if fixed else set())
         return [(j, frozenset(kept))]
