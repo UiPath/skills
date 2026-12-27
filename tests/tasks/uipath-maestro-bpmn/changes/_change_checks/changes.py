@@ -38,6 +38,21 @@ def _new(before: ET.Element, after: ET.Element, *kinds: str) -> list[ET.Element]
     return [e for i, e in nodes(after).items() if i not in old and (not kinds or local(e.tag) in kinds)]
 
 
+def _new_people(before: ET.Element, after: ET.Element) -> set[str]:
+    return {" ".join((e.get("name") or e.get("id")).split()) for e in _new(before, after, "userTask")}
+
+
+def _answers(root: ET.Element, people: set[str], yes: bool) -> dict[str, str]:
+    """What these people answer when they say yes or no, or nothing when one of them can't."""
+    found: dict[str, str] = {}
+    for name in people:
+        try:
+            found |= decide(root, _exact(name), yes)
+        except SystemExit:
+            return {}
+    return found
+
+
 def _press(name: str, *buttons: str) -> dict[str, str]:
     """A person presses these buttons, one each time the step comes, the last one from then on."""
     count = f"vars['times {name}']"
@@ -64,17 +79,8 @@ def _supplier(root: ET.Element, spend: float, *buttons: str, score: int = 80, **
 
 
 def second_yes(before: ET.Element, after: ET.Element) -> Needs:
-    people = {" ".join((e.get("name") or e.get("id")).split()) for e in _new(before, after, "userTask")}
-
-    def with_cfo(yes: bool) -> dict[str, str]:
-        found = {}
-        for name in people:
-            try:
-                found |= decide(after, _exact(name), yes)
-            except SystemExit:
-                return {}
-        return found
-
+    people = _new_people(before, after)
+    with_cfo = lambda yes: _answers(after, people, yes)  # noqa: E731
     asked = lambda run: bool(people & set(run["did"]))  # noqa: E731
     big_yes, big_no = _supplier(after, 300000, "Approve", **with_cfo(True)), _supplier(after, 300000, "Approve", **with_cfo(False))
     small, edge = _supplier(after, 100000, "Approve", **with_cfo(False)), _supplier(after, 250000, "Approve", **with_cfo(False))
@@ -183,11 +189,12 @@ F = {
 }  # fmt: skip
 
 
-def _freight(root: ET.Element, *buttons: str, fault: bool = True, amount: int = 90, fire: tuple[str, ...] = ()) -> dict:
+def _freight(root: ET.Element, *buttons: str, fault: bool = True, amount: int = 90, fire: tuple[str, ...] = (), others: dict[str, str] | None = None) -> dict:
     steps = {
         _exact(_name(root, F["photos"])): "({damage: {kind: 'dent'}})",
         _exact(_name(root, F["carrier"])): f"({{atFault: {json.dumps(fault)}}})",
         _exact(_name(root, F["rules"])): f"({{amount: {amount}}})",
+        **(others or {}),
         **_press(_name(root, F["assess"]), *buttons),
     }
     return _run(root, {"claimNumber": "C-7", "customer": "Acme", "photos": ["p1"]}, steps, fire)
@@ -222,14 +229,16 @@ def more_proof(before: ET.Element, after: ET.Element) -> Needs:
     timed = [e for e in new if any(local(c.tag) == "timerEventDefinition" for c in e)]
     waits = [e for e in new if e not in timed and local(e.tag) in ("receiveTask", "intermediateCatchEvent", "boundaryEvent", "eventBasedGateway")]
     label = lambda es: tuple(_exact(" ".join((e.get("name") or e.get("id")).split())) for e in es)  # noqa: E731
-    proof = _freight(after, "Turn down", "Accept", fire=label(waits))
+    # deciding again may be the same step or one of its own for the second time
+    assess, tell = _name(after, F["assess"]), _name(after, F["tell"])
+    second = _new_people(before, after) - {assess}
+    proof = _freight(after, "Turn down", "Accept", fire=label(waits), others=_answers(after, second, True))
     silent = _freight(after, "Turn down", fire=label(timed))
     accepted = _freight(after, "Accept", fire=label(timed))
-    assess, tell = _name(after, F["assess"]), _name(after, F["tell"])
     return [
         ("it waits for the customer's proof", bool(waits)),
         ("the customer has 14 days", any(days(after, e.get("id")) == (14, False) for e in timed)),
-        ("with new proof the assessor decides again", proof["did"].count(assess) == 2),
+        ("with new proof the assessor decides again", proof["did"].count(assess) == 2 or (proof["did"].count(assess) == 1 and bool(second & set(proof["did"])))),
         ("a claim accepted the second time is settled like any other", proof["ends"] == ["Claim settled"] and _name(after, F["pay"]) in proof["did"]),
         ("with no proof the claim stays turned down", silent["ends"] == ["Claim turned down"] and silent["did"].count(assess) == 1),
         ("the customer hears that the claim was turned down", tell in proof["did"] and tell in silent["did"]),

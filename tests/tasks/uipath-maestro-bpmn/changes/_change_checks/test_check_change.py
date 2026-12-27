@@ -174,6 +174,14 @@ def more_proof_on_a_wait() -> Edit:
     return e.line("proof", F["assess"]).line("late", F["down"])
 
 
+def more_proof_decided_in_a_second_step(var: str = "assessment") -> Edit:
+    e = Edit("more_proof").add("again", "userTask", "Assessor looks at new proof", person("Accept|Turn down", var))
+    e.add("first", "eventBasedGateway").add("proof", "intermediateCatchEvent", "More proof", "<bpmn:messageEventDefinition/>")
+    e.add("late", "intermediateCatchEvent", "14 days", timer("timeDuration", "P14D")).add("agreed", "exclusiveGateway", "Accepted now?")
+    e.to(F["tell"], F["down"], "first").line("first", "proof").line("first", "late").line("late", F["down"]).line("proof", "again")
+    return e.line("again", "agreed").line("agreed", F["rules"], '=js:vars.assessment == "Accept"').line("agreed", F["down"], left=True)
+
+
 def drop_and_move() -> Edit:
     e = Edit("drop_and_move").cut(F["settled"], F["survey"]).cut(F["survey"], F["warehouse"]).drop(F["survey"])
     return e.cut(F["warehouse"], F["archive"]).line(F["settled"], F["archive"]).to(F["gw"], F["rules"], F["warehouse"]).line(F["warehouse"], F["rules"])
@@ -181,7 +189,8 @@ def drop_and_move() -> Edit:
 
 @pytest.mark.parametrize("edit", [
     second_yes, lambda: second_yes(asks="Yes|No").write("cfo", '"No"', '"Reject"').write("cfo", '"Yes"', '"Approve"'), fewer_buttons, settings, on_leave, on_leave_filtered,
-    deadlines, lambda: deadlines((RECORD, "collectCertificate_end"), "P5W", "R/P1W"), at_once, more_proof, more_proof_on_a_wait, drop_and_move,
+    deadlines, lambda: deadlines((RECORD, "collectCertificate_end"), "P5W", "R/P1W"), at_once, more_proof, more_proof_on_a_wait, more_proof_decided_in_a_second_step,
+    drop_and_move,
 ])  # fmt: skip
 def test_right(edit):
     e = edit()
@@ -205,6 +214,7 @@ WRONG = [
     (lambda: deadlines(again="P7D"), "the reminder comes every week"),
     (lambda: at_once("exclusiveGateway"), "the assessor decides once, when both are there"),
     (lambda: more_proof(back=F["rules"]), "with new proof the assessor decides again"),
+    (lambda: more_proof_decided_in_a_second_step("secondAssessment"), "a claim accepted the second time is settled like any other"),
     (lambda: more_proof(time="P10D"), "the customer has 14 days"),
     (lambda: drop_and_move().to(F["gw"], F["warehouse"], F["rules"]), "the warehouse hears it before anything else happens to an accepted claim"),
     (lambda: Edit("second_yes").add("cfo", "userTask", "CFO decides", person("Approve|Reject", "cfoDecision")).to(S["buyer"], S["route"], "cfo").line("cfo", S["route"]),
