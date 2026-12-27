@@ -266,6 +266,11 @@ def pallet(q):
         ("b", "the office phones only when it failed", bool(er and off) and g.always(er, off)),
         ("d", "the office can fill in the booking number", bool(off) and all(q.field(i) for i in off)),
         ("b", "the booking number goes back", bool(re.search("booking|number|reference", out))),
+        (
+            "b",
+            "also when the office booked it",
+            bool(off) and all("output " in q.n[i]["xml"] for i in set(g.ends()) & g.after(off)),
+        ),
     ]
 
 

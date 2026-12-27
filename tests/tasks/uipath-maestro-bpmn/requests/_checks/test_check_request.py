@@ -18,7 +18,7 @@ TASKS = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(TASKS), str(TASKS / "requests")]
 
 from _checks.check_request import KINDS, judge  # noqa: E402
-from _checks.process import Graph, read_process, size  # noqa: E402
+from _checks.process import Graph, Process, _settled, read_process, size  # noqa: E402
 from _checks.requests import REQUESTS  # noqa: E402
 
 BUILT = TASKS.parents[1] / "fixtures" / "uipath-maestro-bpmn" / "requests"
@@ -140,6 +140,38 @@ def test_the_opposite_choice_counts_again_once_the_answer_can_change(tmp_path: P
     meanwhile = '<bpmn:boundaryEvent id="b" attachedToRef="then" cancelActivity="false"><bpmn:timerEventDefinition/></bpmn:boundaryEvent>'
     meanwhile += f'<bpmn:task id="w">{WRITES % "=vars.b"}</bpmn:task><bpmn:sequenceFlow id="g" sourceRef="b" targetRef="w"/>'
     assert "no" in after_yes(tmp_path, extra=meanwhile)
+
+
+def test_an_and_settles_both_sides_and_an_or_neither(tmp_path: Path) -> None:
+    both = [("a", "no", True), ("n", "3", True)]
+    assert _settled('=js:vars.a == "no" && vars.n == 3') == (both, True)
+    assert _settled('=js:vars.a == "no" && vars.n < 3') == (both[:1], False)
+    for cond in ('=js:vars.a == "no" || vars.n == 3', '=js:!(vars.a == "no" && vars.n == 3)', "=js:vars.n < 3"):
+        assert _settled(cond) == ([], False)
+
+
+def test_an_event_goes_by_its_message_and_the_handler_it_starts(tmp_path: Path) -> None:
+    path = tmp_path / "x.bpmn"
+    start = '<bpmn:startEvent id="s" name="%s"><bpmn:messageEventDefinition messageRef="m"/></bpmn:startEvent>'
+    body = start % "A new delivery note is put on the DeliveryNotes" + (
+        '<bpmn:subProcess id="h" name="The booking is cancelled" triggeredByEvent="true">'
+        '<bpmn:startEvent id="c"><bpmn:messageEventDefinition/></bpmn:startEvent></bpmn:subProcess>'
+    )
+    message = '<bpmn:message id="m" name="a note on the DeliveryNotes queue"/>'
+    path.write_text(HEAD + body + TAIL.replace("</bpmn:definitions>", message + "</bpmn:definitions>"), encoding="utf-8")
+    q = Process(Graph(path), [], "")
+    assert q.start(name="queue") and "cancelled" in q.called_for("c") and "cancelled" not in q.called_for("s")
+
+
+def test_the_number_goes_back_when_the_office_booked_it_too(tmp_path: Path) -> None:
+    text = (BUILT / "pallet" / "right.bpmn").read_text(encoding="utf-8")
+    q = read_process(BUILT / "pallet" / "right.bpmn")[0]
+    office = next(i for i in q.F("HITL") if re.search("office|phone|call", q.n[i]["name"], re.I))
+    old = f'sourceRef="{office}" targetRef="{q.next(office)[0]}"'
+    assert text.count(old) == 1
+    path = tmp_path / "DamagedPallets.bpmn"
+    path.write_text(text.replace(old, f'sourceRef="{office}" targetRef="stops"').replace("</bpmn:process>", '<bpmn:endEvent id="stops"/></bpmn:process>'), encoding="utf-8")
+    assert "b: also when the office booked it" in missed("pallet", path)
 
 
 def test_the_notes_of_a_call_can_be_a_task_of_their_own(tmp_path: Path) -> None:

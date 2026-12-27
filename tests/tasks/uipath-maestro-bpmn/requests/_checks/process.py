@@ -49,7 +49,15 @@ OPEN_KINDS = (
 )
 
 # A choice on a fixed answer, such as =js:vars.decision == "approve", with nothing else in it.
-IS_TEXT = re.compile(r"""^\s*=js:\s*\(*vars\.(\w+)\s*(===?|!==?)\s*["']?((?<=["'])[^"']*(?=["'])|true|false|\d+)["']?\)*\s*$""")
+IS_TEXT = re.compile(r"""^\s*\(*vars\.(\w+)\s*(===?|!==?)\s*["']?((?<=["'])[^"']*(?=["'])|true|false|\d+)["']?\)*\s*$""")
+
+
+def _settled(cond: str) -> tuple[list[tuple[str, str, bool]], bool]:
+    """What holds when this choice is taken, and whether that is all of it. "a or b" settles neither."""
+    if re.search(r"\|\||\?|!\s*\(", cond):
+        return [], False
+    parts = [IS_TEXT.search(part) for part in re.sub(r"^\s*=js:", "", cond).split("&&")]
+    return [(m[1], m[3], m[2][0] == "=") for m in parts if m], all(parts)
 
 
 def _clash(x: tuple[str, str, bool], y: tuple[str, str, bool]) -> bool:
@@ -215,12 +223,12 @@ class Graph:
         change while another path runs, beside a split or in a "meanwhile", settles nothing."""
         self.known: dict[tuple[str, str], frozenset] = {}
         for i in {f["a"] for f in self.flows}:
-            out = {f["b"]: IS_TEXT.search(f["cond"]) for f in self.flows if f["a"] == i and f["cond"]}
-            told = {b: (m[1], m[3], m[2][0] == "=") for b, m in out.items() if m}
-            for f in self.flows:
-                if f["a"] == i and (f["b"] in told or not f["cond"]):
-                    here = [told[f["b"]]] if f["b"] in told else [(v, x, not same) for v, x, same in told.values()]
-                    self.known[i, f["b"]] = frozenset(here)
+            ways = [f for f in self.flows if f["a"] == i]
+            told = {f["b"]: _settled(f["cond"]) for f in ways if f["cond"]}
+            single = [facts[0] for facts, whole in told.values() if whole and len(facts) == 1]
+            for f in ways:
+                here = told[f["b"]][0] if f["b"] in told else [(v, x, not same) for v, x, same in single]
+                self.known[i, f["b"]] = frozenset(here)
         answers = {fact[0] for facts in self.known.values() for fact in facts}
         writes = {i: set(re.findall(r'\bvar="(\w+)"', x["xml"])) & answers for i, x in self.n.items()}
         beside = [i for i, x in self.n.items() if x["k"] in ("parallelGateway", "inclusiveGateway") or x["event"] or not x["stops"]]
@@ -372,12 +380,18 @@ class Process:
         return any(
             (ev is None or self.n[i]["ev"] in ev)
             and (not conn or self._by_app(i))
-            and (name is None or re.search(name, self.n[i]["name"] + (self.n[i]["type"] or ""), re.I))
+            and (name is None or re.search(name, self.called_for(i) + (self.n[i]["type"] or ""), re.I))
             for i in self.g.starts
         )
 
     def called(self) -> bool:
         return any(self.n[i]["ev"] in (None, "message") and not self._by_app(i) for i in self.g.starts)
+
+    def called_for(self, i: str) -> str:
+        """What an event says it waits for: its own name, its message and the name of the handler it starts."""
+        x = self.n[i]
+        handler = self.n[x["parent"]]["name"] if x["parent"] and self.n[x["parent"]]["event"] else ""
+        return f"{x['name']} {x['message']} {handler}"
 
     def msgs(self, extra="", no="$^") -> list[str]:
         words = r"mail|tell|notif|inform|let .* know|send|write|message|answer" + extra
