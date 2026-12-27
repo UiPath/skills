@@ -10,7 +10,7 @@ A genome can be read out of an automation you run today. You then choose what to
 | --- | --- | --- |
 | A document of what runs today | "Document `<folder>`: extract its genome" | A genome with every step; add "and write the SDD" for the document people review. Nothing is built |
 | An automation that is not a UiPath project, or a test suite, rebuilt on UiPath | "Migrate `<folder>` to UiPath" | A genome you approve, then a rebuild that keeps the source's names and shape, with every difference listed |
-| The automation on the UiPath products that fit it, or a UiPath project rebuilt | "Refactor `<folder>`" | A genome you approve, then a rebuild re-authored per product, proven beside the source before the switch |
+| The automation on the UiPath products that fit it, or a UiPath project rebuilt | "Write the genome of `<folder>`, then refactor it" | A genome you approve, then a rebuild re-authored per product, proven beside the source before the switch |
 | A genome to rebuild from later, or by other people | "Extract a genome from `<folder>`: we will rebuild it later" | A genome with every step, to review and settle first. Build it when you are ready |
 | Ideas for a better shape first | "Extract a genome from `<folder>` and check the refactoring opportunities" | The genome, then a discussion of where the rebuild may be better shaped than the source ([Reshape it before the build](review-the-genome.md#reshape-it-before-the-build)) |
 
@@ -20,7 +20,7 @@ Before you start, collect what sits beside the automation: its documents, the fi
 
 ## When the rebuild follows
 
-"Migrate" and "Refactor" go on to the build in the same session, for one project or several, and for a test suite. The genome then holds what the automation does, every rule, message and failure, what was decided, and how it will be set up on UiPath. The steps stay where they are: the genome gives the course of each process in a few steps and names the part of the source that holds the rest, and the build reads it there.
+A migration, and a refactor whose genome you ask for, go on to the build in the same session, for one project or several, and for a test suite. The genome then holds what the automation does, every rule, message and failure, what was decided, and how it will be set up on UiPath. The steps stay where they are: the genome gives the course of each process in a few steps and names the part of the source that holds the rest, and the build reads it there.
 
 The agent says so in its first message. Ask for every step to be written down instead when people will study or sign off the automation step by step first, or when whoever builds it will not have the source. When the source is too large for one session to build, the agent recommends it.
 

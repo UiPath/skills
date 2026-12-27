@@ -62,7 +62,7 @@ The genome is the plan of the rebuild, so the cheapest place to change the desig
 
 It presents what it found in one message, each with the options and what each changes, the source's shape always among them. It asks what it needs to know (another caller, the owners, release cycles), says which option the facts point to, and lets you decide each one. It then shows the design your decisions make and applies it to the genome on your yes. A spot you leave open keeps the source's shape. Its catalogue does not cover logic copied in several places: name that yourself ([Many automations](many-automations.md#duplicated-logic-and-mixed-standards)).
 
-When the rebuild follows in the same session, ask for it in the request ("Refactor `<folder>`, and tell me what could be better"): each spot is then one of the questions you get before the genome is written. The review never runs unless you ask.
+When the rebuild follows in the same session, ask for it in the request ("Write the genome of `<folder>`, tell me what could be better, then refactor it"): each spot is then one of the questions you get before the genome is written. The review never runs unless you ask.
 
 > **Check before you go on.** Each acceptance criterion is testable. Each step does what your process does. Everything left out of an extracted genome is left out on purpose.
 

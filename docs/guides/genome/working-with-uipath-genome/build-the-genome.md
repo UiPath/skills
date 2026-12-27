@@ -69,9 +69,9 @@ Two answers decide what the build creates or deploys in your tenant:
 
 ## What it does
 
-A session that wrote the genome, or did other work before, starts a fresh agent for the build, so the build does not carry everything read until then. What the build needs from you still reaches you in the session you are in. Work too large for one agent is split into parts, by default at most two at once on a smaller model, unless you answered otherwise.
+The session you are in builds, as long as it can hold the work. Larger work goes to other agents, at most two at once on a smaller model unless you answered otherwise, and what they need from you still reaches you in your session.
 
-Every build checks its result against the genome and corrects what is missing or different. A rebuild is also compared with the source, by an agent that built none of it where the host can start one.
+Every build checks its result against the genome and corrects what is missing or different. A rebuild is also compared with the source; where other agents built it, by one that built none of it.
 
 It turns to you only when it needs you: a connection to sign in, a credential to create, or a design the UiPath skill cannot build as the genome describes, which it puts to you with its options while it goes on with the rest. A setting left empty that would silently change what the run does, or fail only after items were worked, is checked where the settings load, so the run stops there, before any item, and names the setting.
 

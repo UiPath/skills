@@ -10,15 +10,15 @@ Say what you have. The agent asks its questions, writes the genome with `uipath-
 
 | You have | Say | The agent |
 | --- | --- | --- |
-| An idea, an SOP, a transcript or a PDD, to be built | "Build a robot for `<document or idea>`" | Asks its questions in one message, writes the genome for you to approve, and builds it ([Straight on to the build](#straight-on-to-the-build)) |
+| An idea, an SOP, a transcript or a PDD, to be built from a genome you approve | "Write a genome for `<document or idea>`, then build it" | Asks its questions in one message, writes the genome for you to approve, and builds it ([Straight on to the build](#straight-on-to-the-build)) |
 | An idea, an SOP, a transcript or a PDD, to be read before anything is built | "Write a genome for `<document or idea>`. Do not build anything in this run." | Asks its questions in one message and writes the genome, also when you leave some of them open |
-| A process document whose design several people have to sign | "Design a solution from `<document>`" | Asks whether to decide on its own or pause at checkpoints for your review, and where the automation will run. Writes a solution design (SDD) and stops there. Ask for the genome when the design is agreed: "Write the genome", or ask to build it |
-| A solution design already agreed | "Write a genome from `<sdd>`", or "Build `<sdd>`" | Writes the genome of that design, names the SDD in it, and asks only what the design leaves open |
-| An automation you run, to rebuild it now | "Migrate `<folder>` to UiPath", or "Refactor `<folder>`" for a UiPath project | Reads it, asks its questions in one message, writes the genome for you to approve, and builds it. [Existing automations](existing-automations.md) covers what it asks |
+| A process document whose design several people have to sign | "Design a solution from `<document>`" | Asks whether to decide on its own or pause at checkpoints for your review, and where the automation will run. Writes a solution design (SDD) and stops there. Ask for the genome when the design is agreed: "Write the genome" |
+| A solution design already agreed | "Write a genome from `<sdd>`" | Writes the genome of that design, names the SDD in it, and asks only what the design leaves open |
+| An automation you run, to rebuild it now | "Migrate `<folder>` to UiPath", or "Write the genome of `<folder>`, then refactor it" for a UiPath project | Reads it, asks its questions in one message, writes the genome for you to approve, and builds it. [Existing automations](existing-automations.md) covers what it asks |
 | An automation you run, to document it or to rebuild it later | "Extract a genome from `<folder>`" | Reads every file, asks for what sits beside the source, and writes down every step |
 | A product to try, with no process of your own | "Propose a demo scenario with `<product>`" | Asks which products to exercise and which systems are within reach, then offers up to three scenarios to pick from |
 
-A PDD handed over with no word about what you want from it gets a design (SDD).
+"Build a robot for `<document or idea>`", "Build `<sdd>`" and "Refactor `<folder>`" on their own ask for no genome: the skill for the product builds from what you gave it. A PDD handed over with no word about what you want from it gets a design (SDD).
 
 Name your inputs in the same request: the documents, the files the automation reads, the test data, the preferences file ([Gather what you know](gather-your-inputs.md)).
 
@@ -52,7 +52,7 @@ Whatever nobody has answered is written into the genome: a value becomes a Confi
 
 ## Straight on to the build
 
-A new automation, a migration, a test suite and a refactor of a UiPath project all go on to the build in the same way:
+A migration, and any other request that asks for the genome and the build, go on to the build in the same way:
 
 1. **All questions come in one message,** as described above. They take the place of the interview and of the build's own questions.
 2. **You approve the genome from one message.** It names the projects, what the automation will do in the cases you did not mention or, in a rebuild, what will differ from today, and what the agent decided itself. Nothing is built before your yes.

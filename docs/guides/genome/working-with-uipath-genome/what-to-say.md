@@ -8,15 +8,15 @@ Each use is a few requests in a row. The step pages say what each request does a
 
 | You want to | Say | Then |
 | --- | --- | --- |
-| Build a new automation from an idea, an SOP, a transcript or a PDD | "Build a robot for `<document or idea>`" | Answer its questions, approve the genome; the build follows ([Straight on to the build](get-a-genome.md#straight-on-to-the-build)) |
+| Build a new automation from a genome you approve | "Write a genome for `<document or idea>`, then build it" | Answer its questions, approve the genome; the build follows ([Straight on to the build](get-a-genome.md#straight-on-to-the-build)) |
 | Have the genome of a new automation reviewed before anything is built | "Write a genome for `<document or idea>`. Do not build anything in this run." | Answer its questions, [review](review-the-genome.md), [settle what is open](answer-the-open-questions.md), [build](build-the-genome.md) |
-| Design a new automation several people have to sign | "Design a solution from `<document>`" | Review the SDD it writes; ask for its genome, or to build it, when the design is agreed |
-| Build from a solution design already agreed | "Build `<sdd>`" | Answer what the design leaves open, approve the genome; the build follows |
+| Design a new automation several people have to sign | "Design a solution from `<document>`" | Review the SDD it writes; ask for its genome when the design is agreed |
+| Build from the genome of a solution design already agreed | "Write the genome of `<sdd>`, then build it" | Answer what the design leaves open, approve the genome; the build follows |
 | Try a product on a scenario of its own, for a demo or a workshop | "Propose a demo scenario with `<product>`" | Pick a scenario; its genome is reviewed and built like any other |
 | Document an automation you run | "Document `<folder>`: extract its genome" | A genome; add "and write the SDD" for the document people review. Review it; nothing is built |
 | Rebuild an automation that is not a UiPath project | "Migrate `<folder>` to UiPath" | Answer its questions, approve the genome; the build follows and keeps the source's names and shape ([When the rebuild follows](existing-automations.md#when-the-rebuild-follows)) |
 | Rebuild an existing test suite | "Migrate the test suite in `<folder>` to UiPath" | The same, into a test project whose cases assert each checkpoint the source checked, or list it as not asserted, with the reason |
-| Refactor a UiPath project | "Refactor `<folder>`" | The same, with the tests written first and the cutover ([As a refactor](existing-automations.md#as-a-refactor)) |
+| Refactor a UiPath project from its genome | "Write the genome of `<folder>`, then refactor it" | The same, with the tests written first and the cutover ([As a refactor](existing-automations.md#as-a-refactor)) |
 | Extract a genome to rebuild from later | "Extract a genome from `<folder>`: we will rebuild it later" | A genome with every step. Review it, settle what is open, build |
 
 Add to any of them: the paths of your documents, data and preferences file ([Gather what you know](gather-your-inputs.md)), and "Do not build anything in this run" when you want to read the genome first.

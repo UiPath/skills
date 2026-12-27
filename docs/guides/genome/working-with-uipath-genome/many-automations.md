@@ -46,7 +46,7 @@ Inside one automation, the source can repeat itself too: the same procedure copi
 Whether to unify them is a decision about how much the rebuild may change, and it belongs to whoever signs the result off, often the customer. Settle it before the build:
 
 - **Keep the source's shape** when the rebuild must be easy to compare with the source. Every difference is listed, and the automation can be refactored later, with the genome as its plan.
-- **Unify in the rebuild** when it may change: name the change in the request that extracts the genome ("Refactor `<folder>`: the country steps follow three patterns; build them once, with each country's rules as configuration"). A refactor or migration request that names a change records it in the genome's Source Map as a requested change, in your words; the build applies it and lists it among its differences from the source. To re-author the whole automation, ask for a full refactor ([Existing automations](existing-automations.md#as-a-refactor)).
+- **Unify in the rebuild** when it may change: name the change in the request that extracts the genome ("Write the genome of `<folder>`, then refactor it: the country steps follow three patterns; build them once, with each country's rules as configuration"). A refactor or migration request that names a change records it in the genome's Source Map as a requested change, in your words; the build applies it and lists it among its differences from the source. To re-author the whole automation, ask for a full refactor ([Existing automations](existing-automations.md#as-a-refactor)).
 
 Unifying before the build is cheaper than after: a library extracted once testing has started sends the tested automations back to testing.
 
