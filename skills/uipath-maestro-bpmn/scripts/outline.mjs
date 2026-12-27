@@ -211,7 +211,9 @@ const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(o
 const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string', file: 'file', document: 'file', files: 'array', json: 'object', record: 'object',
   whole: 'integer', int: 'integer', decimal: 'number', amount: 'number', money: 'number', currency: 'number', 'true/false': 'boolean', 'yes or no': 'boolean', 'yes/no': 'boolean', bool: 'boolean', checkbox: 'boolean' };
 // The type a note in brackets says, or undefined for one that says something else, such as "(optional)".
-const typeIn = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : /^(?:(?:one of|from|between)\s+)?\d+(?:\s*(?:,|to|and|or|-|–|\/|…|\.{2,3})\s*(?:(?:or|and|…|\.{3})\s*,?\s*)?\d*)*\d$/i.test(note.trim()) && /\D\d/.test(note.trim()) ? 'number' : undefined);
+const typeOnly = (note) => TYPES[note.trim().toLowerCase()] ?? (/^(list|array) of\b/i.test(note.trim()) ? 'array' : /^(?:(?:one of|from|between)\s+)?\d+(?:\s*(?:,|to|and|or|-|–|\/|…|\.{2,3})\s*(?:(?:or|and|…|\.{3})\s*,?\s*)?\d*)*\d$/i.test(note.trim()) && /\D\d/.test(note.trim()) ? 'number' : undefined);
+// "integer, 1 to 10" and "number, in euros" are a type and what else is said of it; "text, file" are two things to pick from
+const typeIn = (note) => { const own = typeOnly(note), [first, ...rest] = note.split(/\s*[,;:]\s*|\s+(?=(?:from|between|in|up to)\s)/); return own ?? (rest.length && !rest.every((x) => TYPES[x.trim().toLowerCase()]) ? TYPES[first.trim().toLowerCase()] : undefined); };
 // "amount (number), choice (yes, no)" -> its parts: a comma in brackets or quotes splits nothing.
 const parts = (s) => s.match(/(?:"(?:[^"\\]|\\.)*"|\([^()]*\)|[^,])+/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
 const NOTED = /^(.+?)\s*\(([^()]*)\)$/;
@@ -358,6 +360,8 @@ function tidy(lines, typed, bad) {
       });
       put(k, ...rows.map((s) => ({ s }))); k -= rows.length && /Actions\.HITL/i.test(parent.s) ? 1 : 1 - rows.length; continue;
     }
+    // "ask score from 1 to 10" asks for a number called score
+    if (/^ask\s+[^:]+$/i.test(l.s)) l.s = `ask ${parts(l.s.slice(4)).map((x) => { const p = /^([^()"]+?)\s+((?:from|between|of)?\s*\d.*)$/i.exec(x); return p && typeOnly(p[2]) ? `${p[1]} (${p[2].trim()})` : x; }).join(', ')}`;
     // the type of a value, where the line names it
     if ((m = /^(show|ask)\s+([^:]+)$/i.exec(l.s)) && m[2].includes('(')) {
       const picks = [], names = parts(m[2]).map((x) => { const p = NOTED.exec(x); if (!p) return x; const type = typeIn(p[2]); note(p[1], type); if (!type && m[1] === 'ask' && /,|\/|\bor\b/.test(p[2])) { picks.push({ s: `ask ${p[1]}: ${p[2].replace(/^\s*(?:one of|either)\s+/i, '').replace(/\s*\/\s*/g, ', ')}` }); return null; } return p[1]; }).filter(Boolean);
