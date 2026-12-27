@@ -2449,11 +2449,15 @@ test("a pattern in code is left as it is, and a long step name keeps its last wo
   assert.match(build(`when run starts [bpmn:StartEvent]:\n  post that the order is still waiting for Packing in Teams ${T}`, EVERY).source, /name: "Post that the order is still … Packing in Teams"/);
 });
 
-test("a named answer that is only a pressed button, with no buttons named, is refused", () => {
+test("a named answer that is only a pressed button, with no buttons named, becomes a field", () => {
   const s = (step, after) => { const b = build(`when run starts [bpmn:StartEvent]:\n  take who\n  ${step}\n${after}`, EVERY); return String(b.errors ?? ""); };
   const sum = `  total = add up [BPMN.ScriptTask]\n    js: return Number(vars.score) * 2\n  if total is more than 5:\n    A ${T}`, told = /"score" would only hold which button was pressed.*"ask score \(number\)"/;
-  assert.match(s("score = member scores application [Actions.HITL]\n    show who", sum), told);
-  assert.match(s("score = member scores application [Actions.HITL]\n    show who", `  if score is more than 5:\n    A ${T}`), told);
+  const made = (step, after) => build(`when run starts [bpmn:StartEvent]:\n  take who\n  ${step}\n${after}`, EVERY).source, field = /"label":"Score","type":"(\w+)","direction":"output"/;
+  const scored = "score = member scores application [Actions.HITL]\n    show who";
+  assert.equal(field.exec(made(scored, sum))[1], "number"); assert.equal(field.exec(made(scored, `  if score is more than 5:\n    A ${T}`))[1], "number");
+  assert.equal(field.exec(made(scored, "  owner reads it [Actions.HITL]\n    show score"))[1], "string");
+  assert.match(s(scored, `  total = add up [BPMN.ScriptTask]\n    js: return vars.score + 2\n  if total is more than 5:\n    A ${T}`), told, "a sum needs to know what it adds");
+  assert.match(made("answer = manager approves application [Actions.HITL]\n    show who", "  owner reads it [Actions.HITL]\n    show answer"), /"?outcomes"?: \["approve","reject"\]/i);
   assert.equal(s("member scores application [Actions.HITL]\n    show who\n    ask score (number)", sum), "");
   assert.equal(s("score = member scores application [Actions.HITL]\n    show who", `  if score is good:\n    A ${T}\n  B ${T}\n    said = score`), "");
   assert.equal(s("score = member scores application [Actions.HITL]\n    show who", `  x = look for change [BPMN.ScriptTask]\n    js: return vars.score === "good"\n  if x is true:\n    A ${T}`), "");
@@ -2474,9 +2478,11 @@ test("a start by the calendar in other words, the user's own app, an email as a 
 
 test("a person has to be shown something, and what somebody wrote is read and not searched", () => {
   const s = (body, take = "  take photo, reply\n") => { const b = build(`when run starts [bpmn:StartEvent]:\n${take}  ${body}\n  A ${T}`, EVERY); return b.errors ? String(b.errors) : placeholders(b.ir).join("\n"); };
-  assert.match(s("artist paints it [Actions.HITL]"), /sees nothing but the name of the step.*The process holds photo, reply/);
-  assert.match(s("artist paints it [Actions.HITL]\n    ask colour"), /sees nothing/);
-  assert.equal(s("artist paints it [Actions.HITL]\n    show photo"), ""); assert.equal(s("artist paints it [Actions.HITL]", ""), "");
+  const form = (body, take = "  take photo (file), lines (list)\n") => { const b = build(`when run starts [bpmn:StartEvent]:\n${take}${body}`, EVERY); assert.equal(b.errors, undefined, String(b.errors)); return [...b.source.matchAll(/"label":"([^"]+)","type":"\w+","direction":"input"/g)].map((m) => m[1]).join(); };
+  assert.equal(form("  artist paints it [Actions.HITL]"), "Photo", "a list only when there is nothing else");
+  assert.equal(form("  artist paints it [Actions.HITL]\n    ask colour\n  owner looks at it [Actions.HITL]"), "Photo,Photo,Colour");
+  assert.equal(form(`  in parallel:\n    branch:\n      a = work ${T}\n    branch:\n      owner looks at it [Actions.HITL]`), "Photo", "not what another branch is still busy with");
+  assert.equal(form("  owner looks at it [Actions.HITL]\n    show lines"), "Lines"); assert.equal(form("  owner looks at it [Actions.HITL]", ""), "");
   const look = (name, js) => s(`x = ${name} [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`);
   for (const js of ["return /chest pain|bleeding/i.test(vars.reply)", 'const t = vars.reply.toLowerCase(); return ["pain", "blood"].some((w) => t.includes(w))']) assert.match(look("judge urgency", js), /looks for words in "reply"/, js);
   assert.doesNotMatch(look("look for STOP", "return /stop/i.test(vars.reply)"), /looks for words/);
