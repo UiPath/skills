@@ -740,12 +740,14 @@ def test_operations_guide_states_layout_commands_and_states():
 
 def test_mock_data_guide_writes_linked_rows_through_the_cli():
     t = read(REFS / "mock-data-guide.md")
-    for needle in ("uip ont mock-records generate <ontology> --local --empty --dir", "`Data.Links`", "`Column` is `null`",
-                   "parents first", "is a key that exists in the `Target`'s CSV", "one with none",
+    for needle in ("uip ont mock-records generate <ontology> --local --empty --dir", "It does not follow relationships",
+                   "condition:", "`str1` is a column of the object that joins", "parents first",
+                   "a value that exists in the joined field of the other CSV", "one with none",
                    "uip ont mock-records import <ontology> --local --dir", "`MockRecordsInvalid`",
                    "`MockRecordsCsvMissing`", "a header-only file is refused", "uip ont operations run <name> --local",
                    "Keep the header row as `generate` wrote it"):
         assert needle in t, needle
+    assert "Data.Links" not in t
     assert "mock-data-guide.md" in operations_guide()
     assert "mock-data-guide.md" in section(read(LEGACY), "Stage 7b")
 
