@@ -14,6 +14,8 @@ export const timing = () => ({ startedAt: Math.round(performance.timeOrigin), to
 export function options(argv, { value = {}, flag = {}, maybe = {} }, opt) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    // the comment a script starts with says how it is called
+    if (/^(-h|--help)$/.test(a)) { console.log(readFileSync(process.argv[1], 'utf8').split('\n').slice(1).join('\n').split(/\n(?!\/\/)/)[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
     if (flag[a]) opt[flag[a]] = true;
     else if (maybe[a]) opt[maybe[a]] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
     else if (value[a] && argv[i + 1] !== undefined) opt[value[a]] = argv[++i];
