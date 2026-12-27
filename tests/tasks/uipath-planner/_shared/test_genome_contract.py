@@ -1,6 +1,6 @@
-"""Contract tests between the two genome skills: uipath-planner writes genomes from its templates and guides and
+"""Contract tests between the two genome skills: uipath-planner writes genomes from its template and guides and
 checks them with scripts/check-genome.mjs; uipath-genome builds them. Neither skill reads the other's
-files, so these tests hold the planner's templates and skill mapping to the checker's constants, and every
+files, so these tests hold the planner's template, guides and skill mapping to the checker's constants, and every
 `file.md § Section` pointer in either skill to a heading of that skill's own file.
 
 Run: pytest tests/tasks/uipath-planner/_shared/test_genome_contract.py -v
@@ -18,9 +18,9 @@ REPO = HERE.parents[3]
 PLANNER = REPO / "skills" / "uipath-planner"
 BUILDER = REPO / "skills" / "uipath-genome"
 CHECKER = PLANNER / "scripts" / "check-genome.mjs"
-TEMPLATES = PLANNER / "assets" / "templates"
-MAPPING_GUIDE = PLANNER / "references" / "shared" / "skill-mapping-guide.md"
-LEVELS = {"component": "COMPONENT_SECTIONS", "process": "PROCESS_SECTIONS"}
+TEMPLATE = PLANNER / "assets" / "templates" / "genome-template.md"
+SHARED = PLANNER / "references" / "shared"
+MAPPING_GUIDE = SHARED / "skill-mapping-guide.md"
 
 
 def checker_constants() -> dict:
@@ -36,12 +36,17 @@ def checker_constants() -> dict:
 C = checker_constants()
 
 
-def template(level: str) -> str:
-    return (TEMPLATES / f"{level}-genome-template.md").read_text(encoding="utf-8")
+T = TEMPLATE.read_text(encoding="utf-8")
 
 
 def section(text: str, heading: str) -> str:
     m = re.search(rf"^## {re.escape(heading)}(?=\s|$)[^\n]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def section_three(text: str, heading: str) -> str:
+    """The text under a `###` heading, up to the next heading of its level or above."""
+    m = re.search(rf"^### {re.escape(heading)}$(.*?)(?=^#{{2,3}} |\Z)", text, re.M | re.S)
     return m.group(1) if m else ""
 
 
@@ -61,33 +66,52 @@ def table_after(text: str, first_cell: str) -> list[list[str]]:
     return [[]]
 
 
-@pytest.mark.parametrize("level", LEVELS)
-def test_template_sections_are_the_checkers_in_order(level):
-    headings = re.findall(r"^## (.+)$", template(level), re.M)
-    assert [h for h in headings if h != "Source Map"] == C[LEVELS[level]]
+def lower(cells: list[str]) -> list[str]:
+    return [c.lower() for c in cells]
 
 
-@pytest.mark.parametrize("level", LEVELS)
-def test_template_preamble_and_blockquote_are_what_the_checker_reads(level):
-    text = template(level)
-    assert f"UIPATH-AUTOMATION-GENOME: {level}" in text
-    assert "This is a UiPath automation blueprint" in text
-    comment = re.search(r"<!--\s*UIPATH-AUTOMATION-GENOME[\s\S]*?-->", text).group(0)
-    blockquote = re.search(r"^>.*UiPath automation blueprint.*$", text, re.M).group(0)
+def test_template_sections_are_the_checkers_in_order():
+    assert re.findall(r"^## (.+)$", T, re.M) == C["GENOME_SECTIONS"]
+    assert set(C["OPTIONAL_SECTIONS"]) < set(C["GENOME_SECTIONS"])
+
+
+def test_template_status_and_decided_tables_are_the_checkers():
+    header, *rows = table_after(T.split("\n## ", 1)[0], "Status")
+    assert header == ["Status", ""] and [row[0] for row in rows] == [*C["STATUS_ROWS"], "Approved change"]
+    assert lower(table_after(section(T, "Decided"), "#")[0]) == C["DECIDED_COLUMNS"]
+
+
+def test_template_preamble_and_blockquote_are_what_the_checker_reads():
+    assert re.search(r"UIPATH-AUTOMATION-GENOME: \{component: [^|}]+\| process: [^}]+\}", T)
+    assert "This is a UiPath automation blueprint" in T
+    comment = re.search(r"<!--\s*UIPATH-AUTOMATION-GENOME[\s\S]*?-->", T).group(0)
+    blockquote = re.search(r"^>.*UiPath automation blueprint.*$", T, re.M).group(0)
     assert C["BUILDER"] in comment and C["BUILDER"] in blockquote
 
 
-@pytest.mark.parametrize("level", LEVELS)
-def test_template_transactional_shape_tables_are_the_checkers(level):
-    ts = section(template(level), "Transactional Shape")
-    assert C["STUB"] in ts
-    assert [c.lower() for c in table_after(ts, "Unit of work")[0]] == C["SPLIT_COLUMNS"]
-    outcomes = {row[0] for row in table_after(ts, "Outcome")[1:]}
-    assert outcomes and outcomes <= set(C["OUTCOME_ROWS"])
+def test_template_steps_line_is_the_one_the_checker_reads():
+    line = re.search(r"^\*\*Steps:\*\* \{(.+)\}$", section(T, "Workflow"), re.M).group(1)
+    assert re.findall(r'"(in full|the course only)\b', line) == ["in full", "the course only"]
 
 
-def test_component_template_step_table_is_the_checkers():
-    assert [c.lower() for c in table_after(section(template("component"), "Source Map"), "Step")[0]] == C["STEPS_COLUMNS"]
+def test_transactional_shape_tables_are_the_checkers():
+    assert C["STUB"] in section(T, "Transactional Shape")
+    assert lower(table_after(shape_layout(), "Unit of work")[0]) == C["SPLIT_COLUMNS"]
+
+
+def test_template_deployment_bullets_are_the_checkers():
+    assert re.findall(r"^- \*\*(.+?):\*\*", section(T, "Deployment"), re.M) == C["DEPLOYMENT_LABELS"]
+
+
+def test_step_tables_are_the_checkers():
+    assert lower(table_after(section(T, "Source Map"), "Step")[0]) == C["STEPS_COLUMNS"]
+    course = re.search(r"the course only[^.|]*?columns (\w+), ([\w ]+) and (\w+)", (SHARED / "extracted-genome-guide.md").read_text(encoding="utf-8"))
+    assert lower(list(course.groups())) == C["COURSE_COLUMNS"]
+
+
+def test_platform_dependency_kinds_are_the_checkers_in_order():
+    kinds = [row[0] for row in table_after(section_three((SHARED / "genome-format-guide.md").read_text(encoding="utf-8"), "Platform Dependencies"), "Kind")[1:]]
+    assert [k for k in kinds if k in C["DEPENDENCY_KINDS"]] == C["DEPENDENCY_KINDS"]
 
 
 def mapping_skills(heading: str, column: int) -> set[str]:
@@ -97,13 +121,10 @@ def mapping_skills(heading: str, column: int) -> set[str]:
     return {s for row in cells for s in re.findall(r"`(uipath-[a-z-]+)`", row[column])}
 
 
-@pytest.mark.parametrize("level", LEVELS)
-def test_template_data_model_use_table_is_the_checkers(level):
-    text = section(template(level), "Platform Dependencies")
-    kinds = [h.strip() for h in re.findall(r"^### (.+)$", text, re.M) if h.strip() in C["DEPENDENCY_KINDS"]]
-    assert kinds == [k for k in C["DEPENDENCY_KINDS"] if k in kinds], "the template's kinds are not in the checker's order"
-    assert "Data model use" in kinds
-    assert [c.lower() for c in table_after(text, "Component")[0]] == C["DF_USE_COLUMNS"]
+def test_data_model_use_table_is_the_checkers():
+    guide = (SHARED / "genome-data-model-objects-guide.md").read_text(encoding="utf-8")
+    columns = re.search(r"^\*\*Columns:\*\* (Component\b[^.\n]*)", guide, re.M).group(1)
+    assert lower(columns.split(" · ")) == C["DF_USE_COLUMNS"]
 
 
 def test_mapping_guide_build_skills_are_checker_build_skills():
@@ -112,18 +133,24 @@ def test_mapping_guide_build_skills_are_checker_build_skills():
 
 
 def test_mapping_guide_platform_skills_are_checker_operate_skills():
-    listed = mapping_skills("Platform Dependencies (not Build With)", 1)
+    listed = mapping_skills("Platform Dependencies (not Components)", 1)
     assert listed and listed - set(C["OPERATE_SKILLS"]) == set()
 
 
+def shape_layout() -> str:
+    """The table lines of the transactional shape guide's § Layout, which the template sends a writer to."""
+    layout = section((SHARED / "transactional-shape-guide.md").read_text(encoding="utf-8"), "Layout")
+    return "\n".join(line for line in layout.splitlines() if line.startswith("|"))
+
+
 def template_placeholders() -> list[str]:
-    """The checker's own derivation: each `{…}` of a Transactional Shape, a one-word one with the word before it."""
+    """The checker's own derivation: each `{…}` of the Transactional Shape and the guide's layout tables, a one-word one
+    with the word before it, or with what it is attached to."""
     found: list[str] = []
-    for level in LEVELS:
-        for m in re.finditer(r"(\S+ )?(\{[a-z][^}]*\})", section(template(level), "Transactional Shape")):
-            p = (m.group(1) or "") + m.group(2) if re.fullmatch(r"\{[a-z]+\}", m.group(2)) else m.group(2)
-            if p not in found:
-                found.append(p)
+    for m in re.finditer(r"(\S+ |\S+)?(\{[a-z][^}]*\})", section(T, "Transactional Shape") + "\n" + shape_layout()):
+        p = (m.group(1) or "") + m.group(2) if re.fullmatch(r"\{[a-z]+\}", m.group(2)) else m.group(2)
+        if p not in found:
+            found.append(p)
     return found
 
 

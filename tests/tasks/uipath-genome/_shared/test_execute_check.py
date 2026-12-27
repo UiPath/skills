@@ -1,5 +1,6 @@
 """Unit tests for execute_check.py: a setting counts only where the project reads it as an asset,
-and open items count only in the file the open-items guide describes.
+open items count only in the file the open-items guide describes, and a genome counts as unchanged when the
+build added to it only what it writes there.
 
 Run: pytest tests/tasks/uipath-genome/_shared/ -v
 """
@@ -180,6 +181,76 @@ def test_a_scratch_project_is_not_the_build(project):
     rpa_project(project.parent / "scratch", "Probe")
     assert execute_check.one_project() == project.resolve()
     assert projects("Sales") == 0
+
+
+GENOME = """# Genome: Note
+
+> Writes a note.
+
+| Status | |
+|---|---|
+| Approved | 2026-12-01 by the process owner |
+| Built | not yet |
+
+## Workflow
+
+1. **Write the note**: one line.
+
+## Decided
+
+| # | Date | Decision | By | Why |
+|---|---|---|---|---|
+| D1 | 2026-12-01 | A note is replaced. | the process owner | |
+
+## Components
+
+| 1 | Note | RPA process | `uipath-rpa` | 1 | |
+
+## Record of the Build
+
+Not built yet.
+"""
+D1 = "| D1 | 2026-12-01 | A note is replaced. | the process owner | |\n"
+D2 = "| D2 | 2026-12-03 | The folder is made when it is missing. | the build | |\n"
+RECORD = "| 1 | `Note/Main.xaml` | — |\n\n**Checked:** built and run.\n"
+
+
+def unchanged(folder: Path, genome: str | None, reference: str = GENOME) -> int:
+    (folder / "reference.md").write_bytes(reference.encode("utf-8"))
+    if genome is not None:
+        (folder / "note-genome.md").write_bytes(genome.encode("utf-8"))
+    return execute_check.cmd_genome_unchanged(argparse.Namespace(genome=str(folder / "note-genome.md"), reference=str(folder / "reference.md")))
+
+
+def swapped(old: str, new: str, text: str = GENOME) -> str:
+    assert old in text
+    return text.replace(old, new, 1)
+
+
+def test_what_the_build_writes_into_a_genome_is_no_change(tmp_path):
+    built = swapped("| Built | not yet |", "| Built | 2026-12-03, 1.0.0, `C:/Note` |\n| Lists | `open-items.md` |")
+    built = swapped("Not built yet.\n", RECORD, swapped(D1, D1 + D2, built))
+    assert unchanged(tmp_path, GENOME) == unchanged(tmp_path, built) == unchanged(tmp_path, built.replace("\n", "\r\n")) == 0
+
+
+def test_the_build_may_add_what_a_genome_had_no_place_for(tmp_path):
+    bare = GENOME[:GENOME.index("## Decided")] + "## Components\n\nx\n"
+    bare = bare.replace(bare[bare.index("| Status"):bare.index("## Workflow")], "")
+    decided = "## Decided\n\n| # | Date | Decision | By | Why |\n|---|---|---|---|---|\n" + D1
+    built = bare.replace("## Workflow", "| Status | |\n|---|---|\n| Built | 2026-12-03 |\n\n## Workflow") + f"\n{decided}\n## Record of the Build\n\n{RECORD}"
+    assert unchanged(tmp_path, built, bare) == 0
+    assert unchanged(tmp_path, built.replace(D1, "It replaces a note.\n"), bare) == 1
+
+
+@pytest.mark.parametrize("old, new", [("one line.", "two lines."), ("## Components\n", "## Components\n\nA new line.\n"), (D1, ""), (D1, D1.replace("replaced", "kept")),
+                                      ("1. **Write the note**: one line.\n", ""), ("> Writes a note.", "> Writes notes.")])
+def test_any_other_change_of_a_genome_fails(tmp_path, capsys, old, new):
+    assert unchanged(tmp_path, swapped(old, new)) == 1
+    assert "differs from the reference" in capsys.readouterr().out
+
+
+def test_a_missing_genome_fails(tmp_path):
+    assert unchanged(tmp_path, None) == 1
 
 
 def test_only_a_scratch_project_is_no_build(project):

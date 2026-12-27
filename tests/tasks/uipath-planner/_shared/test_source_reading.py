@@ -305,10 +305,13 @@ def test_trace_flags_a_text_the_genome_paraphrases(reading, tmp_path):
 SAID = "The run logs `Run started`. {@1}\nAbove 500 it ends with `Amount above the limit`. {@2-3}"
 
 
+APPLICATIONS = "## Target Applications"  # a section every example has, none of those that say what the automation does
+
+
 def stating(example, statements):
-    """The example genome, its steps from Main.xaml, with STATEMENTS before its Interface."""
+    """The example genome, its steps from Main.xaml, with STATEMENTS before its Target Applications."""
     text = with_steps(example, "`Main.xaml`").read_text(encoding="utf-8")
-    example.write_text(text.replace("## Interface", f"{statements}\n\n## Interface", 1), encoding="utf-8")
+    example.write_text(text.replace(APPLICATIONS, f"{statements}\n\n{APPLICATIONS}", 1), encoding="utf-8")
     return example
 
 
@@ -793,12 +796,30 @@ def test_every_case_of_a_switch_and_an_annotation_written_as_an_element_are_told
     assert 'note="Told to finance ⏎ every evening"' in text
 
 
+OTHER_NUMBERS = "The source does not read as it did before: the references {@…} a genome being written already holds are the earlier reading's numbers"
+
+
+def test_a_second_reading_of_the_same_source_keeps_what_was_judged(project, tmp_path, example):
+    work = tmp_path / "work"
+    assert OTHER_NUMBERS not in read(project, work)[0], "the first reading has none before it"
+    genome = stating(example, SAID)
+    assert "3 lines to judge: 1-3" in run("trace", work, genome, "--lines", "1-3").stdout
+    write(work, {"left-out.txt": "4-6: not built\n"})
+    kept = {p.name: p.read_text(encoding="utf-8") for p in work.iterdir()}
+    assert {"left-out.txt", "lines.json"} < set(kept) and any("-check-1-" in name for name in kept) and any(name.endswith("-trace.json") for name in kept)
+    out = read(project, work)[0]
+    assert "no longer applies" not in out and OTHER_NUMBERS not in out
+    assert {p.name: p.read_text(encoding="utf-8") for p in work.iterdir()} == kept
+    assert "nothing changed" in run("trace", work, genome, "--lines", "1-3").stdout
+
+
 def test_reasons_given_for_an_earlier_reading_no_longer_count(project, tmp_path):
     work = tmp_path / "work"
     read(project, work)
     write(work, {"left-out.txt": "1-6: not built\n", "part1-left-out.txt": "1-6: not built\n", "x-changed-2-1.txt": "old"})
+    (project / "Main.xaml").write_text(MAIN.replace("Run started", "The run started"), encoding="utf-8")
     out = read(project, work)[0]
-    assert "left-out.txt" in out and "no longer applies" in out
+    assert "left-out.txt" in out and "no longer applies" in out and out.count(OTHER_NUMBERS) == 1
     assert (work / "left-out.txt.old").exists() and (work / "part1-left-out.txt.old").exists() and not (work / "x-changed-2-1.txt").exists()
     notes = tmp_path / "part-notes.md"
     notes.write_text("# Notes\n", encoding="utf-8")
@@ -847,7 +868,7 @@ def test_a_part_s_trace_checks_the_paths_of_its_own_sources(two_projects, exampl
 
 def test_what_only_reconciliation_settles_does_not_keep_a_part_from_its_readers(reading, tmp_path, example):
     text = with_steps(example, "`Main.xaml`").read_text(encoding="utf-8")
-    text = re.sub(r" \(BR-01\)\n"," {@1-3}\n", text, count=1).replace("## Interface", "The mail goes out in {{ref:Notify.Send}}.\n\n## Interface", 1)
+    text = re.sub(r" \(BR-01\)\n"," {@1-3}\n", text, count=1).replace(APPLICATIONS, f"The mail goes out in {{{{ref:Notify.Send}}}}.\n\n{APPLICATIONS}", 1)
     example.write_text(text, encoding="utf-8")
     part = run("trace", reading[0], example, "--lines", "1-3", ok=False).stdout
     assert re.search(r"^CHECK ", part, re.M) and "business rule without its ID" in part and "{{ref:Notify.Send}}" in part, part
@@ -1454,6 +1475,85 @@ def test_lines_only_a_wide_statement_names_are_told_once(tmp_path, example):
     first = run("trace", tmp_path / "work", genome).stdout
     assert re.search(r"^WIDE: .*\n  1-2,4-30 under .*The run logs each text", first, re.M) and "CHECK " in first, first
     assert "WIDE" not in run("trace", tmp_path / "work", genome).stdout
+
+
+TELLING = """## Workflow
+
+**Steps:** in full
+
+1. **Trigger**: every morning. {@1}
+2. **Check the amount** (input: the invoice; output: a verdict):
+   a. Above 500 it is rejected. {@2-3}
+   b. The clerk is told by phone.
+   c. The limit is asked again each year (D1).
+3. Withdrawn: step 2 does it.
+
+## Business Rules
+
+### Step 2: Check the amount
+- An invoice in another currency is converted first. (BR-01)
+- A credit note is never rejected *[Inferred: D2]*. (BR-02)
+- Withdrawn: merged into BR-01. (BR-03)
+
+## Messages, Files and Reports
+
+- **Mail:** to the clerk, every evening.
+
+## Error Handling
+
+| What goes wrong | The run |
+|---|---|
+| The portal is down (step 1) | stops |
+| The mail is refused | goes on {@4} |
+
+*Stub: "None."*
+
+## Acceptance Criteria
+
+1. Given an invoice of 600, it is rejected.
+"""
+UNSOURCED = "UNSOURCED: statements that name no source line"
+
+
+def told_unsourced(out):
+    """The statements a trace names as resting on no source line, by their line in the file."""
+    said = out.split(f"{UNSOURCED}\n", 1)[1] if UNSOURCED in out else ""
+    return [int(m[1]) for m in map(re.compile(r"  part-notes\.md line (\d+): \[").match, said.splitlines()) if m]
+
+
+def test_trace_names_the_statements_no_source_line_stands_behind(reading, tmp_path):
+    notes = tmp_path / "part-notes.md"
+    notes.write_text(TELLING, encoding="utf-8")
+    out = run("trace", reading[0], notes, "--lines", "1-4").stdout
+    line = lambda part: next(i for i, text in enumerate(TELLING.splitlines(), 1) if part in text)
+    assert out.count(UNSOURCED) == 1
+    assert told_unsourced(out) == [line(part) for part in ("2. **Check", "by phone", "another currency", "**Mail:**", "portal is down")], out
+    assert "What goes wrong: The portal is down (step 1); The run: stops" in out, "a table row says its columns"
+    notes.write_text(TELLING.split("2. **Check")[0], encoding="utf-8")
+    assert UNSOURCED not in run("trace", reading[0], notes, "--lines", "1").stdout
+
+
+def test_a_rendering_s_unsourced_statements_are_named_and_a_document_s_are_not(tmp_path):
+    write(tmp_path, {"in/Login.txt": "Sign in to the portal\nCheck the amount\nReject it\nMail it\n", "part-notes.md": TELLING})
+    for kind, named in (("--rendering", True), ("--document", False)):
+        run("read", kind, tmp_path / "in" / "Login.txt", "--out", tmp_path / kind[2:])
+        assert bool(told_unsourced(run("trace", tmp_path / kind[2:], tmp_path / "part-notes.md", "--lines", "1", ok=False).stdout)) == named
+
+
+def test_the_last_check_file_asks_about_the_unsourced_statements(tmp_path, example):
+    root = functions(tmp_path, {"src/rates.ts": "".join(f"export const rate{n} = base * {n} + offset * {n} - discount * {n};\n" for n in range(600))})
+    run("read", root, "--out", tmp_path / "work")
+    genome = stating(example, "- The rates follow their base {@1-600}")
+    genome.write_text(genome.read_text(encoding="utf-8").replace("Main.xaml", "src/rates.ts"), encoding="utf-8")
+    out = run("trace", tmp_path / "work", genome).stdout
+    *others, last = [Path(f).read_text(encoding="utf-8") for f in re.findall(r"^CHECK (.+)$", out, re.M)]
+    heading, asks = "## Statements that name no source line", "whether\nthe source says it, says otherwise or says nothing"
+    assert others and heading in last and asks in last and not any(heading in f or asks in f for f in others)
+    listed = last.split(heading, 1)[1]
+    assert "[Workflow] 6. **Filter duplicates**" in listed and "A reported event ID is never re-sent" in listed and "The rates follow" not in listed
+    genome.write_text(genome.read_text(encoding="utf-8").replace("their base", "the base"), encoding="utf-8")
+    again = run("trace", tmp_path / "work", genome).stdout
+    assert heading not in Path(re.search(r"^CHANGED (.+)$", again, re.M)[1]).read_text(encoding="utf-8") and UNSOURCED in again
 
 
 def test_parts_traced_side_by_side_keep_what_each_had_judged(reading, tmp_path, example):

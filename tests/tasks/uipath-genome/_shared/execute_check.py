@@ -15,14 +15,15 @@ Usage:
   execute_check.py handoff [--open-items]      a '<slug>-handoff' folder outside every project whose README.md
                                                has the completion report's Status and Configuration answers
                                                sections; --open-items also requires the open items inside it
-  execute_check.py genome-unchanged <genome> <reference>   execution left the genome byte-identical
+  execute_check.py genome-unchanged <genome> <reference>   the build changed nothing in the genome but what it writes
+                                               there: the Status table, '## Record of the Build' and new rows of
+                                               '## Decided'
 
 Cross-platform on purpose: coder-eval runs run_command through cmd.exe on Windows, so criteria call this
 script through `python -c` and read REFERENCE_DIR from the environment. Exit 0 on pass, 1 with a reason.
 """
 
 import argparse
-import filecmp
 import html
 import json
 import os
@@ -261,10 +262,52 @@ def cmd_handoff(a: argparse.Namespace) -> int:
     return 1
 
 
+STATUS_TABLE = re.compile(r"^\| Status \|.*\n(?:\|.*\n?)*", re.M)
+DECIDED_ROW = re.compile(r"\|\s*D\d+\s*\|")
+TABLE_HEAD = re.compile(r"\|\s*#\s*\|.*Decision|\|[\s:|-]+$")
+
+
+def take_section(text: str, heading: str) -> tuple[str, str]:
+    """(text without its `## heading` section, that section's body)."""
+    m = re.search(rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return (text[:m.start()] + text[m.end():], m.group(1)) if m else (text, "")
+
+
+def written_lines(text: str) -> list[str]:
+    return [line.rstrip() for line in text.splitlines() if line.strip()]
+
+
+def genome_statements(path: str) -> tuple[list[str], list[str]]:
+    """(the lines of a genome that a build leaves as they are, those of its Decided section), blank lines left out."""
+    text = Path(path).read_text(encoding="utf-8-sig")
+    start = re.search(r"^## ", text, re.M)
+    at = start.start() if start else len(text)
+    text = STATUS_TABLE.sub("", text[:at], count=1) + text[at:]
+    text, _ = take_section(text, "Record of the Build")
+    text, decided = take_section(text, "Decided")
+    return written_lines(text), written_lines(decided)
+
+
+def first_difference(found: list[str], expected: list[str]) -> str:
+    at = next((i for i, (a, b) in enumerate(zip(found, expected)) if a != b), min(len(found), len(expected)))
+    line = lambda lines: repr(lines[at][:160]) if at < len(lines) else "nothing"
+    return f"{line(found)} where the reference has {line(expected)}"
+
+
 def cmd_genome_unchanged(a: argparse.Namespace) -> int:
-    same = Path(a.genome).is_file() and filecmp.cmp(a.genome, a.reference, shallow=False)
-    print(("OK" if same else "FAIL") + f": {a.genome} {'matches' if same else 'differs from'} the reference")
-    return 0 if same else 1
+    """The genome says what the reference says. What the build writes is no difference: the Status table, the Record of
+    the Build, and rows it adds to Decided, whose earlier rows stay."""
+    if not Path(a.genome).is_file():
+        print(f"FAIL: {a.genome} is missing")
+        return 1
+    (found, decided), (expected, decided_before) = genome_statements(a.genome), genome_statements(a.reference)
+    kept = [line for line in decided if line in decided_before or not (DECIDED_ROW.match(line) or (not decided_before and TABLE_HEAD.match(line)))]
+    for lines, reference, where in ((found, expected, ""), (kept, decided_before, " in Decided")):
+        if lines != reference:
+            print(f"FAIL: {a.genome} differs from the reference{where}: {first_difference(lines, reference)}")
+            return 1
+    print(f"OK: {a.genome} matches the reference")
+    return 0
 
 
 def main() -> int:

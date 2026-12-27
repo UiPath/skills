@@ -1,13 +1,12 @@
-<!-- UIPATH-AUTOMATION-GENOME: component | This file is a build specification for one UiPath automation project.
-     To build it, invoke the uipath-genome skill: it asks the configuration questions,
-     then invokes the skills referenced in Build With. Do NOT execute these steps directly, and do NOT
-     start from a Build With skill. To change it, invoke the uipath-planner skill. -->
+<!-- UIPATH-AUTOMATION-GENOME: component | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
+     To build it, or to change the finished automation, invoke the uipath-genome skill. To change this file, invoke the uipath-planner skill.
+     Do NOT execute these steps directly, and do NOT start from a skill it names. -->
 
 # Genome: Invoice Orchestration
 
 > Long-running BPMN process, one instance per invoice, that sequences extraction, matching, AI triage, human review, and ERP posting.
 
-> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill, which hands each part to the skill listed in **Build With** below.
+> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill.
 
 > Part of: [Invoice Processing](../invoice-processing-genome.md) — the coordinator; owns the lifecycle of each invoice from queue item to posted or rejected.
 
@@ -15,58 +14,13 @@
 
 Each queue item on the intake queue starts one instance of this process. The instance calls the extraction robot, decides between straight posting and exception handling, involves the triage agent and an AP clerk for exceptions, and ends with a posted ERP document number or a rejection sent to the supplier. Instances live for minutes on the happy path and up to five business days when waiting on humans.
 
-## Target Applications
-
-| Application | Role | Notes |
-|-------------|------|-------|
-| Orchestrator | Starts robot and agent jobs, holds the queue item | |
-| Action Center | Human review task | Validation app shows PDF, fields, discrepancies, proposal |
-| Exchange Online | Supplier rejection email | Sent through the mailbox connection |
-
-## Build With
-
-| Step | Skill | Rationale |
-|------|-------|-----------|
-| Steps 1-8 (whole process) | `uipath-maestro-bpmn` | Long-running, multi-day waits on a human lane, gateways, boundary timers — BPMN, not Flow. Human review gate designed with `uipath-human-in-the-loop`. |
-
-## Platform Dependencies
-
-### Queues
-
-| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
-| AP_InvoiceIntake | one invoice, one process instance each | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | — | component 2 | steps 1–8 |
-
-### Storage buckets
-
-| Bucket | Holds | Written by | Read by |
-|--------|-------|------------|---------|
-| AP_Invoices | the invoice PDFs | component 2 | step 5, the PDF link shown to the clerk |
-
-### Action Center
-
-| Resource | Used by | Purpose |
-|----------|---------|---------|
-| AP Invoice Review | step 5 | the clerk's review task |
-
-## Interface
-
-- **Inputs:** queue item specific content — `MailId`, `PdfBucketPath`, `ReceivedAt`, `SenderAddress`
-- **Outputs:** instance variables `Outcome` (`posted` / `rejected` / `duplicate` / `stale`), `ErpDocumentNumber`, `RejectionReason`
-- **Side effects:** robot and agent jobs, one Action Center task per exception, supplier rejection email, queue item status
-
-## Configuration Questions
-
-1. How long may an instance wait on human review before reassigning to the team lead? (constant; default: 1 business day)
-2. After how long is a stuck instance terminated as stale? (constant; default: 5 business days)
-3. How many ERP rejections before the invoice is rejected outright? (constant; default: 2)
-4. Which app renders the human review task? (constant; default: AP Invoice Review)
-
-## Open Decisions
-
-No open decisions.
+| Before | During | After |
+|---|---|---|
+| component 2 queues the invoice | an AP clerk decides each exception, the team lead a late one | the supplier of a rejected invoice reads the reason |
 
 ## Workflow
+
+**Steps:** in full
 
 1. **Trigger**: a new item on the intake queue starts the instance with the item's specific content.
 2. **Extract and match** (input: `PdfBucketPath`; output: invoice record, `MatchResult`, `Discrepancies[]`): start the extraction robot's matching entry point and wait.
@@ -91,24 +45,20 @@ No open decisions.
 ### General
 - One posting attempt per corrected record; the same record is never posted twice. (BR-03)
 
+## Messages, Files and Reports
+
+- **Supplier rejection email:** when an invoice is rejected (step 7), through the mailbox connection, to its supplier: the reason and the invoice number.
+- **Review task:** in Action Center (step 5): the validation app shows the PDF, the fields, the discrepancies and the proposal.
+
 ## Error Handling
 
-### Step 2: Extract and match
-- Job faulted: retry once after 5 minutes, then continue to step 4 with a single discrepancy `extraction-failed`.
-
-### Step 4: Triage
-- Agent job faulted or timed out (10 minutes): `Proposal` = `manual`, continue.
-
-### Step 5: Human review
-- Task open past the configured SLA: reassign to the team lead, mark `SlaBreached`, keep waiting.
-
-### Global
-- Instance older than the stale limit: terminate, `Outcome` = `stale`, queue item Failed with the instance ID.
-- A second instance for an invoice number already open or already posted: `Outcome` = `duplicate`, queue item Failed.
-
-## Transactional Shape
-
-Not transactional: a coordinator whose per-item lifecycle is the orchestration's — its queue trigger starts one instance per invoice, which retries, tracks and escalates it.
+| What goes wrong | The item | The run | Who acts | What the next run finds |
+|---|---|---|---|---|
+| Matching job faulted (step 2) | goes to step 4 with a single discrepancy `extraction-failed` once the retry failed too | retries once after 5 minutes, then goes on | nobody | nothing left over |
+| Agent job faulted or timed out, 10 minutes (step 4) | gets `Proposal` = `manual` | goes on | the AP clerk | nothing left over |
+| Review task open past the configured SLA (step 5) | is marked `SlaBreached` | reassigns the task to the team lead and keeps waiting | the team lead | the open task |
+| Instance older than the stale limit | `Outcome` = `stale`, its queue item Failed with the instance ID | terminates | nobody | the Failed item |
+| Second instance for an invoice number already open or already posted | `Outcome` = `duplicate`, its queue item Failed | ends | nobody | the first instance |
 
 ## Acceptance Criteria
 
@@ -120,10 +70,57 @@ Not transactional: a coordinator whose per-item lifecycle is the orchestration's
 6. Given the clerk rejects with a reason, the supplier email contains that reason and the invoice number, and the queue item is Failed with the same reason.
 7. Given two ERP rejections, the instance ends `rejected` without a third posting attempt.
 
-## Complexity
+## Open Decisions
 
-complex
+No open decisions.
 
-## Tags
+## Components
 
-bpmn, orchestration, human-in-the-loop, action-center, queues, invoice
+| # | Component | Type | Skill | Steps | Notes |
+|---|---|---|---|---|---|
+| 1 | Invoice Orchestration | BPMN process | `uipath-maestro-bpmn` | 1–8 | Long-running, multi-day waits on a human lane, gateways, boundary timers — BPMN, not Flow. Human review gate designed with `uipath-human-in-the-loop` |
+
+## Target Applications
+
+| Application | Reached by | Notes |
+|---|---|---|
+| Orchestrator | the process's own connection | Starts robot and agent jobs, holds the queue item |
+| Action Center | its task | Human review task: the validation app shows PDF, fields, discrepancies, proposal |
+| Exchange Online | the mailbox connection | Supplier rejection email |
+
+## Platform Dependencies
+
+### Queues
+
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| AP_InvoiceIntake | one invoice, one process instance each | as in the process genome's Handoffs row 1 | *[Inferred: process D1]* | *[Inferred: process D2]* | — | component 2 | steps 1–8 |
+
+### Storage buckets
+
+| Bucket | Holds | Written by | Read by |
+|--------|-------|------------|---------|
+| AP_Invoices | the invoice PDFs | component 2 | step 5, the PDF link shown to the clerk |
+
+### Action Center
+
+| Resource | Used by | Purpose |
+|----------|---------|---------|
+| AP Invoice Review | step 5 | the clerk's review task |
+
+## Configuration Questions
+
+1. How long may an instance wait on human review before reassigning to the team lead? (constant; default: 1 business day)
+2. After how long is a stuck instance terminated as stale? (constant; default: 5 business days)
+3. How many ERP rejections before the invoice is rejected outright? (constant; default: 2)
+4. Which app renders the human review task? (constant; default: AP Invoice Review)
+
+## Transactional Shape
+
+Not transactional: a coordinator whose per-item lifecycle is the orchestration's — its queue trigger starts one instance per invoice, which retries, tracks and escalates it.
+
+## Interface
+
+- **Inputs:** queue item specific content — `MailId`, `PdfBucketPath`, `ReceivedAt`, `SenderAddress`
+- **Outputs:** instance variables `Outcome` (`posted` / `rejected` / `duplicate` / `stale`), `ErpDocumentNumber`, `RejectionReason`
+- **Side effects:** robot and agent jobs, one Action Center task per exception, supplier rejection email, queue item status
