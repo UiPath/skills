@@ -2439,9 +2439,10 @@ test("a person's yes or no is their button, however it is asked and compared", (
 });
 
 test("something added to a list is one more in it", () => {
-  const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    found = found + x\n    sum = sum + 1`, EVERY).source;
-  assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ 1"/);
-  assert.match(s(""), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), \.\.\.\(vars\.foundItems \|\| \[\]\)\.filter\(\(x\) => x != null\)\]"/); assert.match(s(""), /\.var\("foundItem", "json"\)/);
+  const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    found = found + x\n    sum = sum + x.pay\n    names = names + x.name\n`.replace("  sum = 0", "  sum = 0\n  names = []"), EVERY).source;
+  assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ iterator\[0\]\.item\.pay"/);
+  assert.match(s(""), /\.var\("namesItem", "json"\)/); assert.match(s(""), /\.var\("sumItem", "number"\)/);
+  assert.match(s(""), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), \.\.\.\(vars\.foundItems \|\| \[\]\)\.filter\(\(x\) => x != null\)\]"/); assert.match(s(""), /\.var\("foundItem", "object"\)/);
 });
 
 test("--help says how a script is called", () => {
