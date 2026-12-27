@@ -94,7 +94,7 @@ export const drops = (steps) => steps.some((s) =>
   || (s.t === 'fork' && ended([s]) && s.branches.some(drops))
   || (s.t === 'repeat' && drops(s.steps))
   || s.arms?.some((a) => (a.cuts && !a.rejoins && !ended(a.steps)) || drops(a.steps))
-  || s.handlers?.some((h) => (h.interrupting ?? !h.meanwhile) && (!ended(h.steps) || drops(h.steps))));
+  || s.handlers?.some((h) => (h.interrupting ?? !h.meanwhile) && ((!h.rejoins && !ended(h.steps)) || drops(h.steps))));
 const lasts = (iso) => { const m = /^P(T?)(\d+)([SMHD])$/.exec(iso); return m ? Number(m[2]) * { S: 1, M: 60, H: 3600, D: 86400 }[m[3]] : 0; };
 const IN_REPEAT = (k) => {
   // the wait may stand in a group of its own
