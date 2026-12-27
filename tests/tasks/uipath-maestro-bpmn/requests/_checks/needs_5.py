@@ -43,7 +43,7 @@ def book(q):
     tr = [t for t in q.timers if set(rem) & g.after(t)]
     te = [t for t in q.timers if set(hu) & g.after(t)]
     return [
-        ("e", "the library system starts it", q.called()),
+        ("e", "the library system starts it", q.called() or q.start(conn=True)),
         ("e", "the reader gets an email", bool(first)),
         ("e", "waits for the pick-up itself", bool(pick)),
         ("e", "a librarian gets a task", bool(hu)),
@@ -83,7 +83,13 @@ def van(q):
     c = g.conds()
     x = " ".join(q.n[i]["xml"] for i in q.F(CALC))
     inp = io(q, "input").lower()
-    direct = [i for i in m if i in g.reach(g.starts, hu)]
+    # the email with the price: the one without a manager, or a second copy of it behind the manager's yes
+    refusal = r"\bcan ?no?t|\bcan.?t\b|\bno\b|\bnot\b|sorry|help|refus|declin|reject|unable"
+    direct = [
+        i
+        for i in m
+        if i in g.reach(g.starts, hu) or re.search("price|offer|quote", q.n[i]["name"], re.I) and not re.search(refusal, q.n[i]["name"], re.I)
+    ]
     return [
         ("e", "the website starts it", q.called()),
         ("e", "the price is worked out in the process itself", bool(q.F(CALC))),
@@ -105,7 +111,7 @@ def van(q):
         (
             "b",
             "the manager comes in above 500 only",
-            bool(re.search(r"(>|&gt;|<=|&lt;=)\s*500(?!\d)", c)) and bool(hu) and bool(direct),
+            bool(re.search(r"(>|&gt;|<=|&lt;=)\s*500(?!\d)", c)) and bool(hu) and bool(set(direct) & g.reach(g.starts, hu)),
         ),
         (
             "b",
@@ -266,6 +272,11 @@ def pallet(q):
         ("b", "the office phones only when it failed", bool(er and off) and g.always(er, off)),
         ("d", "the office can fill in the booking number", bool(off) and all(q.field(i) for i in off)),
         ("b", "the booking number goes back", bool(re.search("booking|number|reference", out))),
+        (
+            "b",
+            "also when the office booked it",
+            bool(off) and all("output " in q.n[i]["xml"] for i in set(g.ends()) & g.after(off)),
+        ),
     ]
 
 

@@ -54,16 +54,12 @@ def main() -> None:
             fail(f"{case}: expected a total of {wanted}, the process returns {run['outputs']}")
         ends |= set(run["ends"])
 
-    # The request fails, or comes back saying 404: which of the two the step reports is up to how it is set up.
-    unknown = []
-    for given in ("fail('404')", reply(404, [])):
-        run = process_run(root, inputs, steps={FETCH: given})
-        told = " ".join([*map(str, (run.get("outputs") or {}).values()), *run["ends"]])
-        if not run.get("failed") and re.search("article not found", told, re.IGNORECASE):
-            break
-        unknown.append(run.get("failed") or f"it returns {run['outputs']} and ends at {run['ends']}")
-    else:
-        fail(f"an unknown article: expected 'Article not found', but {' / '.join(unknown)}")
+    # A web request answered with 404 fails its step, so a check on the answer's status is never reached.
+    run = process_run(root, inputs, steps={FETCH: "fail('404')"})
+    told = " ".join([*map(str, (run.get("outputs") or {}).values()), *run["ends"]])
+    if run.get("failed") or not re.search("article not found", told, re.IGNORECASE):
+        seen = run.get("failed") or f"it returns {run['outputs']} and ends at {run['ends']}"
+        fail(f"an unknown article: expected 'Article not found', but {seen}")
     if set(run["ends"]) & ends:
         fail(f"a known and an unknown article both end at {run['ends']}")
 

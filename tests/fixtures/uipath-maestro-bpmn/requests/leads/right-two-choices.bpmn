@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LeadCalls" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="phone" name="phone" type="string" elementId="Event_start" />
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="phoneIn" name="phoneIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="calls" name="calls" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="talked" name="talked" type="boolean" elementId="callThePerson" />
+        <uipath:inputOutput id="notes" name="notes" type="string" elementId="callThePerson" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Somebody leaves their phone number on our website">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="2612ca35-1221-4b23-81eb-70111c3ba775" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="phone" type="string" source="=vars.phone" var="phoneIn" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setCalls</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setCalls" name="Set calls">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="calls" type="number" source="=js:0" var="calls" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setCalls</bpmn:incoming>
+      <bpmn:outgoing>Flow_setCalls_setCalls2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setCalls2" name="Set calls">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="calls" type="number" source="=js:(vars.calls || 0) + 1" var="calls" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setCalls_setCalls2</bpmn:incoming>
+      <bpmn:incoming>Flow_talkedIsTrueOrCalls_setCalls2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setCalls2_callThePerson</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="callThePerson" name="Call the person">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0b73de9e-c6d2-571a-963c-1d27e86cd654","fields":[{"id":"phone","label":"Phone","type":"string","direction":"input","binding":"vars.phoneIn"},{"id":"talked","label":"Talked","type":"boolean","direction":"output","variable":"vars.talked"},{"id":"notes","label":"Notes","type":"string","direction":"output","variable":"vars.notes"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="0b73de9e-c6d2-571a-963c-1d27e86cd654" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"phone":"vars.phoneIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Call the person" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"phone":{"type":"string","title":"Phone"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"phone":"=js:vars.phoneIn"}]]></uipath:input>
+          <uipath:output name="talked" type="boolean" source="=talked" var="talked" custom="true" />
+          <uipath:output name="notes" type="string" source="=notes" var="notes" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setCalls2_callThePerson</bpmn:incoming>
+      <bpmn:outgoing>Flow_callThePerson_talkedIsNotTrueAnd</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="talkedIsNotTrueAnd" name="Talked is not true and calls &lt; 3?" default="Flow_talkedIsNotTrueAnd_talkedIsNotTrueAnd_join">
+      <bpmn:incoming>Flow_callThePerson_talkedIsNotTrueAnd</bpmn:incoming>
+      <bpmn:outgoing>Flow_talkedIsNotTrueAnd_wait1Day</bpmn:outgoing>
+      <bpmn:outgoing>Flow_talkedIsNotTrueAnd_talkedIsNotTrueAnd_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="wait1Day" name="Wait 1 day">
+      <bpmn:incoming>Flow_talkedIsNotTrueAnd_wait1Day</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait1Day_talkedIsNotTrueAnd_join</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="talkedIsNotTrueAnd_join">
+      <bpmn:incoming>Flow_wait1Day_talkedIsNotTrueAnd_join</bpmn:incoming>
+      <bpmn:incoming>Flow_talkedIsNotTrueAnd_talkedIsNotTrueAnd_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_talkedIsNotTrueAnd_join_talkedIsTrueOrCalls</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="talkedIsTrueOrCalls" name="Talked is true or calls is 3?" default="Flow_talkedIsTrueOrCalls_setCalls2">
+      <bpmn:incoming>Flow_talkedIsNotTrueAnd_join_talkedIsTrueOrCalls</bpmn:incoming>
+      <bpmn:outgoing>Flow_talkedIsTrueOrCalls_setCalls2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_talkedIsTrueOrCalls_talkedIsTrue</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="talkedIsTrue" name="Talked is true?" default="Flow_talkedIsTrue_talkedIsTrue_join">
+      <bpmn:incoming>Flow_talkedIsTrueOrCalls_talkedIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_talkedIsTrue_recordWhatWasSaidIn</bpmn:outgoing>
+      <bpmn:outgoing>Flow_talkedIsTrue_talkedIsTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="recordWhatWasSaidIn" name="Record what was said in Salesforce">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_talkedIsTrue_recordWhatWasSaidIn</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordWhatWasSaidIn_talkedIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="talkedIsTrue_join">
+      <bpmn:incoming>Flow_recordWhatWasSaidIn_talkedIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_talkedIsTrue_talkedIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_talkedIsTrue_join_talkedIsNotTrue</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="talkedIsNotTrue" name="Talked is not true?" default="Flow_talkedIsNotTrue_talkedIsNotTrue_join">
+      <bpmn:incoming>Flow_talkedIsTrue_join_talkedIsNotTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_talkedIsNotTrue_emailThePersonInstead</bpmn:outgoing>
+      <bpmn:outgoing>Flow_talkedIsNotTrue_talkedIsNotTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailThePersonInstead" name="Email the person instead">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_talkedIsNotTrue_emailThePersonInstead</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailThePersonInstead_talkedIsNotTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="talkedIsNotTrue_join">
+      <bpmn:incoming>Flow_emailThePersonInstead_talkedIsNotTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_talkedIsNotTrue_talkedIsNotTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_talkedIsNotTrue_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_talkedIsNotTrue_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setCalls" sourceRef="Event_start" targetRef="setCalls" />
+    <bpmn:sequenceFlow id="Flow_setCalls_setCalls2" sourceRef="setCalls" targetRef="setCalls2" />
+    <bpmn:sequenceFlow id="Flow_setCalls2_callThePerson" sourceRef="setCalls2" targetRef="callThePerson" />
+    <bpmn:sequenceFlow id="Flow_callThePerson_talkedIsNotTrueAnd" sourceRef="callThePerson" targetRef="talkedIsNotTrueAnd" />
+    <bpmn:sequenceFlow id="Flow_talkedIsNotTrueAnd_wait1Day" name="Talked is not true and calls &lt; 3" sourceRef="talkedIsNotTrueAnd" targetRef="wait1Day">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.talked != true &amp;&amp; vars.calls &lt; 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_wait1Day_talkedIsNotTrueAnd_join" sourceRef="wait1Day" targetRef="talkedIsNotTrueAnd_join" />
+    <bpmn:sequenceFlow id="Flow_talkedIsNotTrueAnd_talkedIsNotTrueAnd_join" name="Otherwise" sourceRef="talkedIsNotTrueAnd" targetRef="talkedIsNotTrueAnd_join" />
+    <bpmn:sequenceFlow id="Flow_talkedIsNotTrueAnd_join_talkedIsTrueOrCalls" sourceRef="talkedIsNotTrueAnd_join" targetRef="talkedIsTrueOrCalls" />
+    <bpmn:sequenceFlow id="Flow_talkedIsTrueOrCalls_setCalls2" name="Again" sourceRef="talkedIsTrueOrCalls" targetRef="setCalls2" />
+    <bpmn:sequenceFlow id="Flow_talkedIsTrueOrCalls_talkedIsTrue" name="Done" sourceRef="talkedIsTrueOrCalls" targetRef="talkedIsTrue">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.talked == true || vars.calls == 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_talkedIsTrue_recordWhatWasSaidIn" name="Talked is true" sourceRef="talkedIsTrue" targetRef="recordWhatWasSaidIn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.talked == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_recordWhatWasSaidIn_talkedIsTrue_join" sourceRef="recordWhatWasSaidIn" targetRef="talkedIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_talkedIsTrue_talkedIsTrue_join" name="Otherwise" sourceRef="talkedIsTrue" targetRef="talkedIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_talkedIsTrue_join_talkedIsNotTrue" sourceRef="talkedIsTrue_join" targetRef="talkedIsNotTrue" />
+    <bpmn:sequenceFlow id="Flow_talkedIsNotTrue_emailThePersonInstead" name="Talked is not true" sourceRef="talkedIsNotTrue" targetRef="emailThePersonInstead">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.talked != true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailThePersonInstead_talkedIsNotTrue_join" sourceRef="emailThePersonInstead" targetRef="talkedIsNotTrue_join" />
+    <bpmn:sequenceFlow id="Flow_talkedIsNotTrue_talkedIsNotTrue_join" name="Otherwise" sourceRef="talkedIsNotTrue" targetRef="talkedIsNotTrue_join" />
+    <bpmn:sequenceFlow id="Flow_talkedIsNotTrue_join_done" sourceRef="talkedIsNotTrue_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

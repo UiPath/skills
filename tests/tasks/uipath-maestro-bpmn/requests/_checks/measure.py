@@ -46,7 +46,9 @@ def shape(request: str, graph) -> None:
         kind = next((t for t, p in TYPES.items() if re.search(p, x["type"] or "")), "OTHER")
         event = x["ev"] if x["ev"] in ("timer", "message", "error", "signal", "terminate", "escalation") else ""
         to = " ".join(f"{at.get(f['b'], '?')}[{say(f['name'])}|{say(f['cond'])}]" for f in graph.flows if f["a"] == i)
-        rest = f"in={at.get(x['parent'], '')} on={at.get(x['on'], '')} loop={x['loop'] or ''} key={int(bool(CONNECTOR_KEY.search(x['name'])))}"
+        t = x["timer"]
+        time = "" if t is None else "value" if re.search(r"vars|=js|iterator", t) else "cycle" if t.startswith("R") else "length" if t.startswith("P") else "date" if t else "none"
+        rest = f"time={time} in={at.get(x['parent'], '')} on={at.get(x['on'], '')} loop={x['loop'] or ''} key={int(bool(CONNECTOR_KEY.search(x['name'])))}"
         print(f"SHAPE {request} {at[i]} {KINDS.get(x['k'], '?')}{event[:2]}.{kind} {rest} '{say(x['name'])}' -> {to}"[:700])
 
 

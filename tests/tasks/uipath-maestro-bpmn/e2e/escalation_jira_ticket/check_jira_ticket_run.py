@@ -37,9 +37,9 @@ sys.path.insert(0, os.path.join(HERE, "_setup"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "_setup"))
 
+from _shared import bpmn_check, bpmn_live  # noqa: E402,F401  (before escalation_is, which then shares it)
 import escalation_is  # noqa: E402
 import jira_is  # noqa: E402
-from _shared import bpmn_check  # noqa: E402
 from _shared.bpmn_live import (  # noqa: E402
     BPMN_NS,
     CheckFailure,

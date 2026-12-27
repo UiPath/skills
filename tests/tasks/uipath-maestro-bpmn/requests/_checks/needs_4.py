@@ -188,7 +188,7 @@ def fridge(q):
 
 def fines(q):
     g = q.g
-    plate = q.F(ROBOT, "plate|owner|look")
+    plate = q.F(ROBOT, "plate|own(er|s)|look")
     let = [i for i in q.F(ROBOT, "letter|print") if i not in plate]
     hu = q.F(PERSON)
     er = [e for i in plate for e in q.errs(i)]

@@ -6,6 +6,7 @@ hold no diagram, because no check here looks at one.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -17,7 +18,7 @@ TASKS = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(TASKS), str(TASKS / "requests")]
 
 from _checks.check_request import KINDS, judge  # noqa: E402
-from _checks.process import Graph, read_process, size  # noqa: E402
+from _checks.process import Graph, Process, _settled, read_process, size  # noqa: E402
 from _checks.requests import REQUESTS  # noqa: E402
 
 BUILT = TASKS.parents[1] / "fixtures" / "uipath-maestro-bpmn" / "requests"
@@ -76,6 +77,200 @@ def test_the_first_line_is_the_share_that_is_met(tmp_path: Path) -> None:
 def test_what_is_not_met_is_named(tmp_path: Path) -> None:
     lines = grade(tmp_path, "wrong.bpmn", "--kind", "behavior")
     assert 0 <= float(lines[0]) < 1 and lines[1].startswith("not met: ")
+
+
+def test_a_message_that_names_the_list_is_still_a_message(tmp_path: Path) -> None:
+    built = (BUILT / "tools" / "right.bpmn").read_text(encoding="utf-8")
+    assert 'name="Email IT desk"' in built
+    path = tmp_path / "ToolLoans.bpmn"
+    path.write_text(built.replace('name="Email IT desk"', 'name="Email IT desk that the Airtable list failed"'), encoding="utf-8")
+    assert [what for _, what, met in judge("tools", path) if not met] == []
+
+
+def test_two_choices_on_the_same_answer_never_both_run(tmp_path: Path) -> None:
+    """ "If approved, send the file" and then "if rejected, tell HR" is as right as one choice with two ways out."""
+    need = "b: a no from Ines sends HR an email and nothing to the bank"
+    built = BUILT / "payslips" / "right-two-choices.bpmn"
+    assert missed("payslips", built) == []
+    text = built.read_text(encoding="utf-8")
+    approve, reject = 'vars.decision == "approve"', 'vars.decision == "reject"'
+    assert text.count(approve) == text.count(reject) == 1
+    path = tmp_path / "MonthlyPayslips.bpmn"
+    for wrong in (text.replace(approve, 'vars.total != ""'), text.replace(reject, approve)):
+        path.write_text(wrong, encoding="utf-8")
+        assert missed("payslips", path) == [need]
+
+
+def test_a_choice_agrees_with_the_one_before_it(tmp_path: Path) -> None:
+    need = "b: the email goes out only when all calls failed"
+    built = BUILT / "leads" / "right-two-choices.bpmn"
+    assert missed("leads", built) == []
+    text = built.read_text(encoding="utf-8")
+    assert text.count(">=js:vars.talked != true<") == 1
+    path = tmp_path / "LeadCalls.bpmn"
+    path.write_text(text.replace(">=js:vars.talked != true<", ">=js:vars.calls == 3<"), encoding="utf-8")
+    assert missed("leads", path) == [need]
+
+
+CHOICES = (
+    '<bpmn:startEvent id="s"/><bpmn:task id="set"/><bpmn:exclusiveGateway id="x"/><bpmn:task id="yes"/>'
+    '<bpmn:task id="then">%s</bpmn:task><bpmn:exclusiveGateway id="y"/><bpmn:task id="no"/><bpmn:endEvent id="e"/>'
+)
+WRITES = '<bpmn:extensionElements><uipath:output name="a" source="%s" var="a"/></bpmn:extensionElements>'
+YES, NO = "=js:vars.a == true", "=js:vars.a != true"
+
+
+def after_yes(tmp_path: Path, then: str = "", extra: str = "") -> set[str]:
+    ways = [("s", "set", ""), ("set", "x", ""), ("x", "yes", YES), ("x", "e", ""), ("yes", "then", ""), ("then", "y", "")]
+    ways += [("y", "no", NO), ("y", "e", ""), ("no", "e", "")]
+    flows = "".join(
+        f'<bpmn:sequenceFlow id="f{i}" sourceRef="{a}" targetRef="{b}">'
+        + (f"<bpmn:conditionExpression>{cond}</bpmn:conditionExpression>" if cond else "")
+        + "</bpmn:sequenceFlow>"
+        for i, (a, b, cond) in enumerate(ways)
+    )
+    return graph(tmp_path, CHOICES % then + flows + extra).after("yes")
+
+
+def test_the_opposite_choice_counts_again_once_the_answer_can_change(tmp_path: Path) -> None:
+    assert "no" not in after_yes(tmp_path)
+    assert "no" not in after_yes(tmp_path, WRITES % "=js:true")
+    assert "no" in after_yes(tmp_path, WRITES % "=js:false")
+    assert "no" in after_yes(tmp_path, WRITES % "=vars.b")
+    meanwhile = '<bpmn:boundaryEvent id="b" attachedToRef="then" cancelActivity="false"><bpmn:timerEventDefinition/></bpmn:boundaryEvent>'
+    meanwhile += f'<bpmn:task id="w">{WRITES % "=vars.b"}</bpmn:task><bpmn:sequenceFlow id="g" sourceRef="b" targetRef="w"/>'
+    assert "no" in after_yes(tmp_path, extra=meanwhile)
+
+
+def test_no_way_is_left_once_every_answer_has_its_own(tmp_path: Path) -> None:
+    form = '<bpmn:extensionElements><uipath:input>"outcomes":[%s]</uipath:input>%s</bpmn:extensionElements>'
+    ways = [("s", "ask", ""), ("ask", "x", ""), ("x", "keep", "%s"), ("x", "back", "%s"), ("x", "lost", "")]
+
+    def lost(buttons: tuple[str, ...], first: str, second: str, source: str = "=Action") -> bool:
+        flows = "".join(
+            f'<bpmn:sequenceFlow id="f{i}" sourceRef="{a}" targetRef="{b}">'
+            + (f"<bpmn:conditionExpression>=js:vars.a == {(first, second)[i - 2]}</bpmn:conditionExpression>" if cond else "")
+            + "</bpmn:sequenceFlow>"
+            for i, (a, b, cond) in enumerate(ways)
+        )
+        named = ",".join('{"name":"%s"}' % button for button in buttons)
+        task = f'<bpmn:userTask id="ask">{form % (named, WRITES[len("<bpmn:extensionElements>") : -len("</bpmn:extensionElements>")] % source)}</bpmn:userTask>'
+        boxes = '<bpmn:startEvent id="s"/><bpmn:exclusiveGateway id="x"/><bpmn:task id="keep"/><bpmn:task id="back"/><bpmn:endEvent id="lost"/>'
+        return "lost" in graph(tmp_path, boxes + task + flows).all()
+
+    assert not lost(("keep", "send back"), '"keep"', '"send back"')
+    assert lost(("keep", "send back", "ask the supplier"), '"keep"', '"send back"')
+    assert lost(("keep", "send back"), '"keep"', '"send back"', source="=result.a")
+    assert not lost((), "true", "false", source="=result.a")
+    assert lost((), "1", "2", source="=result.a")
+
+
+def test_an_and_settles_both_sides_and_an_or_neither(tmp_path: Path) -> None:
+    both = [("a", "no", True), ("n", "3", True)]
+    assert _settled('=js:vars.a == "no" && vars.n == 3') == (both, True)
+    assert _settled('=js:vars.a == "no" && vars.n < 3') == (both[:1], False)
+    for cond in ('=js:vars.a == "no" || vars.n == 3', '=js:!(vars.a == "no" && vars.n == 3)', "=js:vars.n < 3"):
+        assert _settled(cond) == ([], False)
+
+
+def test_an_event_goes_by_its_message_and_the_handler_it_starts(tmp_path: Path) -> None:
+    path = tmp_path / "x.bpmn"
+    start = '<bpmn:startEvent id="s" name="%s"><bpmn:messageEventDefinition messageRef="m"/></bpmn:startEvent>'
+    body = start % "A new delivery note is put on the DeliveryNotes" + (
+        '<bpmn:subProcess id="h" name="The booking is cancelled" triggeredByEvent="true">'
+        '<bpmn:startEvent id="c"><bpmn:messageEventDefinition/></bpmn:startEvent></bpmn:subProcess>'
+    )
+    message = '<bpmn:message id="m" name="a note on the DeliveryNotes queue"/>'
+    path.write_text(HEAD + body + TAIL.replace("</bpmn:definitions>", message + "</bpmn:definitions>"), encoding="utf-8")
+    q = Process(Graph(path), [], "")
+    assert q.start(name="queue") and "cancelled" in q.called_for("c") and "cancelled" not in q.called_for("s")
+
+
+def test_the_number_goes_back_when_the_office_booked_it_too(tmp_path: Path) -> None:
+    text = (BUILT / "pallet" / "right.bpmn").read_text(encoding="utf-8")
+    q = read_process(BUILT / "pallet" / "right.bpmn")[0]
+    office = next(i for i in q.F("HITL") if re.search("office|phone|call", q.n[i]["name"], re.I))
+    old = f'sourceRef="{office}" targetRef="{q.next(office)[0]}"'
+    assert text.count(old) == 1
+    path = tmp_path / "DamagedPallets.bpmn"
+    path.write_text(text.replace(old, f'sourceRef="{office}" targetRef="stops"').replace("</bpmn:process>", '<bpmn:endEvent id="stops"/></bpmn:process>'), encoding="utf-8")
+    assert "b: also when the office booked it" in missed("pallet", path)
+
+
+# the food is bought and the stage stays open, so the number can still change
+WAIT_IN_STAGE = (
+    'sourceRef="buyTheFood" targetRef="untilFoodBought_end" />',
+    'sourceRef="buyTheFood" targetRef="later" /><bpmn:sequenceFlow id="l" sourceRef="later" targetRef="untilFoodBought_end" />'
+    '<bpmn:intermediateCatchEvent id="later" name="1 day"><bpmn:timerEventDefinition><bpmn:timeDuration>P1D</bpmn:timeDuration>'
+    "</bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>",
+)
+# another right way to do it, what to break in it, and the need that then goes unmet
+OTHER_WAYS = [
+    ("catering", "right-record-apart", "<bpmn:script>return true<", "<bpmn:script>return vars.guests &gt; 40<", "b: no change once the food is bought"),
+    ("leads", "right-limit-in-script", "vars.calls &gt;= 3", "vars.calls &gt;= 5", "b: three calls at most"),
+    ("address", "right-rest-to-person", "bad", "good", "b: only unsure ones go to a person"),
+    ("van", "right-two-price-emails", 'name="Email customer that we can&apos;t help"', 'name="Email customer the price"', "b: a no gives another email than the price"),
+    ("catering", "right-stage-until-bought", *WAIT_IN_STAGE, "b: no change once the food is bought"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("request_name", "built", "right", "wrong", "need"), OTHER_WAYS)
+def test_another_right_way_is_met_and_its_broken_copy_is_not(
+    request_name: str, built: str, right: str, wrong: str, need: str, tmp_path: Path
+) -> None:
+    path = BUILT / request_name / f"{built}.bpmn"
+    assert missed(request_name, path) == []
+    text = path.read_text(encoding="utf-8")
+    assert right in text
+    broken = tmp_path / f"{REQUESTS[request_name][0]}.bpmn"
+    broken.write_text(text.replace(right, wrong), encoding="utf-8")
+    saved = path.with_suffix(".result.json")
+    if saved.exists():
+        shutil.copy(saved, broken.with_suffix(".result.json"))
+    assert missed(request_name, broken) == [need]
+
+
+def test_goods_that_go_back_are_no_sap_step_unless_sap_is_named(tmp_path: Path) -> None:
+    text = (BUILT / "delivery" / "right.bpmn").read_text(encoding="utf-8")
+    old = 'sourceRef="decisionIsSendBack" targetRef="markNoteHandled"'
+    assert text.count(old) == 1
+    step = (
+        '<bpmn:sendTask id="back" name="%s"><bpmn:extensionElements><uipath:activity><uipath:type value="Intsvc.ActivityExecution"/>'
+        '</uipath:activity></bpmn:extensionElements></bpmn:sendTask><bpmn:sequenceFlow id="b" sourceRef="back" targetRef="markNoteHandled"/>'
+    )
+    text = text.replace(old, 'sourceRef="decisionIsSendBack" targetRef="back"').replace("</bpmn:process>", step + "</bpmn:process>")
+    path = tmp_path / "DeliveryNotes.bpmn"
+    path.write_text(text.replace("%s", "Send goods back"), encoding="utf-8")
+    assert missed("delivery", path) == []
+    path.write_text(text.replace("%s", "Book the goods back in SAP"), encoding="utf-8")
+    assert "b: when SAP is down, the note waits instead of failing, at every SAP step" in missed("delivery", path)
+
+
+@pytest.mark.parametrize(
+    ("request_name", "name", "other"),
+    [
+        ("bewerbung", "Einmal nachfassen", "Fasse einmal per E-Mail nach"),
+        ("fines", "Look up car owner", "Find who owns the car"),
+        ("catering", "Work out buying date", "Accept the order"),
+    ],
+)
+def test_a_step_may_say_it_in_other_words(request_name: str, name: str, other: str, tmp_path: Path) -> None:
+    text = (BUILT / request_name / "right.bpmn").read_text(encoding="utf-8")
+    assert f'name="{name}"' in text
+    path = tmp_path / "Other.bpmn"
+    path.write_text(text.replace(f'name="{name}"', f'name="{other}"'), encoding="utf-8")
+    assert missed(request_name, path) == []
+
+
+def test_the_notes_of_a_call_can_be_a_task_of_their_own(tmp_path: Path) -> None:
+    built = BUILT / "leads" / "right-notes-apart.bpmn"
+    assert missed("leads", built) == []
+    path = tmp_path / "LeadCalls.bpmn"
+    asked = re.compile(r"&quot;direction&quot;:\s*&quot;(output|inOut)&quot;|\"direction\":\s*\"(output|inOut)\"")
+    text, changed = asked.subn("&quot;direction&quot;: &quot;input&quot;", built.read_text(encoding="utf-8"))
+    assert changed
+    path.write_text(text, encoding="utf-8")
+    assert missed("leads", path) == ["d: the sales person can write down what was said"]
 
 
 HEAD = (

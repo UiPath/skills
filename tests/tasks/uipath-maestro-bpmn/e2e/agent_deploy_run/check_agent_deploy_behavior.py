@@ -141,6 +141,15 @@ def traced_field(process: ET.Element, name: str, agent_ids: list[str]) -> tuple[
             raise CheckFailure(f"`{name}` is published from {source!r}, not straight from one variable")
         var, below = match.group(1), field_path(match.group(2))
         var_writes = [(owner, out) for owner, out in writes if out.attrib.get("var") == var]
+        # `gender = answer.gender` is a step that only copies one field: follow it to the agent.
+        seen = {var}
+        while len(var_writes) == 1 and var_writes[0][0] not in agent_ids:
+            copied = VARS_SOURCE.fullmatch((var_writes[0][1].attrib.get("source") or "").strip())
+            if copied is None or copied.group(1) in seen:
+                break
+            var, below = copied.group(1), field_path(copied.group(2)) + below
+            seen.add(var)
+            var_writes = [(owner, out) for owner, out in writes if out.attrib.get("var") == var]
         owners = sorted({owner for owner, _out in var_writes})
         if len(var_writes) != 1 or owners[0] not in agent_ids:
             raise CheckFailure(

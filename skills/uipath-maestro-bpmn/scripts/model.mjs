@@ -3,7 +3,7 @@
 // in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Pseudocode" and "Elements".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
-//        --studio-web | --no-upload "<the user's words>"  [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]
+//        --studio-web | --no-upload "<the user's words>"  [--english] [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]
 // An option is added only when SKILL.md, step 2, says so.
 // Prints one JSON answer, for the agent and not the user, and writes it with the step times to `<Name>.result.json` beside
 // the source. Exits 1 with { ok: false, stage, error, ... } when it stops; before the project exists nothing is written,
@@ -19,6 +19,7 @@ import { emit } from './emit.mjs';
 import { blank } from './recipes.mjs';
 import { elementList } from './list.mjs';
 import { kindOf, lookup, need } from './lookup.mjs';
+import { unlike } from './language.mjs';
 import { messages } from './messages.mjs';
 import { parse, short, tree } from './outline.mjs';
 import { done, misread, placeholders, plan, returning, toAssign, uncaught } from './plan.mjs';
@@ -30,7 +31,7 @@ const temp = mkdtempSync(join(tmpdir(), 'bpmn-model-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 const opt = options(process.argv.slice(2), {
   value: { '--name': 'name', '--outline': 'outline', '--out': 'out', '--project': 'project', '--solution': 'solution', '--profile': 'profile' },
-  flag: { '--model-only': 'modelOnly', '--studio-web': 'studioWeb', '--upload': 'upload' },
+  flag: { '--english': 'english', '--model-only': 'modelOnly', '--studio-web': 'studioWeb', '--upload': 'upload' },
   maybe: { '--new-solution': 'newSolution', '--no-upload': 'noUpload' },
 }, { out: '.' });
 opt.noUpload = opt.noUpload === '' ? true : opt.noUpload;
@@ -67,6 +68,9 @@ const account = () => (who ??= run(['login', 'status', '--output', 'json']).then
 const t0 = now(), list = await elementList(run);
 // tags are checked even when a line could not be read, so one rerun fixes everything
 const unknown = {}, errors = [...o.errors, ...checkOutline(ir, list, unknown), ...ir.starts.filter((s) => s.target?.def === 'bpmn:TimerEventDefinition').map(unreadable).filter(Boolean), ...misread(ir), ...uncaught(ir), ...returning(ir), ...placeholders(ir)];
+// the user's own words are the one thing here that shows what language they wrote in
+const theirs = !was && !opt.english && typeof opt.noUpload === 'string' ? unlike(opt.noUpload, all(ir).filter((s) => s.t === 'task').map((s) => s.label)) : null;
+if (theirs) errors.push(`the user writes in ${theirs} and these steps are in English: write what follows the keywords, such as steps, names, values and buttons, in ${theirs}. Only when the user asked for English, add --english`);
 if (errors.length) {
   const at = (e) => Number(/^line (\d+)/.exec(e)?.[1]) || 0;
   fail('outline', 'Fix each line below, then run the same command once more. Lines count from the "when" line.', { lines: errors.sort((a, b) => at(a) - at(b)), ...(Object.keys(unknown).length ? { available: unknown } : {}) });
@@ -202,6 +206,7 @@ async function build() {
     if (!r.ok) await stop(label, r.detail);
     step(label, t);
   }
+  if (/<bpmn2?:process\b/.test(readFileSync(built, 'utf8')) && !/<bpmndi:BPMNShape\b/.test(readFileSync(built, 'utf8'))) await stop('Format', 'The file came out without its layout, so nobody can open it.');
 }
 // what compile lets through and `check` does not, once a step has values to be wrong about; compile reads what `prepare`
 // recorded by itself, and check has to be told
@@ -276,7 +281,7 @@ const asks = good && !opt.modelOnly, off = new Map(all(ir).filter((s) => s.refus
 // what the process does in place of a time nobody gave is always told, also when nothing else is asked
 const cannot = asks ? all(ir).filter((s) => s.refused).map((s) => user.say('uip cannot connect it', { step: short(s.label), name: s.refused })) : [];
 const timeless = (good ? ir.timeless : []).map((x) => user.say('no time yet', x)), ask = [...timeless, ...cannot, pending, ...assign].filter(Boolean).join('\n\n') || null;
-const rows = needs.map((n) => (off.has(n.id) ? { step: n.step, missing: n.missing, why: 'this version of uip refuses to read connections, so the user picks it in Studio Web; naming it again changes nothing' } : { step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: kindOf(n.type).maker } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.own ? { onlyWhenTheRequestNamesIt: n.own } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
+const rows = needs.map((n) => (off.has(n.id) ? { step: n.step, missing: n.missing, why: 'this version of uip refuses to read connections, so the user picks it in Studio Web; naming it again changes nothing' } : { step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: `${kindOf(n.type).maker}, only after the user has seen its name and folder and said yes, also when they asked for a new one` } : {}), ...(n.found ? { found: binds.offer(n) } : {}), ...(n.own ? { onlyWhenTheRequestNamesIt: n.own } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
 const more = good && ((was && rows.length && !opt.modelOnly) || rows.some((n) => n.found) || unbindable.length || openValues.length), only = (what) => `your whole reply is the text in ${what}, copied exactly. Write nothing before or after it, and end the turn`, close = only(ask ? '`say`, an empty line, then the text in `ask`' : '`say`');
 const ends = ir.onlyEnds.length ? 'the step for what the request says happens at a line in `onlyEnds`, such as telling someone or sending it back; when it says nothing, that line is right' : '';
 const fill = `complete the same outline and run the same command again: name each \`found\` resource whose name and folder show it does the step's work ("-> …"), and add what \`openValues\` lists, from the request and from what earlier steps give${ends ? `, and ${ends}` : ''}. Any other plain name stands for what the start brings. Leave the rest`;

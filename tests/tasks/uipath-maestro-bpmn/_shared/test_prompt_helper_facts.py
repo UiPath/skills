@@ -21,8 +21,8 @@ SUITE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SUITE))
 sys.path.insert(0, str(SUITE / "_setup"))
 
+from _shared import bpmn_live  # noqa: E402  (before escalation_is, which then shares it)
 import escalation_is  # noqa: E402
-from _shared import bpmn_live  # noqa: E402
 
 HELPER_START = "<!-- helper:start -->"
 HELPER_END = "<!-- helper:end -->"

@@ -7,6 +7,7 @@ Each function reads one built process and returns a list of (kind, need, met): k
 from __future__ import annotations
 
 import re
+from html import unescape
 
 from .process import AI, APP, CALC, PERSON, ROBOT, WORK, io
 from .needs_1 import EN
@@ -165,7 +166,7 @@ def course(q):
         for i, x in q.n.items()
         if x["ev"] in ("message", "signal")
         and (x["k"] in ("boundaryEvent", "intermediateCatchEvent") or (x["k"] == "startEvent" and x["parent"]))
-        and re.search("cancel", x["name"], re.I)
+        and re.search("cancel", q.called_for(i), re.I)
     ] + [i for i in q.F("WaitForEvent", "cancel")]
     tp = [t for t in q.timers if set(pre) & g.after(t)]
     ta = [t for t in q.timers if set(aft) & g.after(t)]
@@ -290,6 +291,8 @@ def address(q):
     inp = io(q, "input").lower()
     out = io(q, "output").lower()
     t = [i for i in q.t(2) if i in q.A]
+    # unsure is named, or it is what is left after good and bad
+    split = re.search("unsure", g.conds(), re.I) or all(re.search(rf"\b{x}\b", g.conds(), re.I) for x in ("good", "bad"))
     return [
         ("e", "other processes can start it", q.called()),
         ("e", "the robot AddressCheck checks", bool(rob)),
@@ -305,7 +308,7 @@ def address(q):
         (
             "b",
             "only unsure ones go to a person",
-            g.always(rob, hu) and bool(set(g.ends()) & g.reach(rob, hu)) and bool(re.search("unsure", g.conds(), re.I)),
+            g.always(rob, hu) and bool(set(g.ends()) & g.reach(rob, hu)) and bool(split),
         ),
         (
             "b",
@@ -329,6 +332,7 @@ def leads(q):
     m = [i for i in q.F(APP, "mail") if i not in sf]
     d1 = [t for t in q.t(1) if set(hu) & g.after(t)]
     rnd = any(i in g.after(i) for i in hu)
+    counted = g.conds() + " ; " + " ; ".join(unescape(q.n[i]["xml"]) for i in q.F(CALC))
     return [
         ("e", "the website starts it", q.called()),
         ("e", "a person makes the call", bool(hu)),
@@ -339,7 +343,7 @@ def leads(q):
         (
             "b",
             "three calls at most",
-            rnd and bool(re.search(r"(<|>=?|==+|<=)\s*[23]\b", g.conds())) or (not rnd and len(hu) == 3),
+            rnd and bool(re.search(r"(<|>=?|==+|<=)\s*[23]\b", counted)) or (not rnd and len(hu) == 3),
         ),
         (
             "b",
@@ -347,7 +351,7 @@ def leads(q):
             bool(hu and sf and m) and g.always(hu, m) and (not set(m) & g.after(sf)) and (not set(sf) & g.after(m)),
         ),
         ("b", "what was said is saved only after a call", g.always(hu, sf)),
-        ("d", "the sales person can write down what was said", bool(hu) and all(q.field(i) for i in hu)),
+        ("d", "the sales person can write down what was said", g.always([i for i in q.F(PERSON) if q.field(i)], sf)),
     ]
 
 

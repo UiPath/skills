@@ -314,7 +314,7 @@ def joiner(q):
 def delivery(q):
     g = q.g
     rd = q.F("IXP|" + AI, "read|extract|note")
-    sap = q.F(WORK, "sap|order|receipt|goods")
+    sap = [i for i in q.F(WORK, "sap|order|receipt|goods") if not re.search(r"^(?!.*\bsap\b).*\b(back|return)", q.n[i]["name"], re.I)]
     gr = [i for i in sap if re.search("receipt|post|book", q.n[i]["name"], re.I)]
     H = q.F(PERSON)
     st = q.F("SetTransactionStatus")
@@ -425,7 +425,9 @@ def catering(q):
     inv = [i for i in q.F(APP, "invoice") if i not in pay]
     quote = q.F(APP, "quote")
     buy = [
-        i for i in q.F(PERSON + "|" + WORK + "|^bpmn:", r"\b(buy|food|purchase|order)\b") if i not in pay + inv + quote
+        i
+        for i in q.F(PERSON + "|" + WORK + "|^bpmn:", r"\b(buy|food|purchase|ingredients)\b")
+        if i not in pay + inv + quote and not re.search("cancel", q.n[i]["name"], re.I)
     ]
     ev = [
         i
@@ -444,6 +446,8 @@ def catering(q):
     ti = [t for t in q.timers if set(inv) & g.after(t) and t in g.after(buy)]
     again = lambda i: not q.n[i]["stops"] if q.n[i]["k"] != "intermediateCatchEvent" else i in g.after(i)
     region = lambda i: q.n[i]["on"] or (q.n[i]["parent"] and q.n[q.n[i]["parent"]]["parent"])
+    # a stage that is over as soon as the food is bought: no step or wait comes after it in there
+    closes = lambda stage: not [i for i in g.after(buy) if i in q.n and g.inside(i, stage) and (q.n[i]["type"] or i in q.timers)]
     return [
         ("e", "the website starts it", q.called()),
         ("e", "quote and invoice go out by email", bool(quote and inv)),
@@ -463,7 +467,7 @@ def catering(q):
                 or (
                     region(i)
                     and region(i) in q.n
-                    and (not any(g.inside(b, region(i)) for b in buy))
+                    and (not any(g.inside(b, region(i)) for b in buy) or closes(region(i)))
                     and (region(i) not in g.after(buy))
                 )
                 for i in ch
@@ -495,6 +499,10 @@ def catering(q):
 EN = r"\b(the|send|wait|reject\w*|application|approve\w*|candidate|applicant|check|read|reply|until|after|when|not|timeout|every|days?|invite|confirmed|received|error|compare|review|book|add|decision|is|end|done|on)\b"
 
 
+# "Einmal nachfassen", and the verb in two parts: "Fasse einmal per E-Mail nach"
+FOLLOW_UP = r"nachfass|erinner|nachhak|\b(fass|hak|frag)\w*\b.*\bnach$"
+
+
 def bewerbung(q):
     g = q.g
     H = q.F(PERSON)
@@ -502,10 +510,10 @@ def bewerbung(q):
     inv = q.F(
         APP,
         "termin|einlad|vorschlag",
-        f=lambda x: not re.search("outlook|kalender|eintrag|nachfass|erinner", x["name"], re.I),
+        f=lambda x: not re.search("outlook|kalender|eintrag|" + FOLLOW_UP, x["name"], re.I),
     )
     cal = q.F(APP, "outlook|kalender|eintrag")
-    nf = q.F(APP, "nachfass|erinner")
+    nf = q.F(APP, FOLLOW_UP)
     t5 = [t for t in q.t(5) if set(nf) & g.after(t)]
     t10 = [
         t
