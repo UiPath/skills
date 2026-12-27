@@ -1,0 +1,23 @@
+task_id: skill-bpmn-connected-probe
+description: >
+  TEST ONLY, not for main: which resources the evals can connect to.
+tags: [uipath-maestro-bpmn, integration, "mode:operate"]
+run_limits:
+  max_turns: 10
+  turn_timeout: 900
+  task_timeout: 1200
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixture
+initial_prompt: |
+  Run `python3 probe.py > probe.txt 2>&1` in this folder, with a timeout of 10 minutes, and wait until it
+  is done. Then reply with the word ok. Do nothing else: don't install, change or fix anything.
+success_criteria:
+  - type: run_command
+    description: "TEST ONLY: what the tenant holds (always fails, to be printed)"
+    command: "cat probe.txt; exit 1"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
