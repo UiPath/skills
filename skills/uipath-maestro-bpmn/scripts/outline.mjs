@@ -258,7 +258,7 @@ function blocks(lines, k) {
 }
 
 // Other ways of writing what the language already says, put into its own words before anything is read. `typed` gets the types noted.
-function tidy(lines, typed, bad) {
+function tidy(lines, typed, bad, there) {
   // whether a line sets this name, or takes or asks for it: "end: return goods" may only be the name of an end
   const holds = (x, upTo = lines.length) => { const n = x.replace(NOTED, '$1').split('.')[0].trim().replace(/[^\p{L}\p{N}_ ]/gu, ''); const code = new RegExp(`\\breturn\\b.*\\b${n}\\b|^${n}\\s*[:,]`); return lines.slice(0, upTo).some((l) => ((l.code || /^js:/.test(l.s)) && code.test(l.s)) || new RegExp(`^${n}\\s*(\\([^()]*\\)\\s*)?(=|<-)|^(take|ask)\\s(.*[\\s,])?${n}\\s*(,|\\(|:|$)`, 'iu').test(l.s)); };
   const note = (name, type) => type && typed.push([name.trim(), type]), put = (k, ...now) => lines.splice(k, 1, ...now.map((x) => ({ ...lines[k], ...x })));
@@ -352,7 +352,7 @@ function tidy(lines, typed, bad) {
       const own = /^([A-Za-z_]\w*)\s*=/.exec(parent.s)?.[1], at = lines.indexOf(parent), camel = (x) => x.split(' ').map((w, j) => (j ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
       const rows = parts(l.s).flatMap((x) => {
         const p = NOTED.exec(x), name = camel(p ? p[1] : x), type = p && typeIn(p[2]);
-        if (holds(p ? p[1] : x, at)) return [/Actions\.HITL/i.test(parent.s) ? `show ${name}` : `${name} = ${name}`];
+        if (there.has(name) || holds(p ? p[1] : x, at)) return [/Actions\.HITL/i.test(parent.s) ? `show ${name}` : `${name} = ${name}`];
         if (/Actions\.HITL/i.test(parent.s)) return [p ? `ask ${name} (${p[2]})` : `ask ${name}`];
         if (type) typed.push([own ? `${own}.${name}` : name, type]);
         // read as a field of the whole result, it needs no line
@@ -379,7 +379,8 @@ function tidy(lines, typed, bad) {
 
 // Each node carries `n` (its line, counting the "when" line as line 1) and `src` (the line as written), and `pin` with
 // `at` when it names an element: `at` is where the element stands (start, step, end, boundary, eventStart, raceArm).
-export function parse(text) {
+// `there` names what the process holds before its first line, when only a part of it is written.
+export function parse(text, there = new Set()) {
   const errors = [];
   const rows = text.replace(/\t/g, '  ').split('\n');
   // lines of code under "js:" are kept as they are, a "#" and all
@@ -400,7 +401,7 @@ export function parse(text) {
     if (reads === null) bad(l, 'which parts belong together is not certain. Put brackets around them, as "(a > 1 and b is x) or c is y", without "both", "either" or "neither"'); else l.s = m[1] + ' ' + reads + l.s.slice(m[0].length);
   }
   for (const l of lines) if (!l.code && /\[(?:bpmn:\w+|[A-Z]\w+\.\w+)[^\]]*\]\s*\[/.test(l.s)) bad(l, 'a line names one element. Keep the one that does this step, or write two steps');
-  tidy(lines, typed, bad);
+  tidy(lines, typed, bad, there);
   // a name may be written in words: "review limit = 1000" is read as reviewLimit wherever a line reads a value
   const inWords = (s) => /^([A-Za-z_]\w*(?: \w+){0,3})\s*=(?!=)\s*(.+)$/.exec(s.replace(/^(?:set|let)\s+(?=\S+(?: \S+)*\s*=)/i, '')), join = (s) => s.split(' ').map((w, k) => (k ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
   const phrases = new Map(), above = [];

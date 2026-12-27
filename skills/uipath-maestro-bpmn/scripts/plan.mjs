@@ -105,7 +105,7 @@ export function misread(ir, held = new Map()) {
   goesOn(ir);
   unread(ir, every, held);
   lost(ir);
-  shown(ir);
+  shown(ir, held);
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...every.filter((s) => s.t === 'loop').map((s) => s.item)]);
   const pressed = new Set(every.filter((s) => s.out && isForm(s)).map((s) => s.out));
   for (const s of every) if (s.out && !isForm(s)) pressed.delete(s.out);
@@ -287,10 +287,10 @@ function asText(ir, every, held) {
 // not everybody may see: that takes a "show" of its own. What was filled in here is kept in the result file.
 const PRIVATE = /\b(ssns?|bsns?|sins?|social ?security|national ?id|tax ?(id|number)|salar(y|ies)|wages?|payroll|passwords?|passwd|pwd|passcode|secrets?|credentials?|tokens?|api ?keys?|ibans?|(bank|credit|debit) ?(accounts?|cards?|details)|(card|account) ?(numbers?|no)|cvvs?|cvcs?|pins?|passports?|diagnos\w*|medical|health|dobs?|birth ?(date|day)|date ?of ?birth|salario|sueldo|nomina|gehalt|lohn|salaire|stipendio|salaris|loon|wynagrodzenie|contrasena|senha|passwort|mot de passe|wachtwoord|haslo|konto\w*|numer konta|cuenta|conto|compte|rekening\w*|codice fiscale|steuer\w*|nif|dni|pesel|cpf|(?:fecha )?(?:de )?nacimiento|geburt\w*|naissance|nascita|nascimento|geboorte\w*|urodzenia|gesundheit\w*|salud|sante|salute|saude|gezondheid\w*|zdrowi\w*|krankheit\w*|enfermedad|maladie|malattia)\b/i;
 const spacedOut = (n) => n.replace(/[_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z](?!s(?![a-z]))[a-z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2');
-function shown(ir) {
-  const types = new Map([...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
+function shown(ir, held) {
+  const types = new Map([...[...held].map(([n, h]) => [n, h.type]), ...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
   // next to private data only what is surely one value is shown: what a step or a loop gives may hold the rest of the record
-  const flat_ = new Set([...takes(ir), ...all(ir).filter((s) => s.t === 'task' && isForm(s)).flatMap((s) => s.asks ?? [])]);
+  const flat_ = new Set([...(ir.brought ?? []), ...takes(ir), ...all(ir).filter((s) => s.t === 'task' && isForm(s)).flatMap((s) => s.asks ?? [])]);
   const walk = (list, before, added = []) => {
     const has = [...before], add = (names) => { for (const n of names) if (!has.includes(n)) has.push(n); };
     for (const s of list) {
@@ -307,7 +307,7 @@ function shown(ir) {
     }
     return has;
   };
-  for (const p of ir.paths) walk(p.steps, p.starts.flatMap((s) => s.takes.map((x) => x.name)));
+  for (const p of ir.paths) walk(p.steps, ir.brought ?? p.starts.flatMap((s) => s.takes.map((x) => x.name)));
   walk(ir.anywhere.flatMap((h) => h.steps ?? []), ir.starts.flatMap((s) => s.takes.map((x) => x.name)));
 }
 
