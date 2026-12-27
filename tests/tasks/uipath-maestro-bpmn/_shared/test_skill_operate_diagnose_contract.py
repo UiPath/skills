@@ -87,9 +87,9 @@ V2_RULES = [
     ("references/diagnose.md", "that step is an Operate decision on its own line"),
     ("references/diagnose.md", "Name the binding fix without its redeploy"),
     # operate: upload overwrite safety, standalone publish, offline checks
-    ("references/operate.md", "### Check the cloud copy before editing"),
+    ("references/operate.md", "### When the copies differ"),
     ("references/operate.md", '`Data.Action: "Overwritten"`'),
-    ("references/operate.md", '`"Imported"` on a later upload means that id was lost'),
+    ("references/operate.md", "`uip solution upload` replaces the copy unseen, so never run it yourself"),
     ("references/operate.md", "### Standalone process publish"),
     ("references/operate.md", "uip maestro bpmn process publish <project-path> --folder-key <FOLDER_KEY>"),
     ("references/operate.md", "`flow-debug`"),
