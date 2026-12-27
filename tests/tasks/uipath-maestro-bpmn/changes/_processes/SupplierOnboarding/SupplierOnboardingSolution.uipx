@@ -1,0 +1,12 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.10.0",
+  "SolutionId": "94821056-be6d-4c25-9260-440edec747f1",
+  "Projects": [
+    {
+      "Type": "processOrchestration",
+      "ProjectRelativePath": "SupplierOnboarding/project.uiproj",
+      "Id": "50b4c537-8686-474f-a142-61cd9b4349a0"
+    }
+  ]
+}

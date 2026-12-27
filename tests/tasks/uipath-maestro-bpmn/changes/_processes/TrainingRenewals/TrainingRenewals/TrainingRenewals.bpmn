@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="TrainingRenewals" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="report" name="report" type="json" elementId="countResults" />
+        <uipath:inputOutput id="people" name="people" type="json" elementId="findExpiringCertificates" />
+        <uipath:inputOutput id="countResults_response" name="countResults_response" type="json" elementId="countResults" />
+        <uipath:inputOutput id="countResults_Error" name="countResults_Error" type="json" elementId="countResults" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Monday at 7:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="4d451d96-f1eb-45ca-9b82-81e4a969340d" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_findExpiringCertificates</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-28T07:00:00Z/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="findExpiringCertificates" name="Find expiring certificates">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="people" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_findExpiringCertificates</bpmn:incoming>
+      <bpmn:outgoing>Flow_findExpiringCertificates_forEachPerson</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:subProcess id="forEachPerson" name="For each person">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="reply" name="reply" type="json" elementId="forEachPerson" />
+          <uipath:inputOutput id="check" name="check" type="string" elementId="forEachPerson" />
+          <uipath:inputOutput id="accept" name="accept" type="string" elementId="forEachPerson" />
+          <uipath:inputOutput id="refuse" name="refuse" type="string" elementId="forEachPerson" />
+          <uipath:inputOutput id="blockSiteAccess_processResponse" name="blockSiteAccess_processResponse" type="json" elementId="blockSiteAccess" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_findExpiringCertificates_forEachPerson</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachPerson_countResults</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.people.list" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachPerson_start">
+        <bpmn:outgoing>Flow_forEachPerson_start_collectCertificate</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:subProcess id="collectCertificate" name="Collect certificate">
+        <bpmn:extensionElements>
+          <uipath:variables version="v1">
+            <uipath:inputOutput id="acceptAnswer" name="acceptAnswer" type="string" elementId="hrChecksCertificate" />
+            <uipath:inputOutput id="refuseAnswer" name="refuseAnswer" type="string" elementId="hrChecksCertificate" />
+            <uipath:inputOutput id="recordNewExpiryDate_processResponse" name="recordNewExpiryDate_processResponse" type="json" elementId="recordNewExpiryDate" />
+          </uipath:variables>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachPerson_start_collectCertificate</bpmn:incoming>
+        <bpmn:outgoing>Flow_collectCertificate_forEachPerson_end</bpmn:outgoing>
+        <bpmn:startEvent id="collectCertificate_start">
+          <bpmn:outgoing>Flow_collectCertificate_start_askPersonForNewCertificate</bpmn:outgoing>
+        </bpmn:startEvent>
+        <bpmn:sendTask id="askPersonForNewCertificate" name="Ask person for new certificate">
+          <bpmn:extensionElements>
+            <uipath:tags>
+              <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+            </uipath:tags>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_collectCertificate_start_askPersonForNewCertificate</bpmn:incoming>
+          <bpmn:outgoing>Flow_askPersonForNewCertificate_waitForCertificate</bpmn:outgoing>
+        </bpmn:sendTask>
+        <bpmn:subProcess id="waitForCertificate" name="Wait for certificate">
+          <bpmn:incoming>Flow_askPersonForNewCertificate_waitForCertificate</bpmn:incoming>
+          <bpmn:incoming>Flow_checkIsAccept_waitForCertificate</bpmn:incoming>
+          <bpmn:outgoing>Flow_waitForCertificate_hrChecksCertificate</bpmn:outgoing>
+          <bpmn:startEvent id="waitForCertificate_start">
+            <bpmn:outgoing>Flow_waitForCertificate_start_waitForCertificate2</bpmn:outgoing>
+          </bpmn:startEvent>
+          <bpmn:receiveTask id="waitForCertificate2" name="Wait for certificate">
+            <bpmn:extensionElements>
+              <uipath:tags>
+                <uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag>
+              </uipath:tags>
+            </bpmn:extensionElements>
+            <bpmn:incoming>Flow_waitForCertificate_start_waitForCertificate2</bpmn:incoming>
+            <bpmn:outgoing>Flow_waitForCertificate2_waitForCertificate_end</bpmn:outgoing>
+          </bpmn:receiveTask>
+          <bpmn:endEvent id="waitForCertificate_end">
+            <bpmn:incoming>Flow_waitForCertificate2_waitForCertificate_end</bpmn:incoming>
+          </bpmn:endEvent>
+          <bpmn:sequenceFlow id="Flow_waitForCertificate_start_waitForCertificate2" sourceRef="waitForCertificate_start" targetRef="waitForCertificate2" />
+          <bpmn:sequenceFlow id="Flow_waitForCertificate2_waitForCertificate_end" sourceRef="waitForCertificate2" targetRef="waitForCertificate_end" />
+        </bpmn:subProcess>
+        <bpmn:boundaryEvent id="every4Days" name="Every 4 days" cancelActivity="false" attachedToRef="waitForCertificate">
+          <bpmn:outgoing>Flow_every4Days_remindPerson</bpmn:outgoing>
+          <bpmn:timerEventDefinition>
+            <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/P4D</bpmn:timeCycle>
+          </bpmn:timerEventDefinition>
+        </bpmn:boundaryEvent>
+        <bpmn:sendTask id="remindPerson" name="Remind person">
+          <bpmn:extensionElements>
+            <uipath:tags>
+              <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+            </uipath:tags>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_every4Days_remindPerson</bpmn:incoming>
+          <bpmn:outgoing>Flow_remindPerson_every4DaysDone</bpmn:outgoing>
+        </bpmn:sendTask>
+        <bpmn:endEvent id="every4DaysDone">
+          <bpmn:incoming>Flow_remindPerson_every4DaysDone</bpmn:incoming>
+        </bpmn:endEvent>
+        <bpmn:userTask id="hrChecksCertificate" name="HR checks certificate">
+          <bpmn:extensionElements>
+            <uipath:tags>
+              <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+            </uipath:tags>
+            <uipath:activity version="v1">
+              <uipath:type value="Actions.HITL" version="v2" />
+              <uipath:context>
+                <uipath:input name="hitlType" type="string" value="quick" />
+                <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0673d715-6849-5d44-b5ab-7cf9e023a7f3","fields":[{"id":"person_name","label":"Name","type":"string","direction":"input","binding":"=js:iterator[0].item.name"},{"id":"reply_attachment","label":"Attachment","type":"string","direction":"input","binding":"vars.reply.attachment"},{"id":"accept","label":"Accept","type":"string","direction":"output","variable":"vars.acceptAnswer"},{"id":"refuse","label":"Refuse","type":"string","direction":"output","variable":"vars.refuseAnswer"}],"outcomes":[{"id":"accept","name":"accept","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"reject","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+                <uipath:input name="hitlSchemaId" type="string" value="0673d715-6849-5d44-b5ab-7cf9e023a7f3" />
+                <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"person_name":"=js:iterator[0].item.name","reply_attachment":"vars.reply.attachment"}]]></uipath:input>
+                <uipath:input name="taskTitle" type="string" value="HR checks certificate" />
+                <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"person_name":{"type":"string","title":"Name"},"reply_attachment":{"type":"string","title":"Attachment"}}}</uipath:inputSchema>
+              </uipath:context>
+              <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"person_name":"=js:iterator[0].item.name","reply_attachment":"=js:vars.reply.attachment"}]]></uipath:input>
+              <uipath:output name="acceptAnswer" type="string" source="=accept" var="acceptAnswer" custom="true" />
+              <uipath:output name="refuseAnswer" type="string" source="=refuse" var="refuseAnswer" custom="true" />
+              <uipath:output name="check" type="string" source="=Action" var="check" custom="true" />
+              <uipath:output name="accept" type="string" source="=js:vars.acceptAnswer" var="accept" custom="true" />
+              <uipath:output name="refuse" type="string" source="=js:vars.refuseAnswer" var="refuse" custom="true" />
+            </uipath:activity>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_waitForCertificate_hrChecksCertificate</bpmn:incoming>
+          <bpmn:outgoing>Flow_hrChecksCertificate_checkIsAccept</bpmn:outgoing>
+        </bpmn:userTask>
+        <bpmn:exclusiveGateway id="checkIsAccept" name="Check is accept?" default="Flow_checkIsAccept_waitForCertificate">
+          <bpmn:incoming>Flow_hrChecksCertificate_checkIsAccept</bpmn:incoming>
+          <bpmn:outgoing>Flow_checkIsAccept_waitForCertificate</bpmn:outgoing>
+          <bpmn:outgoing>Flow_checkIsAccept_recordNewExpiryDate</bpmn:outgoing>
+        </bpmn:exclusiveGateway>
+        <bpmn:serviceTask id="recordNewExpiryDate" name="Record new expiry date">
+          <bpmn:extensionElements>
+            <uipath:activity version="v1">
+              <uipath:type value="Orchestrator.ExecuteApiWorkflowAsync" version="v1" />
+              <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"name":"=js:iterator[0].item.name"}]]></uipath:input>
+              <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="recordNewExpiryDate_processResponse" />
+            </uipath:activity>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_checkIsAccept_recordNewExpiryDate</bpmn:incoming>
+          <bpmn:outgoing>Flow_recordNewExpiryDate_collectCertificate_end</bpmn:outgoing>
+        </bpmn:serviceTask>
+        <bpmn:endEvent id="collectCertificate_end">
+          <bpmn:incoming>Flow_recordNewExpiryDate_collectCertificate_end</bpmn:incoming>
+        </bpmn:endEvent>
+        <bpmn:sequenceFlow id="Flow_collectCertificate_start_askPersonForNewCertificate" sourceRef="collectCertificate_start" targetRef="askPersonForNewCertificate" />
+        <bpmn:sequenceFlow id="Flow_askPersonForNewCertificate_waitForCertificate" sourceRef="askPersonForNewCertificate" targetRef="waitForCertificate" />
+        <bpmn:sequenceFlow id="Flow_every4Days_remindPerson" sourceRef="every4Days" targetRef="remindPerson" />
+        <bpmn:sequenceFlow id="Flow_remindPerson_every4DaysDone" sourceRef="remindPerson" targetRef="every4DaysDone" />
+        <bpmn:sequenceFlow id="Flow_waitForCertificate_hrChecksCertificate" sourceRef="waitForCertificate" targetRef="hrChecksCertificate" />
+        <bpmn:sequenceFlow id="Flow_hrChecksCertificate_checkIsAccept" sourceRef="hrChecksCertificate" targetRef="checkIsAccept" />
+        <bpmn:sequenceFlow id="Flow_checkIsAccept_waitForCertificate" name="Again" sourceRef="checkIsAccept" targetRef="waitForCertificate" />
+        <bpmn:sequenceFlow id="Flow_checkIsAccept_recordNewExpiryDate" name="Done" sourceRef="checkIsAccept" targetRef="recordNewExpiryDate">
+          <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.check == "accept"</bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="Flow_recordNewExpiryDate_collectCertificate_end" sourceRef="recordNewExpiryDate" targetRef="collectCertificate_end" />
+      </bpmn:subProcess>
+      <bpmn:boundaryEvent cancelActivity="true" id="onTimeout21Days" name="On timeout 21 days" attachedToRef="collectCertificate">
+        <bpmn:outgoing>Flow_onTimeout21Days_blockSiteAccess</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P21D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="blockSiteAccess" name="Block site access">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.StartJob" version="v2" />
+            <uipath:context>
+              <uipath:input name="folderPath" type="string" value="Shared" />
+              <uipath:input name="name" type="string" value="UNBOUND" />
+            </uipath:context>
+            <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"name":"=js:iterator[0].item.name"}]]></uipath:input>
+            <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="blockSiteAccess_processResponse" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onTimeout21Days_blockSiteAccess</bpmn:incoming>
+        <bpmn:outgoing>Flow_blockSiteAccess_tellManager</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:sendTask id="tellManager" name="Tell manager">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_blockSiteAccess_tellManager</bpmn:incoming>
+        <bpmn:outgoing>Flow_tellManager_forEachPerson_end</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="forEachPerson_end">
+        <bpmn:incoming>Flow_collectCertificate_forEachPerson_end</bpmn:incoming>
+        <bpmn:incoming>Flow_tellManager_forEachPerson_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachPerson_start_collectCertificate" sourceRef="forEachPerson_start" targetRef="collectCertificate" />
+      <bpmn:sequenceFlow id="Flow_onTimeout21Days_blockSiteAccess" sourceRef="onTimeout21Days" targetRef="blockSiteAccess" />
+      <bpmn:sequenceFlow id="Flow_blockSiteAccess_tellManager" sourceRef="blockSiteAccess" targetRef="tellManager" />
+      <bpmn:sequenceFlow id="Flow_collectCertificate_forEachPerson_end" sourceRef="collectCertificate" targetRef="forEachPerson_end" />
+      <bpmn:sequenceFlow id="Flow_tellManager_forEachPerson_end" sourceRef="tellManager" targetRef="forEachPerson_end" />
+    </bpmn:subProcess>
+    <bpmn:scriptTask id="countResults" name="Count results" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="countResults_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="countResults_Error" />
+          <uipath:output name="report" type="json" source="=result.response" var="report" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachPerson_countResults</bpmn:incoming>
+      <bpmn:outgoing>Flow_countResults_sendWeeklyReportToHr</bpmn:outgoing>
+      <bpmn:script>return ({ total: vars.people.list.length })</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sendTask id="sendWeeklyReportToHr" name="Send weekly report to HR">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_countResults_sendWeeklyReportToHr</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendWeeklyReportToHr_weekDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="weekDone" name="Week done">
+      <bpmn:incoming>Flow_sendWeeklyReportToHr_weekDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_findExpiringCertificates" sourceRef="Event_start" targetRef="findExpiringCertificates" />
+    <bpmn:sequenceFlow id="Flow_findExpiringCertificates_forEachPerson" sourceRef="findExpiringCertificates" targetRef="forEachPerson" />
+    <bpmn:sequenceFlow id="Flow_forEachPerson_countResults" sourceRef="forEachPerson" targetRef="countResults" />
+    <bpmn:sequenceFlow id="Flow_countResults_sendWeeklyReportToHr" sourceRef="countResults" targetRef="sendWeeklyReportToHr" />
+    <bpmn:sequenceFlow id="Flow_sendWeeklyReportToHr_weekDone" sourceRef="sendWeeklyReportToHr" targetRef="weekDone" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_askPersonForNewCertificate" bpmnElement="askPersonForNewCertificate"><dc:Bounds x="688" y="220" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_blockSiteAccess" bpmnElement="blockSiteAccess"><dc:Bounds x="2294" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_checkIsAccept" bpmnElement="checkIsAccept"><dc:Bounds x="1440" y="220" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_collectCertificate" bpmnElement="collectCertificate" isExpanded="true"><dc:Bounds x="552" y="160" width="1586" height="300" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_collectCertificate_end" bpmnElement="collectCertificate_end"><dc:Bounds x="1710" y="220" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_collectCertificate_start" bpmnElement="collectCertificate_start"><dc:Bounds x="592" y="220" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_countResults" bpmnElement="countResults"><dc:Bounds x="2750" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="160" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_every4Days" bpmnElement="every4Days"><dc:Bounds x="1016" y="402" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_every4DaysDone" bpmnElement="every4DaysDone"><dc:Bounds x="1902" y="220" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_findExpiringCertificates" bpmnElement="findExpiringCertificates"><dc:Bounds x="256" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachPerson" bpmnElement="forEachPerson" isExpanded="true"><dc:Bounds x="416" y="100" width="2274" height="400" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachPerson_end" bpmnElement="forEachPerson_end"><dc:Bounds x="2198" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachPerson_start" bpmnElement="forEachPerson_start"><dc:Bounds x="456" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_hrChecksCertificate" bpmnElement="hrChecksCertificate"><dc:Bounds x="1280" y="220" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onTimeout21Days" bpmnElement="onTimeout21Days"><dc:Bounds x="1327" y="442" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recordNewExpiryDate" bpmnElement="recordNewExpiryDate"><dc:Bounds x="1550" y="220" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_remindPerson" bpmnElement="remindPerson"><dc:Bounds x="1998" y="220" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendWeeklyReportToHr" bpmnElement="sendWeeklyReportToHr"><dc:Bounds x="2910" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_tellManager" bpmnElement="tellManager"><dc:Bounds x="2550" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForCertificate" bpmnElement="waitForCertificate" isExpanded="true"><dc:Bounds x="848" y="220" width="372" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForCertificate_end" bpmnElement="waitForCertificate_end"><dc:Bounds x="1144" y="280" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForCertificate_start" bpmnElement="waitForCertificate_start"><dc:Bounds x="888" y="280" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForCertificate2" bpmnElement="waitForCertificate2"><dc:Bounds x="984" y="280" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_weekDone" bpmnElement="weekDone"><dc:Bounds x="3070" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_askPersonForNewCertificate_waitForCertificate" bpmnElement="Flow_askPersonForNewCertificate_waitForCertificate"><di:waypoint x="788" y="260" /><di:waypoint x="848" y="320" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_blockSiteAccess_tellManager" bpmnElement="Flow_blockSiteAccess_tellManager"><di:waypoint x="2394" y="200" /><di:waypoint x="2550" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkIsAccept_recordNewExpiryDate" bpmnElement="Flow_checkIsAccept_recordNewExpiryDate"><di:waypoint x="1490" y="245" /><di:waypoint x="1550" y="260" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkIsAccept_waitForCertificate" bpmnElement="Flow_checkIsAccept_waitForCertificate"><di:waypoint x="1440" y="245" /><di:waypoint x="1220" y="320" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_collectCertificate_forEachPerson_end" bpmnElement="Flow_collectCertificate_forEachPerson_end"><di:waypoint x="2138" y="310" /><di:waypoint x="2198" y="178" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_collectCertificate_start_askPersonForNewCertificate" bpmnElement="Flow_collectCertificate_start_askPersonForNewCertificate"><di:waypoint x="628" y="238" /><di:waypoint x="688" y="260" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_countResults_sendWeeklyReportToHr" bpmnElement="Flow_countResults_sendWeeklyReportToHr"><di:waypoint x="2850" y="140" /><di:waypoint x="2910" y="140" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_findExpiringCertificates" bpmnElement="Flow_Event_start_findExpiringCertificates"><di:waypoint x="196" y="118" /><di:waypoint x="256" y="140" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_every4Days_remindPerson" bpmnElement="Flow_every4Days_remindPerson"><di:waypoint x="1052" y="420" /><di:waypoint x="1998" y="260" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_findExpiringCertificates_forEachPerson" bpmnElement="Flow_findExpiringCertificates_forEachPerson"><di:waypoint x="356" y="140" /><di:waypoint x="416" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_forEachPerson_countResults" bpmnElement="Flow_forEachPerson_countResults"><di:waypoint x="2690" y="300" /><di:waypoint x="2750" y="140" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_forEachPerson_start_collectCertificate" bpmnElement="Flow_forEachPerson_start_collectCertificate"><di:waypoint x="492" y="178" /><di:waypoint x="552" y="310" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_hrChecksCertificate_checkIsAccept" bpmnElement="Flow_hrChecksCertificate_checkIsAccept"><di:waypoint x="1380" y="260" /><di:waypoint x="1440" y="245" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onTimeout21Days_blockSiteAccess" bpmnElement="Flow_onTimeout21Days_blockSiteAccess"><di:waypoint x="1363" y="460" /><di:waypoint x="2294" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recordNewExpiryDate_collectCertificate_end" bpmnElement="Flow_recordNewExpiryDate_collectCertificate_end"><di:waypoint x="1650" y="260" /><di:waypoint x="1710" y="238" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_remindPerson_every4DaysDone" bpmnElement="Flow_remindPerson_every4DaysDone"><di:waypoint x="1998" y="260" /><di:waypoint x="1938" y="238" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_sendWeeklyReportToHr_weekDone" bpmnElement="Flow_sendWeeklyReportToHr_weekDone"><di:waypoint x="3010" y="140" /><di:waypoint x="3070" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_tellManager_forEachPerson_end" bpmnElement="Flow_tellManager_forEachPerson_end"><di:waypoint x="2550" y="200" /><di:waypoint x="2234" y="178" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForCertificate_hrChecksCertificate" bpmnElement="Flow_waitForCertificate_hrChecksCertificate"><di:waypoint x="1220" y="320" /><di:waypoint x="1280" y="260" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForCertificate_start_waitForCertificate2" bpmnElement="Flow_waitForCertificate_start_waitForCertificate2"><di:waypoint x="924" y="298" /><di:waypoint x="984" y="320" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForCertificate2_waitForCertificate_end" bpmnElement="Flow_waitForCertificate2_waitForCertificate_end"><di:waypoint x="1084" y="320" /><di:waypoint x="1144" y="298" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "TrainingRenewals",
+    "kind": "process",
+    "type": "processOrchestration",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "dc48b7b6-ba6d-487a-8261-32adcb647bb8",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "TrainingRenewals"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "ProcessOrchestration",
+      "name": "TrainingRenewals",
+      "package": {
+        "key": "279188d2-fff7-47fc-9f46-cc41f305ecc7"
+      },
+      "inputArguments": "{}",
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "a7326977-0ddc-4be8-99d2-4fda43950d07",
+    "files": []
+  }
+}

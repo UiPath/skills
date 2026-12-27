@@ -1,0 +1,24 @@
+{
+  "version": "2.0",
+  "resources": [
+    {
+      "resource": "Connection",
+      "key": "5e0c7a10-0000-4000-8000-0000000000c1",
+      "activityId": "Activity_v9riccy",
+      "activityDisplayName": "Tell head of compliance",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "5e0c7a10-0000-4000-8000-0000000000c1",
+          "isExpression": false
+        }
+      },
+      "metadata": {
+        "UseConnectionService": "true",
+        "Connector": "uipath-salesforce-slack",
+        "ActivityName": "Tell head of compliance",
+        "BindingsVersion": "2.2",
+        "SolutionsSupport": "true"
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/content/FreightClaims.bpmn#Event_pug6rjx",
+      "uniqueId": "73e9b0f9-4702-4122-a5fc-91442c6f392b",
+      "type": "ProcessOrchestration",
+      "input": {
+        "type": "object",
+        "properties": {
+          "claimNumber": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "photos": {
+            "type": "object"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "displayName": "Claim arrives"
+    }
+  ]
+}

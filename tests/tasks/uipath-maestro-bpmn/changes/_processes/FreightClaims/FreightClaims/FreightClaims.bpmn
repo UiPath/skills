@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_bd9p9nx" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0">
+  <bpmn:message id="Message_p1j98gh" name="claim-closed"/>
+  <bpmn:process id="Process_zg19ibk" name="FreightClaims" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="claimNumber1" name="claimNumber" type="string" elementId="Event_pug6rjx"/>
+        <uipath:inputOutput id="claimNumber" name="claimNumber" type="string" elementId="Event_pug6rjx"/>
+        <uipath:input id="customer1" name="customer" type="string" elementId="Event_pug6rjx"/>
+        <uipath:inputOutput id="customer" name="customer" type="string" elementId="Event_pug6rjx"/>
+        <uipath:input id="photos1" name="photos" type="json" elementId="Event_pug6rjx"/>
+        <uipath:inputOutput id="photos" name="photos" type="json" elementId="Event_pug6rjx"/>
+        <uipath:inputOutput id="assessment" name="assessment" type="string" elementId="Process_zg19ibk"/>
+        <uipath:inputOutput id="refundAmount" name="refundAmount" type="number" elementId="Activity_0dw11ea"/>
+        <uipath:inputOutput id="carrierAtFault" name="carrierAtFault" type="boolean" elementId="Activity_g44lhgb"/>
+        <uipath:inputOutput id="damage" name="damage" type="json" elementId="Activity_lhdjzl7"/>
+        <uipath:inputOutput id="paid" name="paid" type="json" elementId="Activity_mpve83n"/>
+        <uipath:inputOutput id="queued" name="queued" type="json" elementId="Activity_dpescia"/>
+        <uipath:inputOutput id="survey" name="survey" type="json" elementId="Activity_4wxxcja"/>
+        <uipath:inputOutput id="response" name="response" type="json" elementId="Activity_inmk8rx"/>
+        <uipath:inputOutput id="error" name="Error" type="json" elementId="Activity_inmk8rx"/>
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bjv9ur" name="Slack" type="string" default="5e0c7a10-0000-4000-8000-0000000000c1" resource="Connection" resourceKey="5e0c7a10-0000-4000-8000-0000000000c1" propertyAttribute="ConnectionId"/>
+        <uipath:binding id="bazz7u" name="Slack folder" type="string" default="5e0c7a10-0000-4000-8000-0000000000f1" resource="Connection" resourceKey="5e0c7a10-0000-4000-8000-0000000000c1" propertyAttribute="folderKey"/>
+        <uipath:binding id="bpc6tt" name="Process" type="string" default="RegisterClaim" resource="process" resourceSubType="Process" resourceKey="Shared/Claims.RegisterClaim" propertyAttribute="name"/>
+        <uipath:binding id="b4ah83" name="folderPath" type="string" default="Shared/Claims" resource="process" resourceSubType="Process" resourceKey="Shared/Claims.RegisterClaim" propertyAttribute="folderPath"/>
+        <uipath:binding id="blqbkk" name="Agent" type="string" default="DamagePhotoAgent" resource="process" resourceSubType="Agent" resourceKey="Shared/Claims.DamagePhotoAgent" propertyAttribute="name"/>
+        <uipath:binding id="br9pa6" name="folderPath" type="string" default="Shared/Claims" resource="process" resourceSubType="Agent" resourceKey="Shared/Claims.DamagePhotoAgent" propertyAttribute="folderPath"/>
+        <uipath:binding id="bhqzk4" name="BusinessRule" type="string" default="RefundTable" resource="businessRule" resourceSubType="BusinessRule" resourceKey="Shared/Claims.RefundTable" propertyAttribute="name"/>
+        <uipath:binding id="b39hxk" name="folderPath" type="string" default="Shared/Claims" resource="businessRule" resourceSubType="BusinessRule" resourceKey="Shared/Claims.RefundTable" propertyAttribute="folderPath"/>
+        <uipath:binding id="b6pudn" name="Queue" type="string" default="Refunds" resource="queue" resourceSubType="Queue" resourceKey="Shared/Finance.Refunds" propertyAttribute="name"/>
+        <uipath:binding id="ba4kd6" name="folderPath" type="string" default="Shared/Finance" resource="queue" resourceSubType="Queue" resourceKey="Shared/Finance.Refunds" propertyAttribute="folderPath"/>
+        <uipath:binding id="bpk2bv" name="Queue" type="string" default="CarrierCharges" resource="queue" resourceSubType="Queue" resourceKey="Shared/Finance.CarrierCharges" propertyAttribute="name"/>
+        <uipath:binding id="bd6ekn" name="folderPath" type="string" default="Shared/Finance" resource="queue" resourceSubType="Queue" resourceKey="Shared/Finance.CarrierCharges" propertyAttribute="folderPath"/>
+        <uipath:binding id="bwuqzr" name="ProcessOrchestration" type="string" default="CustomerSurvey" resource="process" resourceSubType="ProcessOrchestration" resourceKey="Shared/Marketing.CustomerSurvey" propertyAttribute="name"/>
+        <uipath:binding id="b0lggt" name="folderPath" type="string" default="Shared/Marketing" resource="process" resourceSubType="ProcessOrchestration" resourceKey="Shared/Marketing.CustomerSurvey" propertyAttribute="folderPath"/>
+        <uipath:binding id="bgk2re" name="Process" type="string" default="ArchiveClaim" resource="process" resourceSubType="Process" resourceKey="Shared/Claims.ArchiveClaim" propertyAttribute="name"/>
+        <uipath:binding id="bck7h2" name="folderPath" type="string" default="Shared/Claims" resource="process" resourceSubType="Process" resourceKey="Shared/Claims.ArchiveClaim" propertyAttribute="folderPath"/>
+      </uipath:bindings>
+      <uipath:migrationVersion version="21"/>
+      <uipath:intsvcActivityConfig version="v2"/>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_pug6rjx" name="Claim arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="73e9b0f9-4702-4122-a5fc-91442c6f392b"/>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1"/>
+          <uipath:output name="claimNumber" type="string" source="=vars.claimNumber1" var="claimNumber"/>
+          <uipath:output name="customer" type="string" source="=vars.customer1" var="customer"/>
+          <uipath:output name="photos" type="json" source="=vars.photos1" var="photos"/>
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_n6m72kr</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Activity_ic5lcgz" name="Register claim">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2"/>
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.bpc6tt"/>
+            <uipath:input name="folderPath" type="string" value="=bindings.b4ah83"/>
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"claim": "=vars.claimNumber", "customer": "=vars.customer"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_n6m72kr</bpmn:incoming>
+      <bpmn:outgoing>Flow_buq8dns</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_lhdjzl7" name="Judge photos of the damage">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2"/>
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.blqbkk"/>
+            <uipath:input name="folderPath" type="string" value="=bindings.br9pa6"/>
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"photos": "=vars.photos"}]]></uipath:input>
+          <uipath:output name="damage" type="json" source="=damage" var="damage"/>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_buq8dns</bpmn:incoming>
+      <bpmn:outgoing>Flow_q38kz7b</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_g44lhgb" name="Ask carrier agent what happened">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="A2A.AgentExecution" version="v1"/>
+          <uipath:context>
+            <uipath:input name="name" type="string" value="CarrierStatusAgent"/>
+            <uipath:input name="agentCardUrl" type="string" value="https://agents.example.com/carrier-status"/>
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"claim": "=vars.claimNumber"}]]></uipath:input>
+          <uipath:output name="atFault" type="boolean" source="=atFault" var="carrierAtFault"/>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_q38kz7b</bpmn:incoming>
+      <bpmn:outgoing>Flow_8svwyn0</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Activity_rj355v0" name="Assessor decides on claim">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2"/>
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick"/>
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"610710d4-b5dd-441b-ac1d-ab15fa644e29","fields":[{"id":"claim","label":"Claim","type":"string","direction":"input","binding":"vars.claimNumber"},{"id":"damage","label":"Damage","type":"object","direction":"input","binding":"vars.damage"},{"id":"fault","label":"Carrier at fault","type":"boolean","direction":"input","binding":"vars.carrierAtFault"}],"outcomes":[{"id":"accept","name":"Accept","type":"string","isPrimary":true,"action":"Continue"},{"id":"turn-down","name":"Turn down","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="610710d4-b5dd-441b-ac1d-ab15fa644e29"/>
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"claim":"vars.claimNumber","damage":"vars.damage","fault":"vars.carrierAtFault"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="=js:&quot;Claim &quot; + vars.claimNumber"/>
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"claim":{"type":"string","title":"Claim"},"damage":{"type":"object","title":"Damage"},"fault":{"type":"boolean","title":"Carrier at fault"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"claim":"=vars.claimNumber","damage":"=vars.damage","fault":"=vars.carrierAtFault"}]]></uipath:input>
+          <uipath:output name="assessment" type="string" source="=Action" var="assessment" custom="true"/>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_8svwyn0</bpmn:incoming>
+      <bpmn:outgoing>Flow_7n12863</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_yipo1ti" name="Accepted?" default="Flow_ggtbkps">
+      <bpmn:incoming>Flow_7n12863</bpmn:incoming>
+      <bpmn:outgoing>Flow_ggtbkps</bpmn:outgoing>
+      <bpmn:outgoing>Flow_k7l2cp2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="Activity_inmk8rx" name="Tell customer the claim is turned down">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.ActivityExecution" version="v1"/>
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-salesforce-slack"/>
+            <uipath:input name="connection" type="string" value="=bindings.bjv9ur"/>
+            <uipath:input name="resourceKey" type="string" value="5e0c7a10-0000-4000-8000-0000000000c1"/>
+            <uipath:input name="folderKey" type="string" value="=bindings.bazz7u"/>
+            <uipath:input name="objectName" type="string" value="send_message_to_channel_v2"/>
+            <uipath:input name="method" type="string" value="POST"/>
+            <uipath:input name="path" type="string" value="/send_message_to_channel_v2"/>
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"customFieldsRequestDetails\":null,\"executionType\":null,\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"connectorVersion\":null,\"unifiedTypesCompatible\":true,\"savedFilterTrees\":null,\"objectName\":\"send_message_to_channel_v2\",\"httpMethod\":\"POST\",\"instanceParameters\":{\"connectorKey\":\"uipath-salesforce-slack\",\"objectName\":\"send_message_to_channel_v2\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"standard\"},\"path\":\"/send_message_to_channel_v2\"}}","uiPathActivityTypeId":"37a305b2-89b1-315d-b73f-1778839a6c47","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"Send Message to Channel","description":"Send messages to public or private Slack channels.","category":"","configuration":"{\"connectorKey\":\"uipath-salesforce-slack\",\"objectName\":\"send_message_to_channel_v2\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"standard\"}","uiPathActivityTypeId":"37a305b2-89b1-315d-b73f-1778839a6c47","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-salesforce-slack","connectorName":"","objectName":"send_message_to_channel_v2","objectDisplayName":"Send Message to Channel"}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2"/>
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{"send_as":"bot"}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"channel": "C0000000000", "messageToSend": "=js:\"Claim \" + vars.claimNumber + \" of \" + vars.customer + \" was turned down\""}]]></uipath:input>
+          <uipath:output name="response" type="jsonSchema" source="=response" var="response"/>
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="error"/>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ggtbkps</bpmn:incoming>
+      <bpmn:outgoing>Flow_ivuejjd</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="Event_6mn1okm" name="Claim turned down">
+      <bpmn:incoming>Flow_ivuejjd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:businessRuleTask id="Activity_0dw11ea" name="Work out refund">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.BusinessRules" version="v1"/>
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.bhqzk4"/>
+            <uipath:input name="folderPath" type="string" value="=bindings.b39hxk"/>
+          </uipath:context>
+          <uipath:input name="payload" type="json" target="bodyField"><![CDATA[{"damage": "=vars.damage"}]]></uipath:input>
+          <uipath:output name="amount" type="number" source="=amount" var="refundAmount"/>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_k7l2cp2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3fz8eo6</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:inclusiveGateway id="Gateway_eloup4c" name="What is due?" default="Flow_08e38rs">
+      <bpmn:incoming>Flow_3fz8eo6</bpmn:incoming>
+      <bpmn:outgoing>Flow_1yh1dql</bpmn:outgoing>
+      <bpmn:outgoing>Flow_4jfam22</bpmn:outgoing>
+      <bpmn:outgoing>Flow_08e38rs</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+    <bpmn:serviceTask id="Activity_mpve83n" name="Pay refund to customer">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.CreateAndWaitForQueueItem" version="v1"/>
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.b6pudn"/>
+            <uipath:input name="folderPath" type="string" value="=bindings.ba4kd6"/>
+          </uipath:context>
+          <uipath:input name="ItemData" type="json" target="bodyField"><![CDATA[{"claim": "=vars.claimNumber", "amount": "=vars.refundAmount"}]]></uipath:input>
+          <uipath:output name="response" type="json" source="=result" var="paid"/>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1yh1dql</bpmn:incoming>
+      <bpmn:outgoing>Flow_exg8oki</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="Activity_dpescia" name="Charge the carrier">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.CreateQueueItem" version="v1"/>
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.bpk2bv"/>
+            <uipath:input name="folderPath" type="string" value="=bindings.bd6ekn"/>
+          </uipath:context>
+          <uipath:input name="ItemData" type="json" target="bodyField"><![CDATA[{"claim": "=vars.claimNumber", "amount": "=vars.refundAmount"}]]></uipath:input>
+          <uipath:output name="response" type="json" source="=result" var="queued"/>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_4jfam22</bpmn:incoming>
+      <bpmn:outgoing>Flow_dr8flu5</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:inclusiveGateway id="Gateway_y4q45nu">
+      <bpmn:incoming>Flow_08e38rs</bpmn:incoming>
+      <bpmn:incoming>Flow_exg8oki</bpmn:incoming>
+      <bpmn:incoming>Flow_dr8flu5</bpmn:incoming>
+      <bpmn:outgoing>Flow_fcud6qd</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+    <bpmn:callActivity id="Activity_4wxxcja" name="Send customer survey">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgenticProcessAsync" version="v1"/>
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.bwuqzr"/>
+            <uipath:input name="folderPath" type="string" value="=bindings.b0lggt"/>
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"customer": "=vars.customer"}]]></uipath:input>
+          <uipath:output name="response" type="json" source="=result" var="survey"/>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_fcud6qd</bpmn:incoming>
+      <bpmn:outgoing>Flow_u07cxuf</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:intermediateThrowEvent id="Event_08zg76d" name="Tell warehouse to release the goods">
+      <bpmn:incoming>Flow_u07cxuf</bpmn:incoming>
+      <bpmn:outgoing>Flow_bcos15a</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_p1j98gh" messageRef="Message_p1j98gh"/>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:serviceTask id="Activity_xoftor4" name="Archive claim file">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2"/>
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.bgk2re"/>
+            <uipath:input name="folderPath" type="string" value="=bindings.bck7h2"/>
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"claim": "=vars.claimNumber"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_bcos15a</bpmn:incoming>
+      <bpmn:outgoing>Flow_mseurq4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Event_1e4bzfu" name="Claim settled">
+      <bpmn:incoming>Flow_mseurq4</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_n6m72kr" sourceRef="Event_pug6rjx" targetRef="Activity_ic5lcgz"/>
+    <bpmn:sequenceFlow id="Flow_buq8dns" sourceRef="Activity_ic5lcgz" targetRef="Activity_lhdjzl7"/>
+    <bpmn:sequenceFlow id="Flow_q38kz7b" sourceRef="Activity_lhdjzl7" targetRef="Activity_g44lhgb"/>
+    <bpmn:sequenceFlow id="Flow_8svwyn0" sourceRef="Activity_g44lhgb" targetRef="Activity_rj355v0"/>
+    <bpmn:sequenceFlow id="Flow_7n12863" sourceRef="Activity_rj355v0" targetRef="Gateway_yipo1ti"/>
+    <bpmn:sequenceFlow id="Flow_ggtbkps" name="No" sourceRef="Gateway_yipo1ti" targetRef="Activity_inmk8rx"/>
+    <bpmn:sequenceFlow id="Flow_k7l2cp2" name="Yes" sourceRef="Gateway_yipo1ti" targetRef="Activity_0dw11ea">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.assessment == "Accept"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ivuejjd" sourceRef="Activity_inmk8rx" targetRef="Event_6mn1okm"/>
+    <bpmn:sequenceFlow id="Flow_3fz8eo6" sourceRef="Activity_0dw11ea" targetRef="Gateway_eloup4c"/>
+    <bpmn:sequenceFlow id="Flow_1yh1dql" name="Refund" sourceRef="Gateway_eloup4c" targetRef="Activity_mpve83n">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.refundAmount &gt; 0</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_4jfam22" name="Carrier at fault" sourceRef="Gateway_eloup4c" targetRef="Activity_dpescia">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.carrierAtFault == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_08e38rs" name="Nothing" sourceRef="Gateway_eloup4c" targetRef="Gateway_y4q45nu"/>
+    <bpmn:sequenceFlow id="Flow_exg8oki" sourceRef="Activity_mpve83n" targetRef="Gateway_y4q45nu"/>
+    <bpmn:sequenceFlow id="Flow_dr8flu5" sourceRef="Activity_dpescia" targetRef="Gateway_y4q45nu"/>
+    <bpmn:sequenceFlow id="Flow_fcud6qd" sourceRef="Gateway_y4q45nu" targetRef="Activity_4wxxcja"/>
+    <bpmn:sequenceFlow id="Flow_u07cxuf" sourceRef="Activity_4wxxcja" targetRef="Event_08zg76d"/>
+    <bpmn:sequenceFlow id="Flow_bcos15a" sourceRef="Event_08zg76d" targetRef="Activity_xoftor4"/>
+    <bpmn:sequenceFlow id="Flow_mseurq4" sourceRef="Activity_xoftor4" targetRef="Event_1e4bzfu"/>
+    <bpmn:textAnnotation id="TextAnnotation_c85tx68">
+      <bpmn:text>Carrier agent is run by the carrier, not by us</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_c85tx68" associationDirection="None" sourceRef="Activity_g44lhgb" targetRef="TextAnnotation_c85tx68"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_zg19ibk">
+      <bpmndi:BPMNShape id="Event_pug6rjx_di" bpmnElement="Event_pug6rjx">
+        <dc:Bounds x="190" y="162" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_ic5lcgz_di" bpmnElement="Activity_ic5lcgz">
+        <dc:Bounds x="280" y="140" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_lhdjzl7_di" bpmnElement="Activity_lhdjzl7">
+        <dc:Bounds x="440" y="140" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_g44lhgb_di" bpmnElement="Activity_g44lhgb" bioc:stroke="#0d4372" bioc:fill="#bbdefb" color:background-color="#bbdefb" color:border-color="#0d4372">
+        <dc:Bounds x="600" y="140" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_rj355v0_di" bpmnElement="Activity_rj355v0">
+        <dc:Bounds x="760" y="380" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_yipo1ti_di" bpmnElement="Gateway_yipo1ti" isMarkerVisible="true">
+        <dc:Bounds x="920" y="395" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_inmk8rx_di" bpmnElement="Activity_inmk8rx">
+        <dc:Bounds x="1020" y="140" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_6mn1okm_di" bpmnElement="Event_6mn1okm">
+        <dc:Bounds x="1190" y="162" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0dw11ea_di" bpmnElement="Activity_0dw11ea">
+        <dc:Bounds x="1040" y="380" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_eloup4c_di" bpmnElement="Gateway_eloup4c">
+        <dc:Bounds x="1200" y="395" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_mpve83n_di" bpmnElement="Activity_mpve83n">
+        <dc:Bounds x="1320" y="560" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_dpescia_di" bpmnElement="Activity_dpescia">
+        <dc:Bounds x="1320" y="670" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_y4q45nu_di" bpmnElement="Gateway_y4q45nu">
+        <dc:Bounds x="1500" y="395" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_4wxxcja_di" bpmnElement="Activity_4wxxcja">
+        <dc:Bounds x="1610" y="140" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_08zg76d_di" bpmnElement="Event_08zg76d">
+        <dc:Bounds x="1810" y="402" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_xoftor4_di" bpmnElement="Activity_xoftor4">
+        <dc:Bounds x="1900" y="380" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1e4bzfu_di" bpmnElement="Event_1e4bzfu" bioc:stroke="#205022" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#205022">
+        <dc:Bounds x="2080" y="402" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_c85tx68_di" bpmnElement="TextAnnotation_c85tx68">
+        <dc:Bounds x="560" y="75" width="180" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_c85tx68_di" bpmnElement="Association_c85tx68">
+        <di:waypoint x="650" y="140"/>
+        <di:waypoint x="650" y="125"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_n6m72kr_di" bpmnElement="Flow_n6m72kr">
+        <di:waypoint x="226" y="180"/>
+        <di:waypoint x="280" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_buq8dns_di" bpmnElement="Flow_buq8dns">
+        <di:waypoint x="380" y="180"/>
+        <di:waypoint x="440" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_q38kz7b_di" bpmnElement="Flow_q38kz7b">
+        <di:waypoint x="540" y="180"/>
+        <di:waypoint x="600" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8svwyn0_di" bpmnElement="Flow_8svwyn0">
+        <di:waypoint x="700" y="180"/>
+        <di:waypoint x="810" y="180"/>
+        <di:waypoint x="810" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7n12863_di" bpmnElement="Flow_7n12863">
+        <di:waypoint x="860" y="420"/>
+        <di:waypoint x="920" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ggtbkps_di" bpmnElement="Flow_ggtbkps">
+        <di:waypoint x="945" y="395"/>
+        <di:waypoint x="945" y="180"/>
+        <di:waypoint x="1020" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_k7l2cp2_di" bpmnElement="Flow_k7l2cp2">
+        <di:waypoint x="970" y="420"/>
+        <di:waypoint x="1040" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ivuejjd_di" bpmnElement="Flow_ivuejjd">
+        <di:waypoint x="1120" y="180"/>
+        <di:waypoint x="1190" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3fz8eo6_di" bpmnElement="Flow_3fz8eo6">
+        <di:waypoint x="1140" y="420"/>
+        <di:waypoint x="1200" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1yh1dql_di" bpmnElement="Flow_1yh1dql">
+        <di:waypoint x="1225" y="445"/>
+        <di:waypoint x="1225" y="600"/>
+        <di:waypoint x="1320" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4jfam22_di" bpmnElement="Flow_4jfam22">
+        <di:waypoint x="1225" y="445"/>
+        <di:waypoint x="1225" y="710"/>
+        <di:waypoint x="1320" y="710"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_08e38rs_di" bpmnElement="Flow_08e38rs">
+        <di:waypoint x="1250" y="420"/>
+        <di:waypoint x="1500" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_exg8oki_di" bpmnElement="Flow_exg8oki">
+        <di:waypoint x="1420" y="600"/>
+        <di:waypoint x="1525" y="600"/>
+        <di:waypoint x="1525" y="445"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_dr8flu5_di" bpmnElement="Flow_dr8flu5">
+        <di:waypoint x="1420" y="710"/>
+        <di:waypoint x="1525" y="710"/>
+        <di:waypoint x="1525" y="445"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_fcud6qd_di" bpmnElement="Flow_fcud6qd">
+        <di:waypoint x="1525" y="395"/>
+        <di:waypoint x="1525" y="180"/>
+        <di:waypoint x="1610" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_u07cxuf_di" bpmnElement="Flow_u07cxuf">
+        <di:waypoint x="1710" y="180"/>
+        <di:waypoint x="1828" y="180"/>
+        <di:waypoint x="1828" y="402"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_bcos15a_di" bpmnElement="Flow_bcos15a">
+        <di:waypoint x="1846" y="420"/>
+        <di:waypoint x="1900" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_mseurq4_di" bpmnElement="Flow_mseurq4">
+        <di:waypoint x="2000" y="420"/>
+        <di:waypoint x="2080" y="420"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

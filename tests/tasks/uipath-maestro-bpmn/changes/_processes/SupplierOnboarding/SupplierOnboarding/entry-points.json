@@ -1,0 +1,33 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/content/SupplierOnboarding.bpmn#Event_q8udd0e",
+      "uniqueId": "d902b4f7-1c7c-43fc-a8e2-2183ff2350d3",
+      "type": "ProcessOrchestration",
+      "input": {
+        "type": "object",
+        "properties": {
+          "supplierName": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "yearlySpend": {
+            "type": "number"
+          },
+          "contactChannel": {
+            "type": "string"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "displayName": "Supplier applies"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "TrainingRenewals",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "dc48b7b6-ba6d-487a-8261-32adcb647bb8",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "TrainingRenewals"
+    },
+    "locks": [],
+    "key": "279188d2-fff7-47fc-9f46-cc41f305ecc7",
+    "files": []
+  }
+}

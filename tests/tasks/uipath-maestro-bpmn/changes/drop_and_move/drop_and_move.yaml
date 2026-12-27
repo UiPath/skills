@@ -1,0 +1,77 @@
+task_id: skill-bpmn-change-drop-and-move
+description: >
+  One step goes and another moves to a different place.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_processes/FreightClaims
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  This is our FreightClaims process, which is in use. Change it:
+
+  We've stopped the customer survey, so take it out. And tell the warehouse to release the goods as
+  soon as the claim is accepted, before anything else, not at the end.
+
+  Everything else stays as it is.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request asks for"
+    command: "python3 $REFERENCE_DIR/changes/_change_checks/check_change.py drop_and_move --kind asked"
+    timeout: 60
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Nothing changed that the request doesn't name"
+    command: "python3 $REFERENCE_DIR/changes/_change_checks/check_change.py drop_and_move --kind kept"
+    timeout: 60
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The picture is complete and as the user arranged it"
+    command: "python3 $REFERENCE_DIR/changes/_change_checks/check_change.py drop_and_move --kind picture"
+    timeout: 60
+    score_from_stdout: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
