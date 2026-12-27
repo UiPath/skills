@@ -2661,10 +2661,11 @@ test("loops are numbered by how deep they are, and a value may be called group o
 
 test("what a person fills in for a step that failed is read the way that step's answer is", () => {
   const list = { Entries: [...EVERY.Entries, el("IXP.Extraction", [at("step", "bpmn:ServiceTask")]), el("Orchestrator.StartAgentJob", [at("step", "bpmn:ServiceTask")])] };
-  const src = (ask) => { const b = build(`when run starts [bpmn:StartEvent]:\n  take scan (file)\n  exam = read the exam [IXP.Extraction]\n    file = scan\n    on error:\n      exam = office types it in [Actions.HITL]\n${ask}  grade it [Orchestrator.StartAgentJob]\n    answers = exam.answers\n  end: done\n`, list); assert.equal(b.errors, undefined); return b.source; };
+  const src = (ask, more = "") => { const b = build(`when run starts [bpmn:StartEvent]:\n  take scan (file)\n  exam = read the exam [IXP.Extraction]\n    file = scan\n    on error:\n      exam = office types it in [Actions.HITL]\n${ask}  grade it [Orchestrator.StartAgentJob]\n    answers = exam.answers\n${more}  end: done\n`, list); assert.equal(b.errors, undefined); return b.source; };
   const asked = src("        ask student, answers\n");
   assert.match(asked, /"exam": "=js:\(\{ \\"student\\": vars\.studentAnswer, \\"answers\\": vars\.answersAnswer \}\)"/); assert.doesNotMatch(asked, /"exam": "=Action"/);
   assert.match(src(""), /"exam": "=js:\(\{ \\"answers\\": vars\.examAnswersAnswer \}\)"/, "a field that is read is asked for");
+  assert.doesNotMatch(src("        ask student, answers\n", `  if exam can't be read:\n    A ${T}\n`), /=Action/, "a decision in words that names it is no button");
 });
 
 test("an agent right after an app's event is told to have nothing to work on", () => {
