@@ -44,7 +44,7 @@ success_criteria:
 
   - type: run_command
     description: "The steps use the resources the request names"
-    command: "python3 $REFERENCE_DIR/_shared/check_resources.py InvoicePosting2 --uses 'ExecuteApiWorkflow=FinancialPostingFunction (Shared/BillingDisputeResolution)'"
+    command: "python3 $REFERENCE_DIR/connected/check_uses.py InvoicePosting2 'ExecuteApiWorkflow=FinancialPostingFunction (Shared/BillingDisputeResolution)'"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0

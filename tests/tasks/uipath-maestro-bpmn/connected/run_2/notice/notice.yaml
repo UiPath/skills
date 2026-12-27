@@ -21,7 +21,7 @@ initial_prompt: |
 
   Connect every step to what we already have.
   CountLetters is in the folder "Shared/uipath-maestro-flow/CountLetters CodedAgent".
-  The Slack and Outlook connections are in the folder "Shared/uipath-maestro-flow".
+  The Slack and Outlook connections are in the folder "Shared/uipath-maestro-case".
   Put the finished process in Studio Web, in a new solution. I'm away, so don't wait for me.
 
 success_criteria:
@@ -43,7 +43,7 @@ success_criteria:
 
   - type: run_command
     description: "The steps use the resources the request names"
-    command: "python3 $REFERENCE_DIR/_shared/check_resources.py NoticeLength2 --uses 'StartAgentJob=CountLetters (Shared/uipath-maestro-flow/CountLetters CodedAgent)'"
+    command: "python3 $REFERENCE_DIR/connected/check_uses.py NoticeLength2 'StartAgentJob=CountLetters (Shared/uipath-maestro-flow/CountLetters CodedAgent)'"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0

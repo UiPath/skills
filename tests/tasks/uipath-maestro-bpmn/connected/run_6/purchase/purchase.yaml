@@ -20,7 +20,7 @@ initial_prompt: |
   channel "coding-agent-testing". The two end in their own way.
 
   Connect every step to what we already have.
-  The Slack and Outlook connections are in the folder "Shared/uipath-maestro-flow".
+  The Slack and Outlook connections are in the folder "Shared/uipath-maestro-case".
   Put the finished process in Studio Web, in a new solution. I'm away, so don't wait for me.
 
 success_criteria:
@@ -42,7 +42,7 @@ success_criteria:
 
   - type: run_command
     description: "The steps use the resources the request names"
-    command: "python3 $REFERENCE_DIR/_shared/check_resources.py PurchaseCheck6 --uses 'StartAgenticProcess=ProcurementProcess (Shared/uipath-agents/ProcurementProcess)'"
+    command: "python3 $REFERENCE_DIR/connected/check_uses.py PurchaseCheck6 'StartAgenticProcess=ProcurementProcess (Shared/uipath-agents/ProcurementProcess)'"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0

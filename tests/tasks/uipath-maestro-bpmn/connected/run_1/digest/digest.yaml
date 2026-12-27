@@ -42,7 +42,7 @@ success_criteria:
 
   - type: run_command
     description: "The steps use the resources the request names"
-    command: "python3 $REFERENCE_DIR/_shared/check_resources.py TicketDigest1 --uses 'StartJob=HelpDeskLookup (Shared/uipath-maestro-flow/HelpDeskLookup RPA)'"
+    command: "python3 $REFERENCE_DIR/connected/check_uses.py TicketDigest1 'StartJob=HelpDeskLookup (Shared/uipath-maestro-flow/HelpDeskLookup RPA)'"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0

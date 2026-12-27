@@ -19,7 +19,7 @@ initial_prompt: |
   that was sent.
 
   Connect every step to what we already have.
-  The Outlook connection is in the folder "Shared/uipath-maestro-flow".
+  The Outlook connection is in the folder "Shared/uipath-maestro-case".
   Put the finished process in Studio Web, in a new solution. I'm away, so don't wait for me.
 
 success_criteria:
@@ -41,7 +41,7 @@ success_criteria:
 
   - type: run_command
     description: "The steps use the resources the request names"
-    command: "python3 $REFERENCE_DIR/_shared/check_resources.py CustomerOutreach4 --uses 'StartAgentJob=EmailDrafter (Shared/uipath-agents/EmailDrafter)'"
+    command: "python3 $REFERENCE_DIR/connected/check_uses.py CustomerOutreach4 'StartAgentJob=EmailDrafter (Shared/uipath-agents/EmailDrafter)'"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0
