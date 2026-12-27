@@ -8,8 +8,8 @@ In the hand-off folder ([completion-report-guide.md](completion-report-guide.md)
 
 | Executed genome | Files |
 |---|---|
-| A genome in one file | `open-items.md` alone, whatever the number of projects: every project's steps in the same sections, each step naming its project where only one needs it |
-| A genome whose projects have files of their own | `open-items.md`, plus `open-items/<project-slug>.md` for every project built — per project, not per component: a split that materialises one component as several projects gives each project its own file |
+| A build by [new-automation-build-guide.md](new-automation-build-guide.md) or [course-build-guide.md](course-build-guide.md), and a `change` | `open-items.md` alone, whatever the number of projects: every project's steps in the same sections, each step naming its project where only one needs it |
+| A build by [execution-guide.md](execution-guide.md) | `open-items.md`, plus `open-items/<project-slug>.md` for every project built — per project, not per component: a split that materialises one component as several projects gives each project its own file |
 
 Slugs follow [genome-reading-guide.md § File Naming and Location](genome-reading-guide.md).
 

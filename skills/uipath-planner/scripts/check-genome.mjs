@@ -79,7 +79,7 @@
 //           its `<slug>-genome/` component folder, never inside it; a case component (`uipath-maestro-case` in the skills table) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; a withdrawn Components row (ending `Withdrawn: …`) naming no skill, its genome
-//           withdrawn too, and a withdrawn genome's row withdrawn; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
+//           withdrawn too, and a withdrawn genome's row withdrawn; no cross-part reference left unfilled (`{{ref:…}}`), no stub in the template's `*Stub: "…"*` form; the `Source framework`
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
 //           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
@@ -610,6 +610,7 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
   }
   const misspelt = text.match(MISSPELT_REFERENCE);
   if (misspelt) r.strict(`a reference to the source reading that is misspelt, so nothing removes it: ${misspelt[0]} — written {@12-18,40}, or taken out`);
+  if (/^\*Stub: /m.test(text)) r.strict("a line opens with '*Stub:', the template's own note: write only the words in its quotes");
   const unfilled = text.match(UNFILLED_REFERENCE);
   if (unfilled) r.reconciled(path, `${unfilled.length} cross-part reference(s) left unfilled, first: ${unfilled[0]}`);
   for (const [, num, question] of sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. (.*)$/gm)) {
@@ -1118,8 +1119,8 @@ function checkSplit(name, body, split, earlier, r) {
   }
   // a split the SDD, the request or the refactor answers already took (`**Decided:** B, ...`) names one row of a table kept whole
   const line = lines(body).find((l) => l.startsWith("**Decided:**")) ?? "", decidedLine = earlier ? line : line.replace(DECIDED_NUMBER, "");
-  const decided = decidedLine.match(/^\*\*Decided:\*\*\s*([ABC])\b(?:,\s*([^—–]+?))?\s*(?:[—–]\s*(.*)|$)/);
-  if (decidedLine && !decided) r.strict(`Transactional Shape ${name}: the 'Decided:' line does not start with the option letter`);
+  const decided = decidedLine.match(/^\*\*Decided:\*\*\s*([ABC])\b(?:\s*\([^)]*\))?(?:,\s*([^—–]+?))?\s*(?:[—–]\s*(.*)|$)/);
+  if (decidedLine && !decided) r.strict(`Transactional Shape ${name}: the 'Decided:' line does not start with its option: A (one robot, no queue), B (one fills a queue, another works it) or C (one robot fills and works its own queue)`);
   if (decided) {
     // `<source>: <Project> → <Project> …` — a bare single name after the last ': ' is a one-project chain
     const chain = (decided[3] ?? "").match(DECIDED_CHAIN);
@@ -1263,7 +1264,7 @@ export function approvedChangeItems(cell) {
   const out = { own: items(), groups: new Map(), problems: [] };
   const head = cell.match(/^\S+ \([^)]+\): (.*)$/);
   if (!head) {
-    out.problems.push("it does not open with the change request's ID as one word and, in brackets, the file that states the change (its SDD, the folder of pages, or the ticket), `CR-3 (<path>): `");
+    out.problems.push("it does not open with the change request's ID as one word and, in brackets, the file that states the change (its SDD, the folder of pages, or the ticket), `CR-3 (<path>): `, a change asked for in a message by its date, `2026-12-27 (the request): `");
     return out;
   }
   const parts = head[1].split(/\bcomponent (\d+):\s*/);

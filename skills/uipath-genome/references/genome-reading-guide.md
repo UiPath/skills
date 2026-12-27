@@ -36,7 +36,7 @@ One skill per row names the build skill that owns each component. **The build fi
 
 ## Status, Conditions and Record
 
-**Status** says how far the automation is: written from what, approved when and by whom, built when and up to which decision (`D{n}`), deployed where. Rows of Decided after that decision are what is still to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover. **Record of the Build** names the file each step stands in, with what was checked and how: a later change finds its place there.
+Where projects have files of their own, all three stand in the process genome, for every project. **Status** says how far the automation is: written from what, approved when and by whom, built when and up to which decision (`D{n}`), deployed where. Rows of Decided after that decision are what is still to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover. **Record of the Build** names the file each step stands in, with what was checked and how: a later change finds its place there.
 
 ## Platform Dependencies
 

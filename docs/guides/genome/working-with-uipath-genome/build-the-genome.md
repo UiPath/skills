@@ -84,9 +84,9 @@ It turns to you only when it needs you: a connection to sign in, a credential to
 
 The final message says what was built and where, what differs from today in a rebuild, what was not tried, and what you still have to decide.
 
-### The report of a large automation
+### The report of a large rebuild
 
-For an automation whose projects have files of their own, the hand-off folder also holds a completion report, `README.md`, and more files where they apply:
+For a rebuild whose source is too large for two agents, the hand-off folder also holds a completion report, `README.md`, and more files where they apply:
 
 | File | What it holds |
 | --- | --- |

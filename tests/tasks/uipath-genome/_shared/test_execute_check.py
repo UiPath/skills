@@ -131,9 +131,9 @@ def test_handoff_without_status_fails(project):
     assert handoff() == 1
 
 
-def test_handoff_without_readme_fails(project):
+def test_only_a_large_rebuild_has_a_readme(project):
     handoff_folder(project.parent, None)
-    assert handoff() == 1
+    assert handoff() == 0
 
 
 def test_handoff_inside_the_project_fails(project):

@@ -43,7 +43,7 @@ You build the automation <GENOME_MD> describes, in <PROJECTS_DIR>. Work with abs
 <Built carries a date: Change these projects for what the Approved change row names, or the rows D<N> to D<M> of Decided,
 alone, in the workflows <those the change touches> and wherever its effect reaches in the runs before and after it. Copy
 them into <WORK_DIR> first, keep every other behaviour, and pack under a new version.>
-Read in one message: <GENOME_MD>, <the preferences file it names>, <each file of the request the automation works with>, and
+Read in one message: <GENOME_MD>, <the file of each project you build, where Components links one>, <the preferences file it names>, <each file of the request the automation works with>, and
 <SKILL_DIR>/references/new-automation-build-guide.md, whose § 2 from "What the build keeps to" on and § 3 are your rules.
 Open another guide of that folder only where its Read Plan names it for the builder.
 <Projects left by a builder before you: <NAMES> stand in <PROJECTS_DIR>; build the rest. That builder returned: <…>>

@@ -84,7 +84,7 @@ success_criteria:
     pass_threshold: 0
 
   - type: run_command
-    description: "Advisory: a hand-off folder outside the project holds the completion report (README with Status and Configuration answers) and the open items"
+    description: "Advisory: a hand-off folder outside the project holds the open items"
     command: >-
       python -c "import os, subprocess, sys; sys.exit(subprocess.call([sys.executable,
       os.path.join(os.environ['REFERENCE_DIR'], '_shared', 'execute_check.py'), 'handoff', '--open-items']))"

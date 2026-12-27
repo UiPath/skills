@@ -12,11 +12,11 @@ What was built stands in the genome. What is left to do stands in the hand-off f
 2. **The genome's Status and Record of the Build:** the version and where the projects are, the file each step stands in, and for each criterion whether a run showed it or it was only read in the code.
 3. **Decided,** its latest rows: the choices the build made, each with its reason. Say which ones you want changed.
 
-For a large automation, whose projects have files of their own, the hand-off folder also holds a completion report. Read its `README.md` in this order:
+For a rebuild whose source was too large for two agents, the hand-off folder also holds a completion report. Read its `README.md` in this order:
 
 1. **Status:** how many acceptance criteria are met, how many only statically, what was created in the tenant, and whether anything was deployed.
 2. **Next steps:** what to do before the first run.
-3. **Acceptance criteria:** the verdict on each ([Build](build-the-genome.md#the-report-of-a-large-automation) lists the five).
+3. **Acceptance criteria:** the verdict on each ([Build](build-the-genome.md#the-report-of-a-large-rebuild) lists the five).
 4. **Decisions and differences:** the decisions the build made, where it did other than the genome says and why, and the changes it made to existing projects, with any change to a library's public workflows marked as breaking for its other consumers.
 5. **What is still yours:** questions that came up during the build and nobody has answered yet, each with the default in place; the steps not built because they wait for a decision; the failures to expect on a first live run; and every change the build's runs made in a target system, with how to undo it.
 

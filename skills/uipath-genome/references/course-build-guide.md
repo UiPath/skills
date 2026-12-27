@@ -1,6 +1,6 @@
 # Course Build Guide — `build` on a genome whose steps stand in its source
 
-The genome says what the automation does and how it is set up on UiPath, with the user's approval; the export or the projects its Source Map names hold the steps, and the build reads both. It also serves an extracted genome in one file that holds the steps in full: these then say what the source does, and the source is still where values, targets and texts are read. The build leaves the genome as the record of what was built and, in the hand-off folder, two lists for other readers: what to set up, and what to check on the real applications.
+The genome says what the automation does and how it is set up on UiPath, with the user's approval; the export or the projects its Source Map names hold the steps, and the build reads both. It also serves an extracted genome that holds the steps in full: these then say what the source does, and the source is still where values, targets and texts are read. The build leaves the genome as the record of what was built and, in the hand-off folder, two lists for other readers: what to set up, and what to check on the real applications.
 
 A **rendering** is one object's steps as text: of an export, what the pack's script writes; of a UiPath source, the reading of it that is on disk, or the workflow file itself. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
 
@@ -8,7 +8,7 @@ A **rendering** is one object's steps as text: of an export, what the pack's scr
 
 | Who and when | Condition | Read |
 |---|---|---|
-| this session, start | — | the genome whole |
+| this session, start | — | the genome whole, with the files Components links |
 | this session, start | another framework's export, nothing built yet, and no renderings of it on disk | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, its items 1 and 2; then the pack's script writes the rendering of every object a run reaches |
 | this session, start | another framework's export, nothing built yet, the automation acts on screens, and no complete target catalog is on disk | the pack's source guide § UI Target Locators, whose command writes the catalog. A locator it leaves open, because the source reads it from a settings table, a constant or an argument, is looked up there and written into the catalog |
 | builder | — | what its brief names (§ 2) |
@@ -51,7 +51,7 @@ A builder makes the brief's reads all at once, since one file after the other ca
 You build <ALL | PART> of <a migration | a refactor | a test suite> in <ROOT>. Work with absolute paths and write nothing outside <ROOT>.
 
 Read in one message:
-- <GENOME_MD>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG, only the elements those objects act on>
+- <GENOME_MD>, <the file of each project you build, where Components links one>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG, only the elements those objects act on>
 - in <SKILL_DIR>/references/, whole: course-build-guide.md
 - <the automation acts on screens: there, whole, composite-interactions-guide.md, ui-verification-guide.md>, <and an
   export's targets are translated: ui-target-migration-guide.md, selector-translation-guide.md,

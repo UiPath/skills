@@ -591,7 +591,7 @@ def test_a_decided_option_needs_its_row(check):
 def test_a_decided_line_names_its_option_first(check):
     rc, out = check(_decided(COMPONENT, "**Decided:** the SDD chose two projects"), profile="strict")
     assert rc == 1
-    assert "the 'Decided:' line does not start with the option letter" in out
+    assert "the 'Decided:' line does not start with its option" in out
 
 
 def test_a_decided_b_line_with_a_project_chain_passes(check):

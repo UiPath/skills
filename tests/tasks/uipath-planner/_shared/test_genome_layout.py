@@ -577,7 +577,7 @@ def test_an_undecided_flow_has_its_options_under_the_entry_that_asks(check):
 
 def test_a_flow_says_how_it_is_divided(check):
     fails(check, with_split(ONE_FILE, OPTIONS), "no '**Decided:**' line, no 'Undecided (D<n>)' above the Split options table and no 'outside this genome' line")
-    fails(check, with_split(ONE_FILE, "**Decided:** two projects (D2)"), "the 'Decided:' line does not start with the option letter")
+    fails(check, with_split(ONE_FILE, "**Decided:** two projects (D2)"), "the 'Decided:' line does not start with its option")
     fails(check, with_split(ONE_FILE, DECIDED.replace(" → InvoicePerformer", "")), "the 'Decided:' project chain 'InvoiceDispatcher' does not name two or more projects")
     fails(check, with_split(ONE_FILE, f"{DECIDED}\n\n{OPTIONS.replace('| one invoice | B | a queue | two schedules |', '| one invoice | B | | two schedules |')}"), "option B of 'one invoice' has an empty Requires or Changes cell")
 
@@ -625,3 +625,12 @@ def test_a_withdrawn_component_s_file_is_one_line_in_components(check):
     gone = re.sub(r"^- An invoice without.*$", "- Withdrawn: the clerk decides. (BR-01)", gone, flags=re.M)
     rc, out = check(gone)
     assert rc == 0, out
+
+
+def test_an_option_may_say_what_it_means(check):
+    rc, out = check(with_split(ONE_FILE, DECIDED.replace("** B,", "** B (one fills a queue, another works it),")))
+    assert rc == 0, out
+
+
+def test_a_stub_copied_with_the_template_s_note_is_a_finding(check):
+    fails(check, changed(ONE_FILE, "\nNo open decisions.\n", '\n*Stub: "No open decisions."*\n'), "opens with '*Stub:'")

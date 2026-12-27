@@ -152,7 +152,7 @@
 **Step groups:** once per run: steps {n}; per item: steps {p–q}; at the end: steps {r}
 **Outcomes:** success: {what is recorded}; business exception: {the rules by ID}, {effect}; system exception: retried {n}×, the run stops after {m} consecutive
 
-{Still undecided, or the source's own shape is documented: the tables of the transactional shape guide § Layout.}
+{The option: `A (one robot, no queue)`, `B (one fills a queue, another works it)` or `C (one robot fills and works its own queue)`; only B names its projects. Still undecided, or the source's own shape is documented: the tables of the transactional shape guide § Layout.}
 
 ## Interface
 

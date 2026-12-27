@@ -234,9 +234,9 @@ HANDOFF_SECTIONS = ["## Status", "## Configuration answers"]
 
 
 def cmd_handoff(a: argparse.Namespace) -> int:
-    """The engineer's hand-off: a folder named '<slug>-handoff' outside every project, whose README.md is the
-    completion report with its Status and Configuration answers sections, as the execution guide's template
-    has them. --open-items also requires a file headed '# Open items' inside that folder."""
+    """The engineer's hand-off: a folder named '<slug>-handoff' outside every project. A README.md in it is the
+    completion report of a large rebuild, with its Status and Configuration answers sections, as the execution guide's
+    template has them. --open-items also requires a file headed '# Open items' inside that folder."""
     projects = rpa_projects(Path("."))
     folders = []
     for dirpath, dirnames, _ in os.walk("."):
@@ -251,8 +251,8 @@ def cmd_handoff(a: argparse.Namespace) -> int:
         readme = folder / "README.md"
         lines = {l.strip() for l in readme.read_text(encoding="utf-8", errors="ignore").splitlines()} if readme.is_file() else set()
         missing = [s for s in HANDOFF_SECTIONS if s not in lines]
-        if not readme.is_file() or missing:
-            print(f"FAIL: {folder.name}/README.md {'is missing' if not readme.is_file() else 'lacks ' + ', '.join(missing)}")
+        if readme.is_file() and missing:
+            print(f"FAIL: {folder.name}/README.md lacks {', '.join(missing)}")
             continue
         if a.open_items and not any(OPEN_ITEMS_HEADING.search(p.read_text(encoding="utf-8", errors="ignore")) for p in folder.rglob("*.md")):
             print(f"FAIL: {folder.name} holds no file headed '# Open items'")
