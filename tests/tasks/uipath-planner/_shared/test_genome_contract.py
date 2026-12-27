@@ -204,7 +204,7 @@ def test_section_pointers_resolve_in_the_skills_own_files(skill):
     assert unresolved_pointers(skill) == []
 
 
-# The requests sent to uipath-planner's edit, by the files that send them; each must be matched by an edit-guide row.
+# The requests sent to uipath-planner's edit, by the files that send them; each must be matched by a row of the edit guides.
 EDIT_REQUESTS = {
     "The SDD was revised: update the genome": ("uipath-planner design", PLANNER / "references" / "design"),
     "Apply an approved change": ("uipath-planner design", PLANNER / "references" / "design"),
@@ -217,7 +217,7 @@ EDIT_REQUESTS = {
 def test_edit_requests_have_an_edit_guide_row(request_text):
     sender, folder = EDIT_REQUESTS[request_text]
     sent = "".join(p.read_text(encoding="utf-8") for p in folder.glob("*.md"))
-    edit_rows = [line for line in (PLANNER / "references" / "edit" / "edit-guide.md").read_text(encoding="utf-8").splitlines()
+    edit_rows = [line for guide in (PLANNER / "references" / "edit").glob("*.md") for line in guide.read_text(encoding="utf-8").splitlines()
                  if line.startswith(f'| "{request_text}"')]
     assert request_text in sent, f"{sender} no longer sends {request_text!r}"
-    assert edit_rows, f"uipath-planner's edit-guide.md has no row starting with {request_text!r}"
+    assert edit_rows, f"uipath-planner's edit guides have no row starting with {request_text!r}"
