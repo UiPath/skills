@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ReparacionCoches" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="price" name="price" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="sendQuoteAndWait_processResponse" name="sendQuoteAndWait_processResponse" type="json" elementId="sendQuoteAndWait" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Monday at 09:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="34d5a0eb-46a7-4d64-9a43-85830a5f2db5" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_checkTheCar</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-28T09:00:00Z/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:task id="checkTheCar" name="Check the car">
+      <bpmn:incoming>Flow_Event_start_checkTheCar</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkTheCar_sendQuoteAndWait</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="sendQuoteAndWait" name="Send quote and wait">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="sendQuoteAndWait_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_checkTheCar_sendQuoteAndWait</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendQuoteAndWait_price300</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="price300" name="Price &gt;= 300?" default="Flow_price300_price300_join">
+      <bpmn:incoming>Flow_sendQuoteAndWait_price300</bpmn:incoming>
+      <bpmn:outgoing>Flow_price300_mechanicRepairs</bpmn:outgoing>
+      <bpmn:outgoing>Flow_price300_price300_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="mechanicRepairs" name="Mechanic repairs">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"d4469861-02f8-59b9-b7ad-3e1be67123ad","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="d4469861-02f8-59b9-b7ad-3e1be67123ad" />
+            <uipath:input name="taskTitle" type="string" value="Mechanic repairs" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_price300_mechanicRepairs</bpmn:incoming>
+      <bpmn:outgoing>Flow_mechanicRepairs_price300_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="price300_join">
+      <bpmn:incoming>Flow_mechanicRepairs_price300_join</bpmn:incoming>
+      <bpmn:incoming>Flow_price300_price300_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_price300_join_wait3Days</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="wait3Days" name="Wait 3 days">
+      <bpmn:incoming>Flow_price300_join_wait3Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait3Days_done</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_wait3Days_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_checkTheCar" sourceRef="Event_start" targetRef="checkTheCar" />
+    <bpmn:sequenceFlow id="Flow_checkTheCar_sendQuoteAndWait" sourceRef="checkTheCar" targetRef="sendQuoteAndWait" />
+    <bpmn:sequenceFlow id="Flow_sendQuoteAndWait_price300" sourceRef="sendQuoteAndWait" targetRef="price300" />
+    <bpmn:sequenceFlow id="Flow_price300_mechanicRepairs" name="Price &gt;= 300" sourceRef="price300" targetRef="mechanicRepairs">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.price &gt;= 300</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_mechanicRepairs_price300_join" sourceRef="mechanicRepairs" targetRef="price300_join" />
+    <bpmn:sequenceFlow id="Flow_price300_price300_join" name="Otherwise" sourceRef="price300" targetRef="price300_join" />
+    <bpmn:sequenceFlow id="Flow_price300_join_wait3Days" sourceRef="price300_join" targetRef="wait3Days" />
+    <bpmn:sequenceFlow id="Flow_wait3Days_done" sourceRef="wait3Days" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

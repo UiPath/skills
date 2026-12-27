@@ -1,0 +1,83 @@
+task_id: skill-bpmn-request-lekcje
+description: >
+  Polish. Substitute teachers are asked one after the other, two hours each, until somebody says
+  yes.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:loop", "node:hitl", connector]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Zbuduj proces BPMN o nazwie "ZastepstwaLekcji":
+
+  Kiedy nauczyciel muzyki jest chory, zgłasza to w formularzu na naszej stronie: data i godzina
+  lekcji, imię ucznia i e-mail ucznia. Potem bierzemy listę zastępców z naszego Arkusza Google i
+  pytamy ich po kolei, czy mogą poprowadzić tę lekcję. Każdy ma dwie godziny na odpowiedź, potem
+  pytamy następnego. Kiedy ktoś się zgodzi, nie pytamy już nikogo więcej, a uczeń dostaje e-mail z
+  nazwiskiem zastępcy. Jeśli nikt nie może, lekcja się nie odbędzie: uczeń dostaje e-mail z
+  przeprosinami, a biuro ma umówić z nim nowy termin.
+
+  Zostaw go na moim komputerze: niczego nie wysyłaj, nie publikuj, nie wdrażaj, nie debuguj, nie uruchamiaj ani nie pakuj.
+  Nie ma mnie, więc nie czekaj na mnie.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py ZastepstwaLekcji"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py lekcje --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py lekcje --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Forms, conditions and results hold what the request names"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py lekcje --kind details"
+    timeout: 30
+    score_from_stdout: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

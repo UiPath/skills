@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Exam added to Exams queue (Orchestrator.QueueItemAdded)" />
+  <bpmn:process id="Process_1" name="ExamMarking" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="scan" name="scan" type="file" elementId="Process_1" />
+        <uipath:inputOutput id="exam" name="exam" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="studentNumber" name="studentNumber" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="studentEmail" name="studentEmail" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="answers" name="answers" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="mark" name="mark" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="studentNumberAnswer" name="studentNumberAnswer" type="string" elementId="examOfficeTypesInExam" />
+        <uipath:inputOutput id="studentEmailAnswer" name="studentEmailAnswer" type="string" elementId="examOfficeTypesInExam" />
+        <uipath:inputOutput id="answersAnswer" name="answersAnswer" type="string" elementId="examOfficeTypesInExam" />
+        <uipath:inputOutput id="markAgentMarksAnswers_processResponse" name="markAgentMarksAnswers_processResponse" type="json" elementId="markAgentMarksAnswers" />
+        <uipath:inputOutput id="teacherMark" name="teacherMark" type="number" elementId="teacherMarksAnswers" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="markAgentMarksAnswers_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="markAgentMarksAnswers_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Exam added to Exams queue">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="5d4fdd02-f532-43b0-8a09-a25558de6e38" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_readExam</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="readExam" name="Read exam">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">IXP.Extraction</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_readExam</bpmn:incoming>
+      <bpmn:outgoing>Flow_readExam_markAgentMarksAnswers</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="readExam">
+      <bpmn:outgoing>Flow_onError_examOfficeTypesInExam</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="examOfficeTypesInExam" name="Exam office types in exam">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"1f1f84b7-b60f-50a2-822c-69ecc75ce181","fields":[{"id":"scan","label":"Scan","type":"string","direction":"input","binding":"vars.scan"},{"id":"studentNumber","label":"Student number","type":"string","direction":"output","variable":"vars.studentNumberAnswer"},{"id":"studentEmail","label":"Student email","type":"string","direction":"output","variable":"vars.studentEmailAnswer"},{"id":"answers","label":"Answers","type":"string","direction":"output","variable":"vars.answersAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="1f1f84b7-b60f-50a2-822c-69ecc75ce181" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"scan":"vars.scan"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Exam office types in exam" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"scan":{"type":"string","title":"Scan"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"scan":"=js:vars.scan"}]]></uipath:input>
+          <uipath:output name="studentNumberAnswer" type="string" source="=studentNumber" var="studentNumberAnswer" custom="true" />
+          <uipath:output name="studentEmailAnswer" type="string" source="=studentEmail" var="studentEmailAnswer" custom="true" />
+          <uipath:output name="answersAnswer" type="string" source="=answers" var="answersAnswer" custom="true" />
+          <uipath:output name="studentNumber" type="string" source="=js:vars.studentNumberAnswer" var="studentNumber" custom="true" />
+          <uipath:output name="studentEmail" type="string" source="=js:vars.studentEmailAnswer" var="studentEmail" custom="true" />
+          <uipath:output name="answers" type="string" source="=js:vars.answersAnswer" var="answers" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_examOfficeTypesInExam</bpmn:incoming>
+      <bpmn:outgoing>Flow_examOfficeTypesInExam_markAgentMarksAnswers</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="markAgentMarksAnswers" name="Mark = agent marks answers">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.markAgentMarksAnswers_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.markAgentMarksAnswers_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"answers":"=js:vars.answers"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="markAgentMarksAnswers_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_readExam_markAgentMarksAnswers</bpmn:incoming>
+      <bpmn:incoming>Flow_examOfficeTypesInExam_markAgentMarksAnswers</bpmn:incoming>
+      <bpmn:outgoing>Flow_markAgentMarksAnswers_mark50AndMark60</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="mark50AndMark60" name="Mark &gt;= 50 and mark &lt;= 60?" default="Flow_mark50AndMark60_mark50AndMark60_join">
+      <bpmn:incoming>Flow_markAgentMarksAnswers_mark50AndMark60</bpmn:incoming>
+      <bpmn:outgoing>Flow_mark50AndMark60_teacherMarksAnswers</bpmn:outgoing>
+      <bpmn:outgoing>Flow_mark50AndMark60_mark50AndMark60_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="teacherMarksAnswers" name="Teacher marks answers">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"31fea657-278c-5805-946e-fb774828ffa4","fields":[{"id":"scan","label":"Scan","type":"string","direction":"input","binding":"vars.scan"},{"id":"teacherMark","label":"Teacher mark","type":"number","direction":"output","variable":"vars.teacherMark"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="31fea657-278c-5805-946e-fb774828ffa4" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"scan":"vars.scan"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Teacher marks answers" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"scan":{"type":"string","title":"Scan"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"scan":"=js:vars.scan"}]]></uipath:input>
+          <uipath:output name="teacherMark" type="number" source="=teacherMark" var="teacherMark" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_mark50AndMark60_teacherMarksAnswers</bpmn:incoming>
+      <bpmn:outgoing>Flow_teacherMarksAnswers_setMark</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:task id="setMark" name="Set mark">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="mark" type="number" source="=js:vars.teacherMark" var="mark" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_teacherMarksAnswers_setMark</bpmn:incoming>
+      <bpmn:outgoing>Flow_setMark_mark50AndMark60_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="mark50AndMark60_join">
+      <bpmn:incoming>Flow_setMark_mark50AndMark60_join</bpmn:incoming>
+      <bpmn:incoming>Flow_mark50AndMark60_mark50AndMark60_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_mark50AndMark60_join_saveMarkInMarks</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="saveMarkInMarks" name="Save mark in Marks">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_mark50AndMark60_join_saveMarkInMarks</bpmn:incoming>
+      <bpmn:outgoing>Flow_saveMarkInMarks_mark55</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="mark55" name="Mark &gt;= 55?" default="Flow_mark55_emailStudentTheyFailed">
+      <bpmn:incoming>Flow_saveMarkInMarks_mark55</bpmn:incoming>
+      <bpmn:outgoing>Flow_mark55_emailStudentTheyPassed</bpmn:outgoing>
+      <bpmn:outgoing>Flow_mark55_emailStudentTheyFailed</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailStudentTheyPassed" name="Email student they passed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_mark55_emailStudentTheyPassed</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailStudentTheyPassed_mark55_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailStudentTheyFailed" name="Email student they failed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_mark55_emailStudentTheyFailed</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailStudentTheyFailed_mark55_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="mark55_join">
+      <bpmn:incoming>Flow_emailStudentTheyPassed_mark55_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailStudentTheyFailed_mark55_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_mark55_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_mark55_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_readExam" sourceRef="Event_start" targetRef="readExam" />
+    <bpmn:sequenceFlow id="Flow_onError_examOfficeTypesInExam" sourceRef="onError" targetRef="examOfficeTypesInExam" />
+    <bpmn:sequenceFlow id="Flow_readExam_markAgentMarksAnswers" sourceRef="readExam" targetRef="markAgentMarksAnswers" />
+    <bpmn:sequenceFlow id="Flow_examOfficeTypesInExam_markAgentMarksAnswers" sourceRef="examOfficeTypesInExam" targetRef="markAgentMarksAnswers" />
+    <bpmn:sequenceFlow id="Flow_markAgentMarksAnswers_mark50AndMark60" sourceRef="markAgentMarksAnswers" targetRef="mark50AndMark60" />
+    <bpmn:sequenceFlow id="Flow_mark50AndMark60_teacherMarksAnswers" name="Mark &gt;= 50 and mark &lt;= 60" sourceRef="mark50AndMark60" targetRef="teacherMarksAnswers">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.mark &gt;= 50 &amp;&amp; vars.mark &lt;= 60</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_teacherMarksAnswers_setMark" sourceRef="teacherMarksAnswers" targetRef="setMark" />
+    <bpmn:sequenceFlow id="Flow_setMark_mark50AndMark60_join" sourceRef="setMark" targetRef="mark50AndMark60_join" />
+    <bpmn:sequenceFlow id="Flow_mark50AndMark60_mark50AndMark60_join" name="Otherwise" sourceRef="mark50AndMark60" targetRef="mark50AndMark60_join" />
+    <bpmn:sequenceFlow id="Flow_mark50AndMark60_join_saveMarkInMarks" sourceRef="mark50AndMark60_join" targetRef="saveMarkInMarks" />
+    <bpmn:sequenceFlow id="Flow_saveMarkInMarks_mark55" sourceRef="saveMarkInMarks" targetRef="mark55" />
+    <bpmn:sequenceFlow id="Flow_mark55_emailStudentTheyPassed" name="Mark &gt;= 55" sourceRef="mark55" targetRef="emailStudentTheyPassed">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.mark &gt;= 55</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_mark55_emailStudentTheyFailed" name="Otherwise" sourceRef="mark55" targetRef="emailStudentTheyFailed" />
+    <bpmn:sequenceFlow id="Flow_emailStudentTheyPassed_mark55_join" sourceRef="emailStudentTheyPassed" targetRef="mark55_join" />
+    <bpmn:sequenceFlow id="Flow_emailStudentTheyFailed_mark55_join" sourceRef="emailStudentTheyFailed" targetRef="mark55_join" />
+    <bpmn:sequenceFlow id="Flow_mark55_join_done" sourceRef="mark55_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

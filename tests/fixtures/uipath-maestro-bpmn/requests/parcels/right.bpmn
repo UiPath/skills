@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="FoodParcels" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="families" name="families" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="parcels" name="parcels" type="json" elementId="workOutParcelsWithParcellist" />
+        <uipath:inputOutput id="packed" name="packed" type="boolean" elementId="warehousePacksParcels" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Thursday at 06:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="309b2972-46d6-4d21-8450-cce660487cfd" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getFamiliesFromGoogleSheet</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-31T06:00:00Z/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getFamiliesFromGoogleSheet" name="Get families from Google Sheet">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getFamiliesFromGoogleSheet</bpmn:incoming>
+      <bpmn:outgoing>Flow_getFamiliesFromGoogleSheet_familiesIsMissing</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="familiesIsMissing" name="Families is missing?" default="Flow_familiesIsMissing_workOutParcelsWithParcellist">
+      <bpmn:incoming>Flow_getFamiliesFromGoogleSheet_familiesIsMissing</bpmn:incoming>
+      <bpmn:outgoing>Flow_familiesIsMissing_emailInekeNoFamiliesThis</bpmn:outgoing>
+      <bpmn:outgoing>Flow_familiesIsMissing_workOutParcelsWithParcellist</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailInekeNoFamiliesThis" name="Email Ineke no families this week">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_familiesIsMissing_emailInekeNoFamiliesThis</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailInekeNoFamiliesThis_noFamilies</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="noFamilies" name="No families">
+      <bpmn:incoming>Flow_emailInekeNoFamiliesThis_noFamilies</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="workOutParcelsWithParcellist" name="Work out parcels with ParcelList">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"families":"=js:vars.families"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="parcels" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_familiesIsMissing_workOutParcelsWithParcellist</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutParcelsWithParcellist_warehousePacksParcels</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="warehousePacksParcels" name="Warehouse packs parcels">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"27059109-0315-5060-b549-0ff1c816bf3a","fields":[{"id":"parcels","label":"Parcels","type":"string","direction":"input","binding":"vars.parcels"},{"id":"packed","label":"Packed","type":"boolean","direction":"output","variable":"vars.packed"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="27059109-0315-5060-b549-0ff1c816bf3a" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"parcels":"vars.parcels"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Warehouse packs parcels" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"parcels":{"type":"string","title":"Parcels"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"parcels":"=js:vars.parcels"}]]></uipath:input>
+          <uipath:output name="packed" type="boolean" source="=packed" var="packed" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_workOutParcelsWithParcellist_warehousePacksParcels</bpmn:incoming>
+      <bpmn:outgoing>Flow_warehousePacksParcels_forEachDriver</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:subProcess id="forEachDriver" name="For each driver">
+      <bpmn:incoming>Flow_warehousePacksParcels_forEachDriver</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachDriver_done</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.parcels.drivers" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachDriver_start">
+        <bpmn:outgoing>Flow_forEachDriver_start_emailDriverTheirAddresses</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="emailDriverTheirAddresses" name="Email driver their addresses">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachDriver_start_emailDriverTheirAddresses</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailDriverTheirAddresses_forEachDriver_end</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="forEachDriver_end">
+        <bpmn:incoming>Flow_emailDriverTheirAddresses_forEachDriver_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachDriver_start_emailDriverTheirAddresses" sourceRef="forEachDriver_start" targetRef="emailDriverTheirAddresses" />
+      <bpmn:sequenceFlow id="Flow_emailDriverTheirAddresses_forEachDriver_end" sourceRef="emailDriverTheirAddresses" targetRef="forEachDriver_end" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_forEachDriver_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getFamiliesFromGoogleSheet" sourceRef="Event_start" targetRef="getFamiliesFromGoogleSheet" />
+    <bpmn:sequenceFlow id="Flow_getFamiliesFromGoogleSheet_familiesIsMissing" sourceRef="getFamiliesFromGoogleSheet" targetRef="familiesIsMissing" />
+    <bpmn:sequenceFlow id="Flow_familiesIsMissing_emailInekeNoFamiliesThis" name="Families is missing" sourceRef="familiesIsMissing" targetRef="emailInekeNoFamiliesThis">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:(vars.families == null || vars.families.length === 0)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailInekeNoFamiliesThis_noFamilies" sourceRef="emailInekeNoFamiliesThis" targetRef="noFamilies" />
+    <bpmn:sequenceFlow id="Flow_familiesIsMissing_workOutParcelsWithParcellist" name="Otherwise" sourceRef="familiesIsMissing" targetRef="workOutParcelsWithParcellist" />
+    <bpmn:sequenceFlow id="Flow_workOutParcelsWithParcellist_warehousePacksParcels" sourceRef="workOutParcelsWithParcellist" targetRef="warehousePacksParcels" />
+    <bpmn:sequenceFlow id="Flow_warehousePacksParcels_forEachDriver" sourceRef="warehousePacksParcels" targetRef="forEachDriver" />
+    <bpmn:sequenceFlow id="Flow_forEachDriver_done" sourceRef="forEachDriver" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>
