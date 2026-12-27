@@ -1,0 +1,11 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/operate",
+  "projectId": "a17d7bbb-8336-4ee9-b66a-49be4a25afb1",
+  "main": "/content/SupplierOnboarding.bpmn#Event_q8udd0e",
+  "contentType": "ProcessOrchestration",
+  "targetFramework": "Portable",
+  "runtimeOptions": {
+    "requiresUserInteraction": false,
+    "isAttended": false
+  }
+}

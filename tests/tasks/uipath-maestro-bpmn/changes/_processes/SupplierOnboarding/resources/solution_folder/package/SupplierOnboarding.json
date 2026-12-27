@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "SupplierOnboarding",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "50b4c537-8686-474f-a142-61cd9b4349a0",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "SupplierOnboarding"
+    },
+    "locks": [],
+    "key": "96d75389-fb72-421e-842e-95149b80f876",
+    "files": []
+  }
+}

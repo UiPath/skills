@@ -7,6 +7,7 @@ They grade what the user gets. A correct process passes however it was built; on
 - `author/`, `authoring/`, `structural/`, `parallel/`, `nodes/`, `single_node/`, `multi_node/`, `expressions/`, `e2e/` — build a process from a user's request.
 - `patterns/` — longer requests with several shapes in one process.
 - `requests/` — 53 full requests in a user's own words, six of them not in English. `_checks/` reads the finished process as a graph and scores the elements, what the process does and the details apart; it also counts the elements.
+- `changes/` — 8 changes to three processes of 17 to 25 steps, `_processes/`: one saved by Studio Web, one with steps the skill has no word for, one the skill built. `_change_checks/` runs the changed process on paper for what was asked, compares everything else with the original, and checks the picture.
 - `hitl/` — a person decides: what they see, what they fill in, what follows each answer.
 - `connector/`, `connector_features/`, `connector_trigger/` — Integration Service steps and starts, some on the eval tenant.
 - `interactive/` — a simulated user who answers questions and says what to use for each open step.
@@ -30,7 +31,7 @@ They grade what the user gets. A correct process passes however it was built; on
 3. Never grade a typed command where the result shows the same thing: the skill's scripts compile, check and upload from inside.
 4. Find the file with `_shared/check_bpmn_present.py <Name>` or `parse_bpmn("<Name>")`, wherever the project sits.
 5. An open step is fine when nothing on the tenant fits or the user will choose later. It is not fine once the user has answered (`_shared/check_connected.py`). Either way the process takes the inputs and returns the outputs the user named.
-6. Every new grader gets a correct process and a broken one in `_shared/test_graders_on_built_processes.py`; the processes are in `tests/fixtures/uipath-maestro-bpmn/built/`. A request in `requests/` has its two in `tests/fixtures/uipath-maestro-bpmn/requests/<request>/`, and every need must be missed by at least one process there.
+6. Every new grader gets a correct process and a broken one in `_shared/test_graders_on_built_processes.py`; the processes are in `tests/fixtures/uipath-maestro-bpmn/built/`. A request in `requests/` has its two in `tests/fixtures/uipath-maestro-bpmn/requests/<request>/`, and every need must be missed by at least one process there. A change in `changes/` has its right and wrong ways in `_change_checks/test_check_change.py`.
 7. A task about what the tenant holds uses `_shared/tenant_template`: a `uip` that answers searches, new queues, uploads and downloads from the task's `mocks/tenant.json`, hands a short list of reads and local commands to the real CLI, and refuses everything else. A command an eval newly needs goes on that list only if it changes nothing on a tenant. Grade it with `_shared/check_resources.py` (what each step uses) and `_shared/check_tenant_calls.py` (what was made or replaced).
 8. Never loosen a grader that found a real fault. A task that fails for a reason outside the skill says so in its description.
 
