@@ -78,16 +78,21 @@ def comes_in(q):
     return " ".join([io(q, "input"), *filled]).lower()
 
 
+def judges(q):
+    """The people who get a task, without the one who fills in the form that starts it."""
+    return [i for i in q.F(PERSON) if not (io(q, "input") == "" and any(i in q.g.e.get(s, ()) for s in q.g.starts))]
+
+
 def field(q, ids):
     return bool(ids) and all(q.field(i) for i in ids)
 
 
 def licence(q):
     g = q.g
-    hu = q.F(PERSON)
+    hu = judges(q)
     rob = typed(q, ROBOT, "robot|assign")
     m = app(q, MAIL + "|ready|reason")
-    inp = io(q, "input").lower()
+    inp = comes_in(q)
     return [
         ("e", "the intranet starts it", q.called()),
         ("e", "the manager gets a task", bool(hu)),
@@ -115,6 +120,12 @@ def euros(q):
         table = rest(typed(q, APP, "rate|last|saved|stored|fabric|table|fallback|keep|save|store"), web)
         save, read = named(q, table, keep), [i for i in table if not re.search(keep, q.n[i]["name"], re.I)]
     er = [e for i in web for e in q.errs(i)]
+    # whatever goes to the table once there is a new rate saves it, unless it only looks there
+    if web and er:
+        fresh = g.after(web, er)
+        looks = named(q, table, r"\b(get|read|find|look|check|list|query|search|fetch|last)\b")
+        save = [i for i in {*save, *rest(table, looks)} if i in fresh] or save
+        read = rest(read, save)
     # a look whether the new rate is in the table already isn't the last rate, and an unknown currency can have an end of its own
     read = [i for i in read if i in g.after(er)] or read
     er = [e for e in er if set(read) & g.after(e) or not (q.n[e]["err"] or re.search(r"\d{3}", q.n[e]["name"]))]
@@ -130,9 +141,14 @@ def euros(q):
         ("b", "euros are given back without asking", bool(re.search("eur", tests(q), re.I)) and skips(q, web + read)),
         ("b", "when nobody answers, the last rate is used", bool(er and read) and all(set(read) & g.after(e) for e in er)),
         ("b", "the last rate is used only then", bool(er and read) and (g.always(er, read) or flagged(q, er, read))),
-        ("b", "every new rate is saved", bool(web and save) and ((g.always(save + er + _there_already(q, save), done(q), web)) or flagged(q, er, save))),
+        ("b", "every new rate is saved", bool(web and save) and ((g.always(save + er + _there_already(q, save), done(q), web)) or flagged(q, er, save) or _is_new(q, save))),
         ("d", "it asks the address that was given", "api.frankfurter.dev/v1/latest" in g.xml + q.saved),
     ]
+
+
+def _is_new(q, save):
+    """A choice that saves the rate whenever it came from the web address."""
+    return any(set(save) & q.g.reach([f["b"]]) and q.g.always([f["a"]], save) and re.search("frankfurter|new.?rate|fresh", f["cond"], re.I) for f in q.g.flows)
 
 
 def _there_already(q, save):
@@ -233,8 +249,14 @@ def unpaid(q):
     paid = waits(q)
     # or it looks in Xero again and again, and stops everything once it's paid
     look = [i for i in app(q, "xero|payment|paid|status") if i in g.after(i) and any(q.n[j]["ev"] == "terminate" for j in g.after(i) if j in q.n)]
+    xero = app(q, "xero|payment|paid|status")
+    again = [t for t, x in q.timers.items() if str(x).startswith("R/") and set(xero) & g.after(t) and any(q.n[j]["ev"] == "terminate" for j in g.after(t) if j in q.n)]
     pause = [t for t in q.timers if set(rem + hu + agency) & g.after(t)]
     weeks = q.t(7) + q.t(14)
+    # a handler's own end stops the handler, not the process around it
+    whole = [t for t in again if not any(q.n[u]["event"] for u in g.up(t))]
+    asks_first = bool(again and xero and hu and pause) and g.always(xero, rem[1:] + hu + agency, pause)
+    look += [i for i in xero if whole and i in g.after(whole)] if asks_first else []
     before = [t for t in pause if set(agency) & g.after(t)]
     late = [
         t
@@ -247,13 +269,13 @@ def unpaid(q):
         ("e", "the customer gets an email", bool(rem)),
         ("e", "accounts gets a task", bool(hu)),
         ("e", "the collection agency gets an email", bool(agency)),
-        ("e", "waits for the payment itself, or keeps looking for it", bool(paid or look)),
+        ("e", "waits for the payment itself, or keeps looking for it", bool(paid or look or again)),
         one(q),
         ("b", "a week later a second reminder", any(set(rem) & g.after(t, agency) for t in q.t(7))),
         ("b", "the phone call two weeks after the first", bool(hu) and (len(q.t(7)) > 1 or bool(q.t(14)) or any(t in g.after(t) for t in q.t(7)))),
         ("b", "the agency 30 days after the first reminder, however long the call takes", bool(late)),
         ("b", "a payment ends every wait and the call", bool((paid or look) and hu and pause) and (bool(look) or all(any(ends_waiting(q, p, i) for p in paid) for i in pause + hu))),
-        ("b", "after a payment nobody hears from us", bool((paid or look) and hu) and not set(m + hu) & g.after(paid + look)),
+        ("b", "after a payment nobody hears from us", asks_first or bool((paid or look) and hu) and not set(m + hu) & g.after(paid + look)),
         ("d", "accounts can write what was agreed", field(q, hu)),
         ("d", "accounts sees whom to call and for what", bool(hu) and all(shows(q, i, "invoice|customer|phone|amount|contact") for i in hu)),
     ]

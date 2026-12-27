@@ -13,7 +13,7 @@ from .needs_2 import one
 from .needs_4 import shows
 from .needs_5 import waits
 from .needs_6 import both, looped
-from .needs_7 import HTTP, MAIL, app, bound, comes_in, done, ends_waiting, field, named, rest, said, skips, tests, typed
+from .needs_7 import HTTP, MAIL, app, bound, comes_in, done, ends_waiting, field, judges, named, rest, said, skips, tests, typed
 from .process import AI, APP, CALC, PERSON, ROBOT, io, on_day
 
 # Words of a step's name in another language than the Polish of the request.
@@ -102,7 +102,7 @@ def dumping(q):
     ai = typed(q, AI, r"\bagent\b")
     crew = q.F(PERSON)
     fire = typed(q, HTTP, "fire|brigade|incident") or q.F(APP + "|" + ROBOT, "fire|brigade")
-    boss = rest(app(q, "teams|supervisor"), fire)
+    boss = rest(app(q, "teams|supervisor"), fire) or [i for i in q.F(APP) if i in g.after(q.t(3)) and re.search("supervisor", q.n[i]["xml"], re.I)]
     m = rest(app(q, MAIL + "|clear|report"), fire, boss)
     inp = io(q, "input").lower()
     t3 = [t for t in q.t(3) if set(boss) & g.after(t)]
@@ -131,17 +131,17 @@ def dumping(q):
 def supplier(q):
     g = q.g
     vat = typed(q, HTTP, r"\bvat\b|vies")
-    hu = q.F(PERSON)
+    hu = judges(q)
     legal = named(q, hu, "legal")
     money = rest(hu, legal)
     sign = [i for i in app(q, "docusign|contract") if not named(q, [i], "buyer|not signed|unsigned")]
     m = rest(app(q, MAIL + "|buyer"), sign, vat)
     sap = rest(q.F(APP + "|" + ROBOT, r"\bsap\b|create"), sign, m)
-    signed = waits(q)
+    signed = waits(q) or [i for i in named(q, sign, r"^wait\b") if any(x["on"] == i for x in q.n.values())]
     t14 = [t for t in q.t(14) if set(m) & g.after(t)]
     late = [i for i in m if t14 and g.always(t14, [i])]
     wrong = [i for i in m if i in g.reach(g.starts, hu)]
-    inp = io(q, "input").lower()
+    inp = comes_in(q)
     return [
         ("e", "the form starts it", q.called()),
         ("e", "a web request checks the VAT number", bool(vat)),
@@ -217,7 +217,9 @@ def lekcje(q):
     told = [i for i in m if i not in asked and not looped(q, i)] or rest(m, asked)
     sorry = [i for i in told if office and (set(office) & g.after(i) or i in g.after(office) or both(g, [i], office))]
     found = rest(told, sorry)
-    two = [t for t in q.t(1 / 12)]
+    # or a deadline that is worked out when the question goes out
+    worked_out = r"PT2H|7200000|2\s*\*\s*(60\s*\*\s*60|3600)|[gs]et(UTC)?Hours"
+    two = q.t(1 / 12) or [t for t in q.timers if q.from_date(t) and re.search(worked_out, g.xml)]
     stages = [u for i in asked for u in [i, *g.up(i)] if q.n[u]["loop"]]
     inp = io(q, "input").lower()
     nm = [re.sub(r"\([^)]*\)", "", x["name"]) for x in q.n.values() if x["name"]]
@@ -262,6 +264,8 @@ def lifts(q):
     last = rest(app(q, "building|manager|summary|overview|report|result"), teams, firm)
     get = rest(app(q, "lift|fabric|get|read|list"), teams, firm, last)
     last = [i for i in last if not set(hu) & g.after(i) or looped(q, i)]
+    # what a round keeps for the end isn't the email
+    last = [i for i in last if not looped(q, i) or q.n[i]["type"] != "BPMN.Variables" and named(q, [i], "building|manager")]
     get = get or [i for i in q.F(APP) if hu and set(hu) & g.after(i) and not looped(q, i)]
     t5 = [t for t in q.t(5) if set(teams) & g.after(t)]
     around = [u for i in hu for u in [i, *g.up(i)] if q.n[u]["loop"]]
@@ -280,7 +284,7 @@ def lifts(q):
         ("b", "an unsafe lift is stopped and the firm hears, before the others are done", bool(hu and rob and firm) and all(looped(q, i) for i in rob + firm) and g.always(hu, rob) and g.always(hu, firm)),
         ("b", "a safe lift stays on", bool(hu and rob and firm) and not set(rob + firm) & q.plain(hu)),
         ("b", "after 5 days the team leader hears and the task stays", bool(t5) and any(not q.n[t]["stops"] or set(hu) & g.after(t) for t in t5)),
-        ("b", "one email at the end, after every lift", bool(hu and last) and not any(looped(q, i) for i in last) and g.always(last, [i for i in done(q) if not g.up(i)]) and all(set(last) & g.after(i) for i in hu)),
+        ("b", "one email at the end, after every lift", bool(hu and last) and not any(looped(q, i) for i in last) and g.always(last, [i for i in done(q) if not g.up(i) and i in g.after(hu)]) and all(set(last) & g.after(i) for i in hu)),
         ("d", "the unsafe lifts are kept for that email", bool(re.search(r"un_?safe|not_?safe|!\s*\w*[.\w]*safe|safe\w*\s*(!==?|===?)\s*(false|true)|safe\w*[^<]{0,30}(false|no)\b", kept, re.I))),
         ("d", "the technician can fill in if it's safe, and a remark", field(q, hu)),
         ("d", "the technician sees which lift it is", bool(hu) and all(shows(q, i, "lift|building|address|location|name|item") for i in hu)),
@@ -297,9 +301,9 @@ def tender(q):
     sign = app(q, "docusign|contract")
     m = rest(app(q, MAIL + "|invit|request|ask|company|companies|reject|regret|lost|offer"), sign)
     lost = [i for i in m if board and i in g.after(board)]
-    ask = rest(m, lost)
-    collect = [i for i in app(q, "mail|offer|read|get|inbox") if i in g.after(ask)]  # or reads the mailbox once the date has passed
     dates = [t for t in q.timers if q.from_date(t)]
+    ask = [i for i in rest(m, lost) if i not in g.after(dates)]
+    collect = [i for i in app(q, "mail|offer|read|get|inbox") if i in g.after(ask)]  # or reads the mailbox once the date has passed
     inp = comes_in(q)
     loops = lambda i: [u for u in [i, *g.up(i)] if q.n[u]["loop"]]
     few = tests(q).replace("&gt;", ">").replace("&lt;", "<")
@@ -319,7 +323,7 @@ def tender(q):
         ("b", "fewer than three, so not at three", bool(re.search(r"(<(?!=)|>=)\s*3(?!\d)|(<=|>(?!=))\s*2(?!\d)", few)) and bool(lead and board) and bool(set(board) & g.reach(g.starts, lead))),
         ("b", "the project manager can stop it or go on", bool(lead and board) and bool(set(board) & g.after(lead)) and bool(set(g.ends()) & g.after(lead, board))),
         ("b", "the contract waits for the board", bool(board and sign) and g.always(board, sign)),
-        ("b", "each of the others gets an email", bool(lost) and all(looped(q, i) for i in lost)),
+        ("b", "each of the others gets an email", bool(lost) and all(looped(q, i) or named(q, [i], "compan(ies)|others") for i in lost)),
         ("b", "the winner doesn't get that one", bool(lost) and _leaves_one_out(q, lost, board)),
         ("d", "the board sees the offers", bool(board) and all(shows(q, i, "offer|price|compan|bid") for i in board)),
         ("d", "the board can pick one", bool(board) and all(q.field(i) for i in board)),
