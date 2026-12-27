@@ -48,7 +48,9 @@ export function valueOf(text) {
   let shape = sum.map((b) => (/^[()]$/.test(b) ? b : isOperator(b) ? 'o' : isValue(b) ? 'v' : '?')).join('');
   for (let was; was !== shape;) { was = shape; shape = shape.replace(/\(v(ov)*\)/g, 'v'); }
   if (!sum.some(isOperator) || !/^v(ov)*$/.test(shape)) return null;
-  return { js: sum.map((b) => (NAME.test(b) ? `vars.${b}` : b)).join(' '), type: sum.some((b) => b[0] === '"') ? 'string' : 'number' };
+  // a text in a sum may have names in it too
+  const said = (b) => { const v = /\{[^{}"]+\}/.test(b) && valueOf(b); return v?.js ? `(${v.js})` : v?.parts ? `(${v.parts[0].name ? '"" + ' : ''}${v.parts.map((p) => (p.name ? `vars.${p.name}` : JSON.stringify(p.lit))).join(' + ')})` : b; };
+  return { js: sum.map((b) => (NAME.test(b) ? `vars.${b}` : b[0] === '"' ? said(b) : b)).join(' '), type: sum.some((b) => b[0] === '"') ? 'string' : 'number' };
 }
 // What a line says is counted or built up from itself starts from nothing: "failed = failed + 1".
 const fromNothing = (value, name) => (value?.type ? { ...value, js: value.js.replace(new RegExp(`\\bvars\\.${name}\\b(?!\\.)`, 'g'), `(vars.${name} || ${value.type === 'string' ? '""' : 0})`), own: new RegExp(`\\bvars\\.${name}\\b`).test(value.js) } : value);
@@ -138,7 +140,10 @@ const eachOf = (text) => text.replace(/\b(is\s+(?:not\s+)?)(?:one|any|either)\s+
 // "<name> is <value>", "<name> is not <value>", "<name> > 5000", joined by and/or -> { parts, reads[], values{name:[...]} } or null.
 export function condition(text) {
   const js = /^(?:.+?,\s*)?js:\s*(.+)$/.exec(text);
-  if (js) return { js: js[1].trim(), parts: [], reads: [...new Set(jsReads(js[1]).map((p) => p.split('.')[0]))], values: {} };
+  if (js) {
+    const values = {}; for (const [, name, , word] of js[1].matchAll(/\bvars\.([\w.]+)\s*[!=]==?\s*(["'])(.*?)\2/g)) (values[name] ??= []).push(word);
+    return { js: js[1].trim(), parts: [], reads: [...new Set(jsReads(js[1]).map((p) => p.split('.')[0]))], values };
+  }
   const reads = new Set(), values = {}, parts = [];
   text = eachOf(text);
   // one comparison, or null
@@ -348,7 +353,7 @@ function tidy(lines, typed, bad) {
     // what a person's step takes is what they fill in; any other step is given it
     if (under && (m = /^take\s+(.+)$/i.exec(l.s))) { if (/Actions\.HITL/i.test(parent.s)) l.s = `ask ${m[1]}`; else { put(k, ...parts(m[1]).map((x) => ({ s: `${x} = ${x.replace(NOTED, '$1')}` }))); k--; continue; } }
     // "result (within policy or outside policy), reason" under a step names what it gives, or, when the process holds it, what it gets
-    if (under && !kid && !/[:"=<>[\]]/.test(l.s) && !/^(show|ask|retry|return|end|stop|fail|wait|take)\b/i.test(l.s) && parts(l.s).every((x) => /^[A-Za-z_]\w*( \w+){0,2}(\s*\([^()]*\))?$/.test(x)) && (/[,(]/.test(l.s) || /^\w+$/.test(l.s))) {
+    if (under && !kid && !/[:"=<>[\]]/.test(l.s) && !/^(show|ask|retry|return|end|stop|fail|wait|take)\b/i.test(l.s) && parts(l.s).every((x) => /^[\p{L}_][\p{L}\p{N}_]*( [\p{L}\p{N}_]+){0,2}(\s*\([^()]*\))?$/u.test(x)) && (/[,(]/.test(l.s) || /^[\p{L}\p{N}_]+$/u.test(l.s))) {
       const own = /^([A-Za-z_]\w*)\s*=/.exec(parent.s)?.[1], at = lines.indexOf(parent), camel = (x) => x.split(' ').map((w, j) => (j ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
       const rows = parts(l.s).flatMap((x) => {
         const p = NOTED.exec(x), name = camel(p ? p[1] : x), type = p && typeIn(p[2]);
@@ -448,7 +453,7 @@ export function parse(text) {
     if (each?.[1].includes(' ')) phrases.set(each[1], join(each[1]));
     if (m && !TAG.test(l.s) && (/^(true|false)$/.test(m[2]) || condition(m[2]))) flags.add(join(m[1]));
     // a field a person sees or fills in may be named in words too
-    for (const p of /^(show|ask|take) /.test(l.s) && !l.s.includes('=') && !TAG.test(l.s) ? spaced(l.s.replace(/^\w+ /, '').replace(/\([^)]*\)/g, '')) : []) phrases.set(p, join(p));
+    for (const p of /^(show|ask|take) /.test(l.s) && !l.s.includes('=') && !TAG.test(l.s) ? spaced(l.s.replace(/^\w+ /, '').replace(/\([^)]*\)|:.*/g, '')) : []) phrases.set(p, join(p));
     above.push(l);
   }
   // "if years with us >= 3" reads a name in words too, unless it starts with something the process holds: "invoice total > 5"
