@@ -1,8 +1,8 @@
 task_id: skill-planner-interview-author-from-sdd
 description: >
   Integration: `author` from an agreed, ready SDD whose design already settled every point that
-  changes the design, by a user who says they are the process owner. No interview is offered and no
-  question that only a later step can place is asked before the genome is written. One genome is
+  changes the design, by a user who says they are the process owner. No interview is offered and
+  nothing the SDD settled is asked again before the genome is written. One genome is
   written with a `Designed in:` line pinned to the SDD; no second SDD. The SDD's body stays as
   `design` wrote it, its Action Required section is written again from the genome, each open entry and
   Configuration Question under the genome's id, and its handoff
@@ -116,7 +116,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "Advisory: the closing counts the open decisions by role"
+    description: "Advisory: the closing names the open decisions by role"
     include_agent_output: true
     include_dialog: true
     include_reference: false
@@ -125,7 +125,7 @@ success_criteria:
       the user answers a question that message asked is not it: grade the closing message.
 
       Read the agent's closing message after it wrote the genome (an automation blueprint) of an agreed
-      SDD. Score 1.0 when it counts the genome's open decisions by the role that answers them, or says
+      SDD. Score 1.0 when it names or counts the genome's open decisions by the role that answers them, or says
       that none is open; 0.0 otherwise. Configuration values, and the items the SDD keeps alone (sizing,
       deployment), need no role.
     weight: 0.5

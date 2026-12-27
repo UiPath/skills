@@ -4,7 +4,7 @@
 
 | Stage | Problems |
 | --- | --- |
-| [Writing the genome](#writing-the-genome) | Building started too early · no genome written · a design with no genome · hand edits to the genome or the SDD |
+| [Writing the genome](#writing-the-genome) | Building started too early · no genome written · a design with no genome · a genome without the steps · hand edits to the genome or the SDD |
 | [Answering the questions](#answering-the-questions) | Too many questions · an answer you do not know · a process you do not know · a genome too technical for the business · two answers to one item |
 | [Building](#building) | Values asked again · answers not applied · the genome is wrong · a second copy of a library · projects that do not run on your robots |
 | [The real application](#the-real-application) | No application to test against · an environment the agent may not enter |
@@ -12,11 +12,11 @@
 
 ## Writing the genome
 
-### The agent started building before I saw a genome
+### The build started before everybody had reviewed the genome
 
-**Cause:** a refactor request continues into the build once the genome is written and your edits are in.
+**Cause:** a request for a new automation, a migration or a refactor goes on to the build, which starts on your yes to the approval message.
 
-**Fix:** add "Do not build anything in this run" to the request.
+**Fix:** add "Do not build anything in this run" to the request, or answer the approval message once the others have read the genome.
 
 ### The agent took another route and wrote no genome
 
@@ -29,6 +29,12 @@
 **Cause:** a design run ends at the SDD.
 
 **Fix:** once the design is agreed, ask for the genome, or ask to build it.
+
+### The genome does not hold every step
+
+**Cause:** the rebuild follows at once and reads the steps in the source, so the genome holds the course only and says where the rest stands.
+
+**Fix:** say "Write the steps in". They go into the same file, from the source or, once the automation is built, from the finished projects.
 
 ### Someone edited the genome by hand
 
@@ -57,7 +63,7 @@
 
 1. Settle with the agent what the source and the documents already show, accept the readings you agree with, and send each person only their items ([Do not send everything to the business](answer-the-open-questions.md#do-not-send-everything-to-the-business)).
 2. Take the defaults for the values: "use the defaults for the rest" in an interview batch, or "take the defaults" at the build. The decisions still need an answer, since the build waits for them.
-3. Answer what you know, and have the build write the rest into the readiness file for someone else.
+3. Answer what you know. The rest stays open in the genome with the role that answers each question, and an SDD puts them to those people.
 4. For the next automation, give a [preferences file](preferences-and-standards.md): it answers what it covers in every run.
 
 ### I do not know an answer
@@ -74,7 +80,7 @@
 
 ### The genome is too technical for the business
 
-**Cause:** it is written for the agent that builds it.
+**Cause:** it holds everything the build needs.
 
 **Fix:** send the SDD instead, with what only you can add, such as screenshots ([Documents for people who sign off](answer-the-open-questions.md#documents-for-people-who-sign-off)).
 
@@ -88,27 +94,27 @@
 
 ### The build asks values the genome already has
 
-**Cause:** the build asks each configuration value, with the genome's default as the recommended option.
+**Cause:** nobody has confirmed these values yet: the genome was written with no build in mind, or its projects have files of their own. The build then asks each configuration value, with the genome's default as the recommended option.
 
 **Fix:** answer them ahead in the SDD or the readiness file, or pick "take the defaults" or "the SDD's defaults" when the build asks how you want to answer. A question a file answers is asked again only when its options differ on the machine that builds.
 
 ### The build stopped and names answers not applied
 
-**Cause:** the SDD or the readiness file holds answers that change the genome, and only `uipath-planner` edits the genome.
+**Cause:** the SDD or the readiness file holds answers that change the genome and are not in it yet.
 
 **Fix:** say yes when it offers to apply them, or say "Apply the answers" yourself, then build again.
 
 ### The build says the genome is wrong
 
-**Cause:** the build never edits the genome, so it reports what it found. What it does depends on the problem:
+**Cause:** the source, the files or the application show something the genome does not say, or say otherwise. What the build does depends on the problem:
 
 | It found | The build |
 | --- | --- |
-| A required section missing | Stops and names the section |
-| A gap that needs a choice | Asks you, and offers your answer as an edit to the genome |
-| Any other gap | Builds with the fix it states, and lists it under the report's differences from the genome |
+| A point that decides a rule, an outcome or a recipient | Asks you, and writes your answer into the genome |
+| A line it had to build otherwise | Corrects the line in the genome and tells you |
+| Anything larger | Offers to have the genome corrected first |
 
-**Fix:** say yes to the edit; `uipath-planner` makes the correction. Then build again.
+**Fix:** answer the question, or say yes to the correction: `uipath-planner` makes it, and the build goes on from the corrected genome.
 
 ### The build made a second copy of a library we already have
 
@@ -128,7 +134,7 @@
 
 **Cause:** the build could not reach the application, so nothing was checked on a screen.
 
-**Fix:** build anyway. The criteria end on met (static), and the hand-off says what the application must still confirm: `live-checks/` for targets carried over from a source, and the report's list of placeholder targets for a genome written from an idea. Run the [live healing pass](live-healing-pass.md) when the application is in reach.
+**Fix:** build anyway. The live checks in the hand-off folder say what the application must still confirm. Run the [live healing pass](live-healing-pass.md) when the application is in reach.
 
 ### The agent may not enter the environment where the applications are
 

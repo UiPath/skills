@@ -215,7 +215,7 @@ Where every part of an extracted genome came from — its contract rows, the ste
 
 ## Write, Then Offer Edits
 
-Every writing verb writes the file(s) to the working directory once its questions before writing are answered — no preview, no confirmation — then says where they are and asks "Want to adjust anything?". A genome a calling tool keeps is the exception, since that tool asks its own questions: the closing message names what changed and every `FAIL` left, with no offer and no closing question. Edits are targeted and in place, never a regeneration, and made only by the `edit` verb of the skill that writes genomes.
+Every writing verb writes the file(s) to the working directory once its questions before writing are answered — no preview, no confirmation — then says where they are and asks "Want to adjust anything?". A genome a calling tool keeps is the exception, since that tool asks its own questions: the closing message names what changed and every `FAIL` left, with no offer and no closing question. Edits are targeted and in place, never a regeneration, and made only by the `edit` verb of the skill that writes genomes; what a build adds is Status, the Record of the Build and what it had to do otherwise.
 
 ## Provenance
 

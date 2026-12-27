@@ -4,7 +4,7 @@
 
 **Goal:** every decision the genome leaves open answered by the person who owns it, and every value answered or knowingly left to its default.
 
-The questions the genome holds come after it is written. Before it writes, the agent asks only what would change the design, or, for an existing automation, what sits beside the source. By the time you read the rest, the agent has mapped the whole automation, and each question names the step it changes. Before you answer, you can read the step and ask the agent about it.
+When a build follows, the agent asks all its questions in one message before it writes the genome ([What it asks before it writes](get-a-genome.md#what-it-asks-before-it-writes)). Answer the ones that are yours and say whose the others are. This page is for the questions still open once the genome is written: those that belong to somebody else, and those of a genome written with no build in mind, such as the documentation of an automation you run or the genome of a solution design. By then each question names the step it changes, so you can read the step and ask the agent about it before you answer.
 
 Read every question, even the ones you cannot answer. Some change what the automation does; others only confirm what the agent read. Reading them all is how you tell which is which.
 
@@ -16,7 +16,7 @@ A genome keeps its questions in two lists:
 | --- | --- | --- |
 | Asks for | A value: an address, a folder, a name, a limit | A choice: what the automation should do |
 | Cited as | `CQ3` | `D3` |
-| Until answered | Built with its default. A default of `none`, or "not in the export", means an answer is needed: the build waits for a constant's. It asks for a setting's, and builds one left open empty, so the run stops on it | The build waits. What stands after `builds now:`, `recommended:`, `reading:` or `until answered:` is what the genome describes until then |
+| Until answered | Built with its default. A default of `none`, or "not in the export", means an answer is needed: the build waits for a constant's. A setting's left open is built empty, so the run stops on it | The build waits. What stands after `builds now:`, `recommended:`, `reading:` or `until answered:` is what the genome describes until then |
 | Answered by | The environment's owners for a setting, the process owner for a constant | The role the entry names |
 
 A genome extracted from an existing automation asks a value only when the source leaves it open: it differs per environment, it is missing from the export, the source never faced the choice, or the source reads it from its own configuration store. Every other value the source states is written where it acts, as a fact.
@@ -30,12 +30,12 @@ Open Decisions come in four tiers, ordered by what a wrong guess costs:
 | Reading | A point the agent inferred that changes no outcome of its own: a purpose, a name, a format | The agent's reading | Yes, except a point the agent can check on the application, which it settles itself |
 | Material | A file or object the build needs and nobody supplied | What the automation would do without it: a placeholder, or a stop | Yes |
 
-The build asks every open decision before anything else. An answer counts when its owner gives it knowing what the automation will then do, so the agent explains each option on one real case. "I don't know", "you choose" and "use the defaults" settle no decision: the agent then names the option it would take and asks for a yes.
+The build starts only when no decision is open. An answer counts when its owner gives it knowing what the automation will then do, so the agent explains each option on one real case. "I don't know", "you choose" and "use the defaults" settle no decision: the agent then names the option it would take and asks for a yes.
 
-Numbers never shift. An answered entry stays in the list and reads `decided`, so an answer written last week on a copy of the document still lands on the right item:
+Numbers never shift. An answered entry moves to the table Decided under the number it had, so an answer written last week on a copy of the document still lands on the right item:
 
 ```text
-2. Should a handled mail be marked read? (decided <date>: no — mails are left unread, as the source leaves them)
+| D2 | <date> | Handled mails are left unread. | the process owner | as the source leaves them today |
 ```
 
 ## Who answers
@@ -86,7 +86,7 @@ D2 — Handled mails stay unread today, so every later run takes them again and 
 - Move to processed folder — Move each handled mail to a processed mailbox folder.
 ```
 
-When the interview ends, also when you stop it early, it writes your answers into the genome and any SDD or readiness file, and checks the genome: there is nothing left to apply. With no SDD and no readiness file, the interview asks the decisions only; the configuration values are asked when you build.
+When the interview ends, also when you stop it early, it writes your answers into the genome and any SDD or readiness file, and checks the genome: there is nothing left to apply. With no SDD and no readiness file, the interview asks the decisions, and of the values only a constant that has no default.
 
 **In the SDD.** Share it with the people each item names. No SDD yet? Say "Write the SDD for `<name>-genome.md`". Its questions are at its end, under Action Required, grouped as business decisions, material to supply, configuration values and, when the genome names no preferences file, which one to follow. Each item has one answer line, which names who answers:
 
@@ -113,7 +113,7 @@ After `Answer`, write the letter of the option you choose, a value, `default` to
 Once answers are written into the SDD or the readiness file by hand, or pasted from a reply, say "Apply the answers". The agent then:
 
 - writes into the genome what each answer changes: the step, its rules, its criteria;
-- marks each decided entry `decided`, with the date and the answer, and removes the *[Inferred]* marks it settled;
+- moves each answered entry to the table Decided, with the date and who decided it, and removes the *[Inferred]* marks it settled;
 - writes any SDD again, keeping what is still open;
 - keeps each configuration value where you wrote it, for the build to read.
 
@@ -123,7 +123,7 @@ If you skip this step, the build names the answers not yet applied and offers to
 
 ## Documents for people who sign off
 
-The genome is written for the agent that builds it, and it reads that way. Do not send it to the business. Send the SDD: the same automation as a solution design, in chapters a reviewer knows, ending with the questions.
+The genome holds everything the build needs, which is more than the people who sign off want to read. Send them the SDD: the same automation as a solution design, in chapters a reviewer knows, ending with the questions.
 
 Treat it as a first draft for that audience. It holds what the agent could know: the steps, the rules, the systems. It has no screenshots when the build could not reach the applications. Add what only you have, such as the screens and the format your customer signs, before you send it. The agent can also make a Word copy of any SDD in your organisation's template: ask for it and give the template's path; the conversion needs pandoc installed. The copy is for reading and sign-off; answers still come back through the markdown SDD, an interview or a reply.
 
@@ -131,11 +131,11 @@ Agree with the reviewers which document is the source of truth for the scope: th
 
 ## Answer the build's own questions ahead (optional)
 
-The build asks questions of its own: how work done item by item is split, whether each library stays a package of its own, the technology for each capability, where the project goes. Prepare the build when someone else should answer them, or you want to review the architecture before anything is built.
+The build has questions of its own: whether each library stays a package of its own, the technology for each capability, where the project goes, what may be created in the tenant. When the genome is written for a build, the agent asks the ones only you can answer in its one message and settles the technical ones itself, each with its reason. What the build may use is written into the genome's Conditions of the Build.
 
-On the machine that will build, say "Prepare the build of `<name>-genome.md`". The agent runs the first checks of a build with `uipath-genome` (what is installed, which templates exist, where the source is) and asks each UiPath skill how it would build each capability the genome uses: mail, documents, spreadsheets, databases, applications, connectors. It reads the docs of the packages it would use, in a throwaway project, and looks on your tenant's feed for libraries earlier work published. It then asks you the build's questions, as many as you want to answer now, and writes `<name>-readiness.md` beside the genome with your answers and the rest, building nothing:
+Prepare the build when someone else should answer the rest, or you want to review the architecture before anything is built. On the machine that will build, say "Prepare the build of `<name>-genome.md`". The agent runs the first checks of a build (what is installed, which templates exist, where the source is) and asks each UiPath skill how it would build each capability the genome uses: mail, documents, spreadsheets, databases, applications, connectors. It reads the docs of the packages it would use, in a throwaway project, and looks on your tenant's feed for libraries earlier work published. It then asks you the build's questions, as many as you want to answer now, and writes `<name>-readiness.md` beside the genome with your answers and the rest, building nothing:
 
-- **Architecture decisions**, each with its recommended option: how work done item by item is split, whether each library stays a package of its own, the technology for each capability (for mail: Microsoft 365 over Graph, or the desktop Outlook activities), how closely the rebuild follows the source. They are the build's answers and change nothing in the genome.
+- **Architecture decisions**, each with its recommended option: how work done item by item is split when the genome does not say, whether each library stays a package of its own, the technology for each capability (for mail: Microsoft 365 over Graph, or the desktop Outlook activities), how closely the rebuild follows the source. They are the build's answers and change nothing in the genome.
 - **Genome edits:** the gaps it finds in the genome, each with its fix or its options. Applying the answers fixes them.
 - **Build setup:** every other question the build would ask on that machine, except how it runs its parts, which the building session answers.
 - **The systems to make reachable and the build environment**, each with a `Status:` line. Start these first: access takes the longest.

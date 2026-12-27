@@ -8,12 +8,12 @@ A build made without the application has never seen a screen: its targets are tr
 
 ## What the build asks
 
-Before it builds, the agent asks two questions, unless the readiness file already answers them:
+The agent asks two things, among its questions before the genome is written when a build follows, otherwise before it builds:
 
 - **Live application:** can the build reach the target application, or a comparable instance of it? A comparable instance is another tenant, environment or version of the same product, such as a test or training copy, rather than the target application itself.
 - **Healing pass:** when it can, may it only check the targets read-only, or also run the workflows and tests and fix what fails?
 
-The recommended answers are the cautious ones: not reachable, and a read-only check with no runs.
+Without an answer it takes the cautious ones: not reachable, and no runs.
 
 ## Prepare the machine
 
@@ -34,9 +34,9 @@ Open the application in a test environment and sign in yourself: the agent never
 | A control is not found | Repairs the selector on the paused application and saves it in the Object Repository, so every workflow that uses it gets the fix |
 | An error in the logic | Fixes the workflow and checks it again |
 | A step passes but missed | Treated as a failure: a control found only through a fallback, a read that came back empty while the screen showed something, a pick that landed on another entry |
-| The genome is wrong | Notes it in the completion report, and asks you when the genome leaves a gap |
+| The genome is wrong | Corrects the line and says so, and asks you when a rule, an outcome or a recipient would change or when the genome leaves a gap |
 
-After each fix it re-runs what the fix touches and undoes a fix that breaks something that already worked. A failure it cannot fix goes into the completion report, and so does every change a run made in the application, with how to undo it. You answer only when asked: a decision or a missing value.
+After each fix it re-runs what the fix touches and undoes a fix that breaks something that already worked. It tells you about each failure it cannot fix, and about every change a run made in the application, with how to undo it. You answer only when asked: a decision or a missing value.
 
 ## 1. Set the scene before it touches the application
 
@@ -46,7 +46,7 @@ Answer both questions in full:
 > **Live application:** a comparable instance, `<system and environment>`, window `<title or URL>`. I sign in myself; you never type or read a password. Never close `<applications that must stay open>`.
 > **Healing pass:** read-only check first. Run only on `<named records>` and only these test cases: `<list>`. Do not touch `<what must stay as it is>`.
 
-The agent already works read-only outside the runs you allow, never edits the genome while building, and closes only the windows it opened. It does not know your system, your data or your limits. Add the rules only you know:
+The agent already works read-only outside the runs you allow, changes no rule, outcome or recipient without asking, and closes only the windows it opened. It does not know your system, your data or your limits. Add the rules only you know:
 
 - "Fixes for what the rebuild got wrong go into the project. Anything the run needs only on this instance, such as attaching to my session, skipping the sign-out or local test data, goes into a copy of the project. Tell me which is which before you apply each change."
 - "Do not change a wait or a timeout without asking me. They are the source's design."
@@ -58,7 +58,7 @@ The agent already works read-only outside the runs you allow, never edits the ge
 1. "Which instance were the captures taken on, and which one are we healing on?" Captions, tooltips and layouts differ between instances of the same system.
 2. "Show me the contract probe for each shape the build repeats: a dialog check and its action, a key press, a table cell read, a list longer than one screen, a tab, a menu path." One probe per shape settles it before hundreds of files depend on it. When the application was reachable during a migration's build, the results are in `applications/<application>.md` in the hand-off folder; otherwise ask for the probes now.
 3. "Which tables, menus and lists do the workflows use that the build has no entry for yet?" A missing entry fails only when a case reaches it, so list them up front.
-4. "Which steps could the build not exercise live, such as steps that write? List them as unverified." They are the likeliest to fail on first contact, and they are the `run` rows of `live-checks/<project>.md`.
+4. "Which steps could the build not exercise live, such as steps that write? List them as unverified." They are the likeliest to fail on first contact, and they are the `run` rows of the live checks.
 5. "Which accounts and secrets does each case need, and does each one exist on this machine?" A missing one can be skipped silently and fail three steps later.
 
 ## 3. When something fails
@@ -101,8 +101,8 @@ Ask for these, in this form:
 
 ## No application within reach
 
-Build anyway. The build ends at projects that validate and build, and lists what only the application can settle, screen by screen, in `live-checks/` of the hand-off folder. A genome written from an idea has no targets to carry over: the report lists each placeholder target and the check still to do.
+Build anyway. The build ends at projects that validate and build, and lists what only the application can settle, screen by screen, in `live-checks.md` of the hand-off folder (`live-checks/`, a file per project, for a large automation). A new automation has no targets to carry over: each placeholder target is a row there, with the check still to do.
 
-When the applications are in an environment the agent may not enter, take the projects and the hand-off folder there and work through `live-checks/` with whatever is allowed in that environment: a coding agent its owner runs, or a person ([Set up](set-up.md#where-the-work-happens)). Every target still needs a check before the first production run, however good the translation looks. The numbered sections above apply to a person supervising that work as much as to an agent.
+When the applications are in an environment the agent may not enter, take the projects and the hand-off folder there and work through the live checks with whatever is allowed in that environment: a coding agent its owner runs, or a person ([Set up](set-up.md#where-the-work-happens)). Every target still needs a check before the first production run, however good the translation looks. The numbered sections above apply to a person supervising that work as much as to an agent.
 
 Next: [After the build](after-the-build.md).

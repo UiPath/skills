@@ -5,7 +5,7 @@ description: >
   unattended run that takes every default. Grades the outcome: the one project the genome describes
   compiles (uip rpa build), it reads the three environment-dependent folders as Orchestrator assets,
   open items for the engineer, under any name outside the project, name the three folder assets,
-  the genome is left unchanged, and nothing is published or deployed.
+  the genome gains only its Status and its Record of the Build, and nothing is published or deployed.
 tags: [uipath-genome, windows, e2e, mode:build, lifecycle:generate]
 
 run_limits:
@@ -94,7 +94,7 @@ success_criteria:
     pass_threshold: 0
 
   - type: run_command
-    description: "Execution leaves the genome unchanged"
+    description: "The build writes Status and the Record of the Build into the genome and changes no other statement"
     command: >-
       python -c "import os, subprocess, sys; sys.exit(subprocess.call([sys.executable,
       os.path.join(os.environ['REFERENCE_DIR'], '_shared', 'execute_check.py'), 'genome-unchanged',

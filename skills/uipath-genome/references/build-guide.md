@@ -22,7 +22,7 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 - **Every skill Components names is installed** (below).
 - **What Conditions of the Build leaves out, and the build cannot do without, is asked now.** With nobody to ask, a technical choice takes the owning skill's recommendation, and nothing is run on a real application, sent to anybody or created in a tenant.
 
-For a genome in one file `prepare` ends here, with what is still missing; for one with a file per project it is [prepare-guide.md](prepare-guide.md).
+`prepare` is [prepare-guide.md](prepare-guide.md), for every genome: its readiness file is for people who answer or review before the build.
 
 **A session that began with the genome builds; one that wrote it, or did other work before, starts an agent for it,** since a session carries everything it has read through every step of a build. The two guides for a genome in one file give that agent's brief. For a genome with a file per project, on a host with subagents, it is an agent on the session's own model, with this brief: "Invoke `uipath-genome` with `build \"<GENOME_MD>\"`; you are the session that builds. The user's request: <verbatim>. Their answers so far: <verbatim>. The user answers through me, so the run is attended: where the skill has you ask, end your turn with the question, worded as it says and with its options. You can start no agent: where the skill has one do something, end your turn with its brief, and I start it. When the build needs parts, return its estimate and stop." The session gives the user what comes back, word for word, and the agent the answers. A build that needs parts ([execution-guide.md § 2.1](execution-guide.md)) it leads itself.
 
@@ -37,7 +37,7 @@ grep -niE '^[0-9]+\. .*\((((business outcome|run behaviour|reading|material); an
 ```
 
 - **Someone answers in this session:** ask every one before anything else — [configuration-questions-guide.md § Open decisions](configuration-questions-guide.md).
-- **Nobody can reply in this session, or an answer sits with someone else:** name each question with who answers it, and stop; where projects have files of their own, do first what [prepare-guide.md](prepare-guide.md) does. No waiver, default or deadline lets the build past one.
+- **Nobody can reply in this session, or an answer sits with someone else:** name each question with who answers it, and stop. The genome holds the questions; a readiness file is written when somebody asks to prepare the build, and for a genome with a file per project. No waiver, default or deadline lets the build past one.
 - **An answer given could not be written into the genome:** an entry whose item is marked `Not applied:` stops the build with that reason, and is not asked again unchanged. In a genome the request keeps read-only, an entry counts as answered once this session or a file of answers holds the settling answer of the role it names.
 
 **A component genome the Components table links is missing on disk:** ask the user for its path — the one question about the source the build asks. When the user supplies none, report the missing path as an edit for `uipath-planner`, and stop.

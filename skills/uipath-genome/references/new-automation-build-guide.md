@@ -26,8 +26,6 @@ The genome holds what the automation does step by step, with the user's approval
 - Conditions of the Build says which applications the build can reach, whether the robot may be run on them and with which data, what may be created in the tenant, and whether a part that runs only there may be uploaded and run for a test. What it leaves out is asked now; an instance the genome only names is no yes, and without one, or with nobody to ask, the build looks and creates nothing.
 - `uipath-solution` is installed where the projects are delivered in a solution. Missing → name it and stop.
 
-`prepare` ends here, with what is still missing.
-
 ### 2. Build
 
 **A session that began with the genome builds itself.** One that wrote the genome, or did other work before, starts one agent for it, on a smaller model of its family but never the smallest, and on its own model where there is none between; on a host without subagents it builds here too. Ask the user first for what only they can do: to sign in to an application the automation works in on the screen, and to make a connection that Conditions of the Build allows and that does not exist yet.
