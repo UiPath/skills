@@ -142,6 +142,29 @@ def test_the_opposite_choice_counts_again_once_the_answer_can_change(tmp_path: P
     assert "no" in after_yes(tmp_path, extra=meanwhile)
 
 
+def test_no_way_is_left_once_every_answer_has_its_own(tmp_path: Path) -> None:
+    form = '<bpmn:extensionElements><uipath:input>"outcomes":[%s]</uipath:input>%s</bpmn:extensionElements>'
+    ways = [("s", "ask", ""), ("ask", "x", ""), ("x", "keep", "%s"), ("x", "back", "%s"), ("x", "lost", "")]
+
+    def lost(buttons: tuple[str, ...], first: str, second: str, source: str = "=Action") -> bool:
+        flows = "".join(
+            f'<bpmn:sequenceFlow id="f{i}" sourceRef="{a}" targetRef="{b}">'
+            + (f"<bpmn:conditionExpression>=js:vars.a == {(first, second)[i - 2]}</bpmn:conditionExpression>" if cond else "")
+            + "</bpmn:sequenceFlow>"
+            for i, (a, b, cond) in enumerate(ways)
+        )
+        named = ",".join('{"name":"%s"}' % button for button in buttons)
+        task = f'<bpmn:userTask id="ask">{form % (named, WRITES[len("<bpmn:extensionElements>") : -len("</bpmn:extensionElements>")] % source)}</bpmn:userTask>'
+        boxes = '<bpmn:startEvent id="s"/><bpmn:exclusiveGateway id="x"/><bpmn:task id="keep"/><bpmn:task id="back"/><bpmn:endEvent id="lost"/>'
+        return "lost" in graph(tmp_path, boxes + task + flows).all()
+
+    assert not lost(("keep", "send back"), '"keep"', '"send back"')
+    assert lost(("keep", "send back", "ask the supplier"), '"keep"', '"send back"')
+    assert lost(("keep", "send back"), '"keep"', '"send back"', source="=result.a")
+    assert not lost((), "true", "false", source="=result.a")
+    assert lost((), "1", "2", source="=result.a")
+
+
 def test_an_and_settles_both_sides_and_an_or_neither(tmp_path: Path) -> None:
     both = [("a", "no", True), ("n", "3", True)]
     assert _settled('=js:vars.a == "no" && vars.n == 3') == (both, True)
