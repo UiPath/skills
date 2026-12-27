@@ -289,8 +289,8 @@ const PRIVATE = /\b(ssns?|bsns?|sins?|social ?security|national ?id|tax ?(id|num
 const spacedOut = (n) => n.replace(/[_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z](?!s(?![a-z]))[a-z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2');
 function shown(ir, held) {
   const types = new Map([...[...held].map(([n, h]) => [n, h.type]), ...(ir.typed ?? []), ...ir.starts.flatMap((s) => s.takes.map((x) => [x.name, x.type]))]);
-  // a value goes by its id and by each name it has, and any of them may say that it is private
-  const secret = (n) => { const id = held.get(n)?.id; return [n, ...(id ? [id, ...[...held].filter(([, h]) => h.id === id).map(([k]) => k)] : [])].some((x) => PRIVATE.test(spacedOut(x))); };
+  // any of the names a value has may say that it is private
+  const secret = (n) => [n, ...(ir.called?.get(held.get(n)?.id ?? n) ?? [])].some((x) => PRIVATE.test(spacedOut(x)));
   // next to private data only what is surely one value is shown: what a step or a loop gives may hold the rest of the record
   const flat_ = new Set([...(ir.brought ?? []), ...takes(ir), ...all(ir).filter((s) => s.t === 'task' && isForm(s)).flatMap((s) => s.asks ?? [])]);
   const walk = (list, before, added = []) => {

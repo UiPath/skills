@@ -142,7 +142,7 @@ export async function change({ source, bpmn, text: sent, list, build, bind = asy
   if (units.length) {
     ir = tree(parse('when added [bpmn:StartEvent]:\n  hold [bpmn:Task]'), 'Added', 'Added end');
     ir.paths[0].steps = units.length > 1 ? [{ t: 'fork', n: 0, src: '', branches: units.map((u) => [u]) }] : units;
-    ir.brought = was.brought;
+    Object.assign(ir, { brought: was.brought, called: was.called });
     const unknown = {}, wrong = [...checkOutline(ir, list, unknown), ...misread(ir, was.held), ...placeholders(ir)];
     if (wrong.length) return { errors: wrong, ...(Object.keys(unknown).length ? { available: unknown } : {}) };
     const ids = new Set(was.ids), nodesOf = (s) => { for (const n of s.nodes.values()) { ids.add(n.id); if (n.scope) nodesOf(n.scope); } }; nodesOf(doc.root);

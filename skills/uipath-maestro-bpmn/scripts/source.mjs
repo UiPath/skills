@@ -31,18 +31,19 @@ export function assemble({ top, root, end }) {
     ...s.flows.map((f) => `${' '.repeat(ind)}.sequenceFlow(${JSON.stringify(f.from)}, ${JSON.stringify(f.to)}${f.opts ? `, ${f.opts}` : ''})`)];
   return `${top}\n${write(root, 2).join('\n')}\n${end}`;
 }
-// The names a process holds, each with its id and type, every id in it, and which of the names its start brings.
+// The names a process holds, each with its id and type, every id in it, which of the names its start
+// brings, and all that each value is called.
 export function scan(source) {
   const lines = source.split('\n');
   // the names the process holds; an input is read through the variable its start copies it to
-  const held = new Map(), brought = [], ids = new Set([...source.matchAll(/^\s*(?:sp)?\.(?!sequenceFlow)\w+\("([^"]+)"/gm)].map((m) => m[1]));
+  const held = new Map(), brought = [], called = new Map(), call = (id, ...names) => called.set(id, new Set([id, ...(called.get(id) ?? []), ...names])), ids = new Set([...source.matchAll(/^\s*(?:sp)?\.(?!sequenceFlow)\w+\("([^"]+)"/gm)].map((m) => m[1]));
   const named = [];
-  for (const l of lines) { const m = /^\s*\{ id: "([^"]+)"(.*)\},?$/.exec(l), type = m && /, type: "(\w+)"/.exec(m[2])?.[1], name = m && /, name: "([^"]+)"/.exec(m[2])?.[1]; if (type) { ids.add(m[1]); if (!/direction: "output"/.test(m[2])) { held.set(m[1], { id: m[1], type }); if (name) named.push([name, { id: m[1], type }]); } } }
+  for (const l of lines) { const m = /^\s*\{ id: "([^"]+)"(.*)\},?$/.exec(l), type = m && /, type: "(\w+)"/.exec(m[2])?.[1], name = m && /, name: "([^"]+)"/.exec(m[2])?.[1]; if (type) { ids.add(m[1]); if (!/direction: "output"/.test(m[2])) { held.set(m[1], { id: m[1], type }); if (name) { named.push([name, { id: m[1], type }]); call(m[1], name); } } } }
   // a name that is also the id of another value means that one
   for (const [n, h] of named) if (!held.has(n)) held.set(n, h);
-  for (const l of lines) if (/^\s*(?:sp)?\.startEvent\(/.test(l)) for (const m of l.matchAll(/\bvar: "([^"]+)", source: "=vars\.(\w+)"/g)) if (held.has(m[2])) { for (const [n, h] of [...held]) if (h.id === m[2]) held.set(n, { ...h, id: m[1] }); brought.push(m[1]); }
+  for (const l of lines) if (/^\s*(?:sp)?\.startEvent\(/.test(l)) for (const m of l.matchAll(/\{ name: "([^"]+)"[^{}]*?\bvar: "([^"]+)", source: "=vars\.(\w+)"/g)) if (held.has(m[3])) { call(m[2], m[1], m[3], ...(called.get(m[3]) ?? [])); for (const [n, h] of [...held]) if (h.id === m[3]) held.set(n, { ...h, id: m[2] }); brought.push(m[2]); }
   for (const m of source.matchAll(/\bid: "([^"]+)"/g)) ids.add(m[1]);
   // an id goes into expressions as it is, so one that is no plain name cannot be used by the new steps
   for (const [k, h] of held) if (!/^[A-Za-z_$][\w$]*$/.test(h.id)) held.delete(k);
-  return { held, ids, brought: brought.filter((n) => held.has(n)) };
+  return { held, ids, called, brought: brought.filter((n) => held.has(n)) };
 }
