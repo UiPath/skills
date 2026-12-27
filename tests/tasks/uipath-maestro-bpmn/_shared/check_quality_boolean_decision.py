@@ -34,6 +34,8 @@ def main() -> None:
     if not [t for t in elements(root, "userTask") if has_uipath_extension(t, "Actions.HITL")]:
         fail("no step where a person decides (bpmn:userTask with Actions.HITL)" + tag_case_hint(root, "userTask"))
 
+    # The officer's own step may be called "approves or rejects vendor": what counts is what follows it.
+    asked = {t.get("name") for t in elements(root, "userTask")}
     ends = {}
     for yes, wanted, other in ((True, r"onboard", r"reject"), (False, r"reject", r"onboard")):
         case = "the officer approves" if yes else "the officer rejects"
@@ -42,7 +44,7 @@ def main() -> None:
         for detail in ("Acme", "710"):
             if detail not in shown:
                 fail(f"the officer does not see the vendor's name and credit score ({detail} is missing)")
-        after = " / ".join([*run["did"], *run["ends"]])
+        after = " / ".join([*(name for name in run["did"] if name not in asked), *run["ends"]])
         if not re.search(wanted, after, re.IGNORECASE) or re.search(other + r"(?!.*review)", after, re.IGNORECASE):
             fail(f"{case}: the run did {run['did']} and ended at {run['ends']}")
         ends[yes] = run["ends"]

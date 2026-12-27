@@ -21,6 +21,7 @@ import hashlib
 import json
 import math
 import re
+import shutil
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -750,12 +751,47 @@ ELEMENT_EXECUTIONS_TIMEOUT = 120
 COMPLETED_STATUSES = frozenset({"Completed", "Successful"})
 
 
+PROJECT_FILE = "project.uiproj"
+# What `uip maestro bpmn init` scaffolds beside the .bpmn.
+SCAFFOLD_FILES = (PROJECT_FILE, "entry-points.json", "operate.json", "package-descriptor.json", "bindings_v2.json")
+
+
+def stage_project(bpmn_path: Path, stage_dir: Path) -> Path:
+    """Copy the project's scaffold files and its .bpmn into `stage_dir/<Name>/`.
+
+    The skill scaffolds a root-level `<Name>.bpmn` with `bpmn init --path .`, so
+    the project directory can be the workspace itself. Importing that directly
+    copies the grader's own run directory into itself (`ENAMETOOLONG`). Copying
+    only regular scaffold files keeps the rest of the workspace off Studio Web.
+    """
+
+    project_dir = bpmn_path.parent
+    if not (project_dir / PROJECT_FILE).is_file():
+        raise CheckFailure(
+            f"no {PROJECT_FILE} beside {bpmn_path}: the process is not a runnable Maestro "
+            "project (`uip maestro bpmn init` scaffolds one)"
+        )
+    target = stage_dir / bpmn_path.stem
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    for name in (*SCAFFOLD_FILES, bpmn_path.name):
+        source = project_dir / name
+        if source.is_symlink():
+            raise CheckFailure(f"{source} is a symlink; the grader uploads only regular project files")
+        if source.is_file():
+            shutil.copyfile(source, target / name)
+    return target / bpmn_path.name
+
+
 def import_exact(bpmn_path: Path, project_dir: Path, solution_dir: Path) -> Path:
     """Import the submitted project into a fresh solution and return the
     imported project directory, failing if the imported .bpmn bytes differ."""
 
     original_hash = sha256(bpmn_path)
     solution_dir.parent.mkdir(parents=True, exist_ok=True)
+    if project_dir.resolve() in solution_dir.resolve().parents:
+        project_dir = stage_project(bpmn_path, solution_dir.parent / "source").parent
     initialized = run_cli(
         ["uip", "solution", "init", str(solution_dir)], timeout=SOLUTION_INIT_TIMEOUT
     )
