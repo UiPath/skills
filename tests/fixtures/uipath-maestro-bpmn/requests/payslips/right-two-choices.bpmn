@@ -4,9 +4,7 @@
     <bpmn:extensionElements>
       <uipath:variables version="v1">
         <uipath:inputOutput id="people" name="people" type="json" elementId="Process_1" />
-        <uipath:inputOutput id="hours" name="hours" type="number" elementId="Process_1" />
         <uipath:inputOutput id="hoursFilled" name="hoursFilled" type="string" elementId="Process_1" />
-        <uipath:inputOutput id="typedHours" name="typedHours" type="number" elementId="Process_1" />
         <uipath:inputOutput id="pay" name="pay" type="number" elementId="Process_1" />
         <uipath:inputOutput id="decision" name="decision" type="string" elementId="inesApprovesOrRejectsThe" />
         <uipath:inputOutput id="sendBankFileWithBankupload_processResponse" name="sendBankFileWithBankupload_processResponse" type="json" elementId="sendBankFileWithBankupload" />
@@ -34,6 +32,8 @@
     <bpmn:subProcess id="forEachPerson" name="For each person">
       <bpmn:extensionElements>
         <uipath:variables version="v1">
+            <uipath:inputOutput id="hours" name="hours" type="number" elementId="forEachPerson" />
+            <uipath:inputOutput id="typedHours" name="typedHours" type="number" elementId="forEachPerson" />
           <uipath:inputOutput id="typedHoursAnswer" name="typedHoursAnswer" type="number" elementId="managerFillsInMissingHours" />
           <uipath:inputOutput id="workOutPayFromHours_response" name="workOutPayFromHours_response" type="json" elementId="workOutPayFromHours" />
           <uipath:inputOutput id="workOutPayFromHours_Error" name="workOutPayFromHours_Error" type="json" elementId="workOutPayFromHours" />

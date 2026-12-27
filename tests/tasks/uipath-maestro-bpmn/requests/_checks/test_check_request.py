@@ -20,6 +20,7 @@ sys.path[:0] = [str(TASKS), str(TASKS / "requests")]
 from _checks.check_request import KINDS, judge  # noqa: E402
 from _checks.process import Graph, Process, _settled, read_process, size  # noqa: E402
 from _checks.requests import REQUESTS  # noqa: E402
+from _shared.loops import loop_faults  # noqa: E402
 
 BUILT = TASKS.parents[1] / "fixtures" / "uipath-maestro-bpmn" / "requests"
 
@@ -336,3 +337,35 @@ def test_size_counts_boxes_events_and_choices_but_no_joins(tmp_path: Path) -> No
 def test_the_right_and_the_wrong_process_can_be_read(tmp_path: Path) -> None:
     for path in BUILT.glob("*/*.bpmn"):
         assert size(read_process(path)[0].g) >= 4
+
+
+def loop(number: int, inner: str = "", own: str = "", one_by_one: bool = False) -> str:
+    """A "for each" that sets a total and reads it in its next step."""
+    held = f'<bpmn:extensionElements><uipath:variables>{own}</uipath:variables></bpmn:extensionElements>'
+    items = f'<bpmn:extensionElements><uipath:loopCharacteristics inputElement="iterator[{number}]"/></bpmn:extensionElements>'
+    many = f'<bpmn:multiInstanceLoopCharacteristics isSequential="{str(one_by_one).lower()}">{items}</bpmn:multiInstanceLoopCharacteristics>'
+    sets = '<bpmn:extensionElements><uipath:mapping><uipath:output source="=result.response" var="total"/></uipath:mapping></bpmn:extensionElements>'
+    steps = f'<bpmn:scriptTask name="Add up">{sets}</bpmn:scriptTask><bpmn:scriptTask name="Use"><bpmn:script>return vars.total</bpmn:script></bpmn:scriptTask>'
+    return f'<bpmn:subProcess name="For each order">{held}{many}{steps}{inner}</bpmn:subProcess>'
+
+
+TOTAL = '<uipath:inputOutput id="total" name="total"/>'
+
+
+@pytest.mark.parametrize(
+    ("body", "fault"),
+    [
+        (loop(0, own=TOTAL), None),
+        (loop(0, one_by_one=True), None),
+        (loop(0), "overwrite each other's total"),
+        (loop(0, own=TOTAL) + loop(0, own=TOTAL), None),
+        (loop(0, own=TOTAL) + loop(1, own=TOTAL), "iterator[1] with 0 loops"),
+        (loop(0, own=TOTAL, inner=loop(1, own=TOTAL)), None),
+        (loop(0, own=TOTAL, inner=loop(0, own=TOTAL)), "iterator[0] with 1 loops"),
+    ],
+)
+def test_a_loop_that_goes_wrong_when_it_runs(tmp_path: Path, body: str, fault: str | None) -> None:
+    path = tmp_path / "x.bpmn"
+    path.write_text(HEAD + body + TAIL, encoding="utf-8")
+    faults = loop_faults(path)
+    assert faults == [] if fault is None else len(faults) == 1 and fault in faults[0]
