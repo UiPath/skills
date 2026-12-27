@@ -16,7 +16,7 @@ One message the user can decide from without opening the file:
 
 A build planned for later gets the same message now, while the people who know are at hand. Nothing is built before the yes, and the yes is a reply to this message. A correction is written in and its lines shown again. On the yes, and never before it, write `Approved` in Status, dated and by role, remove the marks the answers settled and move their entries to Decided.
 
-**A request to build, rebuild or migrate is an order of work and no yes,** however complete it is. A yes given ahead ("build once that's settled", "I trust you") covers what its writer had been told: it stands when this message would name no case, difference or decision they have not seen, and otherwise the message is sent. Do not offer to go on without it: writing a genome brings up cases the questions did not hold.
+**A request to build, rebuild or migrate made before the genome was written is an order of work and no yes,** however complete it is. A yes given ahead ("build once that's settled", "I trust you") covers what its writer had been told: it stands when this message would name no case, difference or decision they have not seen, and otherwise the message is sent. Do not offer to go on without it: writing a genome brings up cases the questions did not hold.
 
 **An agreed SDD is the approval of what it holds:** `Approved` names it with its date, and the message asks only about what the genome adds or reads differently.
 
