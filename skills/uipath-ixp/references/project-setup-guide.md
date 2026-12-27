@@ -46,11 +46,7 @@ uip ixp projects create "<name>" --output json
 
 Stop after Step 1; there are no documents to label.
 
-Use `ProjectName` from the create output for all later commands. It is the lowercase slug with UUID and `-ixp` suffix, not the Title. Create the working directory:
-
-```bash
-mkdir -p /tmp/ixp/<project-name>/{docs,taxonomies,payloads}
-```
+Use `ProjectName` from the create output for all later commands. It is the lowercase slug with UUID and `-ixp` suffix, not the Title. Create the private working directory with the command in SKILL.md Critical Rule 4 and use the path it prints as `<work-dir>`; never a fixed or pre-existing path.
 
 ## Step 2 — Configure the Model
 
@@ -58,7 +54,7 @@ Before labelling, inspect 2–3 sample document images. Run:
 
 ```bash
 uip ixp documents list <project-name> --output json
-uip ixp documents download <project-name> <document-id> -o /tmp/ixp/<project-name>/docs/<document-id> --output json
+uip ixp documents download <project-name> <document-id> -o <work-dir>/docs/<document-id> --output json
 ```
 
 View each with the **Read tool**, using one full Read per document and **no `pages` parameter**; it returns text and image natively. Choose:

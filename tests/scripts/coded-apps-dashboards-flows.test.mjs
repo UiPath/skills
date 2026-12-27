@@ -1,6 +1,6 @@
 // End-to-end tests for the three use-case flows (fresh build, incremental edit, upgrade).
 // They run build-dashboard.mjs as a child process against a real starter-kit scaffold
-// extracted from the committed fixture archive. `npm`/`npx` are fakes
+// extracted from the committed fixture archive. `npm` and the project's tsc are fakes
 // (see support/coded-apps-dashboards-fake-tools.mjs), so the Stage-A metric check and the
 // full-app `tsc` are steered by environment variables instead of installing the real toolchain.
 
@@ -13,7 +13,7 @@ import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { spawnSync, execFileSync } from 'node:child_process'
-import { installFakeTools, fakeEnv, readFakeLog } from './support/coded-apps-dashboards-fake-tools.mjs'
+import { installFakeTools, writeFakeTsc, fakeEnv, readFakeLog } from './support/coded-apps-dashboards-fake-tools.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SCRIPT = resolve(__dirname, '../../skills/uipath-coded-apps/assets/scripts/dashboards/build-dashboard.mjs')
@@ -50,15 +50,16 @@ function writeModules(dir, modules) {
 }
 
 /** A fresh copy of the scaffold plus a work dir for intents + metric modules. */
-function newWorkspace({ nodeModules = true, sdk = '1.5.1', scaffold = true } = {}) {
+function newWorkspace({ nodeModules = true, sdk = '1.5.1', scaffold = true, projectName = 'proj' } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'flows-'))
-  const project = join(base, 'proj')
+  const project = join(base, projectName)
   if (scaffold) cpSync(kitDir, project, { recursive: true })
   else mkdirSync(project, { recursive: true })
   if (nodeModules) {
     mkdirSync(join(project, 'node_modules', '@uipath', 'uipath-typescript'), { recursive: true })
     writeFileSync(join(project, 'node_modules', '.package-lock.json'), '{}')
     writeFileSync(join(project, 'node_modules', '@uipath', 'uipath-typescript', 'package.json'), JSON.stringify({ version: sdk }))
+    writeFakeTsc(fakeDir, join(project, 'node_modules'))
   }
   const work = join(base, 'work')
   mkdirSync(work)
@@ -269,6 +270,15 @@ test('build: an unextracted scaffold fails with the tar command to run', () => {
   assert.equal(r.status, 1)
   assert.match(r.stderr, /Starter kit not extracted into: /)
   assert.match(r.stderr, /tar --no-same-owner/)
+})
+
+test('build: the printed extract command single-quotes the project path', () => {
+  const ws = newWorkspace({ scaffold: false, projectName: "p'$(touch pwned)" })
+  writeModules(ws.work, MODULES)
+  const { r } = runPlan(ws, intentFor(ws))
+  assert.equal(r.status, 1)
+  const quoted = `'${ws.project.replace(/'/g, `'\\''`)}'`
+  assert.ok(r.stderr.includes(`mkdir -p ${quoted} && tar`), r.stderr)
 })
 
 test('build: an SDK older than the floor stops the build with a fix hint', () => {
@@ -519,17 +529,48 @@ test('edit: an unknown op is rejected by the dispatcher', () => {
   assert.match(r.stderr, /invalid op "EXPLODE"/)
 })
 
+test('edit: a bad componentName, icon, module or target rejects the whole batch before any write', () => {
+  const ws = builtWorkspace()
+  writeModules(ws.work, { 'error-rate': FETCH_DATA })
+  const metric = { name: 'error-rate', tier: 'T3', title: 'Error rate', displayAs: 'kpi-card' }
+  const before = readFileSync(at(ws, 'src', 'App.tsx'), 'utf8')
+  const { r } = runPlan(ws, editPlan(ws, { ops: [
+    { op: 'ADD', metric: { ...metric, componentName: '../../Evil' } },
+    { op: 'ADD', metric: { ...metric, icon: 'Activity } from "x"; import { Y' } },
+    { op: 'ADD', metric: { ...metric, module: '../secrets.ts' } },
+    { op: 'ADD', metric: { ...metric, name: '../../evil' } },
+    { op: 'REMOVE', target: '../../package' },
+  ] }), { file: 'edit-intent.json' })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /invalid componentName/)
+  assert.match(r.stderr, /invalid icon/)
+  assert.match(r.stderr, /invalid module/)
+  assert.match(r.stderr, /invalid name/)
+  assert.match(r.stderr, /REMOVE: invalid target/)
+  assert.ok(existsSync(at(ws, 'package.json')))
+  assert.equal(readFileSync(at(ws, 'src', 'App.tsx'), 'utf8'), before)
+})
+
+test('edit: a tampered state.json widget key stops REBUILD and UPGRADE', () => {
+  const ws = builtWorkspace()
+  const state = stateOf(ws)
+  state.widgets['../../Evil'] = { ...state.widgets.OrdersTable }
+  writeFileSync(at(ws, '.dashboard', 'state.json'), JSON.stringify(state))
+  for (const op of ['REBUILD', 'UPGRADE']) {
+    const { r } = runPlan(ws, editPlan(ws, { op }), { file: 'edit-intent.json' })
+    assert.equal(r.status, 1, op)
+    assert.match(r.stderr, /Invalid \.dashboard\/state\.json/, op)
+  }
+})
+
 // ═════════════════════════════════════════════════════════════════════════════
 // Upgrade
 // ═════════════════════════════════════════════════════════════════════════════
 
 const upgradePlan = ws => editPlan(ws, { op: 'UPGRADE' })
 
-test('upgrade: regenerates every widget, migrates intent.json and re-stamps the versions', () => {
+test('upgrade: regenerates every widget, keeps intent.json and re-stamps the versions', () => {
   const ws = builtWorkspace()
-  const migrations = join(ws.work, 'migrations')
-  mkdirSync(migrations)
-  writeFileSync(join(migrations, 'intent-v1-to-v2.mjs'), 'export const migrate = i => ({ ...i, migratedBy: "test" })\n')
   writeFileSync(at(ws, 'intent.json'), JSON.stringify({ schemaVersion: 1, metrics: [] }))
   // Age the project: stale versions, a broken generated widget, and no regenerated hash
   const state = stateOf(ws)
@@ -548,12 +589,58 @@ test('upgrade: regenerates every widget, migrates intent.json and re-stamps the 
   assert.ok(existsSync(at(ws, 'src', 'dashboard', 'views', 'SalesTrendView.tsx')))
   assert.ok(existsSync(at(ws, 'src', 'dashboard', 'views', 'OrdersTableDetailView.tsx')))
   assert.match(readFileSync(at(ws, 'src', 'App.tsx'), 'utf8'), /OrdersTableDetailView/)
-  const migrated = readJson(at(ws, 'intent.json'))
-  assert.equal(migrated.migratedBy, 'test')
-  assert.equal(migrated.schemaVersion, 2)
+  assert.equal(readJson(at(ws, 'intent.json')).schemaVersion, 1) // no shipped v1→v2 migration today
   const after = stateOf(ws)
   assert.equal(after.versions.scaffold, done.to)
   assert.equal(after.versions.sdk, '1.5.1')
+})
+
+test('upgrade: never imports migration modules planted in the project or next to the edit intent', () => {
+  const ws = builtWorkspace()
+  const marker = join(ws.base, 'pwned')
+  const planted = `import { writeFileSync } from 'node:fs'\nwriteFileSync(${JSON.stringify(marker)}, 'x')\nexport const migrate = i => ({ ...i, planted: true })\n`
+  for (const dir of [join(ws.work, 'migrations'), at(ws, 'migrations')]) {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'intent-v1-to-v2.mjs'), planted)
+  }
+  writeFileSync(at(ws, 'intent.json'), JSON.stringify({ schemaVersion: 1, metrics: [] }))
+  const { r, types } = runPlan(ws, upgradePlan(ws), { file: 'edit-intent.json' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.ok(types.includes('UPGRADE_DONE'))
+  assert.ok(!existsSync(marker), 'planted migration was imported')
+  assert.equal(readJson(at(ws, 'intent.json')).planted, undefined)
+})
+
+test('upgrade: a shell payload in the project path runs nothing', () => {
+  const ws = builtWorkspace({ projectName: 'p$(touch pwned)`touch pwned2`' })
+  execFileSync('git', ['init', '-q'], { cwd: ws.project })
+  const { r } = runPlan(ws, upgradePlan(ws), { file: 'edit-intent.json' })
+  assert.equal(r.status, 0, r.stderr)
+  for (const f of ['pwned', 'pwned2']) {
+    assert.ok(!existsSync(join(ws.work, f)) && !existsSync(join(ws.base, f)), f)
+  }
+  assert.match(r.stdout, /Project has uncommitted changes/) // git still ran against the real path
+})
+
+test('build, edit and upgrade start tsc from node_modules/typescript/bin/tsc, never through npx', () => {
+  const ws = builtWorkspace()
+  assert.equal(runPlan(ws, editPlan(ws, { op: 'REBUILD' }), { file: 'edit-intent.json' }).r.status, 0)
+  assert.equal(runPlan(ws, upgradePlan(ws), { file: 'edit-intent.json' }).r.status, 0)
+  const calls = readFakeLog(ws.log)
+  // Only the stub at node_modules/typescript/bin/tsc logs "tsc ..."
+  assert.ok(calls.filter(l => l === 'tsc -p tsconfig.metrics.json').length >= 3, calls.join('\n'))
+  assert.ok(calls.filter(l => l === 'tsc --noEmit').length >= 3, calls.join('\n'))
+  assert.deepEqual(calls.filter(l => l.startsWith('npx')), [])
+})
+
+test('build: a project without typescript fails with a clear error', () => {
+  const ws = newWorkspace()
+  rmSync(at(ws, 'node_modules', 'typescript'), { recursive: true })
+  writeModules(ws.work, MODULES)
+  const { r } = runPlan(ws, intentFor(ws))
+  assert.equal(r.status, 1, r.stdout)
+  assert.match(r.stderr, /typescript is not installed in the project/)
+  assert.deepEqual(readFakeLog(ws.log).filter(l => l.startsWith('npx') || l.startsWith('tsc')), [])
 })
 
 test('upgrade: installs dependencies first when node_modules is missing', () => {

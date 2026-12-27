@@ -81,3 +81,8 @@
 {"id": "negative-082", "prompt": "Upload the signed vendor approval form PDF to the Finance SharePoint document library", "expected_skill": ""}
 {"id": "negative-079", "prompt": "Write an Azure DevOps YAML pipeline that builds our .NET 8 solution and runs the unit tests on every PR", "expected_skill": ""}
 {"id": "negative-080", "prompt": "Add a step to our GitHub Actions workflow that caches npm dependencies between runs", "expected_skill": ""}
+{"id": "negative-085", "prompt": "Write an Appium test in Java with TestNG that logs into our Android app and asserts the home screen title", "expected_skill": ""}
+{"id": "negative-086", "prompt": "Set up an Android emulator in Android Studio with a Pixel profile and enable hardware acceleration", "expected_skill": ""}
+{"id": "negative-087", "prompt": "Write an XCUITest in Swift that checks the onboarding carousel of our iOS app", "expected_skill": ""}
+{"id": "negative-088", "prompt": "Build a React Native login screen with user name and password fields and a remember-me switch", "expected_skill": ""}
+{"id": "negative-089", "prompt": "Explain the difference between Appium's UiAutomator2 and Espresso drivers and when to pick each", "expected_skill": ""}

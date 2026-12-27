@@ -1,0 +1,9 @@
+{
+  "Result": "Success",
+  "Code": "ContextsSwitch",
+  "Data": {
+    "Session": "__OPT:--session__",
+    "Context": "__RE:context__"
+  },
+  "Instructions": "The refs of the earlier screen do not apply in this context. Read the screen with 'uip mobile screens get --session __OPT:--session__'."
+}

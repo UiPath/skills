@@ -32,7 +32,8 @@ Example:
 
 - `value` is a JSON **string** (`"18"`, `"true"`, ISO-8601 dates), except `null` for empty checks.
 - `in` / `not in` use `valueList`; everything else uses `value`.
-- `null` value = is-empty (`=`) / is-not-empty (`!=`).
+- `null` value = is-empty (`=`) / is-not-empty (`!=`). On native entities, `!=` `not in` `not contains` text clauses skip records whose field is `null`; to include them, put the clause in an `OR` group with `=` `null`.
+- On native entities, text filters and `groupBy` ignore letter case: `"wi"` and `"WI"` match the same records and form one group. Only filters on `isEncrypted` fields match exact case. When the task needs case-sensitive matching on any other text field, tell the user before acting on the result that the server cannot do it: `=` `in` `contains` `startswith` `endswith` also return case variants, `!=` `not in` `not contains` also exclude them, and `TotalCount` and `aggregates` count accordingly. A federated entity's data lives in its source, whose case rules may differ, so assume neither behaviour there.
 - Response data: `Data: { Items, TotalCount, HasNextPage, NextCursor: { Value }, CurrentPage, TotalPages, SupportsPageJump }`. Records live in `Data.Items`. Page with `--limit` / `--cursor` flags (pass `NextCursor.Value`), never body keys.
 
 ## Operator support by field type

@@ -1,0 +1,14 @@
+{
+  "Result": "Success",
+  "Code": "RemoteStatus",
+  "Data": {
+    "success": true,
+    "target": "UnattendedRobot",
+    "remoteSessionEnabled": true,
+    "liveAuthoring": true,
+    "folder": "Shared",
+    "robot": "robot-01",
+    "machine": "ROBOT-01",
+    "runtime": null
+  }
+}

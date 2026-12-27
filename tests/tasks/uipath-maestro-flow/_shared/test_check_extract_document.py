@@ -695,3 +695,35 @@ def test_processor_fails_a_keyless_flow_outside_a_solution(write, capsys):
 def test_processor_takes_no_values(write):
     write(_keyed_flow())
     assert _run("processor", "extra") == 2
+
+
+def _configured_flow(**settings):
+    flow = _flow()
+    flow["nodes"][1]["inputs"]["modelConfig"] = settings
+    return flow
+
+
+def test_model_config_passes_when_every_named_setting_has_its_value(write):
+    write(_configured_flow(model_version="gpt-6-luna", attribution_method="word_ids", input_config="none"))
+    assert _run("model-config", '{"model_version": "gpt-6-luna", "attribution_method": "word_ids"}') == 0
+
+
+def test_model_config_names_each_setting_with_another_value(write, capsys):
+    write(_configured_flow(model_version="gemini_2_5_flash"))
+    assert _run("model-config", '{"model_version": "gpt-6-luna", "attribution_method": "table_heuristic"}') == 1
+    assert (
+        'inputs.modelConfig: model_version is "gemini_2_5_flash", not "gpt-6-luna"; '
+        'attribution_method is null, not "table_heuristic"'
+    ) in capsys.readouterr().err
+
+
+def test_model_config_fails_a_node_without_model_settings(write, capsys):
+    write(_flow())
+    assert _run("model-config", '{"model_version": "gpt-6-luna"}') == 1
+    assert 'model_version is null, not "gpt-6-luna"' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("values", [[], ["{"], ["[]"], ["{}"], ['{"model_version": "a"}', "extra"]])
+def test_model_config_with_bad_values_is_a_usage_error(write, values):
+    write(_configured_flow(model_version="gpt-6-luna"))
+    assert _run("model-config", *values) == 2

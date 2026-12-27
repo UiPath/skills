@@ -10,7 +10,7 @@ import json
 import re
 import sys
 
-from df_entity import entity_name
+from df_entity import entity_name, plain_type
 
 ENTITY = "FlowCodeEvalEntity"
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -73,8 +73,8 @@ def main() -> int:
         with open(path) as f:
             doc = json.load(f)
         for node in doc.get("nodes", []):
-            ntype = node.get("type", "")
-            if not ntype.removesuffix("-preview-").endswith(".create-entity-record"):
+            ntype = plain_type(node)
+            if not ntype.endswith(".create-entity-record"):
                 continue
             detail = node.get("inputs", {}).get("detail", {})
             body = detail.get("bodyParameters") or {}

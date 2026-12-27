@@ -1,0 +1,13 @@
+{
+  "Result": "Success",
+  "Code": "ElementsList",
+  "Data": [],
+  "Instructions": "No element of the screen holds that text. List them all with 'uip mobile elements list --session __OPT:--session__'.",
+  "Pagination": {
+    "Returned": 0,
+    "Limit": 50,
+    "Offset": 0,
+    "Total": 0,
+    "HasMore": false
+  }
+}

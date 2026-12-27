@@ -1,0 +1,11 @@
+Usage: uip mobile screens [options] [command]
+
+The screen of a device session
+
+Options:
+  -h, --help      display help for command
+
+Commands:
+  get [options]   Get the current screen of a session: its elements as a table
+                  with refs, and the path of a screenshot
+  help [command]  display help for command

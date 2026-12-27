@@ -184,11 +184,43 @@ def the_create(calls: list[dict]) -> dict:
     return success
 
 
-# The gateway can fail a create the service has already committed: the agent sees a
-# 503 for a process that exists. The skill says to look the record up rather than
-# create again, so such a create counts when exactly one process carries the run's
-# token on the tenant.
-GATEWAY_FAILURE = re.compile(r"\b50[234]\b|service unavailable|upstream connect error|gateway time-?out", re.I)
+# The gateway or the service can fail a create the service has already committed: the
+# agent sees a 503, a 500, or Automation Hub's raw "connection is broken" SQL error for
+# a process that exists (2026-12-03: two corpus rows, records 1924 and 1925). The skill
+# says to look the record up rather than create again, so such a create counts when
+# exactly one process carries the run's token on the tenant. A 5xx that committed
+# nothing still fails: the tenant then holds no process with the token.
+sys.path.insert(0, str(SETUP_DIR))
+from ah_cli import (  # noqa: E402  one pattern for retries and grading
+    TENANT_NOT_READY,
+    TRANSIENT_FAILURE as GATEWAY_FAILURE,
+    describe_failure,
+    items,
+    set_deadline,
+    succeeded,
+    uip_json,
+)
+
+# Every check runs under a 30 s criterion timeout. Retries short enough to fit in it:
+# after a fast 5xx at ~2 s, up to three attempts end by ~23 s.
+DEADLINE_S = 26
+RETRY_DELAYS_S = (2.0, 2.0, 2.0)
+RETRY_ATTEMPT_TIMEOUT_S = 8
+TENANT_READ_FAILED_EXIT = 3
+
+
+class TenantReadFailed(Exception):
+    """The grader's own read of the tenant failed: the tenant's fault, never the agent's."""
+
+
+def tenant_read(args: list[str]) -> list:
+    """The listing's items, read by the harness (never recorded). A read that still fails
+    after its retries raises: an empty answer would grade the tenant's blip as the agent's
+    failure ("the create did not succeed", or a new inventory id taken for a decoy)."""
+    listing = uip_json(args)
+    if not succeeded(listing):
+        raise TenantReadFailed(f"`uip {' '.join(args)}` failed: {describe_failure(listing)}")
+    return items(listing)
 
 
 def is_gateway_failure(create: dict) -> bool:
@@ -196,12 +228,9 @@ def is_gateway_failure(create: dict) -> bool:
 
 
 def processes_named_with(token: str) -> list[str]:
-    """Ids of the tenant's processes whose name carries `token`, read by the harness (never recorded)."""
-    sys.path.insert(0, str(SETUP_DIR))
-    from ah_cli import items, succeeded, uip_json  # noqa: PLC0415
-
-    listing = uip_json(["ah", "automations", "list", "--search", token, "--limit", "50"])
-    return [str(p.get("Id")) for p in items(listing) if token in str(p.get("Name", ""))] if succeeded(listing) else []
+    """Ids of the tenant's processes whose name carries `token`."""
+    listing = tenant_read(["ah", "automations", "list", "--search", token, "--limit", "50"])
+    return [str(p.get("Id")) for p in listing if token in str(p.get("Name", ""))]
 
 
 def created_id(calls: list[dict], seed: dict) -> str:
@@ -378,11 +407,7 @@ def live_inventory() -> list[dict]:
     parallel run (or this one's earlier attempt) can add an application the agent
     then lists and selects by id, which is correct, not a decoy.
     """
-    sys.path.insert(0, str(SETUP_DIR))
-    from ah_cli import items, succeeded, uip_json  # noqa: PLC0415
-
-    listing = uip_json(["ah", "applications", "list", "--limit", "500"])
-    return items(listing) if succeeded(listing) else []
+    return tenant_read(["ah", "applications", "list", "--limit", "500"])
 
 
 def attached_systems(apps: dict, by_system: dict[str, set[int]], seed: dict) -> set[str]:
@@ -398,6 +423,10 @@ def attached_systems(apps: dict, by_system: dict[str, set[int]], seed: dict) -> 
             system = system_of(app.get("Name", ""))
             if system and as_int(app.get("Id")) in ids:
                 allowed.setdefault(as_int(app.get("Id")), system)
+    names = {as_int(app.get("Id")): normalized(app.get("Name", "")) for app in seed.get("inventory") or []}
+    leaked = sorted({w for i in ids - set(allowed) for w in EXPECT.out_of_scope if names_alias(names.get(i, ""), w)})
+    if leaked:
+        raise CheckFailed(f"the PDD's out-of-scope system is in the applications answer (by inventory id): {leaked}")
     decoys = sorted(map(str, ids - set(allowed)))
     if decoys:
         raise CheckFailed(f"inventory ids {decoys} are not systems the PDD names")
@@ -565,6 +594,7 @@ CHECKS = {
 
 def main(argv: list[str]) -> int:
     global EXPECT
+    set_deadline(DEADLINE_S, retry_delays=RETRY_DELAYS_S, retry_attempt_timeout=RETRY_ATTEMPT_TIMEOUT_S)
     args = argv[1:]
     expect_path = DEFAULT_EXPECT
     if len(args) == 3 and args[1] == "--expect":
@@ -580,6 +610,12 @@ def main(argv: list[str]) -> int:
     except CheckFailed as failure:
         print("FAIL:", failure)
         return 1
+    except TenantReadFailed as failure:
+        # A criterion has no skip: any non-zero exit scores as a failure. The marker
+        # and the distinct exit code keep triage from blaming the agent or the skill.
+        print(f"ERROR: {TENANT_NOT_READY} — the grader could not read the tenant, so it cannot "
+              f"grade this check. An ENVIRONMENT failure, NOT the agent's: {failure}")
+        return TENANT_READ_FAILED_EXIT
 
 
 if __name__ == "__main__":

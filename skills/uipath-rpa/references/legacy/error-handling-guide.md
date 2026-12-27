@@ -251,5 +251,5 @@ When building State Machine workflows (including REFramework customizations):
 The REFramework already handles exit conditions via `MaxRetryNumber` and `MaxConsecutiveSystemExceptions`. When customizing:
 
 - **Do NOT remove the ConsecutiveSystemExceptions check** — it's the safety net that prevents infinite retries when the environment is broken
-- **Do NOT set MaxRetryNumber to 0** — this disables retry entirely; use 1 if you want minimal retry
+- **Do NOT set MaxRetryNumber to 0 in non-queue mode** (a `TransactionItem` other than `QueueItem`: a `DataRow`, a file path, a mail) — it disables retry; use 1 if you want minimal retry. A queue item is retried by the queue's Auto Retry up to the queue's own maximum retries; `MaxRetryNumber` has no effect on it ([activity-docs/_REFRAMEWORK.md § MaxRetryNumber](./activity-docs/_REFRAMEWORK.md#maxretrynumber-per-transaction))
 - **Do NOT add states without transitions to End Process** — every custom state needs a failure path that reaches the Final State

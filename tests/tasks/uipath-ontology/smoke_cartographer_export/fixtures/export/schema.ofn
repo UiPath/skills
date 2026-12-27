@@ -1,0 +1,247 @@
+Prefix(:=<https://club.example.edu/ontology/student-club-insights#>)
+Prefix(rdfs:=<http://www.w3.org/2000/01/rdf-schema#>)
+Prefix(xsd:=<http://www.w3.org/2001/XMLSchema#>)
+
+Ontology(<https://club.example.edu/ontology/student-club-insights>
+  Declaration(AnnotationProperty(:sourceOfRecord))
+
+  Declaration(Class(:Event))
+  AnnotationAssertion(rdfs:label :Event "Event")
+  AnnotationAssertion(rdfs:comment :Event "One event record of the student club.")
+  AnnotationAssertion(:sourceOfRecord :Event "UiPath")
+
+  Declaration(DataProperty(:Event.event_id))
+  AnnotationAssertion(rdfs:label :Event.event_id "Event id")
+  DataPropertyDomain(:Event.event_id :Event)
+
+  Declaration(DataProperty(:Event.event_name))
+  AnnotationAssertion(rdfs:label :Event.event_name "Event name")
+  DataPropertyDomain(:Event.event_name :Event)
+
+  Declaration(DataProperty(:Event.event_date))
+  AnnotationAssertion(rdfs:label :Event.event_date "Event date")
+  DataPropertyDomain(:Event.event_date :Event)
+
+  Declaration(DataProperty(:Event.type))
+  AnnotationAssertion(rdfs:label :Event.type "Type")
+  DataPropertyDomain(:Event.type :Event)
+
+  Declaration(DataProperty(:Event.notes))
+  AnnotationAssertion(rdfs:label :Event.notes "Notes")
+  DataPropertyDomain(:Event.notes :Event)
+
+  Declaration(DataProperty(:Event.location))
+  AnnotationAssertion(rdfs:label :Event.location "Location")
+  DataPropertyDomain(:Event.location :Event)
+
+  Declaration(DataProperty(:Event.status))
+  AnnotationAssertion(rdfs:label :Event.status "Status")
+  DataPropertyDomain(:Event.status :Event)
+
+  Declaration(Class(:Major))
+  AnnotationAssertion(rdfs:label :Major "Major")
+  AnnotationAssertion(rdfs:comment :Major "One major record of the student club.")
+  AnnotationAssertion(:sourceOfRecord :Major "UiPath")
+
+  Declaration(DataProperty(:Major.major_id))
+  AnnotationAssertion(rdfs:label :Major.major_id "Major id")
+  DataPropertyDomain(:Major.major_id :Major)
+
+  Declaration(DataProperty(:Major.major_name))
+  AnnotationAssertion(rdfs:label :Major.major_name "Major name")
+  DataPropertyDomain(:Major.major_name :Major)
+
+  Declaration(DataProperty(:Major.department))
+  AnnotationAssertion(rdfs:label :Major.department "Department")
+  DataPropertyDomain(:Major.department :Major)
+
+  Declaration(DataProperty(:Major.college))
+  AnnotationAssertion(rdfs:label :Major.college "College")
+  DataPropertyDomain(:Major.college :Major)
+
+  Declaration(Class(:ZipCode))
+  AnnotationAssertion(rdfs:label :ZipCode "ZipCode")
+  AnnotationAssertion(rdfs:comment :ZipCode "One zipcode record of the student club.")
+  AnnotationAssertion(:sourceOfRecord :ZipCode "UiPath")
+
+  Declaration(DataProperty(:ZipCode.zip_code))
+  AnnotationAssertion(rdfs:label :ZipCode.zip_code "Zip code")
+  DataPropertyDomain(:ZipCode.zip_code :ZipCode)
+
+  Declaration(DataProperty(:ZipCode.type))
+  AnnotationAssertion(rdfs:label :ZipCode.type "Type")
+  DataPropertyDomain(:ZipCode.type :ZipCode)
+
+  Declaration(DataProperty(:ZipCode.city))
+  AnnotationAssertion(rdfs:label :ZipCode.city "City")
+  DataPropertyDomain(:ZipCode.city :ZipCode)
+
+  Declaration(DataProperty(:ZipCode.county))
+  AnnotationAssertion(rdfs:label :ZipCode.county "County")
+  DataPropertyDomain(:ZipCode.county :ZipCode)
+
+  Declaration(DataProperty(:ZipCode.state))
+  AnnotationAssertion(rdfs:label :ZipCode.state "State")
+  DataPropertyDomain(:ZipCode.state :ZipCode)
+
+  Declaration(DataProperty(:ZipCode.short_state))
+  AnnotationAssertion(rdfs:label :ZipCode.short_state "Short state")
+  DataPropertyDomain(:ZipCode.short_state :ZipCode)
+
+  Declaration(Class(:Attendance))
+  AnnotationAssertion(rdfs:label :Attendance "Attendance")
+  AnnotationAssertion(rdfs:comment :Attendance "One attendance record of the student club.")
+  AnnotationAssertion(:sourceOfRecord :Attendance "UiPath")
+
+  Declaration(ObjectProperty(:Attendance.link_to_member))
+  AnnotationAssertion(rdfs:label :Attendance.link_to_member "Link to member")
+  ObjectPropertyDomain(:Attendance.link_to_member :Attendance)
+  ObjectPropertyRange(:Attendance.link_to_member :Member)
+
+  Declaration(ObjectProperty(:Attendance.link_to_event))
+  AnnotationAssertion(rdfs:label :Attendance.link_to_event "Link to event")
+  ObjectPropertyDomain(:Attendance.link_to_event :Attendance)
+  ObjectPropertyRange(:Attendance.link_to_event :Event)
+
+  Declaration(Class(:Budget))
+  AnnotationAssertion(rdfs:label :Budget "Budget")
+  AnnotationAssertion(rdfs:comment :Budget "One budget record of the student club.")
+  AnnotationAssertion(:sourceOfRecord :Budget "UiPath")
+
+  Declaration(DataProperty(:Budget.budget_id))
+  AnnotationAssertion(rdfs:label :Budget.budget_id "Budget id")
+  DataPropertyDomain(:Budget.budget_id :Budget)
+
+  Declaration(DataProperty(:Budget.category))
+  AnnotationAssertion(rdfs:label :Budget.category "Category")
+  DataPropertyDomain(:Budget.category :Budget)
+
+  Declaration(DataProperty(:Budget.spent))
+  AnnotationAssertion(rdfs:label :Budget.spent "Spent")
+  DataPropertyDomain(:Budget.spent :Budget)
+
+  Declaration(DataProperty(:Budget.remaining))
+  AnnotationAssertion(rdfs:label :Budget.remaining "Remaining")
+  DataPropertyDomain(:Budget.remaining :Budget)
+
+  Declaration(DataProperty(:Budget.amount))
+  AnnotationAssertion(rdfs:label :Budget.amount "Amount")
+  DataPropertyDomain(:Budget.amount :Budget)
+
+  Declaration(DataProperty(:Budget.event_status))
+  AnnotationAssertion(rdfs:label :Budget.event_status "Event status")
+  DataPropertyDomain(:Budget.event_status :Budget)
+
+  Declaration(ObjectProperty(:Budget.link_to_event))
+  AnnotationAssertion(rdfs:label :Budget.link_to_event "Link to event")
+  ObjectPropertyDomain(:Budget.link_to_event :Budget)
+  ObjectPropertyRange(:Budget.link_to_event :Event)
+
+  Declaration(Class(:Expense))
+  AnnotationAssertion(rdfs:label :Expense "Expense")
+  AnnotationAssertion(rdfs:comment :Expense "One expense record of the student club.")
+  AnnotationAssertion(:sourceOfRecord :Expense "UiPath")
+
+  Declaration(DataProperty(:Expense.expense_id))
+  AnnotationAssertion(rdfs:label :Expense.expense_id "Expense id")
+  DataPropertyDomain(:Expense.expense_id :Expense)
+
+  Declaration(DataProperty(:Expense.expense_description))
+  AnnotationAssertion(rdfs:label :Expense.expense_description "Expense description")
+  DataPropertyDomain(:Expense.expense_description :Expense)
+
+  Declaration(DataProperty(:Expense.expense_date))
+  AnnotationAssertion(rdfs:label :Expense.expense_date "Expense date")
+  DataPropertyDomain(:Expense.expense_date :Expense)
+
+  Declaration(DataProperty(:Expense.cost))
+  AnnotationAssertion(rdfs:label :Expense.cost "Cost")
+  DataPropertyDomain(:Expense.cost :Expense)
+
+  Declaration(DataProperty(:Expense.approved))
+  AnnotationAssertion(rdfs:label :Expense.approved "Approved")
+  DataPropertyDomain(:Expense.approved :Expense)
+
+  Declaration(ObjectProperty(:Expense.link_to_member))
+  AnnotationAssertion(rdfs:label :Expense.link_to_member "Link to member")
+  ObjectPropertyDomain(:Expense.link_to_member :Expense)
+  ObjectPropertyRange(:Expense.link_to_member :Member)
+
+  Declaration(ObjectProperty(:Expense.link_to_budget))
+  AnnotationAssertion(rdfs:label :Expense.link_to_budget "Link to budget")
+  ObjectPropertyDomain(:Expense.link_to_budget :Expense)
+  ObjectPropertyRange(:Expense.link_to_budget :Budget)
+
+  Declaration(Class(:Income))
+  AnnotationAssertion(rdfs:label :Income "Income")
+  AnnotationAssertion(rdfs:comment :Income "One income record of the student club.")
+  AnnotationAssertion(:sourceOfRecord :Income "UiPath")
+
+  Declaration(DataProperty(:Income.income_id))
+  AnnotationAssertion(rdfs:label :Income.income_id "Income id")
+  DataPropertyDomain(:Income.income_id :Income)
+
+  Declaration(DataProperty(:Income.date_received))
+  AnnotationAssertion(rdfs:label :Income.date_received "Date received")
+  DataPropertyDomain(:Income.date_received :Income)
+
+  Declaration(DataProperty(:Income.amount))
+  AnnotationAssertion(rdfs:label :Income.amount "Amount")
+  DataPropertyDomain(:Income.amount :Income)
+
+  Declaration(DataProperty(:Income.source))
+  AnnotationAssertion(rdfs:label :Income.source "Source")
+  DataPropertyDomain(:Income.source :Income)
+
+  Declaration(DataProperty(:Income.notes))
+  AnnotationAssertion(rdfs:label :Income.notes "Notes")
+  DataPropertyDomain(:Income.notes :Income)
+
+  Declaration(ObjectProperty(:Income.link_to_member))
+  AnnotationAssertion(rdfs:label :Income.link_to_member "Link to member")
+  ObjectPropertyDomain(:Income.link_to_member :Income)
+  ObjectPropertyRange(:Income.link_to_member :Member)
+
+  Declaration(Class(:Member))
+  AnnotationAssertion(rdfs:label :Member "Member")
+  AnnotationAssertion(rdfs:comment :Member "One member record of the student club.")
+  AnnotationAssertion(:sourceOfRecord :Member "UiPath")
+
+  Declaration(DataProperty(:Member.member_id))
+  AnnotationAssertion(rdfs:label :Member.member_id "Member id")
+  DataPropertyDomain(:Member.member_id :Member)
+
+  Declaration(DataProperty(:Member.first_name))
+  AnnotationAssertion(rdfs:label :Member.first_name "First name")
+  DataPropertyDomain(:Member.first_name :Member)
+
+  Declaration(DataProperty(:Member.last_name))
+  AnnotationAssertion(rdfs:label :Member.last_name "Last name")
+  DataPropertyDomain(:Member.last_name :Member)
+
+  Declaration(DataProperty(:Member.email))
+  AnnotationAssertion(rdfs:label :Member.email "Email")
+  DataPropertyDomain(:Member.email :Member)
+
+  Declaration(DataProperty(:Member.position))
+  AnnotationAssertion(rdfs:label :Member.position "Position")
+  DataPropertyDomain(:Member.position :Member)
+
+  Declaration(DataProperty(:Member.t_shirt_size))
+  AnnotationAssertion(rdfs:label :Member.t_shirt_size "T shirt size")
+  DataPropertyDomain(:Member.t_shirt_size :Member)
+
+  Declaration(DataProperty(:Member.phone))
+  AnnotationAssertion(rdfs:label :Member.phone "Phone")
+  DataPropertyDomain(:Member.phone :Member)
+
+  Declaration(ObjectProperty(:Member.zip))
+  AnnotationAssertion(rdfs:label :Member.zip "Zip")
+  ObjectPropertyDomain(:Member.zip :Member)
+  ObjectPropertyRange(:Member.zip :ZipCode)
+
+  Declaration(ObjectProperty(:Member.link_to_major))
+  AnnotationAssertion(rdfs:label :Member.link_to_major "Link to major")
+  ObjectPropertyDomain(:Member.link_to_major :Member)
+  ObjectPropertyRange(:Member.link_to_major :Major)
+)

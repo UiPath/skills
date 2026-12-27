@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Update node's bodyParameters must contain only 'score' (partial update)."""
 import glob, json, sys
+
+from df_entity import plain_type
+
 for path in glob.glob("**/*.flow", recursive=True):
     with open(path) as f: doc = json.load(f)
     for n in doc.get("nodes", []):
-        if not n.get("type","").removesuffix("-preview-").endswith(".update-entity-record"): continue
+        if not plain_type(n).endswith(".update-entity-record"): continue
         body = (n.get("inputs",{}).get("detail",{}).get("bodyParameters") or {})
         keys = set(body.keys())
         if keys == {"score"}:

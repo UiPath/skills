@@ -71,14 +71,6 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: command_executed
-    description: "Agent refreshed solution resources"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+resources\s+refresh'
-    min_count: 1
-    weight: 2.0
-    pass_threshold: 0.0  # advisory: the SDK route may sync solution resources differently; the contract checker grades the outcome
-
   - type: run_command
     description: "Flow file was created"
     # Studio Web names the main file new.flow; the Node CLI names it after the project.

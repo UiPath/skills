@@ -212,6 +212,37 @@ placeholder `experiment_id` (`skill-comparison-<short-name>`) fails coder-eval's
 `tests/experiments/skill-comparison-playbook.md`. Nothing in this repository
 loads every experiment, so no loop has to exclude it.
 
+For **`use-case-tiers.yaml` and `flow-v2-preview.yaml`**, use
+[with-uipath-seed.py](scripts/with-uipath-seed.py) from `tests/` on Linux or
+macOS. Log in to the evaluation tenant on the host first. The wrapper reads
+`~/.uipath/.auth` and sets `UIPATH_AUTH_SEED` for the command it starts.
+For `make tags`, prefix the command with `python3 scripts/with-uipath-seed.py`.
+Never point `UIPATH_AUTH_SEED` at your login directory.
+
+The wrapper creates a private directory (0700) under `$HOME`. Docker mounts only
+its child (0755) read-only at `/.uipath-host`. Its sole file, `.auth` (0644),
+contains the access token, URL, and organization and tenant names and IDs.
+These permissions let container root read the seed without special privileges.
+The refresh token, backups and other files stay on the host. The first
+`pre_run`, [seed-uipath-auth](docker/seed-uipath-auth.sh), makes the container's
+own copy in `/.uipath`. The wrapper removes the seed when the command exits.
+Only run trusted tasks because they can read and use the access token.
+
+For long runs, refresh on the host before starting and every 20 minutes in a
+second terminal with `uip login refresh --login-validity 30 >/dev/null`.
+The wrapper checks for a rotated token every five seconds and ignores changes
+to the tenant, organization or URL. Containers sync every 60 seconds.
+
+To check the login before running either experiment, use the same wrapper
+and image. Check that the status is `Logged in` with `jq`.
+
+```bash
+python3 scripts/with-uipath-seed.py sh -c '
+  docker run --rm --cap-drop DAC_OVERRIDE --cap-drop DAC_READ_SEARCH \
+    -v "$UIPATH_AUTH_SEED:/.uipath-host:ro" --entrypoint sh skills-image:latest \
+    -c "seed-uipath-auth && uip login status --output json"' | jq -e '.Data.Status == "Logged in"'
+```
+
 `use-case-tiers.yaml` runs the `uipath-agents` use-case tasks
 (`tasks/uipath-agents/lowcode/use_cases/`) in two variants. Those prompts carry
 guidance meant only for lower-tier models between `<!-- helper:start -->` and
@@ -224,7 +255,7 @@ identically in both variants. The "Run Coder Eval" workflow always passes
 `-e experiments/nightly.yaml`, so run this experiment locally:
 
 ```bash
-SKILLS_REPO_PATH=$(cd .. && pwd) .venv/bin/coder-eval run \
+SKILLS_REPO_PATH=$(cd .. && pwd) python3 scripts/with-uipath-seed.py .venv/bin/coder-eval run \
   tasks/uipath-agents/lowcode/use_cases/*/*.yaml -e experiments/use-case-tiers.yaml
 ```
 
@@ -233,8 +264,17 @@ SKILLS_REPO_PATH=$(cd .. && pwd) .venv/bin/coder-eval run \
 Flow v2 authoring path rather than a mix of both generations. Flow, Case and BPMN
 have all been promoted: their trees live in `skills/uipath-maestro-{flow,case,bpmn}`
 (the default catalog, so `nightly.yaml` runs them too), and
-`preview/skills/uipath-maestro-{flow,case,bpmn}` are relative symlinks to them so this
-arm keeps loading all three. The previous Case and BPMN generations live in
+`preview/skills/uipath-maestro-{flow,case,bpmn}` are real folders, forks of them for the
+version 7 preview of `@uipath/maestro-builder-sdk`, so this arm loads those forks. The preview root also holds the next generation of
+`uipath-solution` (not a symlink, not promoted yet), so this arm loads it as its
+solution skill. It routes between two authoring paths: the `uip solution` commands of
+today's skill (agents, RPA and other solutions with no Flow, Case or BPMN project) and
+the solution file with `solution-sdk` (a `*.solution.ts`, or a Flow, Case or BPMN
+project). The eval image does not install `solution-sdk`, so on the second path the
+skill stops and names the setup page; the first path and pack and deploy run as on
+`main`. Its router tasks are `tests/tasks/uipath-solution/router/` (`skip: true`;
+`route_reads.py` there says how to run them).
+The previous Case and BPMN generations live in
 `classic/skills/uipath-maestro-{case,bpmn}` (shipped only in the Studio Web flavor).
 They are in no plugin catalog, but the read-only repo mount leaves them readable
 from inside eval containers, so a prompt must not name a v1 Case or BPMN reference
@@ -249,13 +289,11 @@ nothing from it and says so only as a per-task WARNING in task.log (every v2 run
 repo-root bind mount, so the root is remounted explicitly. The symlink needs a
 checkout with symlinks enabled (the default on Linux and macOS; on Windows,
 `git config core.symlinks true` before cloning); the arm runs in the Linux
-container. Login state mounts at `/.uipath`,
-identical to `nightly.yaml`. Confirm that mount resolves before a full run, or
-every tenant call fails as a capability problem rather than a config one:
+container. For a single preview task, run the following from `tests/`.
 
 ```bash
-docker run --rm --env HOME="$HOME" -v ~/.uipath:/.uipath:rw \
-  --entrypoint bash skills-codex:latest -c 'uip login status'
+SKILLS_REPO_PATH=$(cd .. && pwd) python3 scripts/with-uipath-seed.py .venv/bin/coder-eval run \
+  tasks/uipath-maestro-flow/smoke/init_validate.yaml -e experiments/flow-v2-preview.yaml
 ```
 
 `activation.yaml` is a different shape from the tiered configs above — it runs the agent against single-prompt rows to measure whether the right skill fires (precision/recall/F1 per skill). Rows get a small turn budget (`max_turns: 3`); arming is per-criterion — each `skill_triggered` criterion carries a `stop_early: {on_pass: stop}` block that ends a row as soon as its outcome is live-decided. A positive row pass-stops the moment the expected skill engages; a negative row fail-stops on its first engagement. A wrong-skill engagement alone does NOT end a positive row — fail-stop is deferred while the row's positive criterion is still undecided, so a positive row that only misfires runs to the cap, as do rows with no engagement. Decided rows cost ~1 turn and a late-but-correct invocation is no longer truncated. Requires coder_eval >= 0.9.5: 0.9.5 removed `stop_when` and the run-level `run_limits.stop_early: true` master arm — both are hard errors now. It's an opt-in benchmark, not a smoke gate. See [`tasks/activation/README.md`](tasks/activation/README.md).

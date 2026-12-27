@@ -1,0 +1,12 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.10.0",
+  "SolutionId": "1010e1c9-2402-4388-bb83-d3b25a20d0af",
+  "Projects": [
+    {
+      "Type": "Flow",
+      "ProjectRelativePath": "InvoiceIntake/project.uiproj",
+      "Id": "fde7dcc1-e6d2-4c0b-9875-ae059b226418"
+    }
+  ]
+}

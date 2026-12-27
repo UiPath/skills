@@ -1,0 +1,489 @@
+#!/usr/bin/env python3
+"""Generic uip mock dispatcher.
+
+Reads <script_dir>/responses/manifest.json and dispatches each invocation to
+the first matching rule's response file. All canned data lives in per-scenario
+files under responses/; this script is shared across scenarios and never
+needs editing when a new scenario is added.
+
+Every invocation is appended to <script_dir>/.calls.jsonl so post-run
+analysis can compare expected vs performed commands and surface
+exploration the agent did beyond the manifest's `expected_calls`.
+
+Manifest schema (v2):
+    {
+      "version": 2,
+      "rules": [
+        { "match": "or jobs list", "file": "jobs_list.json" },
+        { "match": "auth status",  "file": "auth_status.json", "exit_code": 0 },
+        { "match": "docsai ask",   "passthrough": true }
+      ],
+      "expected_calls": [
+        { "pattern": "or jobs get <key>", "min": 1, "description": "..." }
+      ],
+      "unmocked_default": {
+        "response": "[]\n",
+        "exit_code": 0
+      }
+    }
+
+Each rule has one of:
+    - `file: <path>` — return the canned response under responses/<file>.
+    - `passthrough: true` — proxy to the real `uip` CLI installed on the
+      host. Responses are cached under responses/_cache/<key>.json on
+      first run; subsequent runs replay the cache. Cache files are
+      committed alongside fixtures so tests stay reproducible offline.
+
+Dispatch precedence:
+    1. First matching rule (substring; first match wins).
+    2. `unmocked_default` — if set, return its `response` + `exit_code`.
+    3. Otherwise, error on stderr (legacy behavior).
+
+Matching is plain substring on the command line. List specific patterns
+before generic ones. A passthrough rule with `match: "docsai ask"` is the
+typical way to proxy open-ended natural-language commands.
+
+`match_all: [<substring>, ...]` in place of `match`: the rule matches when
+every substring is present, in any order. A rule may also take
+`after: [<substring>, ...]`: it matches only once an earlier logged call that
+exited 0 carried every one of those substrings (`--dry-run`, `--help` and
+`--print-schema` calls never count). Both are as in the uipath-a2a-agents copy.
+
+This copy (uipath-mobile) adds what a device needs: the answer to a command
+depends on the screen the app is on, and it names a picture the agent can open.
+
+    - The command line that rules match is argv without the values of
+      `--description`, `--comment` and `--text`: free text that could hold
+      anything, a ref included. `--name=value` is matched as `--name value`.
+      The log keeps the full line and `argv`.
+    - `match_re: <regex>` in place of `match`: `re.search` on that line. Its
+      named groups are placeholders (`__RE:<group>__`).
+    - State. `"initial": {<slot>: <value>}` in the manifest gives the slots
+      their first values; they are kept in <script_dir>/.state.json. A rule
+      with `"when": {<slot>: <value> | [<value>, ...]}` matches only while
+      every named slot has that value (or one of them). `"set": {<slot>:
+      <value>}` changes slots once the rule has answered.
+    - `"input": {<key>: <value>}`: the rule matches only when the JSON file
+      `--input` names has those top-level values.
+    - `"input_re": {<key>: <regex>}`: the rule matches only when each named
+      top-level value of that file is a string the regex matches in full.
+    - Placeholders, in a response file, in a rule's `file`, `action`,
+      `failure` and `instructions`, in `set` values and in `unmocked_default`:
+      `__SANDBOX__` (the folder that holds `mocks/`, with forward slashes),
+      `__OPT:--name__` (the value that option has on the command line),
+      `__RE:<group>__`, `__STATE:<slot>__` (after the rule's `set`),
+      `__MET:<slot>__` (before it), `__INPUT:<key>__` (a top-level key of the
+      JSON file `--input` names) and `__CODE__` (the `Code` of the command:
+      `mobile elements set-text` is `ElementsSetText`). One that cannot be
+      filled is empty. In a response file each is escaped as JSON string
+      content; a string that is `=` and one placeholder (`"=__STATE:open__"`)
+      becomes the bare number, so the file is JSON before it is filled too.
+    - A screen has one response file: what `screens get` answers on it. A
+      rule with `"action": {<Action fields>}` answers that file as an action
+      that ended on the screen: `Code` of the command, `Data.Action`,
+      `Data.SettledMs`, and `Instructions` when the rule has `instructions`.
+      A rule with `"failure": {"ErrorCode", "Message", "Instructions",
+      "Context"}` answers it as an action the device refused: the failure,
+      with the screen as `Data`.
+    - `"action_counters": [<slot>, ...]` in the manifest: each slot goes up
+      by one with every `action` rule that answers.
+    - `"stderr": true`: the response file goes to stderr, as the message for
+      a missing required option does.
+    - `"tag": <text>` is copied to the call log, with `action: true` for an
+      `action` rule, so a check script does not have to parse regexes.
+"""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+RESPONSES_DIR = SCRIPT_DIR / "responses"
+MANIFEST_PATH = RESPONSES_DIR / "manifest.json"
+CALL_LOG_PATH = SCRIPT_DIR / ".calls.jsonl"
+STATE_PATH = SCRIPT_DIR / ".state.json"
+CACHE_DIR = RESPONSES_DIR / "_cache"
+
+FREE_TEXT_OPTIONS = ("--description", "--comment", "--text")
+# Options that take no value, so the word after one is not swallowed as its value.
+FLAGS = ("--yes", "-y", "--force", "--stale", "--purge", "--help", "-h")
+PLACEHOLDER = re.compile(r"__(SANDBOX|OPT|RE|STATE|MET|INPUT|CODE)(?::([\w.-]+?))?__")
+NUMBER = re.compile(r'"=(__(?:OPT|RE|STATE|MET|INPUT):[\w.-]+?__)"')
+SETTLED_MS = 640
+
+
+def _options(argv: list[str]) -> dict[str, str]:
+    """The value of each `--option` on the command line; "" for a flag."""
+    options: dict[str, str] = {}
+    i = 0
+    while i < len(argv):
+        token = argv[i]
+        if token.startswith("--") and "=" in token:
+            name, value = token.split("=", 1)
+            options[name] = value
+        elif token.startswith("-") and token not in FLAGS and i + 1 < len(argv):
+            options[token] = argv[i + 1]
+            i += 1
+        elif token.startswith("-"):
+            options[token] = ""
+        i += 1
+    return options
+
+
+def _match_line(argv: list[str]) -> str:
+    """The command line rules match: argv without the values of the free-text options."""
+    kept = []
+    i = 0
+    while i < len(argv):
+        token = argv[i]
+        name, eq, value = token.partition("=")
+        if name in FREE_TEXT_OPTIONS:
+            kept.append(name)
+            if not eq:
+                i += 1
+        elif eq and name.startswith("--"):
+            kept += [name, value]
+        else:
+            kept.append(token)
+        i += 1
+    return " ".join(kept)
+
+
+def _code(argv: list[str]) -> str:
+    """The `Code` the CLI gives a command: `mobile elements set-text` is `ElementsSetText`."""
+    words = [w for w in (argv[1:3] if argv[:1] == ["mobile"] else argv[:2]) if not w.startswith("-")]
+    return "".join(part.capitalize() for word in words for part in word.split("-"))
+
+
+def _load_state(manifest: dict) -> dict:
+    try:
+        return json.loads(STATE_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return dict(manifest.get("initial", {}))
+
+
+def _save_state(state: dict) -> None:
+    try:
+        STATE_PATH.write_text(json.dumps(state) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _input(options: dict[str, str]) -> dict:
+    """The JSON object in the file `--input` names; empty when it cannot be read."""
+    try:
+        data = json.loads(Path(options.get("--input", "")).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _input_value(options: dict[str, str], key: str) -> str:
+    value = _input(options).get(key, "")
+    return value if isinstance(value, str) else json.dumps(value)
+
+
+def _fill(text: str, ctx: dict, as_json: bool = False) -> str:
+    """Replace every placeholder in `text`. `ctx`: options, groups, state, met, code."""
+
+    def found_for(match: re.Match) -> str:
+        kind, name = match.group(1), match.group(2) or ""
+        if kind == "SANDBOX":
+            found = SCRIPT_DIR.parent.as_posix()
+        elif kind == "OPT":
+            found = ctx["options"].get(name, "")
+        elif kind == "RE":
+            found = ctx["groups"].get(name) or ""
+        elif kind in ("STATE", "MET"):
+            found = str(ctx["state" if kind == "STATE" else "met"].get(name, ""))
+        elif kind == "CODE":
+            found = ctx["code"]
+        else:
+            found = _input_value(ctx["options"], name)
+        return found
+
+    def value(match: re.Match) -> str:
+        found = found_for(match)
+        return json.dumps(found)[1:-1] if as_json else found
+
+    def number(match: re.Match) -> str:
+        found = PLACEHOLDER.sub(found_for, match.group(1))
+        return found if re.fullmatch(r"-?\d+", found) else "null"
+
+    return PLACEHOLDER.sub(value, NUMBER.sub(number, text) if as_json else text)
+
+
+def _fill_all(value, ctx: dict):
+    """`value` with the placeholders of every string in it filled."""
+    if isinstance(value, str):
+        return _fill(value, ctx)
+    if isinstance(value, dict):
+        return {key: _fill_all(item, ctx) for key, item in value.items()}
+    return value
+
+
+def _on_screen(screen_text: str, rule: dict, ctx: dict) -> str:
+    """A `screens get` answer as the answer of an action that ended on that screen, or that the device refused on it."""
+    data = json.loads(screen_text).get("Data", {})
+    if "failure" in rule:
+        failure = _fill_all(rule["failure"], ctx)
+        context = failure.pop("Context", None)
+        answer = {"Result": "Failure", "Code": ctx["code"], **failure, "Retry": "RetryWillNotFix", "Data": data}
+        if context is not None:
+            answer["Context"] = context
+    else:
+        rest = {key: item for key, item in data.items() if key != "Session"}
+        answer = {
+            "Result": "Success",
+            "Code": ctx["code"],
+            "Data": {
+                "Session": data.get("Session"),
+                "Action": _fill_all(rule["action"], ctx),
+                "SettledMs": SETTLED_MS,
+                **rest,
+            },
+        }
+        if "instructions" in rule:
+            answer["Instructions"] = _fill(rule["instructions"], ctx)
+    return json.dumps(answer, indent=2) + "\n"
+
+
+def _log_call(
+    args: str,
+    rule: dict | None,
+    exit_code: int,
+    error: str | None = None,
+    argv: list[str] | None = None,
+    state: dict | None = None,
+    fixture: str | None = None,
+) -> None:
+    """Append a structured record of this invocation to .calls.jsonl.
+
+    Best-effort: any logging error is swallowed so a broken log file never
+    breaks an agent's command. The file is the source of truth for
+    expected-vs-performed coverage analysis after the run. `state` is the
+    state the command met, before the rule's `set`.
+    """
+    record = {
+        "ts": time.time(),
+        "args": args,
+        "argv": argv,
+        "cwd": os.getcwd(),
+        "state": state,
+        "matched_rule": _rule_label(rule) if rule else None,
+        "fixture": fixture if fixture is not None else (rule.get("file") if rule else None),
+        "tag": rule.get("tag") if rule else None,
+        "action": bool(rule and "action" in rule),
+        "exit_code": exit_code,
+    }
+    if error:
+        record["error"] = error
+    try:
+        with CALL_LOG_PATH.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record) + "\n")
+    except OSError:
+        pass
+
+
+def _rule_label(rule: dict) -> str | None:
+    if "match_all" in rule:
+        return " + ".join(rule["match_all"])
+    return rule.get("match_re") or rule.get("match")
+
+
+NO_CHANGE_FLAGS = ("--dry-run", "--help", "--print-schema")
+
+
+def _happened(substrings: list[str]) -> bool:
+    """Whether an earlier logged call that exited 0, and was not a dry-run, help or schema call, carried every substring."""
+    try:
+        lines = CALL_LOG_PATH.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return False
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        args = record.get("args", "")
+        if any(flag in args for flag in NO_CHANGE_FLAGS):
+            continue
+        if record.get("exit_code") == 0 and all(s in args for s in substrings):
+            return True
+    return False
+
+
+def _matches(rule: dict, line: str, state: dict, options: dict[str, str]) -> dict | None:
+    """The named groups of the rule's match (an empty dict without `match_re`), or None when it does not match."""
+    for slot, wanted in rule.get("when", {}).items():
+        allowed = wanted if isinstance(wanted, list) else [wanted]
+        if state.get(slot) not in allowed:
+            return None
+    if "after" in rule and not _happened(rule["after"]):
+        return None
+    if "input" in rule:
+        given = _input(options)
+        if any(given.get(key) != value for key, value in rule["input"].items()):
+            return None
+    if "input_re" in rule:
+        given = _input(options)
+        for key, pattern in rule["input_re"].items():
+            value = given.get(key)
+            if not isinstance(value, str) or not re.fullmatch(pattern, value):
+                return None
+    if "match_re" in rule:
+        found = re.search(rule["match_re"], line)
+        return found.groupdict() if found else None
+    if "match_all" in rule:
+        parts = rule["match_all"]
+        return {} if parts and all(p and p in line for p in parts) else None
+    match = rule.get("match", "")
+    return {} if match and match in line else None
+
+
+def _err(payload: dict, code: int) -> int:
+    sys.stderr.write(json.dumps(payload) + "\n")
+    return code
+
+
+def _cache_key(args: str) -> str:
+    return hashlib.md5(args.encode("utf-8")).hexdigest()[:16]
+
+
+def _load_cache(args: str) -> dict | None:
+    """Return cached `{stdout, exit_code, args, cached_at}` or None."""
+    path = CACHE_DIR / f"{_cache_key(args)}.json"
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _save_cache(args: str, stdout: str, exit_code: int) -> None:
+    """Persist a passthrough response so subsequent runs replay offline."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    path = CACHE_DIR / f"{_cache_key(args)}.json"
+    payload = {
+        "args": args,
+        "stdout": stdout,
+        "exit_code": exit_code,
+        "cached_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    try:
+        path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _find_real_uip() -> str | None:
+    """Locate the real `uip` CLI on PATH, excluding the mock's own dir."""
+    parts = []
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        if not d:
+            continue
+        try:
+            if Path(d).resolve() == SCRIPT_DIR.resolve():
+                continue
+        except (OSError, ValueError):
+            pass
+        parts.append(d)
+    return shutil.which("uip", path=os.pathsep.join(parts))
+
+
+def _passthrough(args: str, original_argv: list[str], rule: dict) -> int:
+    """Proxy to the real `uip` CLI; cache the response for subsequent runs."""
+    cached = _load_cache(args)
+    if cached is not None:
+        sys.stdout.write(cached.get("stdout", ""))
+        exit_code = int(cached.get("exit_code", 0))
+        _log_call(args, rule, exit_code, error="passthrough_cached")
+        return exit_code
+
+    real_uip = _find_real_uip()
+    if real_uip is None:
+        _log_call(args, rule, 2, error="passthrough_no_real_uip")
+        return _err(
+            {"error": "passthrough requested but real uip not on PATH", "args": args},
+            2,
+        )
+
+    proc = subprocess.run(
+        [real_uip] + original_argv[1:],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    sys.stdout.write(proc.stdout)
+    sys.stderr.write(proc.stderr)
+    _save_cache(args, proc.stdout, proc.returncode)
+    _log_call(args, rule, proc.returncode, error="passthrough_live")
+    return proc.returncode
+
+
+def main(argv: list[str]) -> int:
+    args = " ".join(argv[1:])
+
+    if not MANIFEST_PATH.is_file():
+        _log_call(args, None, 2, error="manifest_missing")
+        return _err({"error": "manifest.json missing", "path": str(MANIFEST_PATH)}, 2)
+
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    line = _match_line(argv[1:])
+    options = _options(argv[1:])
+    state = _load_state(manifest)
+    met = dict(state)
+
+    ctx = {"options": options, "groups": {}, "state": state, "met": met, "code": _code(argv[1:])}
+
+    # 1. First matching rule wins.
+    for rule in manifest.get("rules", []):
+        groups = _matches(rule, line, state, options)
+        if groups is None:
+            continue
+        if rule.get("passthrough"):
+            return _passthrough(args, argv, rule)
+        ctx["groups"] = groups
+        name = _fill(rule["file"], ctx)
+        response_file = RESPONSES_DIR / name
+        if not response_file.is_file():
+            _log_call(args, rule, 2, "fixture_missing", argv[1:], met, name)
+            return _err({"error": "response file missing", "path": str(response_file)}, 2)
+        if "action" in rule:
+            for slot in manifest.get("action_counters", []):
+                state[slot] = int(state.get(slot) or 0) + 1
+        for slot, new in rule.get("set", {}).items():
+            state[slot] = _fill(str(new), {**ctx, "state": met})
+        if state != met:
+            _save_state(state)
+        response = _fill(response_file.read_text(encoding="utf-8"), ctx, as_json=True)
+        if "action" in rule or "failure" in rule:
+            response = _on_screen(response, rule, ctx)
+        (sys.stderr if rule.get("stderr") else sys.stdout).write(response)
+        exit_code = int(rule.get("exit_code", 0))
+        _log_call(args, rule, exit_code, None, argv[1:], met, name)
+        return exit_code
+
+    # 2. Unmocked default.
+    default = manifest.get("unmocked_default")
+    if isinstance(default, dict):
+        body = _fill(default.get("response", ""), ctx, as_json=True)
+        exit_code = int(default.get("exit_code", 0))
+        sys.stdout.write(body)
+        _log_call(args, None, exit_code, "unmocked_default", argv[1:], met)
+        return exit_code
+
+    # 3. Legacy error.
+    _log_call(args, None, 1, "unmocked", argv[1:], met)
+    return _err({"error": "unmocked command", "args": args}, 1)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

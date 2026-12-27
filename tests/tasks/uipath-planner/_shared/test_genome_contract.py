@@ -97,6 +97,15 @@ def mapping_skills(heading: str, column: int) -> set[str]:
     return {s for row in cells for s in re.findall(r"`(uipath-[a-z-]+)`", row[column])}
 
 
+@pytest.mark.parametrize("level", LEVELS)
+def test_template_data_model_use_table_is_the_checkers(level):
+    text = section(template(level), "Platform Dependencies")
+    kinds = [h.strip() for h in re.findall(r"^### (.+)$", text, re.M) if h.strip() in C["DEPENDENCY_KINDS"]]
+    assert kinds == [k for k in C["DEPENDENCY_KINDS"] if k in kinds], "the template's kinds are not in the checker's order"
+    assert "Data model use" in kinds
+    assert [c.lower() for c in table_after(text, "Component")[0]] == C["DF_USE_COLUMNS"]
+
+
 def test_mapping_guide_build_skills_are_checker_build_skills():
     listed = mapping_skills("Build Skills", 1)
     assert listed and listed - set(C["VALID_SKILLS"]) == set()
@@ -171,6 +180,7 @@ def test_section_pointers_resolve_in_the_skills_own_files(skill):
 # The requests sent to uipath-planner's edit, by the files that send them; each must be matched by an edit-guide row.
 EDIT_REQUESTS = {
     "The SDD was revised: update the genome": ("uipath-planner design", PLANNER / "references" / "design"),
+    "Apply an approved change": ("uipath-planner design", PLANNER / "references" / "design"),
     "Findings from `uipath-genome`": ("uipath-genome", BUILDER / "references"),
     "Apply the answers": ("uipath-genome", BUILDER / "references"),
 }

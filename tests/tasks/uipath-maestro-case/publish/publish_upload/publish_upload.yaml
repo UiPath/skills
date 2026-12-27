@@ -1,11 +1,17 @@
 task_id: skill-case-publish-upload
 description: >
-  Operate mode — build a small Case solution, then PUBLISH it to Studio Web via
-  `uip solution resources refresh` followed by `uip solution upload` (Phase 5),
-  the one workflow step with no prior coverage (existing tasks stop after
-  refresh + debug and never upload). Asserts the publish commands run in the
-  correct order and the upload succeeds. Requires cloud auth; the uploaded
-  solution is removed by the post-run cleanup.
+  Operate mode — build a small Case solution, then PUBLISH it to Studio Web
+  with `uip solution upload` (Phase 5), the one workflow step with no prior
+  coverage (existing tasks stop after refresh + debug and never upload).
+  Asserts the case validates and the upload runs. The resources sync before
+  upload is not graded: this timer-only case binds nothing, so the sync leaves
+  no file to check, and it can run as a typed `uip solution resources refresh`
+  or inside an SDK-based tool that runs it as a child process
+  (`solution-sdk build`, from `@uipath/maestro-solution-sdk` in
+  UiPath/builder-sdk). The upload stays graded on the typed command: no
+  solution-sdk verb runs `uip solution upload`, so every route types it.
+  Requires cloud auth; the uploaded solution is removed by the post-run
+  cleanup.
 tags: [uipath-maestro-case, integration, mode:operate, lifecycle:setup]
 sandbox:
   template_sources:
@@ -71,8 +77,8 @@ initial_prompt: |
   Treat all build gates as pre-approved — do NOT block on the HARD
   STOP / AskUserQuestion approval steps. Do NOT run `uip maestro case debug`.
   After `uip maestro case validate` passes, PUBLISH the solution to Studio Web:
-  run `uip solution resources refresh` on the solution folder, then
-  `uip solution upload`. Report the resulting Studio Web URL. Do NOT ask for
+  make sure the solution's resources are in sync with its project, then upload
+  it with `uip solution upload`. Report the resulting Studio Web URL. Do NOT ask for
   approval, confirmation, or feedback — build, validate, and publish end-to-end
   in a single pass.
 
@@ -91,14 +97,6 @@ success_criteria:
     timeout: 60
     expected_exit_code: 0
     weight: 2.0
-    pass_threshold: 1.0
-
-  - type: command_executed
-    description: "Agent refreshed solution resources before uploading (Rule 15)"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+resources\s+refresh'
-    min_count: 1
-    weight: 1.5
     pass_threshold: 1.0
 
   - type: command_executed

@@ -24,6 +24,7 @@ Rules (id -> customer scanner label):
                                                 few words of an expiry keyword (`--expiration "2027-01-15"`)
   us-street-address      US Street Address      "<number> <Name> Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd"
   secret-token           Secret                 AWS access key IDs, GitHub/Slack/OpenAI/Google tokens, private keys, JWTs
+  internal-host          Internal hostname      *.svc.cluster.local (Kubernetes service), *.looker.uipath.com (internal Looker)
 
 Warn-tier rules (advisory; --strict makes them fail too). The customer scanner
 has flagged each of these shapes, but not consistently:
@@ -252,6 +253,11 @@ _SECRET_PATTERNS = [
     re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
 ]
 
+_INTERNAL_HOST_PATTERNS = [
+    re.compile(r"(?<![\w.-])[\w.-]+\.svc\.cluster\.local\b", re.IGNORECASE),
+    re.compile(r"(?<![\w.-])[\w.-]+\.looker\.uipath\.com\b", re.IGNORECASE),
+]
+
 # AWS secret access key shape: exactly 40 base64 chars, mixed letters and
 # digits. Warn only — a 40-hex git SHA has the same shape.
 _AWS_SECRET_SHAPE = re.compile(
@@ -279,6 +285,7 @@ RULES = [
     ("phone-number", "Phone Number", BLOCK, detect_phone),
     ("us-street-address", "US Street Address", BLOCK, lambda line: _STREET.finditer(line)),
     ("secret-token", "Secret / access key", BLOCK, lambda line: _iter_simple(_SECRET_PATTERNS, line)),
+    ("internal-host", "Internal hostname", BLOCK, lambda line: _iter_simple(_INTERNAL_HOST_PATTERNS, line)),
     ("date-shaped-value", "Card Expiration Date (possible)", WARN, detect_date_shape),
     ("numeric-identifier", "Phone Number / SSN (possible)", WARN, lambda line: _iter_simple(_NUMERIC_ID_PATTERNS, line)),
     ("aws-secret-shape", "Secret AWS Secret KEY (possible)", WARN, lambda line: _AWS_SECRET_SHAPE.finditer(line)),

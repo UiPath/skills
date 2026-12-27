@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "InvoiceIntake",
+    "kind": "process",
+    "type": "flow",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "fde7dcc1-e6d2-4c0b-9875-ae059b226418",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "InvoiceIntake"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "Flow",
+      "name": "InvoiceIntake",
+      "package": {
+        "key": "aa561124-0cb2-4c54-a9c0-554d760c35a4"
+      },
+      "inputArguments": "{}",
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "08848793-a594-4aae-ab6f-9fc74b114826",
+    "files": []
+  }
+}

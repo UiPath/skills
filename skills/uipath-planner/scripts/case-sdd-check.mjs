@@ -15,7 +15,9 @@
 // with the SDD's `sla-status-change(...)` rows; § Personas has the template's six cells, Scope Case or Stages and only the
 // template's permission keys; an action task's **HITL Implementation:** is `Action App: <title>`, never another task's;
 // a task's Activation Mode is the same in its Tasks table row and its block; every value a condition compares a
-// Case Variable with is one its Default, a button or an Outputs row writes. Exit 1 with one FAIL line per defect.
+// Case Variable with is one its Default, a button, an Outputs row or a row of the decision table a business-rule task
+// runs writes; every decision table row can match (no FIRST row sits below a row that covers it) and no UNIQUE row
+// overlaps another; every decision table output is read. Exit 1 with one FAIL line per defect.
 import { existsSync, readFileSync } from "node:fs";
 
 const TASK_TYPES = new Set([
@@ -394,11 +396,99 @@ if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${un
   }
 }
 
+// decision tables (business-rules-guide.md § 2a): `#### DT<n>` blocks. Per table: its hit policy, the values each
+// output takes in its rows (an output column '→ <name>', or an Outputs cell '<name> = "<value>"'), the outputs a row
+// computes without a literal, the names it outputs and reads, and each row's input cells.
+const decisionTables = [];
+{
+  const lines = text.split("\n");
+  const raw = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  const NOT_INPUT = /^(#|rule|rules|test case|test cases|notes?|description|outputs?|input conditions?|conditions?)$/i;
+  for (let i = 0; i < lines.length; i++) {
+    const h = lines[i].match(/^(#{3,5})\s+(DT\d+)\b/);
+    if (!h) continue;
+    const t = { id: h[2], first: false, writes: new Map(), computed: new Set(), outputs: new Set(), reads: new Set(), rows: [], from: i, to: lines.length };
+    const write = (name, value) => { t.outputs.add(name); if (!t.writes.has(name)) t.writes.set(name, new Set()); t.writes.get(name).add(value); };
+    let header = null;
+    for (let j = i + 1; j < lines.length; j++) {
+      const s = lines[j].trim();
+      const hd = s.match(/^(#{1,6})\s/);
+      if (hd && hd[1].length <= h[1].length) { t.to = j; break; }
+      if (/^\*\*Hit policy:\*\*\s*`?FIRST\b/i.test(s)) t.first = true;
+      const names = s.match(/^\*\*(?:Typed )?(Inputs?|Outputs?):\*\*\s*(.*)$/i);
+      if (names) for (const m of names[2].matchAll(/`([A-Za-z]\w*)`/g)) (/^in/i.test(names[1]) ? t.reads : t.outputs).add(m[1]);
+      if (!s.startsWith("|")) { header = null; continue; }
+      if (/^\|[\s|:-]+\|$/.test(s)) continue;
+      const cells = raw(s);
+      if (!header) {
+        header = cells.map((c) => {
+          const out = c.match(/^(?:→|->)\s*`?([A-Za-z]\w*)/);
+          if (out) return { out: out[1] };
+          if (/^outputs?$/i.test(c)) return { outputs: true };
+          if (/^(input conditions?|conditions?)$/i.test(c)) return { condition: true };
+          if (NOT_INPUT.test(c)) return {};
+          const name = c.replace(/[`*]/g, "").trim();
+          if (/^[A-Za-z]\w*$/.test(name)) t.reads.add(name);
+          return { input: name };
+        });
+        continue;
+      }
+      const row = { n: cells[0], inputs: [], terms: null, out: [] };
+      cells.forEach((cell, k) => {
+        const col = header[k] ?? {};
+        if (col.out || col.outputs) row.out.push(cell.replace(/\s+/g, " "));
+        if (col.out) {
+          if (dash(cell)) return;
+          const literal = cell.replace(/^`|`$/g, "").match(/^"([^"]*)"$|^([A-Za-z][\w .-]*)$/);
+          if (literal && !t.reads.has(literal[2])) write(col.out, literal[1] ?? literal[2]);
+          else { t.outputs.add(col.out); t.computed.add(col.out); }
+        } else if (col.outputs) {
+          for (const m of cell.matchAll(/`?([A-Za-z]\w*)`?\s*=(?!=)\s*`?("([^"]*)"|[^;`]+)/g)) {
+            if (m[3] != null || /^(true|false|-?\d[\d.]*)$/.test(m[2].trim())) write(m[1], m[3] ?? m[2].trim());
+            else { t.outputs.add(m[1]); t.computed.add(m[1]); }
+          }
+          for (const m of cell.matchAll(/`([A-Za-z]\w*)`/g)) t.outputs.add(m[1]);
+        } else if (col.input !== undefined) row.inputs.push(cell);
+        else if (col.condition) {
+          // a condition written as backticked terms joined by 'and' is read whole; any other words leave it unread
+          const terms = [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1].replace(/\s+/g, " ").trim());
+          for (const term of terms) { const name = term.match(/^([A-Za-z]\w*)/)?.[1]; if (name) t.reads.add(name); }
+          const rest = cell.replace(/`[^`]+`/g, "").replace(/\band\b/gi, "").replace(/[\s,;.]+/g, "");
+          row.terms = dash(cell) ? [] : rest === "" && terms.length ? terms : null;
+        }
+      });
+      t.rows.push(row);
+    }
+    decisionTables.push(t);
+    i = t.to - 1;
+  }
+  // a row an earlier row covers: every input it matches, the earlier row matches too (cells and terms compared as
+  // written). Under FIRST only a covered row with another outcome is a defect: one that repeats it loses nothing.
+  const covers = (a, b) => (a.inputs.length
+    ? a.inputs.length === b.inputs.length && a.inputs.every((cell, k) => dash(cell) || cell === b.inputs[k])
+    : a.terms != null && b.terms != null && a.terms.every((term) => b.terms.includes(term)));
+  for (const t of decisionTables) {
+    t.rows.forEach((b, j) => {
+      const a = t.rows.slice(0, j).find((earlier) => (t.first
+        ? covers(earlier, b) && earlier.out.join("|") !== b.out.join("|")
+        : covers(earlier, b) || covers(b, earlier)));
+      if (!a) return;
+      if (t.first) fails.push(`${t.id} row ${b.n} never matches: row ${a.n} above it matches every input it does, and the hit policy is FIRST — put the exception above the row that catches it, or narrow row ${a.n} (business-rules-guide.md § 2a)`);
+      else fails.push(`${t.id} rows ${a.n} and ${b.n} both match every input row ${covers(a, b) ? b.n : a.n} matches — UNIQUE rows never overlap: narrow one, or make the order the rule with FIRST and the exception above (business-rules-guide.md § 2a)`);
+    });
+  }
+}
+
 // value closure: a value a condition compares a declared variable with is one something writes. Writers of a
-// value: the variable's Default, a button's Maps To or an Outputs row '<name> = …' holding it. A producer whose
-// values the SDD cannot list (an In argument, a trigger field, a '-> <name>' of a task that is not an action
-// task, a computed '<name> = …' with no literal) leaves the variable unchecked; an action task's form field
-// '-> <name>' names no value, so it is no writer of one.
+// value: the variable's Default, a button's Maps To, an Outputs row '<name> = …' holding it, or a row of a decision
+// table whose output a business-rule task maps to it ('| <output> | -> <name> |'). A producer whose values the SDD
+// cannot list (an In argument, a trigger field, a '-> <name>' of a task that is neither an action task nor a
+// business-rule task whose table is in this SDD, a computed '<name> = …' with no literal) leaves the variable
+// unchecked; an action task's form field '-> <name>' names no value, so it is no writer of one.
+const ruleFed = new Map(); // case variable -> the decision output a business-rule task maps to it
+const ruleTasks = new Set(); // the display names of the business-rule tasks
+// a condition on one task's output, referenced directly: vars.$xref('<Stage>','<Task>','<output>') === "<value>"
+const XREF = /\bvars\.\$xref\(\s*(["'])([^"']*)\1\s*,\s*(["'])([^"']*)\3\s*,\s*(["'])([^"']*)\5\s*\)/g;
 {
   const written = new Map(), open = new Set();
   const literals = (s) => [...s.matchAll(/(["'])([^"']*)\1/g)].map((m) => m[2]);
@@ -406,16 +496,19 @@ if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${un
     if (v.cat === "In" || v.trig) open.add(name);
     if (v.def) written.set(name, new Set([v.def.replace(/^[`"']+|[`"']+$/g, "")]));
   }
-  let type = null;
+  let type = null, taskName = null;
   for (const line of text.split("\n")) {
     const s = line.trim();
-    if (/^#{1,5}\s/.test(s)) { type = null; continue; }
+    if (/^#{1,5}\s/.test(s)) { type = null; taskName = s.match(/^#####\s+Task\s+S?\d+\.\d+:\s*(.+?)\s*$/)?.[1] ?? null; continue; }
     const ty = s.match(/^\*\*Type:\*\*\s*`?([A-Za-z-]+)/);
-    if (ty) { type = ty[1]; continue; }
+    if (ty) { type = ty[1]; if (type === "business-rule" && taskName) ruleTasks.add(strip(taskName)); continue; }
     if (!s.startsWith("|")) continue;
+    let previous = "";
     for (const cell of s.replace(/^\||\|$/g, "").split("|").map((c) => c.trim().replace(/^`|`$/g, ""))) {
       const extract = cell.match(/^->\s*([A-Za-z]\w*)$/);
+      if (extract && type === "business-rule") { ruleFed.set(extract[1], previous.replace(/[`*]/g, "")); continue; }
       if (extract) { if (type !== "action") open.add(extract[1]); continue; }
+      previous = cell;
       const set = cell.match(/^([A-Za-z]\w*)\s*=(?!=)\s*(.+)$/);
       if (!set) continue;
       const values = literals(set[2]);
@@ -424,6 +517,15 @@ if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${un
       for (const v of values) written.get(set[1]).add(v);
     }
   }
+  // a business-rule output takes the values the rows of its decision table give it; with no table here, it is open
+  const decidedBy = new Map();
+  for (const [name, output] of ruleFed) {
+    const tables = decisionTables.filter((t) => [output, name].some((o) => t.writes.has(o) || t.computed.has(o)));
+    if (!tables.length || tables.some((t) => [output, name].some((o) => t.computed.has(o)))) { open.add(name); continue; }
+    if (!written.has(name)) written.set(name, new Set());
+    for (const t of tables) for (const o of [output, name]) for (const v of t.writes.get(o) ?? []) written.get(name).add(v);
+    decidedBy.set(name, tables.map((t) => t.id).join(", "));
+  }
   const unwritten = new Map();
   for (const m of text.matchAll(/\bvars\.([A-Za-z]\w*)\s*[!=]==?\s*(["'])([^"']+)\2/g)) {
     const [, name, , value] = m;
@@ -431,9 +533,39 @@ if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${un
     if (!unwritten.has(name)) unwritten.set(name, new Set());
     unwritten.get(name).add(value);
   }
+  // a business-rule task's output referenced directly takes the values its decision table's rows give
+  for (const m of text.matchAll(new RegExp(String.raw`${XREF.source}\s*[!=]==?\s*(["'])([^"']+)\7`, "g"))) {
+    const [task, output, value] = [strip(m[4]), m[6], m[8]];
+    if (!ruleTasks.has(task)) continue;
+    const tables = decisionTables.filter((t) => t.writes.has(output) || t.computed.has(output));
+    if (!tables.length || tables.some((t) => t.computed.has(output))) continue;
+    if (tables.some((t) => t.writes.get(output).has(value))) continue;
+    const name = `${task}.${output}`;
+    decidedBy.set(name, tables.map((t) => t.id).join(", "));
+    if (!unwritten.has(name)) unwritten.set(name, new Set());
+    unwritten.get(name).add(value);
+  }
   for (const [name, values] of unwritten) {
     const list = [...values].map((v) => `"${v}"`).join(", ");
+    if (decidedBy.has(name)) {
+      fails.push(`${name}: a condition compares it with ${list} and no row of ${decidedBy.get(name)}, the decision that sets it, gives ${values.size > 1 ? "those values" : "that value"} — add the row the source states (an exception row above the ordinary one under FIRST); a route that waits on it never fires`);
+      continue;
+    }
     fails.push(`${name}: a condition compares it with ${list} and nothing writes ${values.size > 1 ? "those values" : "that value"} — the task that decides or receives the outcome sets it: a button's Maps To, or an Outputs row '${name} = "<value>"' (an action task's form field '-> ${name}' names no value); a route that waits on it never fires`);
+  }
+}
+
+// every decision table output is read: a business-rule task maps it to a Case Variable ('| <output> | -> <name> |'),
+// a condition or binding reads it (vars.<name>), or another decision table takes it as an input
+{
+  const read = new Set([...text.matchAll(/\bvars\.([A-Za-z]\w*)/g)].map((m) => m[1]));
+  for (const m of text.matchAll(XREF)) read.add(m[6]);
+  for (const m of text.matchAll(/<-\s*"[^"]*"\."[^"]*"\.([A-Za-z]\w*)/g)) read.add(m[1]);
+  for (const [name, output] of ruleFed) { read.add(output); read.add(name); }
+  for (const t of decisionTables) {
+    const others = new Set(decisionTables.filter((o) => o !== t).flatMap((o) => [...o.reads]));
+    const unread = [...t.outputs].filter((o) => !read.has(o) && !others.has(o) && !/^rules?Version$/i.test(o));
+    if (unread.length && (ruleFed.size || ruleTasks.size)) fails.push(`${t.id} decides ${unread.join(", ")} and nothing reads ${unread.length > 1 ? "them" : "it"} — map each to the Case Variable the step that needs it reads, in the business-rule task's Outputs ('| <output> | -> <variable> |'), or drop the output; a rule whose result nothing reads changes nothing (business-rules-guide.md § 2a)`);
   }
 }
 

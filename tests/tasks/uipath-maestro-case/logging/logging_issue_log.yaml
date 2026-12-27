@@ -157,8 +157,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "build-issues.md carries the issue-log header naming this case (per logging/impl-json.md dump template)"
-    command: "for p in tasks/build-issues.md TimerLogCase/TimerLogCase/tasks/build-issues.md; do grep -q Build \"$p\" 2>/dev/null && grep -q TimerLogCase \"$p\" && exit 0; done; exit 1"
+    description: "build-issues.md has a markdown heading line naming this case (any heading wording)"
+    command: "for p in tasks/build-issues.md TimerLogCase/TimerLogCase/tasks/build-issues.md; do grep -qE '^#+[[:space:]].*TimerLogCase' \"$p\" 2>/dev/null && exit 0; done; exit 1"
     timeout: 10
     expected_exit_code: 0
     weight: 2.0

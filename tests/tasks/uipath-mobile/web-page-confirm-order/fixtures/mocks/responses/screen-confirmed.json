@@ -1,0 +1,62 @@
+{
+  "Result": "Success",
+  "Code": "ScreensGet",
+  "Data": {
+    "Session": "web",
+    "Platform": "Android",
+    "Context": "CHROMIUM",
+    "Url": "https://parcelpoint.example/confirmed",
+    "Title": "Order confirmed",
+    "Width": 412,
+    "Height": 760,
+    "NodeCount": 3,
+    "WebViews": 0,
+    "ElementCount": 3,
+    "HiddenRows": 0,
+    "Elements": {
+      "Columns": [
+        "Ref",
+        "Class",
+        "Text",
+        "Id",
+        "Description",
+        "X",
+        "Y",
+        "Flags"
+      ],
+      "Rows": [
+        [
+          "e1",
+          "h1",
+          "Order confirmed",
+          "",
+          "",
+          206,
+          80,
+          ""
+        ],
+        [
+          "e2",
+          "p",
+          "Your label is ready",
+          "",
+          "",
+          206,
+          150,
+          ""
+        ],
+        [
+          "e3",
+          "a",
+          "Back to start",
+          "",
+          "/",
+          206,
+          230,
+          "clickable"
+        ]
+      ]
+    },
+    "Screenshot": "__SANDBOX__/mobile-state/web/screens/0003.png"
+  }
+}

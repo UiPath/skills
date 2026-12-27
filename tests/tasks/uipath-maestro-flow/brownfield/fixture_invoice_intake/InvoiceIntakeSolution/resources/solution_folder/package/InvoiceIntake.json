@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "InvoiceIntake",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "fde7dcc1-e6d2-4c0b-9875-ae059b226418",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "InvoiceIntake"
+    },
+    "locks": [],
+    "key": "aa561124-0cb2-4c54-a9c0-554d760c35a4",
+    "files": []
+  }
+}

@@ -50,7 +50,9 @@ the template markers a
 stage or task block lost (`**Design Rationale:**`, `**Activation Mode:**`, `**Entry Condition:**`, `**Task envelope**`),
 a `**Type:**` outside the task types, an SLA Response Map row that breaks the template's cell rules, a Personas row
 off the template's six cells or permission keys, an action task's `**HITL Implementation:**` that is not
-`Action App: <title>` or names another task, and a Tasks-table Activation Mode that differs from its task block's.
+`Action App: <title>` or names another task, a Tasks-table Activation Mode that differs from its task block's, a
+value a condition waits on that nothing writes or no row of its decision table gives, a decision-table row that
+never matches or overlaps a `UNIQUE` row, and a decision output nothing reads.
 
 Draft repairs — the only changes beside the template's rules and the rules above:
 1. `user-selected-stage` repair per case-product-guide.md § Repairing a `user-selected-stage` lane; wording such as
@@ -145,7 +147,9 @@ CONFORMANCE CHECKLIST — 21 items.
  10. Every `=vars.X` is a Case Variables row; every consumed variable not `In` has a producer (an Outputs row
      `-> X`, an assignment, a Default, a sourceTriggers entry); every `Out` variable a Default or a producing
      Outputs row; every Buttons `Maps To` target is a declared variable, `taskOutcome`, or read outside the
-     Buttons tables.
+     Buttons tables. Every value a condition compares a `business-rule` output with is given by a row of its
+     decision table; under `FIRST` an exception row sits above every row that matches the same input; every
+     decision-table output is mapped to a variable something reads (business-rules-guide.md § 2a).
  Structure and liveness
  11. Every task Entry Condition, Stage Entry and Stage Exit table has a body row; some stage enters on
      `case-entered`; Case Triggers has a row; Case Exit Conditions has a Marks `Yes` row and no two identical

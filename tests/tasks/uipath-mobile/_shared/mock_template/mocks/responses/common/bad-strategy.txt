@@ -1,0 +1,1 @@
+error: option '--strategy <name>' argument '__OPT:--strategy__' is invalid. Allowed choices are accessibility-id, id, xpath, css, uiautomator, class-chain.

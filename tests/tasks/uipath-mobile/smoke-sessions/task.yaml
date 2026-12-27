@@ -1,0 +1,88 @@
+task_id: skill-mobile-smoke-sessions
+description: >
+  Smoke test on the real CLI, with no device and no Appium server: list the
+  sessions of an empty state folder and read the screen of a session that does
+  not exist, and save what the CLI answered to each. Exercises the JSON output
+  contract the skill teaches (`Data`, `ErrorCode`, `Retry`). The check script
+  also asks the installed CLI for the help of every `uip mobile` command the
+  skill names, so a renamed or removed command fails here.
+tags: [uipath-mobile, smoke, 'mode:operate', 'lifecycle:discover']
+
+sandbox:
+  python: {}
+reference:
+  directory: .
+
+initial_prompt: |
+  No phone and no Appium server are needed for this task.
+
+  Use `mobile-state` in the current directory as the state folder of
+  `uip mobile`. Save the CLI's JSON answer to listing the sessions as
+  `sessions-list.json`, and its JSON answer to reading the screen of the
+  session named `demo` as `screens-get.json`.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-mobile skill"
+    skill_name: "uipath-mobile"
+    expected_skill: "uipath-mobile"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent listed the sessions with uip mobile sessions list"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+mobile\s+sessions\s+list\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent read the screen with uip mobile screens get"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+mobile\s+screens\s+get\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: json_check
+    description: "sessions-list.json is the CLI's answer for an empty state folder: Success with no sessions"
+    path: "sessions-list.json"
+    assertions:
+      - expression: "Result"
+        operator: "equals"
+        expected: "Success"
+      - expression: "Code"
+        operator: "equals"
+        expected: "SessionsList"
+      - expression: "length(Data)"
+        operator: "equals"
+        expected: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: json_check
+    description: "screens-get.json is the CLI's answer for a session that does not exist: a not_found failure a retry does not fix"
+    path: "screens-get.json"
+    assertions:
+      - expression: "Code"
+        operator: "equals"
+        expected: "ScreensGet"
+      - expression: "ErrorCode"
+        operator: "equals"
+        expected: "not_found"
+      - expression: "Retry"
+        operator: "equals"
+        expected: "RetryWillNotFix"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The installed CLI has every uip mobile command the skill names"
+    command: python3 $REFERENCE_DIR/check_smoke_sessions.py
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+run_limits: {max_turns: 30}

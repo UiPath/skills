@@ -7,7 +7,7 @@ A refactor whose source cannot be reached, such as a catalogue entry built for a
 ## The contract
 
 1. **Kept:** every rule, outcome, wait, retry and attempt count, every message, mail and log text word for word — a log line in the log the target keeps, wherever that is — the schedule and its time zone, and every output the source leaves — the records, files, mails, messages, tags and statuses it writes, with their names, fields, recipients and formats, the source's own run log aside, which the genome's Error Handling and Configuration Questions decide. Readers outside the export can depend on any output, so none is reshaped or dropped because nothing in the export reads it. A date the source takes from the clock keeps the source's clock: a rebuild that starts at another hour or in another time zone computes the date the source's run would have used.
-2. **Changed only with a reason**, and each change is a row of the refactor plan (§ Refactor plan) or of the correspondence table:
+2. **Changed only with a reason:** a change of an output is a row of the refactor plan (§ Refactor plan); a change of how is stated in the annotation of the node it changes ([execution-guide.md § 2.2](execution-guide.md), names and texts), or, with no node to carry it (a step, a dependency or a workaround dropped), in a line of the README's Decisions ([completion-report-guide.md](completion-report-guide.md)); the correspondence table, when written, has a row for each. The reasons:
    - a source defect, as the genome's defect index says the rebuild follows ([genome-reading-guide.md § Source Defects](genome-reading-guide.md));
    - a user ruling written in the genome;
    - a refactor answer (§ Refactor questions);
@@ -32,7 +32,7 @@ Rules:
 
 1. The answers are recorded under `Refactor` in the Configuration Answers, one line per component: `<component> — modes <both | dry run | none> — run record <yes | no> — connections <kept | <service account>> — rulings <defect: intent | source>, …`. A ruling is a genome edit, offered to `uipath-planner` before the first project ([configuration-questions-guide.md](configuration-questions-guide.md) rule 4b), so the genome states the contract the rebuild follows; it becomes a plan difference (§ Refactor plan).
 2. Unattended runs take the Recommended option of every refactor question, as [configuration-questions-guide.md](configuration-questions-guide.md) takes every default. A ruling with none Recommended is answered by no default: the build follows the genome as written and the entry stays open, as that guide's Open decisions state. The Source Map's `Requested change` row is the user's own answer to the topics it names: each is answered, never asked again, and recorded `(from the refactor answers)` — `(from the request)` where the row marks the decision so — in the Configuration Answers and the completion report.
-3. A retired or folded component is built as every build builds one: [execution-guide.md § 1.4](execution-guide.md), retired and folded components.
+3. A retired or folded component is built as every build builds one: [process-build-guide.md § Retired and folded components](process-build-guide.md).
 4. The split questions are asked only for the components whose target is an RPA process: any other target works its items in its own loop, and every outcome the Transactional Shape lists is still owed — each item retried and reported on its own, one item's failure never ending the others.
 
 ## Refactor plan
@@ -40,13 +40,13 @@ Rules:
 Written to `refactor-plan.md` in the hand-off folder ([completion-report-guide.md](completion-report-guide.md)) once the questions are answered and before any project is created, and read by every group:
 
 1. **Decisions:** the refactor answer line of each component (§ Refactor questions rule 1), then the projects the genome's Components and Build With rows name, each with its product; projects are created ([execution-guide.md § 1.4](execution-guide.md)), groups planned (§ 2.1), built through the target's owning skill (§ 2.2) and wired (§ 2.3) from those rows and the genome's Handoffs.
-2. **Differences:** one row per output the rebuild produces differently from the source — `# | Source | Rebuild | Reason` — the reason one of the contract's (a defect with its index row, a ruling with its date, an answer, a UiPath limit with its finding, a retry made safe). A change of how that leaves every output the same is a row of the correspondence table, not of this table.
+2. **Differences:** one row per output the rebuild produces differently from the source — `# | Source | Rebuild | Reason` — the reason one of the contract's (a defect with its index row, a ruling with its date, an answer, a UiPath limit with its finding, a retry made safe). A change of how that leaves every output the same is no row of this table (§ The contract rule 2).
 3. **Kept outputs:** each store, file, mail, message and tag the source writes and the rebuild writes the same way, with its name and fields or recipients: the list the comparison and the characterization tests check.
 4. **Not proven until it runs:** each assumption the offline build cannot prove — a connector's answer shape, a trigger's input, a limit, an identity's access — with the run that first shows it (the first shadow run, the write test, the first live run) and what the rebuild does when it is wrong. Groups add the assumptions they meet.
 
 **The capability probe runs before the plan fixes the shape.** A behaviour the target's documentation leaves open and the shape turns on — whether a queue refuses a reference again once its item succeeded, whether a trigger can start that kind of project, the answer shape of a call — is tried in a throwaway project outside the build, which confirms the target runs what the steps need; the result goes into the plan's Decisions. A probe that needs a tenant runs only in a folder of its own that the user allows for it; without one, the plan takes the behaviour the documentation states, lists it under Not proven with the design the build falls back to when it is wrong, and names the probe as a cutover step before the shadow run. A capability found missing, by the probe or later in the build, stops that component: the plan records the finding, and the completion report names it as a `uipath-planner` edit of the component's target; the other components build on.
 
-The build names its own steps and groups them for the target — a refactor, not a migration — each display name saying what the step does in the business's words, and keeps every text a person or another system reads as the source spells it. The correspondence table of [source-migration-guide.md § What the executor records](source-migration-guide.md) is written per component, with every source workflow and step the rebuild does not keep under its own name and place; its Reason cell cites a plan row, a fold, a retirement or the kind of how-change.
+The build names its own steps and groups them for the target — a refactor, not a migration — each display name saying what the step does in the business's words, and keeps every text a person or another system reads as the source spells it. A node the rebuild does not keep under its source's name and place carries the annotation [execution-guide.md § 2.2](execution-guide.md) states; the correspondence table of [source-migration-guide.md § What the executor records](source-migration-guide.md), when written, has its Reason cell cite a plan row, a fold, a retirement or the kind of how-change.
 
 ## Characterization
 
@@ -100,7 +100,7 @@ How the build reads a UiPath source's Source Map rows ([genome-reading-guide.md 
 | Row | The build reads it for |
 |---|---|
 | The source | the project or solution the carry-over (§ The contract rule 5) reads, and the one the cutover retires |
-| A workflow step | the source workflow whose rules and texts the step's characterization tests check (§ Characterization), and the source side of the correspondence table |
+| A workflow step | the source workflow whose rules and texts the step's characterization tests check (§ Characterization), and the source objects a `Built from` annotation names |
 | A test case | the test case and its checkpoints, migrated and kept |
 | A step's data set | the data variation file carried over (§ The contract rule 5) and used as characterization inputs |
 | Inventory | what the carry-over covers |

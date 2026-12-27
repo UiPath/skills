@@ -1,12 +1,12 @@
 # Data Model Check Guide — phase 7, the check report and the reconciliation
 
-Phase 7 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): validate the artifact set as a whole, list every class not realized, and report every place the declared model and the built entities or the discovered system disagree. Read it when the target YARRRML is written. The phase contracts, the ledger and the hard constraints stay in the pipeline guide.
+Phase 7 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): validate the artifact set as a whole, list every class not realized, and report every place the declared model and the built entities or the discovered system disagree. Read it when the target YARRRML is written. The phase contracts and the hard constraints stay in the pipeline guide, and the ledger in [data-model-ledger-guide.md](data-model-ledger-guide.md).
 
 Two halves, and they fail differently. The **validation** half asks whether the artifacts are consistent, and a failure there is a defect to fix. The **reconciliation** half asks where the business model, the system of record and the platform disagree, and nothing there is a failure at all: it is the finding the pack was walked to produce, never a gate.
 
 ## Where the report lives
 
-`<MODEL_NAME>-check.json`, beside the `.ofn`. **Its shape — every field, its type, whether it is required, and a worked example — is [data-model-output-shapes-guide.md § Shape — the check report](data-model-output-shapes-guide.md); this guide owns what each part means.** The parts, in the order the shape lists them: `verdict`, `realization`, `crossFileChecks`, `sourceChecks`, `joinChecks`, `nativeReadBack`, `datatypeAgreement`, `reconciliation`, `coverage`, `openItems`, `notPerformed`.
+`<MODEL_NAME>-check.json`, beside the `.ofn`. **Its shape — every field, its type, whether it is required, and a worked example — is [data-model-output-shapes-guide.md § Shape — the check report](data-model-output-shapes-guide.md); this guide owns what each part means.** The parts, in the order the shape lists them: `verdict`, `realization`, `crossFileChecks`, `sourceChecks`, `joinChecks`, `nativeReadBack`, `datatypeAgreement`, `reconciliation`, `coverage`, `openItems`, `notPerformed`. Phase 7 also writes the access contract, by the rules of [data-model-access-contract-guide.md](data-model-access-contract-guide.md).
 
 The report is machine-read, like every artifact of the pack: nothing in it is rendered for a person, and a `state` string is a value a parser branches on rather than a sentence. **`verdict[].state` is `clear` or `blocked` and nothing else** — a verdict of "mostly clear" is not checkable — with the blocking exceptions in `blockedBy`.
 
@@ -19,7 +19,7 @@ The reconciliation half is a **view over the ledger** — it re-presents decisio
 | Part | Performed by |
 |---|---|
 | which classes were realized, in which lane, and which were dropped | the run (§ Realization) |
-| the cross-file checks between the `.ofn`, the SHACL file, the manifest and the target YARRRML | the run (§ The cross-file checks) |
+| the cross-file checks between the `.ofn`, the SHACL file, the partition manifest, the manifest, the target YARRRML and, where one was handed over, the usage profile | the run (§ The cross-file checks) |
 | the native read-back | the compiler at phase 5; this phase reads `<MODEL_NAME>-result.json` (§ Native read-back) |
 | the join checks | phase 3; this phase reports them (correspondence guide phase 3 § Join feasibility) |
 | the datatype-agreement rule | the run (§ The agreement rule) |
@@ -28,7 +28,7 @@ The reconciliation half is a **view over the ledger** — it re-presents decisio
 
 ## Realization
 
-**Every class of the model, once.** `realization` lists each class with its lane (`native` or `federated`, or `reused` for an existing entity: partition guide § Reused entities), the entities that carry it, or `dropped` with the gate or exception that dropped it (ingest guide phase 2 § From a source of record to a connector, or *source of record pending* at phase 1). A class absent from this list is the defect § Principles rule 11 forbids. A dropped class is not a failure of the report — it is a finding for the model's owner and the Developer, with its recommendation from the ledger.
+**Every class of the model, once.** `realization` lists each class with its lane (`native` or `federated`, or `reused` for an existing entity: partition guide § Reused entities), the entities that carry it, or `dropped` with the gate or exception that dropped it (ingest guide phase 2 § From a source of record to a connector, or *source of record pending* at phase 1). `entities` names every entity that holds the class's fields; for a class in an access-path group that is more than one, and the target YARRRML records which of them it is mapped from. A class absent from this list is the defect § Principles rule 11 forbids. A dropped class is not a failure of the report — it is a finding for the model's owner and the Developer, with its recommendation from the ledger.
 
 ## Unmapped properties
 
@@ -52,8 +52,9 @@ The run reads the files on disk, never its own record of them, and records each 
 | 4 | `tablesCreated` | every `table:` names an entity `<MODEL_NAME>-result.json` reports created |
 | 5 | `propertiesCovered` | every data and object property of **every** class is mapped in some block, or is a row of the report's `unmapped` with its reason (§ Unmapped properties) |
 | 6 | `subjectsAgree` | all blocks of one class mint one subject: the same template, over a column that holds the class's key. Which column depends on the block's kind (§ Which column a subject reads) |
-| 7 | `traceComplete` | every manifest field carrying `property` appears in the target YARRRML under that property's IRI |
+| 7 | `traceComplete` | every manifest field that carries a property (a native field's `property`, an entry of a connector source's `properties`) appears under that property's IRI in a block whose `table:` is the entity carrying the field, on the column the result's read-back gives that field. A column an entity carries for a class whose `realizes` role there is `view` is exempt: the class is mapped from its access-path entity ([data-model-mapping-guide.md § A class with an entity of its own](data-model-mapping-guide.md#a-class-with-an-entity-of-its-own)), or deferred with it. Read the role from the manifest's `realizes`; the plan's trace and the result's give every connector column the role `federated` |
 | 8 | `shapesTargetDeclared` | every `sh:targetClass`, `sh:path` and `sh:class` names a declared term |
+| 9 | `usageServed` | one result row per row of `<MODEL_NAME>-usage.json`, its `use:` id in `subject`, or for a row with no `id` the profile's path and the row's position in `rows`. `fail`, whatever else holds, for a row an exception of phase 4's profile step names in `subject` or, for a row with no `id`, by its position in `needs`, and for a `write` or `read-write` row on a federated class, whose entity is read-only: its `message` says so and, for a `read-write` row, whether its read side meets the test below. Otherwise `pass` when the row's class is in `realization`, its lane not `dropped`; for a reading `access` on a federated class, a `federated star` or `federated single-source` group holds a cell of the class, has its `primaryCell` over that cell's object and its entity reported created in `<MODEL_NAME>-result.json`; and the row has at least one way (access-contract rules 9–11). The ways are read off the artifacts alone, so are derived before this check runs. An entity created but not imported into the solution passes; `message` names the import's exception. Where every class of `with` is reached, `message` also names the route followed and each other link not followed, as access-contract rule 10 fixes them. A `fail`'s `message` names what is missing — the start class's realization, its entity, for a class the two-entity cover splits both records access-contract rule 9 found and that the start cannot be decided, or each class of `with` that no usable link reaches, each link that stops it and the record a link was refused for — and the `E<n>` explaining it where one exists: the profile step's, a create refusal's, a deferral's, a dropped class's or a `blocked` link's. With no usage profile the check goes in `notPerformed`, its `why` that none was handed over |
 
 ### Which column a subject reads
 
@@ -179,7 +180,7 @@ Two counts, both reported rather than fixed.
 ## Stops
 
 1. **An exception still open in the ledger blocks its artifact**, and the verdict table names which exception blocks what. A report that lists an open exception and still calls the artifact clear is wrong.
-2. **A missing reading is not a passing comparison.** A cell with no observed type, an entity whose columns were never read back, a declared `sh:minCount` or `sh:maxLength` with no channel to check it against, a join to a native side: each is reported as unverified, by name. A whole **check** that did not run goes in `notPerformed` with the reason — `uip ont validate`, every run, because of the namespace; the source checks when no class is federated; anything outside the pipeline. Without `notPerformed` a check that never ran is indistinguishable from one that passed.
+2. **A missing reading is not a passing comparison.** A cell with no observed type, an entity whose columns were never read back, a declared `sh:minCount` or `sh:maxLength` with no channel to check it against, a join to a native side: each is reported as unverified, by name. A join that passed with no containment reading is reported with `warning: true` and `containment: null`, never as a bare pass. A whole **check** that did not run goes in `notPerformed` with the reason — `uip ont validate`, every run, because of the namespace; the source checks when no class is federated; anything outside the pipeline. Without `notPerformed` a check that never ran is indistinguishable from one that passed.
 
 ## Anti-patterns
 

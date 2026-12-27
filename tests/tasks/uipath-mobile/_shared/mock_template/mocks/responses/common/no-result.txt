@@ -1,0 +1,1 @@
+error: required option '--result <result>' not specified

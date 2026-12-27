@@ -1,0 +1,12 @@
+Usage: uip mobile traces start [options]
+
+Start the trace of a test run on an open session: step 1 is open, and every
+action is recorded in the open step
+
+Options:
+  --session <name>    Session name: up to 64 letters, digits, '-' and '_'
+  --input <path>      JSON file with the trace id, the title and the number of
+                      test steps
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

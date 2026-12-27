@@ -1,0 +1,27 @@
+{
+  "Result": "Success",
+  "Code": "SessionsList",
+  "Data": [
+    {
+      "Name": "signin",
+      "Status": "Open",
+      "Platform": "Android",
+      "AppId": "com.example.parcelpoint",
+      "CreatedAt": "2026-12-07T12:04:38.167Z"
+    },
+    {
+      "Name": "parcel",
+      "Status": "Closed",
+      "Platform": "Android",
+      "AppId": "com.example.parcelpoint",
+      "CreatedAt": "2026-12-07T12:04:37.113Z"
+    }
+  ],
+  "Pagination": {
+    "Returned": 2,
+    "Limit": 20,
+    "Offset": 0,
+    "Total": 2,
+    "HasMore": false
+  }
+}

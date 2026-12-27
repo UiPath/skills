@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Intake",
+    "kind": "process",
+    "type": "flow",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "ebd61259-49ba-4d16-b557-61af75c4db33",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "Intake"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "Flow",
+      "name": "Intake",
+      "package": {
+        "key": "83c0fa59-e8ec-4d4b-b6ee-e3a1eee609d9"
+      },
+      "inputArguments": "{}",
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "b5f1ce19-451d-4fb3-bcf5-47492537c502",
+    "files": []
+  }
+}

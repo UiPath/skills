@@ -454,6 +454,10 @@ def _outlook_receive_task(payload: str) -> ET.Element:
     )
 
 
+def _on_inbox_x(grader, task: ET.Element) -> bool:
+    return grader.has_subject_contains_filter(task, ["X"])
+
+
 def test_waitfor_reads_only_the_runtime_body_filter() -> None:
     grader = _load("check_outlook_waitfor_email")
 
@@ -463,7 +467,7 @@ def test_waitfor_reads_only_the_runtime_body_filter() -> None:
         '"tree":{"filters":[{"id":"subject","operator":"Contains","value":"TestWaitFor"}]}}'
         "]]></uipath:input>"
     )
-    assert not grader.has_subject_contains_filter(untargeted)
+    assert not _on_inbox_x(grader, untargeted)
 
     tree_only = _outlook_receive_task(
         '<uipath:input name="metadata" type="json"><![CDATA['
@@ -471,7 +475,7 @@ def test_waitfor_reads_only_the_runtime_body_filter() -> None:
         '{"id":"subject","operator":"Contains","value":"TestWaitFor"}]}}}'
         "]]></uipath:input>"
     )
-    assert not grader.has_subject_contains_filter(tree_only)
+    assert not _on_inbox_x(grader, tree_only)
 
     body = _outlook_receive_task(
         '<uipath:input name="body" type="json" target="body"><![CDATA['
@@ -479,7 +483,7 @@ def test_waitfor_reads_only_the_runtime_body_filter() -> None:
         '(contains(subject, \'TestWaitFor\'))"},"queryParams":{"parentFolderId":"X"}}'
         "]]></uipath:input>"
     )
-    assert grader.has_subject_contains_filter(body)
+    assert _on_inbox_x(grader, body)
 
 
 def _waitfor_body(expression: str, query_params: str = '{"parentFolderId":"X"}') -> ET.Element:
@@ -498,21 +502,74 @@ def test_waitfor_rejects_negated_subject_clause() -> None:
         "!(contains(subject, 'TestWaitFor'))",
         "not contains(subject, 'TestWaitFor')",
         "(contains(subject, 'TestWaitFor')) == false",
+        "contains(subject, 'TestWaitFor') || true",
+        "contains(subject, 'TestWaitFor') || contains(subject, 'Other')",
     ):
-        assert not grader.has_subject_contains_filter(_waitfor_body(scope + negated)), negated
+        assert not _on_inbox_x(grader, _waitfor_body(scope + negated)), negated
+
+
+def test_waitfor_requires_the_subject_clause_in_exact_case() -> None:
+    grader = _load("check_outlook_waitfor_email")
+    scope = "(parentFolderId == 'X') && "
+
+    assert _on_inbox_x(grader, _waitfor_body(scope + "contains(subject,'TestWaitFor')"))
+    for wrong_case in ("contains(Subject,'TestWaitFor')", "Contains(subject,'TestWaitFor')", "CONTAINS(SUBJECT,'TestWaitFor')"):
+        assert not _on_inbox_x(grader, _waitfor_body(scope + wrong_case)), wrong_case
 
 
 def test_waitfor_requires_inbox_scope() -> None:
     grader = _load("check_outlook_waitfor_email")
     subject = "(contains(subject, 'TestWaitFor'))"
 
-    assert not grader.has_subject_contains_filter(_waitfor_body(subject))
-    assert not grader.has_subject_contains_filter(
+    assert not _on_inbox_x(grader, _waitfor_body(subject))
+    assert not _on_inbox_x(grader, 
         _waitfor_body("(parentFolderId == 'X') && " + subject, "{}")
     )
-    assert not grader.has_subject_contains_filter(
+    assert not _on_inbox_x(grader, 
         _waitfor_body("(parentFolderId == 'Y') && " + subject)
     )
+
+
+def test_waitfor_requires_the_live_inbox_id() -> None:
+    grader = _load("check_outlook_waitfor_email")
+    task = _waitfor_body("(parentFolderId == 'X') && (contains(subject, 'TestWaitFor'))")
+
+    assert grader.has_subject_contains_filter(task, ["X"])
+    assert grader.has_subject_contains_filter(task, ["Other", "X"])
+    assert not grader.has_subject_contains_filter(task, ["Other"])
+    assert not grader.has_subject_contains_filter(task, ["XX"])
+    # The clause names the Inbox but queryParams still points at another folder.
+    mismatch = _waitfor_body("(parentFolderId == 'X') && (contains(subject, 'TestWaitFor'))", '{"parentFolderId":"Y"}')
+    assert not grader.has_subject_contains_filter(mismatch, ["X"])
+
+
+def test_waitfor_rejects_double_quoted_operands() -> None:
+    grader = _load("check_outlook_waitfor_email")
+    folder = "(parentFolderId == 'X')"
+    subject = "(contains(subject, 'TestWaitFor'))"
+
+    def body(expression: str) -> ET.Element:
+        payload = json.dumps({"filters": {"expression": expression}, "queryParams": {"parentFolderId": "X"}})
+        return _outlook_receive_task(
+            f'<uipath:input name="body" type="json" target="body"><![CDATA[{payload}]]></uipath:input>'
+        )
+
+    assert _on_inbox_x(grader, body(f"{folder} && {subject}"))
+    for double in (
+        f'{folder} && (contains(subject, "TestWaitFor"))',
+        f'{folder} && (contains(subject, `TestWaitFor`))',
+        f'(parentFolderId == "X") && {subject}',
+        f'(parentFolderId == `X`) && {subject}',
+    ):
+        assert not _on_inbox_x(grader, body(double)), double
+
+
+def test_waitfor_rejects_ored_inbox_scope() -> None:
+    grader = _load("check_outlook_waitfor_email")
+    subject = "(contains(subject, 'TestWaitFor'))"
+
+    for ored in ("(parentFolderId == 'X') || true", "(parentFolderId == 'X') || (parentFolderId == 'Y')"):
+        assert not _on_inbox_x(grader, _waitfor_body(ored + " && " + subject)), ored
 
 
 _WAIT_EVENT = (
@@ -545,7 +602,7 @@ def test_waitfor_hosts() -> None:
 
     for host, definition in (("receiveTask", ""), ("intermediateCatchEvent", message)):
         nodes = grader.wait_for_event_nodes(_waitfor_process(host, definition))
-        assert nodes and grader.has_subject_contains_filter(nodes[0]), host
+        assert nodes and _on_inbox_x(grader, nodes[0]), host
     assert not grader.wait_for_event_nodes(_waitfor_process("intermediateCatchEvent"))
     assert not grader.wait_for_event_nodes(_waitfor_process("intermediateCatchEvent", timer))
     assert not grader.wait_for_event_nodes(
@@ -559,6 +616,128 @@ def test_waitfor_hosts() -> None:
     ):
         catch = _waitfor_process("intermediateCatchEvent", message, other)
         assert not grader.wait_for_event_nodes(catch)
+
+
+_WAIT_CONNECTION = "75dfafb4-3717-470c-a5f6-bdc144757a67"
+_WAIT_BINDING = (
+    f'<uipath:binding id="bConn" default="{_WAIT_CONNECTION}" resource="Connection" '
+    f'resourceKey="{_WAIT_CONNECTION}" propertyAttribute="ConnectionId" />'
+)
+
+
+_UNFILTERED_EVENT = _WAIT_EVENT.replace("(parentFolderId == \'X\') && ", "")
+
+
+def _waitfor_file(
+    tmp_path: Path,
+    connection: str = '<uipath:input name="connection" value="=bindings.bConn" />',
+    second_wait: str = "",
+    second_first: bool = False,
+) -> None:
+    event = _WAIT_EVENT.replace("<uipath:context>", f"<uipath:context>{connection}")
+    waits = [f'<bpmn:receiveTask id="Wait_1">{event}</bpmn:receiveTask>']
+    if second_wait:
+        second = second_wait.replace("<uipath:context>", f"<uipath:context>{connection}")
+        waits.insert(0 if second_first else 1, f'<bpmn:receiveTask id="Wait_2">{second}</bpmn:receiveTask>')
+    xml = (
+        f'<bpmn:definitions xmlns:bpmn="{NS["bpmn"]}" xmlns:uipath="{NS["uipath"]}">'
+        f'<bpmn:process id="P"><bpmn:extensionElements><uipath:bindings version="v1">{_WAIT_BINDING}'
+        "</uipath:bindings></bpmn:extensionElements>"
+        '<bpmn:startEvent id="Start_1" />'
+        f'{"".join(waits)}</bpmn:process></bpmn:definitions>'
+    )
+    folder = tmp_path / "OutlookWaitForEmail"
+    folder.mkdir(exist_ok=True)
+    (folder / "OutlookWaitForEmail.bpmn").write_text(xml, encoding="utf-8")
+
+
+def _grade_waitfor(tmp_path: Path, monkeypatch, inbox_ids: list[str], **file_args) -> list[tuple]:
+    grader = _load("check_outlook_waitfor_email")
+    asked: list[tuple] = []
+
+    def lookup(connection_id: str, env=None, deadline=None) -> list[str]:
+        asked.append((connection_id, env))
+        return inbox_ids
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(grader, "inbox_folder_ids", lookup)
+    monkeypatch.setattr(grader, "grader_env", lambda: {"AUTH": "yes"})
+    _waitfor_file(tmp_path, **file_args)
+    grader.main()
+    return asked
+
+
+def test_waitfor_lists_the_inbox_on_the_bound_connection(tmp_path: Path, monkeypatch) -> None:
+    asked = _grade_waitfor(tmp_path, monkeypatch, ["X"])
+
+    assert asked == [(_WAIT_CONNECTION, {"AUTH": "yes"})]
+
+
+def test_waitfor_starts_one_deadline_before_authentication_and_passes_it_to_the_lookup(tmp_path: Path, monkeypatch) -> None:
+    grader = _load("check_outlook_waitfor_email")
+    events: list[object] = []
+
+    def start() -> float:
+        events.append("deadline")
+        return 123.0
+
+    def auth() -> dict:
+        events.append("auth")
+        return {"AUTH": "yes"}
+
+    def lookup(connection_id: str, env=None, deadline=None) -> list[str]:
+        events.append(deadline)
+        return ["X"]
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(grader, "start_deadline", start)
+    monkeypatch.setattr(grader, "grader_env", auth)
+    monkeypatch.setattr(grader, "inbox_folder_ids", lookup)
+    _waitfor_file(tmp_path, second_wait=_WAIT_EVENT)
+    grader.main()
+
+    assert events == ["deadline", "auth", 123.0]
+
+
+def test_waitfor_accepts_every_wait_filtered_with_one_inbox_lookup(tmp_path: Path, monkeypatch) -> None:
+    asked = _grade_waitfor(tmp_path, monkeypatch, ["X"], second_wait=_WAIT_EVENT)
+
+    assert asked == [(_WAIT_CONNECTION, {"AUTH": "yes"})]
+
+
+@pytest.mark.parametrize("second_first", [False, True], ids=["unfiltered-second", "unfiltered-first"])
+def test_waitfor_rejects_an_unfiltered_wait_beside_a_filtered_one(tmp_path: Path, monkeypatch, second_first: bool) -> None:
+    with pytest.raises(SystemExit, match="Wait_2"):
+        _grade_waitfor(tmp_path, monkeypatch, ["X"], second_wait=_UNFILTERED_EVENT, second_first=second_first)
+
+
+def test_waitfor_fails_when_the_inbox_is_another_folder(tmp_path: Path, monkeypatch) -> None:
+    with pytest.raises(SystemExit, match="live Inbox folder id"):
+        _grade_waitfor(tmp_path, monkeypatch, ["AAMkInbox="])
+
+
+def test_waitfor_fails_when_the_inbox_lookup_fails(tmp_path: Path, monkeypatch) -> None:
+    grader = _load("check_outlook_waitfor_email")
+    monkeypatch.chdir(tmp_path)
+    _waitfor_file(tmp_path)
+
+    def fake_run(args, **kwargs):
+        return subprocess.CompletedProcess(args, 1, "", "not logged in")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr(grader, "grader_env", dict)
+    with pytest.raises(SystemExit, match="could not be resolved"):
+        grader.main()
+
+
+def test_waitfor_fails_without_a_bound_connection(tmp_path: Path, monkeypatch) -> None:
+    grader = _load("check_outlook_waitfor_email")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(grader, "grader_env", dict)
+    _waitfor_file(tmp_path, connection="")
+
+    with pytest.raises(SystemExit, match="no bound Outlook connection"):
+        grader.main()
 
 
 def test_trigger_inbox_reads_parent_folder_from_body_query_params() -> None:

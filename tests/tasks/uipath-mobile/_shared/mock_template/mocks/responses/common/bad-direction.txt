@@ -1,0 +1,1 @@
+error: option '--direction <name>' argument '__OPT:--direction__' is invalid. Allowed choices are up, down, left, right.

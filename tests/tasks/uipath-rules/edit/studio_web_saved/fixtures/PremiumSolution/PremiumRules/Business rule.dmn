@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" id="definitions_837c7917-e971-49c7-826c-38792a231fb1" name="Business rule" namespace="http://uipath.com/dmn/ns_73e46253-5365-45fa-bd3d-81d9ae8efcd0" xmlns:feel="https://www.omg.org/spec/DMN/20230324/FEEL/" xmlns:kie="https://kie.org/dmn/extensions/1.0" exporter="UiPath Maestro" xmlns:uipath="http://uipath.com/schema/1.0/dmn/authoring">
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" id="definitions_837c7917-e971-49c7-826c-38792a231fb1" name="Business rule" namespace="http://uipath.com/dmn/ns_73e46253-5365-45fa-bd3d-81d9ae8efcd0" xmlns:feel="https://www.omg.org/spec/DMN/20230324/FEEL/" xmlns:kie="https://kie.org/dmn/extensions/1.0" exporter="UiPath Maestro" xmlns:uipath="https://uipath.com/schema/1.0/dmn/extensions">
   <extensionElements>
     <uipath:authoring surface="decision-graph" />
   </extensionElements>

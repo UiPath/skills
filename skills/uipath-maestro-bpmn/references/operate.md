@@ -35,7 +35,9 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 2. Confirm the `.bpmn` passes `uip maestro bpmn validate` (no `MISSING_DI_SHAPE` or `MISSING_DI_EDGE`),
    and that every connector node has been through the
    CLI's Integration Service enrichment — a draft with unresolved enrichment is
-   not executable.
+   not executable. For each event trigger and wait, the `target="body"` input's
+   `filters.expression` must contain every `filters` and `filter` value from
+   the source; an event node without it fires on every event.
 3. Regenerate the package metadata from the compiled BPMN:
 
    ```bash
@@ -61,17 +63,13 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 <!--skill-flavor:preflight-host:start-->
 4. Refresh the solution's declared resources when the project sits in the
    solution `bpmn init` scaffolded (it does unless `--skip-solution-registration`
-   was passed), so generated resource files and debug metadata are current:
+   was passed), so generated resource files and debug metadata are current.
+   Refresh `<SolutionDir>`'s resources with the `uipath-solution` skill.
 
-   ```bash
-   uip solution resources refresh --solution-folder <SolutionDir> --output json
-   ```
-
-   Check that `Data.Created + Data.Imported + Data.Skipped` covers every
-   resource in `bindings_v2.json` and that `Data.Warnings` names none of them
-   (`Skipped` is a dependency already in the solution, `Created` one with no
-   Orchestrator match; neither is a failure). Otherwise name the missing one
-   in the reply.
+   Check that the refresh accounts for every resource in `bindings_v2.json`
+   and that no warning names one of them (a dependency already in the
+   solution, or one with no Orchestrator match, is not a failure). Otherwise
+   name the missing one in the reply.
 
 5. Confirm login:
 
@@ -107,12 +105,12 @@ uip solution upload <SolutionDir> --output json
 The project's solution directory is what `bpmn init` scaffolded around it
 (`<Name>Solution/`), or the solution it was initialized inside.
 A project initialized with `--skip-solution-registration` has no solution, and upload and deploy both require one.
-Create one beside it with `test ! -e <SolutionName> && uip solution init <SolutionName> --output json` (on a taken name, pick another by the rule in [SKILL.md](../SKILL.md#workflow) step 1, because `uip solution init` over an existing solution empties its `Projects`), `cd <SolutionName>`, run `uip solution projects import <project-path> --output json` with `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
+Beside it, create the solution `"<SolutionName>"` for a BPMN project with the `uipath-solution` skill (on a taken name, pick another by the rule in [SKILL.md](../SKILL.md#workflow) step 1, because a solution created over an existing one empties its `Projects`), `cd <SolutionName>`, import the BPMN project `<project-path>` with the `uipath-solution` skill, `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
 Ask before doing this when the user named the project's path, because the uploaded copy lives in the new solution folder, not at that path.
-When the solution declares resource dependencies, refresh them with the solution tooling the installed CLI offers (check `uip solution --help` rather than inventing a verb) and confirm the generated resource files match.
+When the solution declares resource dependencies, refresh them with the `uipath-solution` skill and confirm the generated resource files match.
 Report the Studio Web URL (`Data.DesignerUrl`) or solution id; when the CLI returns none, write `Studio Web URL: <not returned by CLI>` rather than omitting it.
 
-**Consent.** Unless the request forbids upload, a request to build or draft the process authorizes the upload that shows it, so upload without asking when this run created the solution (its `bpmn init` or `uip solution init` made it).
+**Consent.** Unless the request forbids upload, a request to build or draft the process authorizes the upload that shows it, so upload without asking when this run created the solution (its `bpmn init`, or its solution hand-off to the `uipath-solution` skill, made it).
 Confirm first when it did not — the project went into a solution that already existed, or an existing project was edited in place — because `upload` overwrites the cloud solution that matches the `SolutionId` in the local `.uipx`.
 Ask once, before the first upload, and say in the question that the upload replaces the Studio Web copy.
 One exception: when the user picked the existing solution from the solution question in [SKILL.md](../SKILL.md#workflow) step 1, and that question said a later upload overwrites its cloud copy, that pick is the consent, so do not ask again.
@@ -240,6 +238,41 @@ output mapping (it reports a mapped output as undefined), and plain `=` expressi
 as JavaScript).
 <!--skill-flavor:offline-checks:end-->
 
+### Debug with mock data
+
+Mock data for a debug run lives in `mocks.json` in the project root, beside `project.uiproj`, never in the `.bpmn` and never in an eval set. The designer writes it when the user turns on **Enable mock**: select the step, then the switch at the right end of the **Element-defined** header under **Outputs** in the Properties panel. When Debug starts in the Studio Web designer, each enabled mock is that step's result and its service is not called.
+
+```json
+{
+  "version": 1,
+  "canvases": {
+    "<BPMN_FILE_ID>": {
+      "<ELEMENT_ID>": {
+        "output": { "enabled": true, "mode": "fields", "value": { "<OUTPUT_NAME>": "<VALUE>" } }
+      }
+    }
+  }
+}
+```
+
+- `<BPMN_FILE_ID>` is the `.bpmn` file's Studio Web file id, never its name. The designer silently ignores a canvas under any other key.
+- `<ELEMENT_ID>` is the element id in the `.bpmn`.
+- In `fields` mode, the designer default and the mode of an entry with no `mode`, `value` has one key per output, spelled exactly like the output's `name`, as the **Element-defined** list shows it (`code`, `headers`, `body`, `Error` for an HTTP step).
+- `enabled: false` keeps a value but calls the service.
+
+To set mocks up:
+
+1. Get `<BPMN_FILE_ID>`. Use the first of these that exists, and never make one up:
+   1. A canvas key already in `mocks.json`, when the project has one `.bpmn`.
+   2. The `fileId` in `evals/*/owner-*.json` whose `filePath` names the `.bpmn`. Use the `fileId` value, not the folder name, which can be stale.
+   3. Neither: write no `mocks.json`. Ask the user to turn on **Enable mock** on one step, at the location above, and say you will fill in the rest from the file it writes.
+2. Add an enabled mock for each step that calls something outside the process: connectors and HTTP, agents, RPA and API workflows, called processes, and human tasks. A human task's mock names the outcome its output reads, for example `{"decision": "Approve"}` for an output `decision` that reads `=Action`. Script and variable tasks run locally and need none.
+3. Keep every other canvas and element entry as it is, and confirm the file parses as JSON.
+
+<!--skill-flavor:debug-mocks:start-->
+`uip maestro bpmn debug` from this CLI sends no mocks: it calls the real services even when `mocks.json` exists. Mocks apply only when the user starts Debug in the Studio Web designer, so say that in the reply.
+<!--skill-flavor:debug-mocks:end-->
+
 ## Run a deployed process
 
 ```bash
@@ -309,6 +342,7 @@ When the action reveals a modeling or binding problem, the fix is in the
 
 - **Never debug or run without the user's explicit consent for that run.**
 - **Never reuse a previous run's inputs silently.** Confirm the input set for each run, and redact secrets from the summary.
+- **Never fake mock data in the process**, for example with a `useMockData` input and mock branches: that logic ships with the process. Never answer a request for debug mock data with eval simulations, which apply only to `eval run`, or with JSON for the user to paste. [Mocks go in `mocks.json`](#debug-with-mock-data).
 <!--skill-flavor:publish-default:start-->
 - **Never upload to Studio Web because the user said "publish".** Publish packs the solution and puts the package in a feed; it does not deploy into a folder unless asked.
 <!--skill-flavor:publish-default:end-->
