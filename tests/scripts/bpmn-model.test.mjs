@@ -19,7 +19,7 @@ const { checkOutline, normalize } = await load("elements.mjs");
 const { emit } = await load("emit.mjs");
 const { misread, placeholders, plan, returning, uncaught } = await load("plan.mjs");
 const { binder, operationPage } = await load("bind.mjs");
-const { insert, scan } = await load("splice.mjs");
+const { scan } = await load("source.mjs"), { change, fill } = await load("edits.mjs"), { processes, read } = await load("existing.mjs");
 const { lookup, need, words } = await load("lookup.mjs");
 const { messages, readMessages } = await load("messages.mjs");
 const { stillUnbound } = await load("unbound.mjs");
@@ -1580,33 +1580,52 @@ test("what one tenant answered is not used for another", () => {
   assert.deepEqual([known("a", "a"), known("b", "a"), known(null, null), known("a", undefined)], [1, 0, 0, 0]);
 });
 
-// ---------- adding to a process that exists ----------
-const WAS = ['export default bpmn("Process_1")', "  .vars([", '    { id: "total", type: "number" },', "  ])", '  .startEvent("s", { name: "Start" })', '  .plainTask("a", { name: "Check" })', '  .exclusiveGateway("g", { name: "Fine?", default: "f3" })', '  .plainTask("b", { name: "Pay" })', '  .endEvent("e", { name: "End" })', '  .sequenceFlow("s", "a", { id: "f1" })', '  .sequenceFlow("a", "g", { id: "f2" })', '  .sequenceFlow("g", "b", { id: "f4", condition: "=js:vars.total > 5" })', '  .sequenceFlow("g", "e", { id: "f3" })', '  .sequenceFlow("b", "e", { id: "f5" })', "  .build();"].join("\n");
-const NEW = ['export default bpmn("Added")', "  .vars([", '    { id: "note", type: "string" },', "  ])", '  .startEvent("Event_start", { name: "Added" })', '  .plainTask("n", { name: "Note" })', '  .endEvent("done", { name: "Added end" })', '  .sequenceFlow("Event_start", "n", { id: "x1" })', '  .sequenceFlow("n", "done", { id: "x2" })', "  .build();"].join("\n");
+// ---------- changing a process that exists ----------
+const WAS = ['export default bpmn("P")', "  .vars([", '    { id: "total", type: "number" },', "  ])", '  .startEvent("s", { name: "Start" })', '  .plainTask("a", { name: "Check" })', '  .exclusiveGateway("g", { name: "Fine?", default: "f3" })', '  .plainTask("b", { name: "Pay" })', '  .endEvent("e", { name: "End" })',
+  '  .sequenceFlow("s", "a", { id: "f1" })', '  .sequenceFlow("a", "g", { id: "f2" })', '  .sequenceFlow("g", "e", { id: "f3" })', '  .sequenceFlow("g", "b", { id: "f4", condition: "=js:vars.total > 5" })', '  .sequenceFlow("b", "e", { id: "f5" })', "  .build();"].join("\n");
+const DRAWN = '<bpmn:definitions xmlns:bpmn="m"><bpmn:process id="P"><bpmn:startEvent id="s" name="Start"/><bpmn:task id="a" name="Check"/><bpmn:exclusiveGateway id="g" name="Fine?" default="f3"/><bpmn:task id="b" name="Pay"/><bpmn:endEvent id="e" name="End"/><bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="a"/><bpmn:sequenceFlow id="f2" sourceRef="a" targetRef="g"/><bpmn:sequenceFlow id="f3" sourceRef="g" targetRef="e"/><bpmn:sequenceFlow id="f4" sourceRef="g" targetRef="b"><bpmn:conditionExpression>=js:vars.total &gt; 5</bpmn:conditionExpression></bpmn:sequenceFlow><bpmn:sequenceFlow id="f5" sourceRef="b" targetRef="e"/></bpmn:process></bpmn:definitions>';
+const TOLD = read(processes(DRAWN)[0]).text;
+const changed = (sent, built) => change({ source: WAS, bpmn: DRAWN, text: fill(TOLD, sent).text, list: normalize(EVERY), build: async () => ({ source: built }) });
+const NOTE = ['export default bpmn("Added")', '  .startEvent("Event_start", { name: "Added" })', '  .plainTask("writeANote", { name: "Write a note" })', '  .endEvent("done", { name: "Added end" })', '  .sequenceFlow("Event_start", "writeANote", { id: "n1" })', '  .sequenceFlow("writeANote", "done", { id: "n2" })', "  .build();"].join("\n");
 
-test("steps go on the named path, whose flow keeps its id and condition, and nothing else changes", () => {
-  const w = scan(WAS), out = insert(WAS, NEW, w.place("Fine?", "Pay")).source.split("\n"), old = WAS.split("\n");
+test("a process that exists reads as pseudocode, each line with its element's id", () => {
+  assert.deepEqual(TOLD.trim().split("\n").map((l) => l.trim()), ["when Start [bpmn:StartEvent]:  # @s", "Check [bpmn:Task]  # @a", "if Fine? way 1, js: vars.total > 5:  # @g|f4", "Pay [bpmn:Task]  # @b", "else:  # @f3", "nothing here", "end: End [bpmn:EndEvent]  # @e"]);
+});
+
+test("only the part that changes is sent, and the rest of the process is filled in", () => {
+  const at = (sent) => { const r = fill(TOLD, sent); return r.errors ?? r.text.trim().split("\n").map((l) => l.trim().replace(/ \[.*?\]|\s+# @.*/g, "")); }, all = at("Check [bpmn:Task]  # @a");
+  assert.deepEqual(all, TOLD.trim().split("\n").map((l) => l.trim().replace(/ \[.*?\]|\s+# @.*/g, "")));
+  assert.deepEqual(at("Pay [bpmn:Task]  # @b\nNote [bpmn:Task]").slice(3, 6), ["Pay", "Note", "else:"]);
+  assert.deepEqual(at("- Check [bpmn:Task]  # @a").slice(0, 2), ["when Start:", all[2]]);
+  assert.deepEqual(at("if big:\n  Check [bpmn:Task]  # @a\nif Fine? way 1, js: vars.total > 5:  # @g|f4").slice(1, 4), ["if big:", "Check", all[2]]);
+  const moved = fill(TOLD, "else:  # @f3\n  Pay [bpmn:Task]  # @b\nend: End [bpmn:EndEvent]  # @e").text;
+  assert.equal(moved.match(/# @b$/gm).length, 1, "a step that moves is not left where it was too");
+  assert.match(at("Note [bpmn:Task]")[0], /begin and end each part with a line of the process that stays/);
+});
+
+test("a new step is put on its path, whose flow keeps its id and condition, and nothing else changes", async () => {
+  const r = await changed("if Fine? way 1, js: vars.total > 5:  # @g|f4\n  write a note [bpmn:Task]\n  Pay [bpmn:Task]  # @b", NOTE);
+  assert.equal(r.errors, undefined);
+  const out = r.source.split("\n"), old = WAS.split("\n");
   assert.deepEqual(old.filter((l) => !out.includes(l)), ['  .sequenceFlow("g", "b", { id: "f4", condition: "=js:vars.total > 5" })']);
-  assert.ok(out.includes('  .sequenceFlow("g", "n", { id: "f4", condition: "=js:vars.total > 5" })'));
-  assert.ok(out.some((l) => l.startsWith('  .sequenceFlow("n", "b", ')));
-  assert.ok(out.includes('    { id: "note", type: "string" },'));
+  assert.ok(out.includes('  .sequenceFlow("g", "writeANote", { id: "f4", condition: "=js:vars.total > 5" })'));
+  assert.ok(out.some((l) => l.startsWith('  .sequenceFlow("writeANote", "b", ')));
   assert.ok(!out.some((l) => /Event_start|Added end/.test(l)));
-  assert.deepEqual([w.held.get("total"), w.ids.has("a")], [{ id: "total", type: "number" }, true]);
+  assert.deepEqual([r.added, r.removed, r.says.added], [["writeANote"], [], ['"Write a note"']]);
 });
 
-test("a place that is not clear is asked for, with the choices", () => {
-  const w = scan(WAS);
-  assert.match(w.place("Fine?").error, /2 paths leave/);
-  assert.deepEqual(w.place("Fine?").choices, ["Pay (b)", "End (e)"]);
-  assert.match(w.place("Nothing").error, /no step "Nothing"/);
-  assert.match(w.place("Check", "Pay").error, /No path goes/);
+test("a step left out goes, and what led to it leads on to what came after it", async () => {
+  const r = await changed("- Pay [bpmn:Task]  # @b");
+  assert.deepEqual([r.errors, r.removed, r.says.removed], [undefined, ["b"], ['"Pay"']]);
+  assert.match(r.source, /\.sequenceFlow\("g", "e", \{ id: "f4", condition/);
+  assert.doesNotMatch(r.source, /"b"/);
+  assert.match((await changed("Check it twice [bpmn:Task]  # @a")).source, /\.plainTask\("a", \{ name: "Check it twice" \}\)/);
 });
 
-test("the first variable goes into a process that has none, whatever its header looks like", () => {
-  for (const head of ['export default bpmn("P")', '// note\nconst processBuilder = bpmn("P")']) {
-    const src = head + '\n  .startEvent("s", { name: "S" })\n  .endEvent("e", { name: "E" })\n  .sequenceFlow("s", "e", { id: "f" })\n  .build();';
-    assert.ok(insert(src, NEW, scan(src).place("s")).source.startsWith(head + "\n  .vars(["), head);
-  }
+test("an id the process doesn't have is refused, and a step sent without its id is still that step", async () => {
+  assert.match((await changed("Pay [bpmn:Task]  # @b\nNote [bpmn:Task]  # @nope")).errors.join(), /no line of this process is "# @nope"/);
+  const r = await changed("if Fine? way 1, js: vars.total > 5:  # @g|f4\n  write a note [bpmn:Task]\n  Pay [bpmn:Task]\nelse:  # @f3", NOTE);
+  assert.deepEqual([r.errors, r.added, r.removed], [undefined, ["writeANote"], []]);
 });
 
 // Every way below of writing a line was refused, or built as something else, at some time. Each is held to what it means.
