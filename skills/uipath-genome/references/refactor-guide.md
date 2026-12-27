@@ -1,6 +1,6 @@
 # Refactor Guide — rebuild a UiPath automation from its genome
 
-A genome extracted from a UiPath source is built only to refactor that automation, and one extracted from another framework is refactored when the request asks for it instead of a migration that keeps the source's shape: every component is re-authored, never copied, on the UiPath product and project the genome's Components and Build With rows name, while the source keeps running until the switch. The genome is the behavioural contract; this guide adds to [execution-guide.md](execution-guide.md) the refactor questions, the refactor plan, the characterization tests, the run modes and the comparison, and the cutover.
+A genome extracted from a UiPath source is built only to refactor that automation, and one extracted from another framework is refactored when the request asks for it instead of a migration that keeps the source's shape: every component is re-authored, never copied, on the UiPath product and project the genome's Components rows name, while the source keeps running until the switch. The genome is the behavioural contract; this guide adds to [execution-guide.md](execution-guide.md) the refactor questions, the refactor plan, the characterization tests, the run modes and the comparison, and the cutover.
 
 A refactor whose source cannot be reached, such as a catalogue entry built for a new owner, takes the genome as the source. Characterization takes its expected values and texts from the genome's rules, criteria and source values, and carry-over (§ The contract rule 5) is limited to what the genome holds. With no running automation to replace, there is no switch or rollback, and the cutover is the first deployment's open items.
 
@@ -19,7 +19,7 @@ A refactor whose source cannot be reached, such as a catalogue entry built for a
 
 ## Refactor questions
 
-Asked after the genome questions and before the split questions ([configuration-questions-guide.md](configuration-questions-guide.md)). The targets are the genome's: each component is built on the product and project its Components and Build With rows name, and those targets decide which split and scaffolding questions apply. Options are prepared from the genome — its steps, Transactional Shape and Handoffs — and from the Source Map's deployed-state rows (§ Provenance):
+Asked after the genome questions and before the split questions ([configuration-questions-guide.md](configuration-questions-guide.md)). The targets are the genome's: each component is built on the product and project its Components rows name, and those targets decide which split and scaffolding questions apply. Options are prepared from the genome — its steps, Transactional Shape and Handoffs — and from the Source Map's deployed-state rows (§ Provenance):
 
 | Topic | Question | Options (first = Recommended) |
 |---|---|---|
@@ -39,7 +39,7 @@ Rules:
 
 Written to `refactor-plan.md` in the hand-off folder ([completion-report-guide.md](completion-report-guide.md)) once the questions are answered and before any project is created, and read by every group:
 
-1. **Decisions:** the refactor answer line of each component (§ Refactor questions rule 1), then the projects the genome's Components and Build With rows name, each with its product; projects are created ([execution-guide.md § 1.4](execution-guide.md)), groups planned (§ 2.1), built through the target's owning skill (§ 2.2) and wired (§ 2.3) from those rows and the genome's Handoffs.
+1. **Decisions:** the refactor answer line of each component (§ Refactor questions rule 1), then the projects the genome's Components rows name, each with its product; projects are created ([execution-guide.md § 1.4](execution-guide.md)), groups planned (§ 2.1), built through the target's owning skill (§ 2.2) and wired (§ 2.3) from those rows and the genome's Handoffs.
 2. **Differences:** one row per output the rebuild produces differently from the source — `# | Source | Rebuild | Reason` — the reason one of the contract's (a defect with its index row, a ruling with its date, an answer, a UiPath limit with its finding, a retry made safe). A change of how that leaves every output the same is no row of this table (§ The contract rule 2).
 3. **Kept outputs:** each store, file, mail, message and tag the source writes and the rebuild writes the same way, with its name and fields or recipients: the list the comparison and the characterization tests check.
 4. **Not proven until it runs:** each assumption the offline build cannot prove — a connector's answer shape, a trigger's input, a limit, an identity's access — with the run that first shows it (the first shadow run, the write test, the first live run) and what the rebuild does when it is wrong. Groups add the assumptions they meet.
@@ -107,12 +107,10 @@ How the build reads a UiPath source's Source Map rows ([genome-reading-guide.md 
 | Deployed state | the bindings that run (§ Deployed State), the event triggers, the Connections question's identities, and the Retirement step (§ Cutover) |
 | Runtime | the hypercare baseline (§ Cutover) |
 
-A UiPath source has no inventory script, so its Source Map gets no mechanical export check at preflight.
-
 ## Anti-patterns
 
 1. **Copying a source workflow into the rebuild**, or porting it activity by activity: a refactor re-authors each component from the genome.
-2. **Building on a target the genome's Components and Build With rows do not name** — a flow or an agent because it is newer, a queue because the source had one. Another target is a `uipath-planner` edit, a capability found missing included (§ Refactor plan).
+2. **Building on a target the genome's Components rows do not name** — a flow or an agent because it is newer, a queue because the source had one. Another target is a `uipath-planner` edit, a capability found missing included (§ Refactor plan).
 3. **A changed output with no plan row**, an output dropped because nothing in the export reads it, or a defect fixed that the genome says the rebuild keeps (§ The contract).
 4. **A shadow that writes, or that decides from the source's done-marks** (§ Run modes).
 5. **Logic built before its characterization tests**, or tests whose expected values come from the rebuild instead of the source (§ Characterization).

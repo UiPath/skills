@@ -1,12 +1,12 @@
-# Skill Mapping Guide — populating Build With
+# Skill Mapping Guide — populating Components
 
-Every genome component and every workflow step maps to exactly one UiPath build skill. Use when writing a **Build With** table (authoring, extraction) or planning skill groups (the build).
+Every genome component and every workflow step maps to exactly one UiPath build skill. Use when writing a genome's **Components** table (authoring, extraction) or planning skill groups (the build).
 
 ## Rules
 
 1. **One skill per row.** A step that mixes concerns (UI interaction plus a long calculation, or an API call plus an LLM decision) is split into two steps, each with its own skill.
-2. **Build skills only.** Build With lists skills that produce a deployable artifact. Skills that operate the UiPath platform (queues, assets, connections, folders, jobs) go under **Platform Dependencies**, never in Build With.
-3. **One component = one project — except test components.** In a process genome each non-test component maps to one buildable project and therefore to one primary skill. Steps inside a component may still use a second skill when the project is hybrid (XAML + coded files in one RPA project both map to `uipath-rpa`, so a hybrid RPA project is still one skill). Test components all map to the *same* `uipath-rpa` test project ([genome-format-guide.md § Two Levels](genome-format-guide.md) rule 1). Producer and consumer are roles of the Transactional Shape, not Type cell words; a split chosen at build may turn one `uipath-rpa` component into several `uipath-rpa` projects, and the skill does not change ([transactional-shape-guide.md](transactional-shape-guide.md)).
+2. **Build skills only.** Components lists skills that produce a deployable artifact. Skills that operate the UiPath platform (queues, assets, connections, folders, jobs) go under **Platform Dependencies**, never in Components.
+3. **One component = one project — except test components.** In a process genome each non-test component maps to one buildable project and therefore to one primary skill. Steps inside a component may still use a second skill when the project is hybrid (XAML + coded files in one RPA project both map to `uipath-rpa`, so a hybrid RPA project is still one skill). Test components all map to the *same* `uipath-rpa` test project ([genome-component-kinds-guide.md § Test Suites](genome-component-kinds-guide.md#test-suites)). Producer and consumer are roles of the Transactional Shape, not Type cell words; a split chosen at build may turn one `uipath-rpa` component into several `uipath-rpa` projects, and the skill does not change ([transactional-shape-guide.md](transactional-shape-guide.md)).
 4. **Orchestration is a step, not an annotation.** When a process coordinates several automations, the coordinator (Flow, BPMN, or Case plan) is its own component with its own row.
 5. **Do not invent skill names.** Use only the names in the tables below; a name that is not listed will not resolve at build time — the retired `uipath-rpa-workflows`, `uipath-coded-workflows` and `uipath-coded-agents` included.
 
@@ -30,15 +30,15 @@ Every genome component and every workflow step maps to exactly one UiPath build 
 | Process data layer, `uipath-ontology`'s Data-model mode: a logical data model (`.ofn` + SHACL constraints, customer namespace) realized as native and federated Data Fabric entities. A genome carries it as the `Ontology:` line of its Data model objects table, never as a component. Its Resource mode: an ontology resource under `https://ontology.uipath.com/`, built from a described domain or supplied artifact files or from a PDD or SDD when the user invokes the ontology skill for it; any other PDD or SDD stays with `design` | `uipath-ontology` | "Data Fabric entities from our data model", "the process's data layer"; Resource mode: "an ontology for this domain", "a semantic model over our entities", "classes and relationships the agent can query" | Data-model mode: entity, choice-set and connection resources in the `.uipx`, and `<MODEL_NAME>.yarrrml.yml` beside the `.ofn`; Resource mode: `{name}.ofn`, `{name}-constraints.ttl`, `{name}-mapping.yarrrml.yml`, an Ontology resource in the `.uipx` |
 | Remote A2A agent: an external agent (another vendor's or team's) called over A2A | `uipath-a2a-agents` | "call our Agentforce agent", "use the vendor's A2A agent", "register this agent card" | an A2A agent card (`/.well-known/agent-card.json`) the project calls |
 
-**Human approval or validation checkpoints** inside a Flow, BPMN process, Case plan, or agent belong to the containing component's skill. Name `uipath-human-in-the-loop` in the Rationale column only for a Flow host; a BPMN, Case or agent human step stays with its host skill ([component-placement-guide.md § HITL](component-placement-guide.md#hitl-human-in-the-loop)). A step with a Decision Capture block ([pdd-analysis-guide.md § HITL Decision Capture](pdd-analysis-guide.md#hitl-decision-capture)) is the exception on any host: the host skill still builds it, and the Rationale also names `uipath-human-in-the-loop`, which the build hands the block to.
+**Human approval or validation checkpoints** inside a Flow, BPMN process, Case plan, or agent belong to the containing component's skill. Name `uipath-human-in-the-loop` in the Notes column only for a Flow host; a BPMN, Case or agent human step stays with its host skill ([component-placement-guide.md § HITL](component-placement-guide.md#hitl-human-in-the-loop)). A step with a Decision Capture block ([pdd-analysis-guide.md § HITL Decision Capture](pdd-analysis-guide.md#hitl-decision-capture)) is the exception on any host: the host skill still builds it, and Notes also names `uipath-human-in-the-loop`, which the build hands the block to.
 
-**Built from the SDD.** A build skill that takes the designed SDD itself as its build input gets the SDD unchanged and builds from it, never redesigning it. `uipath-maestro-case` is one: a Case SDD (`### Case Metadata` under its §1, or an older one's `## Section 1: Case Definition`) is its build input. Such a component's genome Interface names that SDD's path, relative to the genome ([genome-format-guide.md § Components Built from the SDD](genome-format-guide.md#components-built-from-the-sdd)).
+**Built from the SDD.** A build skill that takes the designed SDD itself as its build input gets the SDD unchanged and builds from it, never redesigning it. `uipath-maestro-case` is one: a Case SDD (`### Case Metadata` under its §1, or an older one's `## Section 1: Case Definition`) is its build input. Such a component's genome Interface names that SDD's path, relative to the genome ([genome-component-kinds-guide.md § Components Built from the SDD](genome-component-kinds-guide.md#components-built-from-the-sdd)).
 
 **Shared code of coded projects** — modules several coded functions, agents or apps import, a library component of its own ([genome-format-guide.md § Two Levels](genome-format-guide.md) rule 6) — is built by the skill most of its consumers use: `uipath-functions` for functions, `uipath-agents` for agents, `uipath-coded-apps` for apps.
 
-**Solution packaging** (`.uipx`) is not a Build With row. A process genome records it under **Deployment** with `uipath-solution`.
+**Solution packaging** (`.uipx`) is not a Components row. A process genome records it under **Deployment** with `uipath-solution`.
 
-## Platform Dependencies (not Build With)
+## Platform Dependencies (not Components)
 
 | Resource | Skill that operates it |
 |---|---|
@@ -75,3 +75,21 @@ Every genome component and every workflow step maps to exactly one UiPath build 
 | One skill, no UI application | API polled, mail sent on change | component genome | RPA process (coded steps for polling and mail): `uipath-rpa` | REST API, mail server |
 | Several skills, no UI application | AI-assisted review | process genome | Flow (glue): `uipath-maestro-flow`; Agent (classifier): `uipath-agents`; Coded app (review screen): `uipath-coded-apps` | data through connectors or APIs |
 | Several skills, several applications | Invoice processing | process genome | BPMN process (orchestrator, human validation step): `uipath-maestro-bpmn`; RPA process (mailbox intake, Document Understanding extraction, ERP posting): `uipath-rpa`; Agent (exception triage): `uipath-agents` | mailbox, ERP; Platform Dependencies: exception queue, credential assets |
+
+## What a Description Implies
+
+Added to the design even when the user did not name them:
+
+| User mentions | Add |
+|---|---|
+| PDFs, scanned documents, forms | What § Decision Tree for Ambiguous Steps item 3 names |
+| Clicking, typing, reading a screen, desktop app | UI automation in `uipath-rpa` |
+| REST APIs, connectors, SaaS systems | Integration Service connector activities (`uipath-rpa`) or `uipath-api-workflow` component when no UI involved |
+| Many items processed independently, retries, resilience, several robots | Transactional Shape with its unit of work and the division proposed ([transactional-shape-guide.md](transactional-shape-guide.md) rule 8) |
+| Coordinating several automations, waiting on events | The coordinator component § Decision Tree for Ambiguous Steps item 9 names |
+| Judgement, classification, summarisation, free-text decisions | What § Decision Tree for Ambiguous Steps item 5 names |
+| Human review, approval, sign-off | What § Decision Tree for Ambiguous Steps item 8 names; the person in Overview's During; a PDD's Decision Capture block ([pdd-analysis-guide.md](pdd-analysis-guide.md#hitl-decision-capture)) carried whole beneath the step ([genome-component-kinds-guide.md](genome-component-kinds-guide.md)) |
+| Screen for end users, dashboard | `uipath-coded-apps` component |
+| Several automations or test suites drive the same application's screens | One `uipath-rpa` library component (screens and shared actions, Interface as per-workflow argument tables) plus consumer components |
+| Regression or test scenarios, "per release", "verify that", data-driven cases | One `uipath-rpa` test-case-group component per business area with data variations, all folders of the single test project ([genome-component-kinds-guide.md § Test Suites](genome-component-kinds-guide.md)); Test Manager under Platform Dependencies (`uipath-test`), never in Components |
+| Approvals performed as another user, "proxy as", "impersonate", "on behalf of" | Library step that switches user and stops the switch afterwards; one credential asset per persona that can be proxied |

@@ -27,7 +27,7 @@ Runs when the extraction guide's sizing (its Step 3) plans parts. Extraction's o
    - the names of lanes, environments and every platform resource, one credential asset per login account ([genome-format-guide.md § Platform Dependencies](genome-format-guide.md));
    - the questions that are process-wide, asked only in the process genome;
    - the owner of each helper that several components call;
-   - in an unattended run, the refactor answers ([extract-guide.md](../extract/extract-guide.md) Step 10): each component's target, and what is retired or folded;
+   - the answers of [extract-guide.md](../extract/extract-guide.md) Step 1, the unused parts that are taken by name among them, and, in an unattended run, the refactor answers (its Step 10): each component's target, and what is retired or folded;
    - each part's finding-id prefix, so ids stay unique within a component's Source Map.
 
    Parts never rerun an export-wide command or the reading command, whose line numbers every part cites. They read their lines of the readings, and the source itself only to verify suspected defects ([defect-verification-guide.md](defect-verification-guide.md)).
@@ -37,7 +37,7 @@ Runs when the extraction guide's sizing (its Step 3) plans parts. Extraction's o
    - Turn 1:
      - the brief, the extraction guide, this guide;
      - the format guide and the genome questions guide (a part writes a component genome, so never the process genome sections guide);
-     - the extracted genome guide, the component template, the [interface guide](genome-interface-guide.md), the source guide as the extraction guide's § Source Guides requires, and for a UiPath source its signals guide of the part's artifact types;
+     - the extracted genome guide, the genome template, the [interface guide](genome-interface-guide.md), the source guide as the extraction guide's § Source Guides requires, and for a UiPath source its signals guide of the part's artifact types;
      - the transactional shape guide when the part's objects show per-item work, and the defect verification guide at the first suspected defect, as [extract-guide.md § Read Plan](../extract/extract-guide.md) opens them.
    - Turn 2: the readings of all the part's objects, in one message.
    - Turn 3: only the direct reads its findings need and the sections a turn-2 read routes to.

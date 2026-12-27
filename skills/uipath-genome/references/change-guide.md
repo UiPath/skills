@@ -1,16 +1,16 @@
 # Change Guide — the `change` verb
 
-`change` alters an automation that is finished and has a genome: first its projects, then the genome. What the request leaves open is settled before a file is touched, and the genome is written once, from projects that work. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
+`change` alters an automation that is finished and has a genome: first its projects, then the genome. What the request leaves open is settled before a file is touched, and the genome is written once, at the end, from projects that work. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
 
 ## Which Changes
 
 A request is `change`'s when all of these hold:
 
-- The genome describes the automation as it runs today, and the projects of that version are at hand: a light genome whose `State` is `as built`; one with a Source Map of the deployed projects, unless its `Requested change` row holds a rebuild still to come; or one without a Source Map that these projects were built from.
+- The genome describes the automation as it runs today, and the projects of that version are at hand: `Built` in Status names them, or the Source Map does, with no rebuild of them still to come.
 - The change stays inside those projects: it adds and retires no project, application, connector or product, and what counts as one work item stays.
-- Nobody wants to approve the change in the genome before it is made, and none waits there: no `Approved change` row, and in a light genome no row of Decided after the last decision `State` names.
+- Nobody wants to approve the change in the genome before it is made, and none waits there: no `Approved change` row, and no row of Decided after the last decision `Built` names.
 
-A change that waits in the genome is `build`'s. Any other goes into the genome first: say why in one sentence, invoke `uipath-planner` with `edit "<GENOME_MD>"`, "Apply an approved change" and the request quoted verbatim, and stop.
+A change that waits in the genome is `build`'s. Any other is large enough to be read and approved in the genome before it is made, whatever the genome was written from: say why in one sentence, invoke `uipath-planner` with `edit "<GENOME_MD>"`, "Apply an approved change" and the request quoted verbatim, and stop.
 
 ## Read Plan
 
@@ -57,11 +57,11 @@ Go through the request and the answers once more, sentence by sentence, against 
 
 ### 5. Bring the genome in line
 
-- **A full genome:** invoke `uipath-planner` with `edit "<GENOME_MD>"` and "The robot was changed: update the genome", followed by the request's name and file, the version of each changed project, each changed workflow with what it does now, and each answer with its date and who gave it, what was approved beforehand with the date of its approval. `uipath-planner` not installed → the final message holds that list and says the genome is behind.
-- **A light genome** is completed here: every line the change makes false is rewritten where it stands, found by searching the file for each value, name and wording it replaces; the request and each answer, its approval too where it came approved, are dated rows of Decided; `State` gives the date, the number of the last decision the projects hold and their path.
+- **A genome with a Source Map, or with an SDD or a PDD beside it:** invoke `uipath-planner` with `edit "<GENOME_MD>"` and "The robot was changed: update the genome", followed by the request's name and file, the version of each changed project, each changed workflow with what it does now, and each answer with its date and who gave it, what was approved beforehand with the date of its approval. `uipath-planner` not installed → the final message holds that list and says the genome is behind.
+- **Any other genome** is brought in line here: every line the change makes false is rewritten where it stands, found by searching the file for each value, name and wording it replaces; the request and each answer, its approval too where it came approved, are dated rows of Decided; Status gives the date, the version, the number of the last decision the projects hold, their path and where it is deployed; the Record of the Build names each new or moved step's file.
 
 ### 6. Hand over
 
 `<slug>-handoff/open-items.md` is written beside the projects when anything has to be done before the changed version runs, its upgrade included.
 
-The final message: what is different now, what the runs showed, what was only read in the code, what the first run after the change will do with what the old version left, what the user has to do, and the paths of the projects, their packages, the genome and the list. It ends with one question, unless the request answers it: deploy the new version, or not now? Once it is deployed, Step 5 is done again for the lines of the genome that say which version is deployed and what that one does.
+The final message: what is different now, what the runs showed, what was only read in the code, what the first run after the change will do with what the old version left, what the user has to do, and the paths of the projects, their packages, the genome and the list. It ends with one question, unless the request answers it: deploy the new version, or not now? Once it is deployed, `Deployed` in Status and the Source Map row that names the version that runs are brought to it here; nothing else of the genome changes with a deploy.

@@ -1,6 +1,6 @@
 # Process Genome Sections Guide
 
-Content rules for the sections only a process genome has, however the genome is produced; a component genome has none of them. The rules every section follows and the sections both levels share: [genome-format-guide.md](genome-format-guide.md).
+Content rules for what only a genome of several projects has, however it is produced. The stages of the Process Map are for one whose projects have files of their own; in a single file the Workflow holds the steps under a heading per project. The rules every section follows and the sections both levels share: [genome-format-guide.md](genome-format-guide.md).
 
 ## Process Map stages (process)
 
@@ -8,7 +8,19 @@ A Process Map stage is one component's work. It names the component that runs it
 
 ## Process Map diagrams (process)
 
-One Mermaid component-view diagram (`flowchart TB`), kept under `## Process Map` after the numbered stage list, with no subheading above it. Sequence and order live in the stage list, never in the diagram.
+One Mermaid component-view diagram (`flowchart TB`), under the Components table, or under `## Process Map` after the numbered stage list where there is one, with no subheading above it. Sequence and order live in the steps, never in the diagram. For example:
+
+```mermaid
+flowchart TB
+  C1["⏰ [1] {Component}<br/>{what it does, wrapped at about<br/>34 characters}"]
+  Q1[("{Queue name}<br/>{what its items are}")]
+  C2["🔔 [2] {Component}<br/>{what it does}"]
+  C3["[3] {Component}<br/>{what it does}"]
+  C1 -->|"{adds items}"| Q1
+  Q1 -->|"{takes items}"| C2
+  C2 -->|"{call}"| C3
+```
+
 - **Nodes:** the automation's own components and its queues only; no people or outside systems, so no lanes. One node per queue, never a grouped node, drawn as a cylinder `[( )]` with no number. Every component node carries its number from the Components table in brackets.
 - **Trigger marks** prefix a component node:
   - ⏰ time trigger;
@@ -36,7 +48,7 @@ One row per edge between components:
   - file drop;
   - Action Center task;
   - a shared store one component writes and another reads when asked — a Data Fabric entity, a database table;
-- data schema passed;
+- each value passed under the one name and type both sides use, and what comes back;
 - what happens when the receiving side fails.
 
 An RPA caller reaches a callee the source runs in the caller's own run and session by a library workflow call or an Invoke Process, never by a start job, which runs in a session of its own, possibly on another machine, away from the applications the caller has open. This table is the data contract; component Interface sections must agree with it, and every name one component reads of what another writes or defines — an entity's field, a choice's value and its name, an event's name, a diagram element's id — is spelled as the writer's genome spells it. When the Transactional Shape's producer and consumer are two phases of one component that form a flow ([transactional-cases-guide.md](transactional-cases-guide.md) rule 12) exchanging items through a store, add one row for that edge too. Such a store: a database work table, a folder, an in-memory work list the job reads once and then works item by item. The row is marked as intra-component and names the stages on each side (the sub-projects a `Decided:` line names): it is the data contract the shape cites. Every flow of the Transactional Shape cites the Handoffs row that carries its items. The table follows the Process Map diagram:
@@ -55,4 +67,4 @@ What holds wherever the automation is deployed, in these bullets, each present, 
 - **Runtime:** Windows, cross-platform or serverless, and unattended or attended, as each component's steps need.
 - **Kept out of the logs:** the data a run must not log (a source's private activities and the name keywords that mark them), or none.
 
-The environments themselves — the platform, tenants and folders, robot accounts, machines and their Robot versions, log retention — are not the genome's: each deployment sets them, and the build asks what it needs and hands the rest over in its open items.
+The environments themselves — tenants and folders, robot accounts, machines, log retention — are not Deployment's: each deployment sets them. What this build has to know of them is in Conditions of the Build, and the platform its products were chosen for with it.

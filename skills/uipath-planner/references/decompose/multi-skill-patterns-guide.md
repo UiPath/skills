@@ -4,7 +4,7 @@ Which specialist owns what, and the common request shapes that span more than on
 
 ## Skill capability map — which specialist owns what
 
-What each specialist owns, for the plans `decompose` writes; genomes take their Build With names from [skill-mapping-guide.md](../shared/skill-mapping-guide.md). **Do not describe internal flows of any specialist in your plan** — each skill documents its own procedures and will drift out of sync if duplicated here.
+What each specialist owns, for the plans `decompose` writes; genomes take their skill names from [skill-mapping-guide.md](../shared/skill-mapping-guide.md). **Do not describe internal flows of any specialist in your plan** — each skill documents its own procedures and will drift out of sync if duplicated here.
 
 | Skill | What it owns | Handles auth? | Handles deploy? |
 |---|---|---|---|

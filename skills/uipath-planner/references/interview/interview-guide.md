@@ -1,11 +1,10 @@
 # Interview Guide — ask what is open, before and after the SDD or genome is written
 
-The interview asks the user what the source leaves open. Before a document is written it asks only what changes the design, and writes each answer as content in the section that owns it; once it is written it asks the document's open items, and applies each answer as `edit` applies answers. It runs inside three verbs and as a verb of its own:
+The interview asks the user what the source leaves open. Before a document is written it asks only what changes the design, and writes each answer as content in the section that owns it; once it is written it asks the document's open items, and applies each answer as `edit` applies answers. It runs inside two verbs and as a verb of its own; `author`, and `extract` before a rebuild, ask everything in one message of their own instead ([author-guide.md](../author/author-guide.md) Step 3, [course-extraction-guide.md](../extract/course-extraction-guide.md) Step 2):
 
 | Where | When it is offered | Gaps it asks | Answers go |
 |---|---|---|---|
 | `design` Phase 1 Step 10 ([design-guide.md](../design/design-guide.md)) | after the Phase 1 summary, before scope confirmation | the P0 `before writing` entries (§ Coverage, column *Asked in*) | SDD sections Phases 2–3 write this turn |
-| `author` Step 8 ([author-guide.md](../author/author-guide.md)), with no agreed SDD | after extraction, before Step 9 generates | the P0 entries (§ Coverage) | genome sections Step 9 writes |
 | `extract` Step 12 ([extract-guide.md](../extract/extract-guide.md)) | after the strict check | the written genome's open items (§ After Writing) | the written genome, as "Apply the answers" applies them ([edit-guide.md](../edit/edit-guide.md)) |
 | `interview <SDD_OR_GENOME>` | on request, any later session | the document's open items (§ After Writing) | the same |
 
@@ -13,7 +12,7 @@ Declined, each verb runs its own questions. Every point not asked before writing
 
 ## Read Plan
 
-Inside `design`, `author` and `extract`, that verb's § Read Plan opens this guide and every other file. The `interview` verb reads:
+Inside `design` and `extract`, that verb's § Read Plan opens this guide and every other file. The `interview` verb reads:
 
 | Phase | Condition | Read |
 |---|---|---|
@@ -25,19 +24,17 @@ Inside `design`, `author` and `extract`, that verb's § Read Plan opens this gui
 
 These add to the Critical Rules in [SKILL.md](../../SKILL.md).
 
-1. **Offered once per run, never imposed.** The offer is one structured prompt (before writing, the offer question plus § Asking rule 1's roles question when it is not skipped), in a message of its own that ends the turn; the verb waits for the answer. It comes before writing in `design` and `author` (§ The Offer), after the strict check in `extract` (§ After Writing). `author` asks what the writing opened at its Step 10. Not offered — gaps take their markers and defaults as the verb writes them — when any of these holds:
+1. **Offered once per run, never imposed.** The offer is one structured prompt (before writing, the offer question plus § Asking rule 1's roles question when it is not skipped), in a message of its own that ends the turn; the verb waits for the answer. It comes before writing in `design` (§ The Offer), after the strict check in `extract` (§ After Writing). Not offered — gaps take their markers and defaults as the verb writes them — when any of these holds:
    1. `Execution autonomy` is `autonomous`;
    2. the run carries a `planner-design-request: v1` block;
    3. the run is unattended;
-   4. the gap list holds no entry to ask;
-   5. `author` writes from an agreed SDD, whose design settled the P0 entries;
-   6. `author` writes a scenario picked from proposals.
+   4. the gap list holds no entry to ask.
 2. **Ask only what nothing else answers.** The source, the SDD, the tenant and the filesystem come first ([SKILL.md](../../SKILL.md) Anti-pattern 4). Every coverage entry is classified before anything is asked (§ The Gap List).
 3. **Before writing, an answer is content, never a record.** It is written as the fact in the section that owns it, with no marker and no attribution. One exception: an SDD gets one Document History row per interview (§ Where Answers Go). After writing, an answer is to an item that has an id: its entry reads decided, so the genome keeps what was decided and when ([genome-questions-guide.md § Open Decisions](../shared/genome-questions-guide.md)).
-4. **Later steps never ask again.** An answered point has no marker, so no later step finds it. A point the interview left open — put to the user and skipped or defaulted, or held for an absent role — is written as an item and not asked again in the run. `design` Phase 3 Step 3 states which items it still asks ([sdd-writing-guide.md](../design/sdd-writing-guide.md)), and `author` Step 10 and `extract` Step 12 ask an open item again only of someone else, or with what the user needed to answer it.
+4. **Later steps never ask again.** An answered point has no marker, so no later step finds it. A point the interview left open — put to the user and skipped or defaulted, or held for an absent role — is written as an item and not asked again in the run. `design` Phase 3 Step 3 states which items it still asks ([sdd-writing-guide.md](../design/sdd-writing-guide.md)), and `extract` Step 12 asks an open item again only of someone else, or with what the user needed to answer it.
 4a. **An unattended run of the `interview` verb asks nothing:** it lists the open items by the role that answers them, and ends.
 5. **No round cap.** Accepted, its rounds count against no verb's budget ([SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget)). It ends only on § Asking rule 6.
-6. **Only what changes the design is asked before writing.** The P0 entries: the product, the scope and the architecture follow from them, so a later answer would mean writing again. Outside the interview, `author` asks the other gaps in a round of its own before it writes ([author-guide.md](../author/author-guide.md) Step 8). Any other P1 or P2 point is asked once its step is written, where its item can point at that step and go to whoever answers it, even when it concerns the same step as a P0 point. Each entry is asked where its answer is written: `design`'s interview asks `before writing` entries only, since a genome entry asked before the genome turn has nowhere to live.
+6. **Only what changes the design is asked before writing.** The P0 entries: the product, the scope and the architecture follow from them, so a later answer would mean writing again. Any other P1 or P2 point is asked once its step is written, where its item can point at that step and go to whoever answers it, even when it concerns the same step as a P0 point. Each entry is asked where its answer is written: `design`'s interview asks `before writing` entries only, since a genome entry asked before the genome turn has nowhere to live.
 
 ## The Gap List
 
@@ -60,16 +57,16 @@ Give each entry:
 ## Coverage
 
 SDD homes are the shared chapters ([sdd-writing-guide.md § SDD Skeleton](../design/sdd-writing-guide.md#sdd-skeleton)) with the RPA template's subsection names; another product's template holds the same subject under its own subsection. *Asked in*:
-- **before writing** — when P0, by `design`'s interview or by `author`'s with no SDD;
+- **before writing** — when P0, by `design`'s interview;
 - **after writing (genome)** — as an item of an authored genome;
 - **after writing (migration)** — as an item of an extracted genome.
 
 | Area | Ask when | Priority | Answerer | SDD home | Genome home | Asked in |
 |---|---|---|---|---|---|---|
 | Trigger and schedule | the source names no start, or two | P0 | the process owner | § 1 Solution Overview | Workflow step 1; Platform Dependencies, Triggers | before writing |
-| Volume, peaks, run window | no volume, or one that sits near a product threshold | P0 | the process owner | § 1 Solution Overview | Transactional Shape evidence | before writing |
+| Volume, peaks, run window | no volume, or one that sits near a product threshold | P0 | the process owner | § 1 Solution Overview | Transactional Shape | before writing |
 | Judgement steps | a step decides over free text or varied documents and the source gives no rule | P0 | the process owner | § 4 Business Rules, Rules That Need Reasoning | Business Rules | before writing |
-| Human steps | an approval, review or sign-off with no actor, no outcomes or no wait limit | P0 | the process owner | § 3 Step Details; § 6 Human Steps; § 8 | Actors and Systems; Workflow | before writing |
+| Human steps | an approval, review or sign-off with no actor, no outcomes or no wait limit | P0 | the process owner | § 3 Step Details; § 6 Human Steps; § 8 | Overview, During; Workflow | before writing |
 | Access route per system | no API, UI or file interface is known for an in-scope system | P0 | the system's owner | § 7 Application Inventory | Target Applications | before writing |
 | Scope boundaries | in-scope and out-of-scope statements conflict, or a step's side is unstated | P0 | the process owner | § 1 In Scope / Out of Scope | Overview | before writing |
 | Inputs | where items come from or their format is unstated | P1 | whoever knows the process | § 3; § 5 Data Definitions | Interface; Workflow | before writing |
@@ -96,10 +93,10 @@ An Agent or Coded App gap stays the question of [scope-recommendation-guide.md](
 
 Before writing, one structured question, with the counts from the gap list — of the user's roles' entries alone when the request names them:
 
-> The source leaves <P0> points open that change the design: <what they decide, in a few words>. Should I ask them before I write? Everything else — <the other open points, and other roles', in a few words> — I <write as questions in the SDD | ask in one message after it, and write what is still open as questions in the genome>, each with who answers it; nothing is built until they are answered.
+> The source leaves <P0> points open that change the design: <what they decide, in a few words>. Should I ask them before I write? Everything else — <the other open points, and other roles', in a few words> — I write as questions in the SDD, each with who answers it; nothing is built until they are answered.
 >
 > 1. **Interview me** — I ask those points, a few at a time; you can stop or accept defaults at any point.
-> 2. **No interview** — <the verb's own questions: `design` its clarifying questions, capped by [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget); `author` its round>, then defaults for the rest.
+> 2. **No interview** — <`design`'s clarifying questions, capped by [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget)>, then defaults for the rest.
 
 Option 1 is Recommended. The offer's message also asks § Asking rule 1's roles question, when it is not skipped. Before writing, a request that asks to be interviewed has chosen it: the offer's text is stated without its question and options, so the user knows what waits until after writing, and § Asking follows. After writing, the offer is § After Writing's first question, which a request to be interviewed does not answer.
 
@@ -107,7 +104,7 @@ Option 1 is Recommended. The offer's message also asks § Asking rule 1's roles 
 
 1. **Roles first.** One multi-select structured question: which of the gap list's answerer roles does the user answer for? Only those entries are asked, each role as its entries name it: a process owner is asked which system the work runs in, never how a robot reaches it, which is the system's owner's, nor how a step is done today, which is for whoever knows the process. The question is skipped when the entries name one answerer between them, whom the first batch then names, asking the user to say who answers when it is somebody else; or when the request names the user's roles. Before writing it is never a turn of its own: it is asked in the offer's message.
 2. **Order.** Before writing: missing before needs confirmation, then process order. After writing: § After Writing.
-3. **Batches.** One prompt holds questions and options within [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget), one entry per question, the Recommended option first (with none recommended, the one built now first), the default named. While entries remain after a batch, its fourth question offers "use the defaults for the rest" (after writing, the rest of the group's value items: a choice stays open and holds the build). A batch before writing is asked alone; its answers can change the verb's product selection.
+3. **Batches.** One prompt holds questions and options within [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget), one entry per question, the Recommended option first (with none recommended, the one built now first), the default named. While entries remain after a batch, its fourth question offers "use the defaults for the rest" (after writing, the rest of the group's value items: a choice stays open and holds the build). A batch before writing is asked alone; its answers can change the product selection.
 4. **New gaps.** An answer that opens a gap adds an entry:
    - Before writing, a P0 one is asked in turn and any other is written as an item.
    - After writing, it is a new entry at the end of the genome's Open Decisions, with its default ([open-questions-guide.md](../shared/open-questions-guide.md) § Where Answers Go).

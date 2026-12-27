@@ -157,7 +157,7 @@ The PDD describes the process the automation runs once it is built. For an extra
 Write the PDD in parts when the genome and every component genome it links total over about 300 KB. An SDD already written from the genome at [sdd-from-genome-guide.md § Grain](sdd-from-genome-guide.md) holds the step inventory and the rules: with it, one reader writes the PDD, and reads the genome by section to verify each rule's values and each message's text.
 
 1. **The lead agent reads and writes the shared parts:**
-   - the Overview, Actors and Systems, the Process Map or the Workflow's step headings, Business Rules, Error Handling and Open Decisions;
+   - the Overview with its Before, During, After, Target Applications, the Process Map or the Workflow's step headings, Business Rules, Error Handling and Open Decisions;
    - `names.md` in the working folder: every name the PDD uses for a role, system, status, outcome, message and business object, one per line. Under `## Wording`, each word the genome uses for how the build works, with the business words the PDD writes instead;
    - the step inventory (§ Steps): each PDD step with the genome steps it covers.
 2. **One subagent per part,** each a run of steps of about 200 KB of genome, run as [extraction-parts-guide.md § Running in Parts](extraction-parts-guide.md) states. Each subagent reads this guide, `names.md` and its own genome steps. It returns the following and writes no shared section:

@@ -193,7 +193,7 @@ Before finalizing the SDD (the skeleton is already on disk from Step 1), collect
 > 1. **<ITEM_NAME>** (<SDD_SECTION>) — <QUESTION>. Default: `<DEFAULT_VALUE>`
 > 2. **<ITEM_NAME>** (<SDD_SECTION>) — <QUESTION>. Default: `<DEFAULT_VALUE>`
 >
-> You can answer each, accept all defaults by replying "use defaults", or skip specific items.
+> You can answer each, or take a default I name ("yours for 2 and 5"). What you skip stays open, and nothing is built on it.
 
 2. Update the SDD sections with the user's answers.
 3. If the user partially answers or asks follow-ups, do one more round, within the round cap of [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget). After the last round, keep remaining unresolved items as `[SME REVIEW]`, apply each item's recorded default in its section, and proceed to Step 4.
@@ -207,7 +207,7 @@ Before finalizing the SDD (the skeleton is already on disk from Step 1), collect
 
    `resolve at build` is a default only for what the build looks up or creates in the tenant by itself: an identifier or folder of a resource that exists, the schema of a deployed resource, a resource the SDD specifies fully enough to create. An item the build would have to take back to the business or the tenant's owner is `blocking`, however it is worded. Never give an item a default to keep the SDD `ready`.
 
-   An access *detail* that is unknown (a mail protocol, an API version) takes its default and is default-carried. An item answered with "use defaults" stays `[SME REVIEW]`, default-carried: a default nobody with business knowledge confirmed is still a gap. Record the class in the Action Required section (Step 4 item 4). Blocking items keep the SDD at `Status: draft` (Step 4 item 9).
+   An access *detail* that is unknown (a mail protocol, an API version) takes its default and is default-carried. A blanket "use defaults" settles values only. For a business choice, name the default with what it does to one real case and ask for a yes ([genome-questions-guide.md § What settles an entry](../shared/genome-questions-guide.md#what-settles-an-entry)); with the yes it is settled, without one it stays `[SME REVIEW]`, default-carried: a default nobody with business knowledge confirmed is still a gap. Record the class in the Action Required section (Step 4 item 4). Blocking items keep the SDD at `Status: draft` (Step 4 item 9).
 6. If there are zero `[SME REVIEW]` items, skip this step entirely.
 
 This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker to producing a complete SDD. A caller's design request asks nothing here: every item keeps its default and class, and `blocking` items go to the caller in the result ([caller-request-guide.md](caller-request-guide.md) § The Run).
@@ -327,7 +327,7 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
 The SDD is the deliverable of `design` ([design-guide.md](design-guide.md) Verb Rule 2). **Do not start executing.**
 
 <!--skill-flavor:turn-boundary:start-->
-> **The SDD write is a turn boundary — do not begin the genome or the build in the same turn as `design`.** Once the SDD is on disk, the superset check has passed, and the Step 4 item 10 summary is emitted, end the turn. When the request asked for a genome or a build, continue on the **next** turn with the sequence below. This is a turn checkpoint, **not** a structured question — do not prompt the user.
+> **The SDD write is a turn boundary — do not begin the genome or the build in the same turn as `design`.** Once the SDD is on disk, the superset check has passed, and the Step 4 item 10 summary is emitted, end the turn: one that also wrote the genome or built would run into the time a host gives a turn. When the request asked for a genome or a build, continue on the **next** turn with the sequence below. This is a turn checkpoint, **not** a structured question — do not prompt the user.
 <!--skill-flavor:turn-boundary:end-->
 
 Then continue:
@@ -336,7 +336,7 @@ Then continue:
 2. **A design a build skill handed over** → no genome and no build: § Design Handed Over by a Build Skill returns it to the caller.
 3. **The genome — only on demand.** It is written when the request, or a later message, asks for the genome ("write its genome", "the blueprint"). It is also written for a build ("create / build / implement / set up / make", "so we can build it", "ready to build"), since the build starts from the genome. A request that only asks to "design / architect / generate an SDD", or whose intent is unclear, gets no genome: stop after the SDD in either mode, with the Step 4 item 10 summary's one-line offer. When the next message asks for an SDD change, apply it to the SDD first (`revise`: change only the sections the request touches, then rerun Step 4 items 8–10); the genome follows the revised SDD. Run the `author` verb on the `ready` SDD only when no genome exists yet — its `Genome` handoff row is missing or names no file on disk ([genome-from-sdd-guide.md](../author/genome-from-sdd-guide.md)); an existing genome is updated through [§ Keeping the Genome Current](#keeping-the-genome-current) (`edit`), never rewritten by `author`. That guide's items 2 and 7 set the follow-up rounds, the genome's name and the `Genome` handoff row. Write the genome even when `uipath-genome` is not installed, and say that building from it needs `uipath-genome`. The genome write is a turn boundary too: end the turn after `author`'s summary.
 4. **Turn after — the build, or stop.** The request's intent decides, never the execution mode — in both modes:
-   - The intent implies implementation ("create / build / implement / set up / make", "so we can build it", "ready to build") → invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` while a question of the genome is open, and the user's build request quoted verbatim on the turn after the genome, without asking. Do not add a "shall I build?" question here. It asks its own configuration questions, builds every component through its owning skill and ends with the hand-off folder. A request that also asks to publish or deploy follows [SKILL.md](../../SKILL.md) § Chaining. `uipath-genome` not installed → stop after the genome; `author`'s summary says the build needs it.
+   - The intent implies implementation ("create / build / implement / set up / make", "so we can build it", "ready to build") → invoke `uipath-genome` with `build "<GENOME_MD>"`, once no question of the genome is open, and the user's build request quoted verbatim on the turn after the genome, without asking. Do not add a "shall I build?" question here. It asks its own configuration questions, builds every component through its owning skill and ends with the hand-off folder. A request that also asks to publish or deploy follows [SKILL.md](../../SKILL.md) § Chaining. `uipath-genome` not installed → stop after the genome; `author`'s summary says the build needs it.
    - The request asked for the genome only → stop after it; the SDD and the genome are the deliverable. Offer the build in one line of `author`'s summary.
 
 ## Keeping the Genome Current

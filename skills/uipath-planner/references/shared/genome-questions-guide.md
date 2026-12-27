@@ -1,6 +1,6 @@
 # Genome Questions Guide
 
-Content rules for a genome's Configuration Questions and Open Decisions sections and for the `*[Inferred]*` mark, however the genome is produced. The sections' place among the others, their stubs and the rules every section follows: [genome-format-guide.md](genome-format-guide.md).
+Content rules for a genome's Configuration Questions, Open Decisions and Decided sections and for the `*[Inferred]*` mark, however the genome is produced. The sections' place among the others, their stubs and the rules every section follows: [genome-format-guide.md](genome-format-guide.md).
 
 ## Configuration Questions
 
@@ -17,7 +17,7 @@ Format: `N. {Question}? ({setting | constant}; default: {value})` — every ques
 
 The kind is written in the question's parenthesis, before the default: `(setting; default: …)` or `(constant; default: …)`. A question that asks each environment's value gives a default per environment: `(setting; default: Test in test, Live in production)`; an environment with no default reads `none`, and the question is needed for it. A configuration key is not by itself one setting: several keys that always carry the same value (one recipient list repeated per notification type) are one setting, and a key whose value only names another resource (a vault alias, a table name fixed by the setup) is a fact. A source's own configuration store (a config table, a properties file, a workbook) is not a Platform Dependency of the rebuild: its keys become questions or facts, and where the rebuild's settings and constants live is decided by execution's configuration questions.
 
-Both modes: when the open values run to dozens (a configuration table or procedure), group them by theme into one question per theme and name every key inside its question, before the question mark, so the list stays readable and the build can still map each key: `4. Which folders does the run use — the drive letter (row 5) and the in-process, processed and invalid folders (rows 6–8)? (setting; default: not in the export)`. A grouped question holds values of one kind; a theme whose values are settings and constants is two questions. When an empty value would change the flow instead of failing (an end time that compares as reached, a list matched by containment), the question says so — "required: empty ends the run" — so the build guards it. Questions the build asks itself are not written into the genome: the scaffolding choices (project location, target framework, expression language, installed package versions), and the split questions (unit, split, store, template, triggers and runners) when the Transactional Shape is not the stub.
+Both modes: when the open values run to dozens (a configuration table or procedure), group them by theme into one question per theme and name every key inside its question, before the question mark, so the list stays readable and the build can still map each key: `4. Which folders does the run use — the drive letter (row 5) and the in-process, processed and invalid folders (rows 6–8)? (setting; default: not in the export)`. A grouped question holds values of one kind; a theme whose values are settings and constants is two questions. When an empty value would change the flow instead of failing (an end time that compares as reached, a list matched by containment), the question says so — "required: empty ends the run" — so the build guards it. A genome a build follows records what the user said about the scaffolding (the folder, the target framework, the expression language, package versions) in Conditions of the Build, never here.
 
 ## Open Decisions
 
@@ -39,7 +39,7 @@ Tiers, in the order the owner reads them, by what a wrong default costs:
 
 A tier's role holds unless the point is another owner's (a system's owner, the environment's owners). A Configuration Question is the environment's owners' when it is a setting, and the process owner's when it is a constant.
 
-Only what nothing else answers is an entry. A point the source, an agreed SDD, the request, the preferences file or the tenant settles is a fact, written where it acts. A point a flow's split options settle (a unique reference, a lock) is the split question's, asked at build, never an entry of its own. The platform the automation is delivered on (Automation Cloud, Automation Suite, standalone) is the planner's product gate and the deployment's, never an entry or a line of the genome ([process-genome-sections-guide.md § Deployment (process)](process-genome-sections-guide.md)). Every other point is classed before it is written:
+Only what nothing else answers is an entry. A point the source, an agreed SDD, the request, the preferences file or the tenant settles is a fact, written where it acts. What follows from how a flow is divided (a unique reference, a lock) belongs to that entry, never to one of its own. The platform the automation is delivered on (Automation Cloud, Automation Suite, standalone) is the planner's product gate and the deployment's, never an entry or a line of the genome ([process-genome-sections-guide.md § Deployment (process)](process-genome-sections-guide.md)). Every other point is classed before it is written:
 - a safe default (a retry count, a timeout, a format the target fixes) is the genome's own value, a fact or a Configuration Question's default;
 - one whose reading changes what is built or a business outcome is an entry with its default (`builds now:`, `recommended:`, `reading:`);
 - one with no reading and no safe default is an entry with `until answered:`, or a Configuration Question whose default the build cannot run with.
@@ -56,15 +56,22 @@ Each of these is an entry:
 
 A value a Configuration Question asks is that question, never an entry. Points one answer settles — one defect repeated, one reading applied throughout — are one entry whose location names every place; two points on one line that one answer does not settle are two entries, each with its mark.
 
-**An open entry holds the build:** `uipath-genome` builds a genome once every entry reads decided or withdrawn. Until then `Builds now:`, `Recommended:` and `Reading:` say what the genome describes, never what gets built. The build itself settles two kinds, which hold nothing: an SDD Build Assumption, by its skill, and a reading checked against the application.
+**An open entry holds the build:** `uipath-genome` builds a genome once Open Decisions holds none. Until then `Builds now:`, `Recommended:` and `Reading:` say what the genome describes, never what gets built. The build itself settles two kinds, which hold nothing: an SDD Build Assumption, by its skill, and a reading checked against the application.
 
 Every open entry is named where the genome states its point: a marked line (`*[Inferred: D3]*`), a defect's `(ruling open: D3)`, a defect index row or a Source Map row (`(D3)`), or, for a process genome's entry, a component's `process D3`. An entry nothing in the genome names is no question about it, and is not written.
 
-An entry is never removed, so its number stays the one every SDD and answer cites (`D3`), and a new entry goes at the end:
-- **decided**, once the genome states the answer: `N. {Question}? (decided {YYYY-MM-DD} by {role}: {the answer})`, the role the answerer's;
-- **withdrawn**, once the genome no longer raises it: `N. {Question}? (withdrawn: {why})`.
+A number is given once, across both sections, and never reused, so it stays the one every SDD and answer cites (`D3`); a new point takes the next free one. An entry that is settled leaves Open Decisions and becomes a row of Decided.
 
-A trailer after the parenthesis, such as `— SDD Build Assumption A2`, stays in both forms.
+### Decided
+
+One row per decision taken, in the order of the numbers: `| D3 | 2026-11-04 | An order without a delivery date waits for the sales desk. | the process owner | it is shipped twice otherwise |`.
+
+- **An answered entry** (it then *reads decided*): the answer as a statement of what the automation does, the role that gave it, and the reason where one was given. The section that owns the point states it too, since the build and the reader look there.
+- **A choice the writer or the build made itself** (how an application is reached, how the work is divided into projects, a timeout), when somebody maintaining the automation would ask about it: by `the planner` or `the build`, with why. A rule, an outcome or a recipient is never one of these.
+- **A decision that replaces another** says so (`replaces D7`), and the older row gains `replaced by D19` and stays.
+- **An entry the genome no longer raises**: `Withdrawn: {why}` in the Decision cell.
+- **A decision that came with a change request** names the request in its Why cell.
+- An SDD Build Assumption keeps its trailer (`— SDD Build Assumption A2`) in the Decision cell.
 
 ### What settles an entry
 

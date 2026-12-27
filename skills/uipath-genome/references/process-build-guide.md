@@ -1,6 +1,6 @@
 # Process Build Guide — a process genome's solution, projects and handoffs
 
-Read before the first project is created, when the genome is a process genome ([execution-guide.md § 1.4](execution-guide.md)); by the sections [new-automation-build-guide.md](new-automation-build-guide.md) names, when the light genome of a new automation has several projects; and § Retired and folded components in any genome whose Build With or Components Rationale opens `Retired:` or `Folded into`. Bare section numbers below are that guide's.
+Read before the first project is created, when the genome is a process genome ([execution-guide.md § 1.4](execution-guide.md)); by the sections [new-automation-build-guide.md](new-automation-build-guide.md) names, when it is read from there; and § Retired and folded components in any genome whose Components Notes open `Retired:` or `Folded into`. Bare section numbers below are that guide's.
 
 ## Solution and projects
 
@@ -20,7 +20,7 @@ A process genome is one solution, or the solutions its Deployment names, with on
 
 ## Retired and folded components
 
-Every build, refactor, migration or plain build. A component whose Build With / Components row's Rationale opens `Retired:` gets no project. One whose Rationale opens `Folded into <writer>:` gets no project either: its steps are built in the writer's groups, after the writer's steps whose data they use (§ 2.1), the handoff between the two is not built (§ Wiring handoffs), and every output the folded component left is still written, by the writer. A component retired after its project was built is removed from the solution through `uipath-solution`, its folder moved out of the solution folder into the build's working folder, and the hand-off brought in line with the solution.
+Every build, refactor, migration or plain build. A component whose Components row's Notes open `Retired:` gets no project. One whose Notes open `Folded into <writer>:` gets no project either: its steps are built in the writer's groups, after the writer's steps whose data they use (§ 2.1), the handoff between the two is not built (§ Wiring handoffs), and every output the folded component left is still written, by the writer. A component retired after its project was built is removed from the solution through `uipath-solution`, its folder moved out of the solution folder into the build's working folder, and the hand-off brought in line with the solution.
 
 ## Wiring handoffs
 

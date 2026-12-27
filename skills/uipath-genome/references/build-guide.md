@@ -1,16 +1,34 @@
 # Build Guide — the `build` verb
 
-`build` turns a genome into the automation it specifies: it asks the configuration questions, builds every component through its owning skill, wires them, gives each acceptance criterion a verdict and ends with the hand-off folder. A genome with an `Approved change` row is a **change build**; otherwise one extracted from a UiPath source is a **refactor**, and one extracted from another framework's export a **migration** ([SKILL.md § Setup](../SKILL.md), Build mode). The procedure is [execution-guide.md](execution-guide.md); this guide holds the verb's rules and its read plan.
+`build` turns a genome into the automation it specifies: it asks the configuration questions, builds every component through its owning skill, wires them, gives each acceptance criterion a verdict and ends with the hand-off folder. A genome with an `Approved change` row is a **change build**; otherwise one extracted from a UiPath source is a **refactor**, and one extracted from another framework's export a **migration** ([SKILL.md § Setup](../SKILL.md), Build mode). This guide holds what every build starts from and which guide goes on; its read plan and [execution-guide.md](execution-guide.md) are the procedure for a genome whose projects have files of their own.
+
+## Which Way
+
+| The genome | Guide |
+|---|---|
+| one file, its steps in full, no Source Map | [new-automation-build-guide.md](new-automation-build-guide.md) |
+| one file with a Source Map, the steps in full or the course only | [course-build-guide.md](course-build-guide.md) |
+| a file per project; or a source whose renderings pass two builders' measure ([course-build-guide.md § 2. Build](course-build-guide.md)) | § Verb Rules and § Read Plan below, then [execution-guide.md](execution-guide.md) |
+
+The first two guides have a read plan of their own, and nothing below § Start is read for them.
 
 ## Start
 
 The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read Plan below. An extracted genome whose Source Map names no framework opens neither the migration row nor the refactor row until the user's answer names it.
 
-**On `build`, a session that wrote the genome does not build it,** nor one that did other work before, since a session carries everything it has read through every step of a build. On a host with subagents it starts one agent on its own model, with this brief: "Invoke `uipath-genome` with `build \"<GENOME_MD>\"`; you are the session that builds. The user's request: <verbatim>. Their answers so far: <verbatim>. The user answers through me, so the run is attended: where the skill has you ask, end your turn with the question, worded as it says and with its options. You can start no agent: where the skill has one do something, end your turn with its brief, and I start it. When the build needs parts, return its estimate and stop." The session gives the user what comes back, word for word, and the agent the answers. A build that needs parts ([execution-guide.md § 2.1](execution-guide.md)) it leads itself.
+**Nothing is built until these hold,** whichever way the build goes:
+
+- **Nothing in the genome is open** (below), and its Status carries the approval. A person who asks for the build of a genome they hand over has approved it, once nothing in it is open: write that date and role. Otherwise put what is open to the user with what the automation would then do, write the answers in, show what they change, and write `Approved` on the yes. Nobody there to answer → name each question with who answers it, and stop.
+- **Every skill Components names is installed** (below).
+- **What Conditions of the Build leaves out, and the build cannot do without, is asked now.** With nobody to ask, a technical choice takes the owning skill's recommendation, and nothing is run on a real application, sent to anybody or created in a tenant.
+
+For a genome in one file `prepare` ends here, with what is still missing; for one with a file per project it is [prepare-guide.md](prepare-guide.md).
+
+**A session that began with the genome builds; one that wrote it, or did other work before, starts an agent for it,** since a session carries everything it has read through every step of a build. The two guides for a genome in one file give that agent's brief. For a genome with a file per project, on a host with subagents, it is an agent on the session's own model, with this brief: "Invoke `uipath-genome` with `build \"<GENOME_MD>\"`; you are the session that builds. The user's request: <verbatim>. Their answers so far: <verbatim>. The user answers through me, so the run is attended: where the skill has you ask, end your turn with the question, worded as it says and with its options. You can start no agent: where the skill has one do something, end your turn with its brief, and I start it. When the build needs parts, return its estimate and stop." The session gives the user what comes back, word for word, and the agent the answers. A build that needs parts ([execution-guide.md § 2.1](execution-guide.md)) it leads itself.
 
 **A file without the genome marker** is not a genome: say `uipath-planner` writes genomes, and stop.
 
-**A Build With or Components skill the host lacks** (found when the start row of § Read Plan invokes each named skill), other than a retired name ([genome-reading-guide.md § Build With and Components](genome-reading-guide.md)): name the skill and the components that need it, say the build needs it installed, and stop.
+**A Components skill the host lacks** (found when the start row of § Read Plan invokes each named skill), other than a retired name ([genome-reading-guide.md § Components](genome-reading-guide.md)): name the skill and the components that need it, say the build needs it installed, and stop.
 
 **A question is open in the genome.** The build starts on a genome with no open entry in its Open Decisions, in a change build, a refactor and an autonomous run too: a robot built on a default nobody confirmed does the wrong thing with real records. This lists what is open in a genome and its component genomes: every open entry but the two kinds the build settles itself, an SDD Build Assumption and a reading checked against the application ([execution-guide.md § 2.2](execution-guide.md)), and every constant with no default:
 
@@ -19,7 +37,7 @@ grep -niE '^[0-9]+\. .*\((((business outcome|run behaviour|reading|material); an
 ```
 
 - **Someone answers in this session:** ask every one before anything else — [configuration-questions-guide.md § Open decisions](configuration-questions-guide.md).
-- **Nobody can reply in this session, or an answer sits with someone else:** do what [prepare-guide.md](prepare-guide.md) does, name each question with who answers it, and stop. No waiver, default or deadline lets the build past one.
+- **Nobody can reply in this session, or an answer sits with someone else:** name each question with who answers it, and stop; where projects have files of their own, do first what [prepare-guide.md](prepare-guide.md) does. No waiver, default or deadline lets the build past one.
 - **An answer given could not be written into the genome:** an entry whose item is marked `Not applied:` stops the build with that reason, and is not asked again unchanged. In a genome the request keeps read-only, an entry counts as answered once this session or a file of answers holds the settling answer of the role it names.
 
 **A component genome the Components table links is missing on disk:** ask the user for its path — the one question about the source the build asks. When the user supplies none, report the missing path as an edit for `uipath-planner`, and stop.
@@ -40,18 +58,18 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 
 | Phase | Condition | Read |
 |---|---|---|
-| start | — | [execution-guide.md](execution-guide.md); [configuration-questions-guide.md](configuration-questions-guide.md), by sections; each skill named in Build With / Components, invoked once for preflight discovery and the scaffolding options — its SKILL.md only |
+| start | — | [execution-guide.md](execution-guide.md); [configuration-questions-guide.md](configuration-questions-guide.md), by sections; each skill named in Components, invoked once for preflight discovery and the scaffolding options — its SKILL.md only |
 | start | designed genome | [genome-reading-guide.md § Design Links](genome-reading-guide.md) |
 | start | transactional, and a split question is asked (not a change build that adds no project; in a refactor, a flow whose consumer's target is an RPA process) | [transactional-execution-guide.md](transactional-execution-guide.md) § Shape Rules — its § Every flow and each rule heading whose condition holds — and § Split questions, before the split questions; a flow whose `Split options:` line reads `none` reads § Rule 6 and § Split questions only |
 | start | migration | [source-frameworks-guide.md](source-frameworks-guide.md) whole, which names the migration reads; [source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md) |
 | start | refactor (a UiPath source with no `Approved change` row), or the request asks for one | [refactor-guide.md](refactor-guide.md) whole |
 | start | change build | [existing-project-guide.md](existing-project-guide.md) and the refactor guide section it names, never the rest of that guide |
 | start | the user chooses the readiness file (configuration-questions-guide rule 3), or an open question stays unanswered (§ Start) | [prepare-guide.md](prepare-guide.md) steps 2–7, § The readiness file and § The Architecture decisions section |
-| start | a Build With or Components row names a retired skill | [genome-reading-guide.md § Build With and Components](genome-reading-guide.md), before the skills are invoked |
+| start | a Components row names a retired skill | [genome-reading-guide.md § Components](genome-reading-guide.md), before the skills are invoked |
 | build, once answered | — | [completion-report-guide.md](completion-report-guide.md); the owning skill's reads every file needs from the first one on |
 | build | the first file of a kind: XAML workflow, coded file, UI activity, test case | the owning skill's mandatory reads for that kind, before that file ([execution-guide.md § 2.2](execution-guide.md) step 2) |
 | build | process genome | [process-build-guide.md](process-build-guide.md), before the first project |
-| build | a Rationale opens `Retired:` or `Folded into` | [process-build-guide.md § Retired and folded components](process-build-guide.md) |
+| build | a Components row's Notes open `Retired:` or `Folded into` | [process-build-guide.md § Retired and folded components](process-build-guide.md) |
 | build | a library component, or a Shared steps common library | [library-build-guide.md](library-build-guide.md), before the first project |
 | build | a reused Location, a library updated in place | [existing-project-guide.md](existing-project-guide.md), before the project first changes |
 | build | transactional | [transactional-execution-guide.md](transactional-execution-guide.md) § Projects from the split answers and § Groups and surfaces, before the first project; § Shape Rules too, its § Every flow and each rule heading whose condition holds, when no split question read them |

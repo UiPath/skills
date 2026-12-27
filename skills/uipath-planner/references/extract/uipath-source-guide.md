@@ -52,7 +52,7 @@ A coded app project that holds only its project files (`project.uiproj`, `webApp
 - a copy the export does hold is never read as the consumer's own code;
 - the Source Map names the script or the path that delivers it.
 
-**A test project** (`.uipx` Type `Test`, `[TestCase]`-only `.cs`, `designOptions.outputType: Tests`) beside the projects it tests is evidence, not a component: record "test coverage present" in the Source Map and use its assertions for acceptance criteria. When the source holds only test projects, the suite is what the genome documents: its test-case groups are test components, and its execution template with the helpers the cases share is one shared component of the same project ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1; signals: [uipath-rpa-signals-guide.md § Signals — Test projects](uipath-rpa-signals-guide.md)).
+**A test project** (`.uipx` Type `Test`, `[TestCase]`-only `.cs`, `designOptions.outputType: Tests`) beside the projects it tests is evidence, not a component: record "test coverage present" in the Source Map and use its assertions for acceptance criteria. When the source holds only test projects, the suite is what the genome documents: its test-case groups are test components, and its execution template with the helpers the cases share is one shared component of the same project ([genome-component-kinds-guide.md § Test Suites](../shared/genome-component-kinds-guide.md#test-suites); signals: [uipath-rpa-signals-guide.md § Signals — Test projects](uipath-rpa-signals-guide.md)).
 
 ## Target Resolution
 
@@ -60,7 +60,7 @@ A coded app project that holds only its project files (`project.uiproj`, `webApp
 2. **Connector key → service:** strip the `uipath-` prefix and use the vendor's name (`uipath-salesforce-sfdc` → Salesforce, `uipath-microsoft-outlook365` → Outlook).
 3. **A `ConnectionId` alone** → `bindings_v2.json` `resources[resource=connection].metadata.connector`; absent there, the activity's package decides; still unknown, "Integration Service connector *[Inferred]*" in the Source Map's notes and the best-guess service in the body.
 4. **Process references** (`releaseKey`, `processName`, `resourceKey`, `referenceKey`) → the component whose project has that name in the same solution; otherwise an external dependency, `Deployed process: <name>` in Platform Dependencies.
-5. **Orchestrator folders** → the Source Map's deployed-state row; never a Target Application.
+5. **Orchestrator folders** → the Source Map's deployed-state row, and beside the name of a resource that lives in another folder than the process's own; never a Target Application.
 
 ## Call Graph Rules
 

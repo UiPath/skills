@@ -7,32 +7,36 @@ The build reads the genome as written ([SKILL.md](../SKILL.md) Critical Rule 2).
 | Level | File | Scope |
 |---|---|---|
 | **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, business rule, case plan) |
-| **Process genome** | `<slug>-genome.md` plus `<slug>-genome/<component-slug>-genome.md` per component | Business process realised by two or more buildable projects |
+| **Process genome** | `<slug>-genome.md`, its Workflow under a heading per project; or, with the steps of large projects in full, plus `<slug>-genome/<component-slug>-genome.md` per component | Business process realised by two or more buildable projects |
 
 Rules:
 
 1. **One component genome is one buildable project**, except test components: every test component of a process (a group of test cases over data rows for one business area) is built into a *single* test project, `<ProcessName>.Tests`, with one configuration for constants. Each group keeps its own component genome (Interface, rules, criteria) and its own folder in that project; never build one test project per business area. A process genome whose components are the groups of one UiPath test project, plus one shared component for its execution template and helpers, rebuilds that one project.
 2. **A component genome's `Part of:` line links its process genome**: the build reads the Source Map rows that describe the whole source — Source framework, Source export, Requested change, Approved change, Inventory, Not covered, Unused and Related resources — from that process genome, and a standalone component genome carries them itself. A component reached through a process genome's links is inside it, with or without the line.
 3. **Detail lives at the lowest level that owns it.** The build reads a component's steps, rules, error handling and criteria in its component genome, and what spans components (process map, handoffs, shared platform dependencies, the transactional shape, cross-cutting rules, end-to-end criteria, deployment) in the process genome.
-4. **Every section is present**: a section the build cannot find is an edit for `uipath-planner` ([execution-guide.md § 1.1](execution-guide.md)), never a section to infer.
-5. **Shared behaviour is one library component**: a project of its own, published to a feed and installed in its consumers as a package — or, where its Build With rationale names a route without a feed (its modules copied into each consumer's project or into the package it packs, or imported by a path the consumer's build resolves), a folder of modules the build delivers that way — never a project of the solution (§ Deployment). The build packs a package library before its consumers, and each consumer's steps call it as they call any library; only the Library layout answer of execution's configuration questions folds it into a consumer. What one or a few activities do (close an application, append a line to the run's log, send one mail) stays a step of each consumer.
+4. **A section that is missing says nothing**: what the build needs of it is asked, or is an edit for `uipath-planner` ([execution-guide.md § 1.1](execution-guide.md)), never inferred.
+5. **Shared behaviour is one library component**: a project of its own, published to a feed and installed in its consumers as a package — or, where its Components Notes names a route without a feed (its modules copied into each consumer's project or into the package it packs, or imported by a path the consumer's build resolves), a folder of modules the build delivers that way — never a project of the solution (§ Deployment). The build packs a package library before its consumers, and each consumer's steps call it as they call any library; only the Library layout answer of execution's configuration questions folds it into a consumer. What one or a few activities do (close an application, append a line to the run's log, send one mail) stays a step of each consumer.
 
 ## File Naming and Location
 
 - Slug: split CamelCase on capitals, lowercase, hyphens for spaces and underscores, strip other characters. "Invoice Processing" → `invoice-processing`; "InvoiceIntake" → `invoice-intake`; "Email Triage & Routing" → `email-triage-routing`.
 - A process genome's components are at `<process-slug>-genome/<component-slug>-genome.md`.
 
-## Build With and Components
+## Components
 
-One skill per row names the build skill that owns each component. **The build finds a process genome's components only through the Components table's Genome links.** A test component's Type cell names the shared test project.
+One skill per row names the build skill that owns each component. **The build finds a component's own file only through its link in the Components table.** A test component's Type cell names the shared test project.
 
 - A Type cell names the component type (`RPA process`), never a role: a split chosen at build may turn one `uipath-rpa` component into several `uipath-rpa` projects with the skill unchanged.
-- **A human approval or validation checkpoint** inside a Flow, BPMN process, Case plan or agent is built by the containing component's skill; a Rationale naming `uipath-human-in-the-loop` means the builder consults it for the gate design. A Workflow step carrying a `**Decision Capture:**` block is built in this order: the host skill builds the node; `uipath-human-in-the-loop` builds the step's task app from the block, whole, through `uipath-coded-apps`; the host skill names the app the way it names an app that is not yet published. The app is published with the rest of the build on the deploy answer ([execution-guide.md § 3.6](execution-guide.md)), never mid-build. A host that left the app unresolved fills it in once the deploy publishes the app, and the deploy republishes that host; on Not now, the open items name it.
+- **A human approval or validation checkpoint** inside a Flow, BPMN process, Case plan or agent is built by the containing component's skill; a Notes cell naming `uipath-human-in-the-loop` means the builder consults it for the gate design. A Workflow step carrying a `**Decision Capture:**` block is built in this order: the host skill builds the node; `uipath-human-in-the-loop` builds the step's task app from the block, whole, through `uipath-coded-apps`; the host skill names the app the way it names an app that is not yet published. The app is published with the rest of the build on the deploy answer ([execution-guide.md § 3.6](execution-guide.md)), never mid-build. A host that left the app unresolved fills it in once the deploy publishes the app, and the deploy republishes that host; on Not now, the open items name it.
 - **A business rule is one project per rule**, whatever the number of decisions in its rows: a `uipath-rules` component's `.dmn` holds every decision the component names, linked by what each reads. Several `uipath-rules` rows for one component are steps of one project, never one project each.
-- **A withdrawn component** — Skill `—`, its row ending `Withdrawn: …`, its genome's Build With that one line — builds nothing, and each of its withdrawn steps names the step that now does its work; a change build retires its project when it is still deployed ([existing-project-guide.md § A change build](existing-project-guide.md)).
-- **Solution packaging** (`.uipx`) is under Deployment with `uipath-solution`, never a Build With row.
+- **A withdrawn component** — Skill `—`, its row ending `Withdrawn: …`, its genome's Components that one line — builds nothing, and each of its withdrawn steps names the step that now does its work; a change build retires its project when it is still deployed ([existing-project-guide.md § A change build](existing-project-guide.md)).
+- **Solution packaging** (`.uipx`) is under Deployment with `uipath-solution`, never a Components row.
 - **A retired skill name** — `uipath-rpa-workflows`, `uipath-coded-workflows`, `uipath-coded-agents` — builds through `uipath-rpa`, and the report names the row for a `uipath-planner` edit.
 - **A skill the host lacks**: [build-guide.md § Start](build-guide.md) (name it and stop).
+
+## Status, Conditions and Record
+
+**Status** says how far the automation is: written from what, approved when and by whom, built when and up to which decision (`D{n}`), deployed where. Rows of Decided after that decision are what is still to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover. **Record of the Build** names the file each step stands in, with what was checked and how: a later change finds its place there.
 
 ## Platform Dependencies
 
@@ -68,7 +72,7 @@ A question keeps its number for as long as the genome lives: one the genome no l
 
 ## Open Decisions
 
-Every point the genome leaves to a person, one numbered entry each: a component's points in its genome, those spanning components in the process genome. An entry is open — `({tier}; answered by: {role}; …)` — or settled — `(decided {date} by {role}: {answer})`, `(withdrawn: {why})` — and keeps its number either way. The tiers:
+Every point the genome leaves to a person, one numbered entry each: a component's points in its genome, those spanning components in the process genome. Open Decisions holds the open ones, `({tier}; answered by: {role}; …)`; an answered one is a row of Decided under the same number (`D3`), beside the choices the writer and earlier builds took. The tiers:
 - **business outcome:** what is written to a system of record, sent and to whom, which item is worked, skipped, charged or paid, the amount an outcome rests on;
 - **run behaviour:** how a run counts, retries, recovers, stops, logs or reports;
 - **reading:** an inferred point with no outcome of its own;
@@ -88,7 +92,7 @@ Each step `N. **{Step name}**` keys its row in the Source Map's step table by nu
 
 **A source's workaround for its own platform is not behaviour.** The build builds the result the step states, unless a later step reads what the workaround leaves behind.
 
-**Business Rules and Error Handling** fire at the step their `### Step N` heading names (`### General` across steps, Error Handling's `### Global` for shared failures, overridden only where a step entry exists). An Error Handling entry gives the failure, the outcome and the level that handles it. A rule ends with its ID (`(BR-07)`), which its tests name; a withdrawn rule builds nothing. A substep's "confirm …" is built as the verification of the action before it, not a separate check.
+**Business Rules** fire at the step their `### Step N` heading names (`### General` across steps), and an **Error Handling** row at the step it names, one that names none at every step no other row covers. A row gives the failure, what becomes of the item and the run, who acts, and what the next run finds. A rule ends with its ID (`(BR-07)`), which its tests name; a withdrawn rule builds nothing. A substep's "confirm …" is built as the verification of the action before it, not a separate check.
 
 ## Acceptance Criteria
 
@@ -106,7 +110,7 @@ One row per edge between components — mechanism, data schema passed, and what 
 
 ### Deployment
 
-Packaging and route, entry points, the runtime and the data kept out of the logs: the build creates the solutions and projects the packaging names and honours the runtime and the log rule; the buildable projects are named explicitly, each in its solution when the packaging names several. The environments themselves (tenants and folders, robot accounts, machines) are not the genome's: the build asks what it needs and hands the rest over in the open items. A standalone component genome has no Deployment: its entry point and how it runs are in Interface, how it starts in the Triggers table. A library is listed with the feed it is published to, or with its consumers and the route that delivers it to them, apart from the solution's projects. With test components, Deployment names exactly one test project and one Test Manager test set per test component.
+Packaging and route, entry points, the runtime and the data kept out of the logs: the build creates the solutions and projects the packaging names and honours the runtime and the log rule; the buildable projects are named explicitly, each in its solution when the packaging names several. The environments themselves (tenants and folders, robot accounts, machines) are not the genome's: the build asks what it needs and hands the rest over in the open items. A library is listed with the feed it is published to, or with its consumers and the route that delivers it to them, apart from the solution's projects. With test components, Deployment names exactly one test project and one Test Manager test set per test component.
 
 ## Design Links
 
@@ -126,7 +130,7 @@ Extracted genomes only: where every part of the genome came from. A genome witho
 |---|---|---|---|---|
 | 3 | `Submit_Order` (482113, lines 29–40) | `Order_Rows` (1207) | 2 | The confirmation is sent by `Send_Confirmation` (529077), a step of its own; called by the run's root `Order_Main` (310045) |
 
-1. **One row per Workflow step**; a test component's steps are its test cases. A withdrawn step has no row, except one the `Approved change` row withdraws: its row finds the workflow the change build removes.
+1. **One row per Workflow step**; a test component's steps are its test cases. A genome that holds the course only has the columns Step, Source objects and Notes, a step naming every object that carries it out. A withdrawn step has no row, except one the `Approved change` row withdraws: its row finds the workflow the change build removes.
 2. **Source objects** are the objects whose behaviour the step implements, primary first: a rebuild that keeps the source's names names the step's file or workflow after it. A framework source's object is `` `Name` (id) `` or `` `Name` (id, {locator}) `` — the id identifies the copy; a UiPath source's is its project-relative path, a test case with its `testCaseId`.
 3. **Data sets** are the data sets that drive the step — the rows or items it is run over — or `none`; a configuration table, a file the step writes or a URL is in Notes.
 4. **Captures** is the number of screenshots the source takes in the step, never a count of recorded UI actions; the build checks the rebuild's evidence against it.
@@ -140,7 +144,7 @@ Extracted genomes only: where every part of the genome came from. A genome witho
 |---|---|
 | Source framework | `UiPath` makes the build a refactor; any other framework name, spelled as its migration pack's README spells it, makes it a migration |
 | Requested change | the user's words and decisions by topic, built in a refactor and in a migration: [refactor-guide.md § Refactor questions](refactor-guide.md) rule 2 takes them as the user's answers in a refactor, and a migration builds each as a difference with its reason ([source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md)); one marked `(default, unattended)` is asked as [configuration-questions-guide.md § Decided values](configuration-questions-guide.md) states, in a migration too |
-| Approved change | a change build of what the row names, into the deployed projects ([existing-project-guide.md § A change build](existing-project-guide.md)): `CR-3 (<DESIGN_PATH>): component 2: changed 4, 7; new 14; rules BR-03; criteria 5. component 3: withdrawn 9.` A group's steps, rules and criteria are those of the component its number names in Components; the items before the first group are the process genome's own, and a lone component genome's row has no group |
+| Approved change *(in Status)* | a change build of what the row names, into the deployed projects ([existing-project-guide.md § A change build](existing-project-guide.md)): `CR-3 (<DESIGN_PATH>): component 2: changed 4, 7; new 14; rules BR-03; criteria 5. component 3: withdrawn 9.` A group's steps, rules and criteria are those of the component its number names in Components; the items before the first group are the process genome's own, and a lone component genome's row has no group |
 | Source export | the export's root path and identity (database or tenant, export date, process count), so a moved copy is recognised |
 | Steps | the step table above |
 | Checkpoints | per test-component step (and per step of a library a test component calls): the source's checkpoints. The build makes one assertion and one evidence artifact per checkpoint and the result parity table from them ([test-execution-guide.md § Result parity](test-execution-guide.md)) |

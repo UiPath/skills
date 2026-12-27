@@ -9,7 +9,7 @@ Product × delivery-model availability matrix. Consulted by the [Constraint Gate
 
 ## Resolving the Delivery Model
 
-Shared by every verb that chooses a product: `design` asks it as Question 2 of its entry prompt, `decompose` in its Step 3 batch, `author` (without an SDD) at its Step 7, `extract` in its Step 1 message. Where `author` and `extract` record what this guide marks `[SME REVIEW]`: § Gating Rules.
+Shared by every verb that chooses a product: `design` asks it as Question 2 of its entry prompt, `decompose` in its Step 3 batch, `author` (without an SDD) and `extract` in their first message of questions. Where `author` and `extract` record what this guide marks `[SME REVIEW]`: § Gating Rules.
 
 **Delivery-model CLI preflight — run first, best-effort.** Before composing the questions, resolve the delivery model from the active CLI session:
 
