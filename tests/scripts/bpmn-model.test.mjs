@@ -2457,6 +2457,7 @@ test("a named answer that is only a pressed button, with no buttons named, becom
   assert.equal(field.exec(made(scored, sum))[1], "number"); assert.equal(field.exec(made(scored, `  if score is more than 5:\n    A ${T}`))[1], "number");
   assert.equal(field.exec(made(scored, "  owner reads it [Actions.HITL]\n    show score"))[1], "string");
   assert.match(s(scored, `  total = add up [BPMN.ScriptTask]\n    js: return vars.score + 2\n  if total is more than 5:\n    A ${T}`), told, "a sum needs to know what it adds");
+  assert.equal(/"direction":"output"/.test(made("limit = manager approves limit [Actions.HITL]\n    show who", `  if limit is more than 5:\n    A ${T}`)), true, "a number stays a number, also under an approval");
   assert.match(made("answer = manager approves application [Actions.HITL]\n    show who", "  owner reads it [Actions.HITL]\n    show answer"), /"?outcomes"?: \["approve","reject"\]/i);
   assert.equal(s("member scores application [Actions.HITL]\n    show who\n    ask score (number)", sum), "");
   assert.equal(s("score = member scores application [Actions.HITL]\n    show who", `  if score is good:\n    A ${T}\n  B ${T}\n    said = score`), "");
@@ -2483,6 +2484,9 @@ test("a person has to be shown something, and what somebody wrote is read and no
   assert.equal(form("  artist paints it [Actions.HITL]\n    ask colour\n  owner looks at it [Actions.HITL]"), "Photo,Photo,Colour");
   assert.equal(form(`  in parallel:\n    branch:\n      a = work ${T}\n    branch:\n      owner looks at it [Actions.HITL]`), "Photo", "not what another branch is still busy with");
   assert.equal(form("  owner looks at it [Actions.HITL]\n    show lines"), "Lines"); assert.equal(form("  owner looks at it [Actions.HITL]", ""), "");
+  assert.equal(form("  owner looks at it [Actions.HITL]", "  take name, salary, bankAccount, shippingAddress\n"), "Name,Shipping address", "what not everybody may see takes a show of its own");
+  assert.match(build(`when run starts [bpmn:StartEvent]:\n  take salary\n  owner looks at it [Actions.HITL]`, EVERY).ir.openValues.join(), /shows nothing, since the process only holds salary/);
+  assert.match(form("  owner looks at it [Actions.HITL]\n    show salary", "  take name, salary\n"), /Salary/);
   const look = (name, js) => s(`x = ${name} [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`);
   for (const js of ["return /chest pain|bleeding/i.test(vars.reply)", 'const t = vars.reply.toLowerCase(); return ["pain", "blood"].some((w) => t.includes(w))']) assert.match(look("judge urgency", js), /looks for words in "reply"/, js);
   assert.doesNotMatch(look("look for STOP", "return /stop/i.test(vars.reply)"), /looks for words/);
