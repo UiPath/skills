@@ -2539,6 +2539,34 @@ test("a loop in which systems add up takes turns, and says so", () => {
   assert.match(s.source, /sequential: true/); assert.ok(s.ir.openValues.some((x) => /one after another, so that what they add up comes out right/.test(x)));
 });
 
+test("what a person can press is what the conditions compare with", () => {
+  const ask = (buttons, cond) => build(`when run starts [bpmn:StartEvent]:\n  answer = boss decides [Actions.HITL]${buttons}\n  ${cond}\n    A ${T}\n  end: done`, EVERY);
+  const js = ask("", 'if boss says no, js: vars.answer != "Approve":'); assert.match(js.source, /outcomes: \["Approve","Reject"\]/);
+  const two = ask("\n    buttons: accept, more proof", "if answer is more proof:"); assert.match(two.source, /outcomes: \["accept","more proof"\]/); assert.match(two.source, /answer == \\"more proof\\"/);
+  const unused = ask("\n    buttons: accept, refuse", "if 1 < 2:"), said = build(`when run starts [bpmn:StartEvent]:\n  boss decides [Actions.HITL]\n    buttons: accept, refuse\n  A ${T}\n  end: done`, EVERY);
+  assert.ok(said.ir.onlyEnds.some((x) => /^Boss decides .*nothing uses what the person answers/.test(x)), String(unused.errors));
+});
+
+test("yes and no from a system may be true and false, and a person's yes is their button", () => {
+  const s = build(`when run starts [bpmn:StartEvent]:\n  take people (list)\n  for each person in people:\n    if person.onLeave is yes:\n      A ${T}\n    if person.paid is not no:\n      B ${T}\n  ok = boss agrees [Actions.HITL]\n    buttons: yes, no\n  if ok is yes:\n    C ${T}\n  end: done`, EVERY);
+  assert.equal(s.errors, undefined, String(s.errors));
+  assert.match(s.source, /onLeave == true \|\| [\w[\].]+onLeave == \\"yes\\"\)/); assert.match(s.source, /paid != false && [\w[\].]+paid != \\"no\\"\)/); assert.match(s.source, /"=js:vars\.ok == \\"yes\\""/);
+});
+
+test("what each item sets and a later step reads is told, and code that gives back a changed list keeps it", () => {
+  const loop = (first, inside) => build(`when run starts [bpmn:StartEvent]:\n  take lifts (list)${first}\n  for each lift in lifts:\n    ${inside}\n  boss reads it [Actions.HITL]\n    show bad\n  end: done`, EVERY);
+  const one = loop("", 'bad = "{lift.name} is broken"'), told = (s) => s.ir.openValues.some((x) => /^bad: every lift sets it/.test(x));
+  assert.ok(told(one), String(one.errors ?? one.ir.openValues));
+  const all = loop("\n  bad = []", 'bad = bad + "{lift.name} is broken"'); assert.ok(!told(all)); assert.match(all.source, /\.item\.name \+ \\" is broken\\"/); assert.doesNotMatch(all.source, /\{lift\.name\}/);
+  const code = loop("\n  bad = []", "keep it [BPMN.ScriptTask]\n      js: if (lift.broken) bad.push(lift.name); return bad"); assert.equal(code.errors, undefined, String(code.errors));
+  assert.match(code.source, /sequential: true/); assert.equal(code.ir.paths[0].steps.find((s) => s.t === "loop").steps[0].out, "bad");
+});
+
+test("names with accents may stand alone on a line under a person's step", () => {
+  const s = build(`when llega [bpmn:StartEvent]:\n  secretaria completa [Actions.HITL]\n    matrícula, correo\n  end: hecho\n    return matrícula, correo`, EVERY);
+  assert.equal(s.errors, undefined, String(s.errors)); assert.match(s.source, /"id":"matricula","label":"Matrícula"/);
+});
+
 test("something added to a list is one more in it", () => {
   const s = (each) => build(`when run starts [bpmn:StartEvent]:\n  take xs (list)\n  found = []\n  sum = 0\n  for each x in xs${each}:\n    clerk checks it [Actions.HITL]\n    found = found + x\n    sum = sum + x.pay\n    names = names + x.name\n`.replace("  sum = 0", "  sum = 0\n  names = []"), EVERY).source;
   assert.match(s(", one at a time"), /"found": "=js:\[\.\.\.\(vars\.found \|\| \[\]\), iterator\[0\]\.item\]"/); assert.match(s(", one at a time"), /"sum": "=js:\(vars\.sum \|\| 0\) \+ iterator\[0\]\.item\.pay"/);

@@ -155,6 +155,11 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const inTurn = (s) => { const own = flat(s.steps); s.sequential = true; if (own.some((k) => k.t === 'race' || (k.t === 'task' && (isForm(k) || k.timer)))) (ir.maybeEmpty ??= []).push(`${s.label}: one after another, since each needs what the ones before it gave, so all wait while one is open`); else if (own.some((k) => k.t === 'task' && !isScript(k) && k.el?.id && !k.el.id.startsWith('bpmn:'))) (ir.maybeEmpty ??= []).push(`${s.label}: one after another, so that what they add up comes out right. When the user asked for all at the same time, tell them`); };
   // what is left counts on what the items before it gave, so the items take turns
   for (const s of all(ir)) if (s.t === 'loop' && flat(s.steps).some((k) => k.t === 'set' && k.values[0].value.own)) inTurn(s);
+  // what every item sets anew is one value, so a step after the loop reads one item's
+  for (const s of all(ir)) if (s.t === 'loop') {
+    const own = flat(s.steps), roots = (x) => new Set(x.map((n) => n.split('.')[0])), after = roots(reads(ir, own)), within = roots(reads({ starts: [], anywhere: [], paths: [{ steps: s.steps }] }));
+    for (const n of new Set(own.flatMap(setsOf))) if (after.has(n) && !within.has(n) && !(s.gives ?? []).some((g) => g.from === n)) (ir.maybeEmpty ??= []).push(`${n}: every ${s.item} sets it, so after the loop only one of them is left. To keep them all, write "${n} = []" before the loop and "${n} = ${n} + <what this one adds>" in it; when one is enough, leave it`);
+  }
   for (const h of ir.anywhere) if (!h.interrupting) raise(h.steps); // it runs beside the process, in its own scope
   // steps added to a process that exists: `held` maps the names it holds to { id, type }, and `ids` are the ones it uses
   const held = ir.held ?? new Map(), ids = new Set(ir.ids ?? []);
@@ -332,7 +337,10 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const literal = (x) => (typeof x === 'string' ? (x.startsWith('=') ? `=js:${JSON.stringify(x)}` : x) : Array.isArray(x) ? x.map(literal) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, literal(y)])) : x);
   // a value put into the middle of a URL is escaped, so a space or a slash in it cannot change the address
   const address = (x, items) => (x.parts ? '=js:' + x.parts.map((p, i) => (!p.name ? JSON.stringify(p.lit) : i === 0 ? give(p, items).slice(4) : `encodeURIComponent(${give(p, items).slice(4)})`)).join(' + ') : x.type ? give(x, items).replace(/"(?:[^"\\]|\\.)*"|(?:vars|iterator\[\d+\])\.[\w.$]+/g, (m, at) => (m[0] === '"' || at <= 4 ? m : `encodeURIComponent(${m})`)) : give(x, items));
-  const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : p.rhs === 'null' ? `${p.op === '!=' ? '!' : ''}(${ref(p.lhs, items)} == null || ${ref(p.lhs, items)}.length === 0)` : `${ref(p.lhs, items)} ${p.op} ${value(p, items)}`).join(' '));
+  // "person.onLeave is yes": what a system gives may be that word or true
+  const YES = { '"yes"': true, '"no"': false }, flag = (p) => (/^[=!]=$/.test(p.op) && !p.quoted && !answers.has(p.lhs.split('.')[0]) ? YES[p.rhs.toLowerCase()] : null);
+  const either = (p, x) => (p.op === '==' ? `(${x} == ${flag(p)} || ${x} == ${p.rhs})` : `(${x} != ${flag(p)} && ${x} != ${p.rhs})`);
+  const expr = (c, items) => '=js:' + (c.js ? js(c.js, items) : c.parts.map((p) => typeof p === 'string' ? p : p.rhs === 'null' ? `${p.op === '!=' ? '!' : ''}(${ref(p.lhs, items)} == null || ${ref(p.lhs, items)}.length === 0)` : typeof flag(p) === 'boolean' ? either(p, ref(p.lhs, items)) : `${ref(p.lhs, items)} ${p.op} ${value(p, items)}`).join(' '));
   // a number held against words, or a size against words the process holds no value for, never holds or always does: it is told
   const number = (n) => types.get(n) === 'number' || all(ir).some((s) => s.sets?.some((x) => `${s.out}.${x.from}` === n && types.get(x.name) === 'number'));
   const pointless = (c, items) => c.parts?.some((p) => p.rhs?.[0] === '"' && !/^"\d{4}-\d\d(-\d\d(T[\d:.]+(Z|[+-][\d:]+)?)?)?"$/.test(p.rhs) && value(p, items) === p.rhs && (/^[<>]/.test(p.op) || number(p.lhs)));
