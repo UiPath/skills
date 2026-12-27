@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="IllegalDumping" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="found" name="found" type="boolean" elementId="personLooksAtPhoto" />
+        <uipath:inputOutput id="sendToFireBrigade_processResponse" name="sendToFireBrigade_processResponse" type="json" elementId="sendToFireBrigade" />
+        <uipath:inputOutput id="tellSupervisorOnTeams_processResponse" name="tellSupervisorOnTeams_processResponse" type="json" elementId="tellSupervisorOnTeams" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every hour">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="878f242c-2d5e-4fca-9e50-912499631a16" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_personLooksAtPhoto</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/PT1H</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:userTask id="personLooksAtPhoto" name="Person looks at photo">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"92f0ce91-c40a-570b-bc12-914ebb3bf45f","fields":[{"id":"found","label":"Found","type":"boolean","direction":"output","variable":"vars.found"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="92f0ce91-c40a-570b-bc12-914ebb3bf45f" />
+            <uipath:input name="taskTitle" type="string" value="Person looks at photo" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="found" type="boolean" source="=found" var="found" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_personLooksAtPhoto</bpmn:incoming>
+      <bpmn:outgoing>Flow_personLooksAtPhoto_sendToFireBrigade</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="sendToFireBrigade" name="Send to fire brigade">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="sendToFireBrigade_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_personLooksAtPhoto_sendToFireBrigade</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendToFireBrigade_crewClearsRubbish</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="crewClearsRubbish" name="Crew clears rubbish">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"4febbb0c-aca3-576f-88ca-be53d98fb929","fields":[{"id":"found","label":"Found","type":"boolean","direction":"input","binding":"vars.found"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="4febbb0c-aca3-576f-88ca-be53d98fb929" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"found":"vars.found"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Crew clears rubbish" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"found":{"type":"boolean","title":"Found"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"found":"=js:vars.found"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sendToFireBrigade_crewClearsRubbish</bpmn:incoming>
+      <bpmn:outgoing>Flow_crewClearsRubbish_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout3Days" name="On timeout 3 days" attachedToRef="crewClearsRubbish">
+      <bpmn:outgoing>Flow_onTimeout3Days_tellSupervisorOnTeams</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="tellSupervisorOnTeams" name="Tell supervisor on Teams">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="tellSupervisorOnTeams_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout3Days_tellSupervisorOnTeams</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellSupervisorOnTeams_late</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="late" name="Late">
+      <bpmn:incoming>Flow_tellSupervisorOnTeams_late</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_crewClearsRubbish_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_personLooksAtPhoto" sourceRef="Event_start" targetRef="personLooksAtPhoto" />
+    <bpmn:sequenceFlow id="Flow_personLooksAtPhoto_sendToFireBrigade" sourceRef="personLooksAtPhoto" targetRef="sendToFireBrigade" />
+    <bpmn:sequenceFlow id="Flow_sendToFireBrigade_crewClearsRubbish" sourceRef="sendToFireBrigade" targetRef="crewClearsRubbish" />
+    <bpmn:sequenceFlow id="Flow_onTimeout3Days_tellSupervisorOnTeams" sourceRef="onTimeout3Days" targetRef="tellSupervisorOnTeams" />
+    <bpmn:sequenceFlow id="Flow_tellSupervisorOnTeams_late" sourceRef="tellSupervisorOnTeams" targetRef="late" />
+    <bpmn:sequenceFlow id="Flow_crewClearsRubbish_done" sourceRef="crewClearsRubbish" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="UnpaidInvoices" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="collectionAgency_processResponse" name="collectionAgency_processResponse" type="json" elementId="collectionAgency" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 08:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="c638d471-3301-4fb7-b94b-d41348f304c3" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_emailCustomerAReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-27T08:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="emailCustomerAReminder" name="Email customer a reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_emailCustomerAReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerAReminder_wait3Days</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="wait3Days" name="Wait 3 days">
+      <bpmn:incoming>Flow_emailCustomerAReminder_wait3Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait3Days_phoneCustomer</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="phoneCustomer" name="Phone customer">
+      <bpmn:incoming>Flow_wait3Days_phoneCustomer</bpmn:incoming>
+      <bpmn:outgoing>Flow_phoneCustomer_collectionAgency</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="collectionAgency" name="Collection agency">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="collectionAgency_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_phoneCustomer_collectionAgency</bpmn:incoming>
+      <bpmn:outgoing>Flow_collectionAgency_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_collectionAgency_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_emailCustomerAReminder" sourceRef="Event_start" targetRef="emailCustomerAReminder" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerAReminder_wait3Days" sourceRef="emailCustomerAReminder" targetRef="wait3Days" />
+    <bpmn:sequenceFlow id="Flow_wait3Days_phoneCustomer" sourceRef="wait3Days" targetRef="phoneCustomer" />
+    <bpmn:sequenceFlow id="Flow_phoneCustomer_collectionAgency" sourceRef="phoneCustomer" targetRef="collectionAgency" />
+    <bpmn:sequenceFlow id="Flow_collectionAgency_done" sourceRef="collectionAgency" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

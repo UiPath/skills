@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ZastepstwaLekcji" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="substitutes" name="substitutes" type="json" elementId="readList" />
+        <uipath:inputOutput id="readList_processResponse" name="readList_processResponse" type="json" elementId="readList" />
+        <uipath:inputOutput id="officeBooksNewLesson_processResponse" name="officeBooksNewLesson_processResponse" type="json" elementId="officeBooksNewLesson" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 09:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="937ed14c-4fe4-40dd-b73b-80d2fde565c4" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_readList</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-27T09:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="readList" name="Read list">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="readList_processResponse" />
+          <uipath:output name="substitutes" type="json" source="=result.substitutes" var="substitutes" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_readList</bpmn:incoming>
+      <bpmn:outgoing>Flow_readList_forEachPerson</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:subProcess id="forEachPerson" name="For each person">
+      <bpmn:incoming>Flow_readList_forEachPerson</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachPerson_officeBooksNewLesson</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.substitutes" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachPerson_start">
+        <bpmn:outgoing>Flow_forEachPerson_start_askSubstituteTeacher</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:task id="askSubstituteTeacher" name="Ask substitute teacher">
+        <bpmn:incoming>Flow_forEachPerson_start_askSubstituteTeacher</bpmn:incoming>
+        <bpmn:outgoing>Flow_askSubstituteTeacher_forEachPerson_end</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="forEachPerson_end">
+        <bpmn:incoming>Flow_askSubstituteTeacher_forEachPerson_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachPerson_start_askSubstituteTeacher" sourceRef="forEachPerson_start" targetRef="askSubstituteTeacher" />
+      <bpmn:sequenceFlow id="Flow_askSubstituteTeacher_forEachPerson_end" sourceRef="askSubstituteTeacher" targetRef="forEachPerson_end" />
+    </bpmn:subProcess>
+    <bpmn:serviceTask id="officeBooksNewLesson" name="Office books new lesson">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="officeBooksNewLesson_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachPerson_officeBooksNewLesson</bpmn:incoming>
+      <bpmn:outgoing>Flow_officeBooksNewLesson_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_officeBooksNewLesson_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_readList" sourceRef="Event_start" targetRef="readList" />
+    <bpmn:sequenceFlow id="Flow_readList_forEachPerson" sourceRef="readList" targetRef="forEachPerson" />
+    <bpmn:sequenceFlow id="Flow_forEachPerson_officeBooksNewLesson" sourceRef="forEachPerson" targetRef="officeBooksNewLesson" />
+    <bpmn:sequenceFlow id="Flow_officeBooksNewLesson_done" sourceRef="officeBooksNewLesson" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

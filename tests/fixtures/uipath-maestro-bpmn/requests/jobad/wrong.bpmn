@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="JobAds" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="ad" name="ad" type="string" elementId="teamLeadWritesJobAd" />
+        <uipath:inputOutput id="postAdOnLinkedin_processResponse" name="postAdOnLinkedin_processResponse" type="json" elementId="postAdOnLinkedin" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Monday at 09:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="e76528aa-910e-4144-8e98-b605292744e9" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_teamLeadWritesJobAd</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-28T09:00:00Z/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:userTask id="teamLeadWritesJobAd" name="Team lead writes job ad">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"a7499d53-9819-56c0-b6e8-ccfcde8528e9","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="a7499d53-9819-56c0-b6e8-ccfcde8528e9" />
+            <uipath:input name="taskTitle" type="string" value="Team lead writes job ad" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="ad" type="string" source="=Action" var="ad" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_teamLeadWritesJobAd</bpmn:incoming>
+      <bpmn:outgoing>Flow_teamLeadWritesJobAd_postAdOnLinkedin</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="postAdOnLinkedin" name="Post ad on LinkedIn">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="postAdOnLinkedin_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_teamLeadWritesJobAd_postAdOnLinkedin</bpmn:incoming>
+      <bpmn:outgoing>Flow_postAdOnLinkedin_wait30Days</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="wait30Days" name="Wait 30 days">
+      <bpmn:incoming>Flow_postAdOnLinkedin_wait30Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait30Days_closed</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P30D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="closed" name="Closed">
+      <bpmn:incoming>Flow_wait30Days_closed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_teamLeadWritesJobAd" sourceRef="Event_start" targetRef="teamLeadWritesJobAd" />
+    <bpmn:sequenceFlow id="Flow_teamLeadWritesJobAd_postAdOnLinkedin" sourceRef="teamLeadWritesJobAd" targetRef="postAdOnLinkedin" />
+    <bpmn:sequenceFlow id="Flow_postAdOnLinkedin_wait30Days" sourceRef="postAdOnLinkedin" targetRef="wait30Days" />
+    <bpmn:sequenceFlow id="Flow_wait30Days_closed" sourceRef="wait30Days" targetRef="closed" />
+  </bpmn:process>
+</bpmn:definitions>
