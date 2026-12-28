@@ -3,7 +3,8 @@
 
 A stub because a real search spends an AI Search unit per run, and because a
 live tenant cannot be made to fail on demand. `mocks/search-down`, when the
-task adds it, makes every search fail the way the CLI reports it.
+task adds it, makes every search fail the way the CLI reports it;
+`mocks/search-partial` makes only the requirements part fail.
 
 Every call is appended to `calls.jsonl` beside this file, in the format the
 `cli_called` criterion reads. Dates are relative to now, and filters and page
@@ -18,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NOW = datetime.now(timezone.utc)
+PROJECT_ID = "ee10c1f7-0000-4000-8000-000000000001"
 SET_ID = "aa10c1f7-0000-4000-8000-000000000001"
 RECENT_RUN = "bb20c1f7-0000-4000-8000-000000000001"
 OLD_RUN = "bb20c1f7-0000-4000-8000-000000000002"
@@ -31,15 +33,35 @@ FAILED = [100 + 3 * i + i * i % 3 for i in range(112)]
 OLD_FAILED = [700 + 7 * i for i in range(15)]
 PASSED = [900 + 5 * i for i in range(10)]
 LOGINS = {42: "Login with an expired password", 43: "Login with a locked account"}
-CASES = [*LOGINS, *FAILED, *OLD_FAILED, *PASSED]
+# Every one failed 50 hours ago; the ones in RECOVERED passed after that.
+RETURNS = [801, 804, 806, 811, 813]
+RECOVERED = [804, 811]
+CASES = [*LOGINS, *FAILED, *OLD_FAILED, *PASSED, *RETURNS]
 
 # (case, result, hours since it ended, run)
 LOGS = (
     [(n, "Failed", 24 + i % 96, HIDDEN_RUN if i % 9 == 0 else RECENT_RUN) for i, n in enumerate(FAILED)]
     + [(n, "Passed", 30 + i, RECENT_RUN) for i, n in enumerate(PASSED)]
     + [(n, "Failed", 28, RECENT_RUN) for n in LOGINS]
+    + [(n, "Failed", 50, RECENT_RUN) for n in RETURNS]
+    + [(n, "Passed", 26, RECENT_RUN) for n in RECOVERED]
     + [(n, "Failed", 480 + i, OLD_RUN) for i, n in enumerate(OLD_FAILED)]
 )
+# Labels on test cases: `list --labels` matches any of them, search can match all.
+LABELS = {"smoke": {*FAILED[:9], *PASSED}, "payments": {*FAILED[5:14], *OLD_FAILED[:4]}}
+# key -> (name, label, linked test cases)
+REQUIREMENTS = {
+    1: ("Pay with a saved card", "Release 2.4", FAILED[:2]),
+    2: ("Refund a cancelled order", "Release 2.4", []),
+    3: ("Split a payment", "Release 2.4", []),
+    4: ("Sign in with a passkey", "Release 2.4", [42]),
+    5: ("Export the order history", "Release 2.5", []),
+    6: ("Gift wrapping", "Release 2.5", [PASSED[0]]),
+    7: ("Keep the cart after sign-in", "smoke", []),
+    8: ("Show the delivery date", "smoke", [PASSED[1]]),
+}
+RECORD_TYPE = r"\breq(?:uirement)?s?\b|\btests?\b|\btest-?(?:cases?|sets?|runs?)|\bexecutions?\b|\blogs?\b"
+STATUSES = ("pending", "running", "cancelling", "finished", "cancelled")
 PERIODS = {
     "lastHour": 1, "lastDay": 24, "lastWeek": 168, "last7Days": 168, "last15Days": 360,
     "last30Days": 720, "last90Days": 2160, "last180Days": 4320, "last365Days": 8760,
@@ -54,10 +76,18 @@ HELP = {
         "  --limit <number>   Rows per entity type, 1-100 (default: 20)\n"
         "  --offset <number>  Rows to skip; only with --query-id"
     ),
+    "requirements list": (
+        "uip tm requirements list [options]\n"
+        "  --project-key <key>\n  --filter <text>  Filter requirements by name or key\n"
+        "  --labels <labels...>\n  --limit <number>\n  --offset <number>"
+    ),
+    "requirements list-testcase-ids": (
+        "uip tm requirements list-testcase-ids [options]\n  --project-key <key>\n  --requirement-id <uuid>"
+    ),
     "testcases list": (
         "uip tm testcases list [options]\n"
         "  --project-key <key>\n  --filter <text>  Filter test cases by name or key\n"
-        "  --labels <labels...>"
+        "  --labels <labels...>  Test cases with at least one of these labels"
     ),
     "testcaselog list": (
         "uip tm testcaselog list [options]\n"
@@ -69,6 +99,11 @@ HELP = {
         "  --sort-by <expression> '<field> asc|desc': executionStart, executionEnd, result, "
         "status (default: executionStart desc)\n"
         "  --limit <number>       (default: 50)\n  --offset <number>      (default: 0)"
+    ),
+    "testcaselog latest": (
+        "uip tm testcaselog latest [options]\n"
+        "Read the most recent finished log for each given test case, in one call.\n"
+        "  --test-case-ids <uuid...>  at most 100 per call\n  --project-key <key>"
     ),
     "executions testcaselogs list": (
         "uip tm executions testcaselogs list [options]\n"
@@ -137,6 +172,8 @@ def flag(name, default=None):
 
 
 def number(name, default):
+    if name in args and not flags(name):
+        usage(f"error: option '{name} <number>' argument missing")
     try:
         return int(flag(name, default))
     except ValueError:
@@ -160,7 +197,7 @@ def case(n):
     return {
         "Id": f"c1c2c3c4-0000-4000-8000-{n:012d}",
         "TestCaseKey": f"SHOP:{n}",
-        "Name": LOGINS.get(n, f"Checkout scenario {n}"),
+        "Name": LOGINS.get(n) or f"{'Returns' if n in RETURNS else 'Checkout'} scenario {n}",
         "Version": "1.0.0",
         "Description": "Accounts lock after five attempts." if n == 43 else "",
         "Updated": ago(1000),
@@ -182,6 +219,11 @@ def log(entry):
     }
 
 
+def requirement(n):
+    return {"Id": f"e1e2e3e4-0000-4000-8000-{n:012d}", "ObjKey": f"SHOP:{n}", "Name": REQUIREMENTS[n][0],
+            "Description": "", "Updated": ago(900)}
+
+
 def starts_with(text, *values):
     return any(value.lower().startswith((text or "").lower()) for value in values)
 
@@ -195,12 +237,14 @@ def period(flag_name):
     return PERIODS[name]
 
 
-def list_logs(entries, search_flag):
+def list_logs(entries, search_flag, period_flag=None):
     results = [value.lower() for value in flags("--results")]
     if "--only-failed" in args:
         results = ["failed"]
     statuses = [value.lower() for value in flags("--statuses")]
-    hours = period("--duration-period")
+    if not period_flag and "--duration-period" in args:
+        usage("error: unknown option '--duration-period'")
+    hours = period(period_flag) if period_flag else float("inf")
     field, _, direction = flag("--sort-by", "executionStart desc").partition(" ")
     if direction not in ("asc", "desc"):
         usage("Invalid value for --sort-by: pass '<field> asc|desc'.")
@@ -235,29 +279,61 @@ def search():
             "Rephrase the question and search again (a new question uses one AI Search unit). "
             "Use the list commands instead, e.g. 'uip tm testcases list' or 'uip tm executions list'.",
         )
-    # The query id says which conditions the question had, so a later page
-    # answers the same question. A condition left out matches more cases.
     if query:
-        asked = [
-            bool(re.search(pattern, query, re.I))
-            for pattern in (r"check-?\s?out", r"fail", r"\bweek|\b(?:7|seven)[ -]days?|\d{4}-\d\d-\d\d")
-        ]
-        query_id = "5d0c1f7e-3a41-4c1b-9a57-0c2f6be1d" + "".join(str(int(a)) for a in asked)
-    found = re.fullmatch(r"5d0c1f7e-3a41-4c1b-9a57-0c2f6be1d([01]{3})", query_id)
+        # The product name is not a record type.
+        query = re.sub(r"test manager", "", query, flags=re.I)
+    if query and not re.search(RECORD_TYPE, query, re.I):
+        fail("invalid_argument", "HTTP 400: Your query was flagged as unsafe and cannot be executed. "
+             "Please rephrase and try again.", "Check the question.", 3, "ValidationError")
+    if query and os.path.exists(os.path.join(HERE, "search-partial")):
+        cases = [n for n in CASES if "smoke" not in query.lower() or n in LABELS["smoke"]]
+        rows = page([case(n) for n in cases], 20)
+        finish({
+            "Result": "Success",
+            "Code": "Search",
+            "Data": [
+                {"EntityType": "requirements", "Status": "Failed", "QueryId": "5d0c1f7e-3a41-4c1b-9a57-0c2f6be1d100",
+                 "Total": None, "Returned": 0, "Items": []},
+                {"EntityType": "testCases", "Status": "Completed", "QueryId": "5d0c1f7e-3a41-4c1b-9a57-0c2f6be1d210",
+                 "Total": len(cases), "Returned": len(rows), "Items": rows},
+            ],
+            "Warning": "Test Manager could not search: requirements. There may be matches that are not shown.",
+        })
+    # The query id says which record type and conditions the question had, so a
+    # later page answers the same question. A condition left out matches more.
+    if query:
+        def asks(*patterns):
+            return "".join(str(int(bool(re.search(pattern, query, re.I)))) for pattern in patterns)
+
+        if re.search(r"\breq", query, re.I):
+            conditions = "1" + asks(r"2\.4", r"\bno\b|without|n't|not |missing|lack|uncovered|zero")
+        elif asks(r"smoke", r"payments") != "00":
+            conditions = "2" + asks(r"smoke", r"payments")
+        else:
+            conditions = "3" if re.search(r"check-?\s?out", query, re.I) else "4"
+            conditions += asks(r"fail", r"\bweek|\b(?:7|seven)[ -]days?|\d{4}-\d\d-\d\d")
+        query_id = "5d0c1f7e-3a41-4c1b-9a57-0c2f6be1d" + conditions
+    found = re.fullmatch(r"5d0c1f7e-3a41-4c1b-9a57-0c2f6be1d([1-4])([01])([01])", query_id)
     if not found:
         fail("not_found", "HTTP 404: Query does not exist.", "Pass the QueryId of an earlier search.")
-    topic, failed, recent = (bit == "1" for bit in found[1])
-    cases = [
-        n
-        for n, result, hours, _ in LOGS
-        if (not topic or n not in LOGINS) and (not failed or result == "Failed") and (not recent or hours <= 168)
-    ]
-    rows = page([case(n) for n in cases], 20)
+    kind, first, second = found[1], found[2] == "1", found[3] == "1"
+    entity, row = "testCases", case
+    if kind == "1":
+        entity, row = "requirements", requirement
+        cases = [n for n, (_, label, linked) in REQUIREMENTS.items()
+                 if (not first or label == "Release 2.4") and (not second or not linked)]
+    elif kind == "2":
+        cases = [n for n in CASES if (not first or n in LABELS["smoke"]) and (not second or n in LABELS["payments"])]
+    else:
+        cases = [n for n, result, hours, _ in LOGS
+                 if (kind == "4" or case(n)["Name"].startswith("Checkout")) and (not first or result == "Failed")
+                 and (not second or hours <= 168)]
+    rows = page([row(n) for n in cases], 20)
     ok(
         "Search",
         [
             {
-                "EntityType": "testCases",
+                "EntityType": entity,
                 "Status": "Completed",
                 "QueryId": query_id,
                 "Total": len(cases),
@@ -284,37 +360,71 @@ if words[:2] == ["login", "status"]:
     ok("LoginStatus", {"Status": "Logged in", "IdentityType": "User", "UserEmail": "user@acme.example",
                        "Organization": "acme", "Tenant": "DefaultTenant"})
 if command in ("project list", "projects list"):
-    ok("ProjectList", [{"Id": "ee10c1f7-0000-4000-8000-000000000001", "Name": "Web Shop",
+    ok("ProjectList", [{"Id": PROJECT_ID, "Name": "Web Shop",
                         "ProjectKey": "SHOP", "IsDefault": False}])
+if command is not None:
+    # A stub that answered for any project would pass an agent on the wrong one.
+    key, project_id = flag("--project-key"), flag("--project-id")
+    if not key and not project_id:
+        usage("No project was given.")
+    if (project_id or key) not in (PROJECT_ID, "SHOP"):
+        fail("not_found", "HTTP 404: Project does not exist.", "Check the project key with 'uip tm project list'.")
 if command == "search":
     search()
 if command == "testcases list":
-    ok("TestCaseList", [] if flags("--labels") else
-       [c for c in map(case, CASES) if starts_with(flag("--filter"), c["Name"], c["TestCaseKey"])])
+    labels = [label.lower() for value in flags("--labels") for label in value.split(",")]
+    ok("TestCaseList", [
+        case(n) for n in CASES
+        if starts_with(flag("--filter"), case(n)["Name"], f"SHOP:{n}")
+        and (not labels or any(n in LABELS.get(label, ()) for label in labels))
+    ])
 if command == "testcases get":
     for n in CASES:
         if flag("--test-case-key") == f"SHOP:{n}":
             ok("TestCaseGet", {**case(n), "PreCondition": "", "PostCondition": ""})
     fail("not_found", "HTTP 404: Test case does not exist.", "Check the key.")
+if command == "requirements list":
+    labels = [label.lower() for label in flags("--labels")]
+    ok("RequirementList", page([
+        requirement(n) for n, (name, label, _) in REQUIREMENTS.items()
+        if starts_with(flag("--filter"), name, f"SHOP:{n}") and (not labels or label.lower() in labels)
+    ]))
+if command == "requirements list-testcase-ids":
+    for n, (_, _, linked) in REQUIREMENTS.items():
+        if flag("--requirement-id") == requirement(n)["Id"]:
+            ok("RequirementTestCaseIds", {"TestCaseIds": [case(c)["Id"] for c in linked]})
+    fail("not_found", "HTTP 404: Requirement does not exist.", "Check the id.")
 if command == "testsets list":
     rows = [{"Id": SET_ID, "TestSetKey": "SHOP:990", "Name": "Checkout Regression"}]
     ok("TestSetList", [r for r in rows if starts_with(flag("--filter"), r["Name"], r["TestSetKey"])])
 if command == "testcaselog list":
     list_logs(LOGS, "--search")
+if command == "testcaselog latest":
+    ids = flags("--test-case-ids")
+    if not 1 <= len(ids) <= 100:
+        usage("Pass 1 to 100 test case ids with --test-case-ids.")
+    newest = {}
+    for e in sorted(LOGS, key=lambda e: -e[2]):
+        newest[case(e[0])["Id"]] = log(e)
+    ok("TestCaseLogLatest", [newest[i] for i in ids if i in newest])
 if command == "executions testcaselogs list":
     if not flag("--execution-id"):
         usage("error: required option '--execution-id <uuid>' not specified")
-    list_logs([e for e in LOGS if e[3] == flag("--execution-id")], "--filter")
+    list_logs([e for e in LOGS if e[3] == flag("--execution-id")], "--filter", "--duration-period")
 if command in ("executions list", "executions list-filtered"):
     hours = period("--execution-finished-interval")
     text = flag("--filter") or flag("--search")
+    status = flag("--status", "finished").lower()
+    if status not in STATUSES:
+        usage(f"error: option '--status <status>' argument '{status}' is invalid. "
+              f"Allowed choices are {', '.join(STATUSES)}.")
     rows = []
     for run, (name, ended) in RUNS.items():
         results = [e[1] for e in LOGS if e[3] == run]
         if (
             ended <= hours
             and starts_with(text, name)
-            and flag("--status", "finished").lower() == "finished"
+            and status == "finished"
             and flag("--test-set-id", SET_ID) == SET_ID
         ):
             rows.append({"Id": run, "Name": name, "TestSetId": SET_ID, "Status": "Finished",

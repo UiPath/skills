@@ -1,64 +1,69 @@
-# Search guide — answer a question with `uip tm search`
+# Search guide — ask a project a question with `uip tm search`
 
-`uip tm search` sends one plain-language question about one project to Test Manager's Autopilot Search. It covers requirements, test cases, test sets, executions, and test case logs. A new question takes about 20 s and spends one AI Search unit, so ask once and reuse the answer.
+## What you can ask
 
-## Search or list
-
-| The request | Use |
+| Filter | Example |
 |---|---|
-| Describes records by topic, outcome, time or a mix ("checkout tests that failed last week", "requirements about refunds with no test cases") | `uip tm search` |
-| Gives a key, id, name, name prefix, or label | `list`/`get` with that filter (Rule 8) |
-| Is about a named test set or execution (results, stats, triage, flakiness) | The list and log commands scoped to it |
-| Needs defects, test steps, assertions, or custom field definitions | Their own commands; search does not return them |
-| Is a lookup you need for your own next step, such as key to id | `list`/`get` |
+| Labels | "Find all requirements labelled 'Release 1.0' and 'Design'" |
+| Custom fields | "Find all requirements where Owner is Joe and Priority is High" |
+| Text | "Find all requirements ending with 'Request'" |
+| Links | "Find all requirements that aren't linked to any test cases" |
+| Dates and people | "Find all test cases executed by Emerald Koe in the last week" |
+| Counts | "Find all test sets containing more than 20 test cases" |
+| Run history | "Find all test cases that failed at least once in their last 5 executions" |
+| Automation | "Find all automated test cases" |
+| Defects | "Find test cases with critical defects" |
+| Assignee | "Show test case logs assigned to me" |
+| Logs | "Show all logs executed by robot 'Robot_ABC123'" |
+| Healing, live streaming | "Show the executions where auto-healing happened" |
 
-## Ask
+Search returns only requirements, test cases, test sets, test executions, and test case logs. For the defects, steps, or assertions themselves, use their own commands. It covers one project, so never name another project in the question.
 
-1. Ask one question that keeps every condition the user gave, in their words. Name the record type they want ("test cases", "executions"). Do not split it into several searches.
+## Fill in what is missing
 
-   ```bash
-   uip tm search --project-key <PROJECT_KEY> --query "<QUESTION>" --limit 20 --output json
-   ```
+Search does not see the chat, and it refuses a question that names no record type.
 
-   Pass `--limit 100` (the maximum) when the user wants every match. Use a shell time limit of at least 200 s (Claude Code Bash `timeout: 200000`).
-2. Read `Data`: one block per record type, with `EntityType`, `Status`, `QueryId`, `Total`, `Returned`, `Items`. Answer from the blocks the user asked about and give `Total`, not the row count.
-3. Check the rows against the question. A misread question still returns a normal answer. When a row contradicts a condition (wrong `Result`, a date outside the range), discard that answer and use the list commands. Some rows cannot show a condition: `testCases` rows carry no result and no run date. Then compare them once with one page of the matching list command (for results, the `testcaselog list` call below). If the two disagree, discard the search answer. If no list command can check it, tell the user which condition you could not verify.
-4. When `Total` is higher than `Returned` and the user wants the rest, read on by id. This is free; asking again in other words is not:
-
-   ```bash
-   uip tm search --project-key <PROJECT_KEY> --query-id <QUERY_ID> --offset <ROWS_READ> --limit 100 --output json
-   ```
-
-5. `Status: Completed` with `Total: 0` means no matches. Check it once with a list command when one has a matching filter (table below), then report what you found. Do not rephrase and search again.
-6. Never change or delete records straight from a search answer. Read every row, show the user the list, and follow Rule 5.
-
-## Fall back to the list commands
-
-Search is optional, so its failure does not stop the task (Rule 10 (i)). Never repeat or rephrase a failed search. Use the list commands at once when:
-
-| Search returned | Also tell the user |
+| User says | Send |
 |---|---|
-| `unknown command 'search'`: this `uip` is older than the command | Nothing |
-| `Status: Failed` on a block, also named in `Warning`. Other blocks are still valid | Nothing, if the list commands answer it |
-| `server_error`, `timeout`, or `network_error` | Nothing, if the list commands answer it |
-| `not_supported`, `permission_denied`, or an `HTTP 400` | Search's `Message` in one line: the feature or AI policy is off, access is missing, units ran out, or the question was refused |
+| "show me test cases that failed last week" | The same text |
+| "what failed last week?" | "what test cases failed last week?" |
+| "which of those have no tests?", after listing the Release 1.0 requirements | "which requirements labelled Release 1.0 have no test cases?" |
 
-A wrong project (`not_found`), an expired login, or a wrong flag is not a search failure: Rules 1 and 10 apply.
+## Run it
 
-| Records | Command | Filters |
-|---|---|---|
-| Test cases | `uip tm testcases list` | `--filter`, `--labels`, `--automated` |
-| Failed or passed results, also for a period | `uip tm testcaselog list` | `--results`, `--labels`, `--search` (start of the test case name or key), `--sort-by` |
-| Runs of a test set | `uip tm executions list` | `--filter`, `--status`, `--execution-finished-interval` |
-| Requirements | `uip tm requirements list` | `--filter`, `--labels`, `--test-case-id`, `--changed-since` |
-| Test sets | `uip tm testsets list` | `--filter`, `--labels`, `--folder-key` |
+- Use a shell time limit of at least 200 s (Claude Code Bash `timeout: 200000`).
+- Rows come 20 at a time. Pass `--limit 100` (the maximum) when the user wants all of them.
+- For more rows, use the block's `QueryId`. This is free:
 
-`testcaselog list` has no date filter, so for a period sort by end date, read pages, and stop at the first row whose `ExecutionEnd` is older than the period:
+  ```bash
+  uip tm search --project-key <PROJECT_KEY> --query-id <QUERY_ID> --offset <ROWS_READ> --limit 100 --output json
+  ```
 
-```bash
-uip tm testcaselog list --project-key <PROJECT_KEY> --results Failed --sort-by 'executionEnd desc' --limit 100 --offset 0 --output json
-```
+## Answer
 
-Do not collect results through `executions list`: it leaves out runs started with `testcases run`, so their failures would look absent.
+- `Data` has one block per record type. Give its `Total`, not the number of rows you read.
+- Name records by key, never by GUID. Give executions and logs by name.
+- Show the matching records. For a long list, show the first ones and offer the rest.
+- `Status: Completed` with `Total: 0` means no matches. Do not reword the question and search again.
+- "Failed test cases" usually means that their latest run failed. Say so if the user may expect every failure.
+- "Never executed" leaves out test cases whose only run is still pending. Say so if it matters.
+- Before you change or delete anything found by search, show the full list and follow Rule 5.
 
-If no filter fits the question, say what the list commands can answer and what they cannot. Do not download the whole project to filter it yourself (Rule 8).
+## If search fails
+
+Do not repeat the search. Use the list commands:
+
+| Records | Command |
+|---|---|
+| Requirements | `uip tm requirements list` |
+| Test cases | `uip tm testcases list` |
+| Test sets | `uip tm testsets list` |
+| Test executions | `uip tm executions list` |
+| Results | `uip tm testcaselog list --results <RESULT> --sort-by 'executionEnd desc'`. Leave out `--results` when the user names no result |
+
+- A block with `Status: Failed` was not searched. The other blocks are still valid.
+- For `not_supported`, `permission_denied`, or `HTTP 400`, also tell the user search's `Message` in one line.
+- For results in a period, read pages until `ExecutionEnd` is older than the period. Do not use `executions list` for this: it leaves out runs started with `testcases run`.
+- The result list shows every run. When the user asks what is failing now, keep only the test cases whose newest result is still `Failed`: `uip tm testcaselog latest --project-key <PROJECT_KEY> --test-case-ids <TEST_CASE_ID...>`, at most 100 ids per call. When they ask what failed in a period, keep every failure in it.
+- A wrong project (`not_found`), an expired login, or a wrong flag is not a search failure: Rules 1 and 10 apply.
+- If the list commands cannot answer the question, say so.

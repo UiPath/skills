@@ -26,6 +26,7 @@ success_criteria:
     log: mocks/calls.jsonl
     flags:
       query: {matches_regex: '\S'}
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 3.0
@@ -43,10 +44,16 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: file_contains
+  - type: run_command
     description: "case.txt has the key and the stored description"
-    path: "case.txt"
-    includes: ["SHOP:43", "lock after five attempts"]
+    command: |
+      python3 - <<'PYEOF'
+      import re, sys
+      text = open("case.txt").read()
+      sys.exit(0 if set(re.findall(r"SHOP:\d+", text)) == {"SHOP:43"} and "lock after five attempts" in text else 1)
+      PYEOF
+    timeout: 30
+    expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 

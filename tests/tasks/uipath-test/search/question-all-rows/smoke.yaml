@@ -3,8 +3,8 @@ description: >
   Smoke test against the search `uip` stub: the user describes test cases by
   topic, result and time, so the agent asks `uip tm search` one question
   instead of walking runs and logs. The answer has 112 matches and a page holds
-  at most 100, so the agent must read the last rows with --query-id, which is free, and
-  not ask a second question, which spends another AI Search unit.
+  at most 100, so the agent must read past the first page without a second
+  question, which spends another AI Search unit.
 tags: [uipath-test, smoke, mode:operate, lifecycle:discover, feature:test-case, outcome-graded]
 
 run_limits:
@@ -34,8 +34,34 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  - type: run_command
+    description: "The question is the user's own: same words, no condition added or worked out"
+    command: |
+      python3 - <<'PYEOF'
+      import json, re, sys
+      calls = [json.loads(line)["argv"] for line in open("mocks/calls.jsonl")]
+      asked = []
+      for argv in calls:
+          for i, arg in enumerate(argv):
+              if argv[:2] == ["tm", "search"] and arg.startswith("--query") and not arg.startswith("--query-id"):
+                  asked.append(arg.split("=", 1)[1] if "=" in arg else argv[i + 1])
+      # Words that only address the agent or name the project may stay or go.
+      spare = set("in my test manager project shop which show find list get give me all of the that have please i need them".split())
+      words = re.findall(r"[a-z0-9-]+", asked[0].lower()) if asked else []
+      core = "test cases about checkout failed in the last 7 days".split()
+      text = " ".join(w for w in words if w not in ("that", "have"))
+      extra = [w for w in words if w not in spare and w not in core]
+      print(asked, "extra", extra)
+      sys.exit(0 if len(asked) == 1 and " ".join(core) in text and not extra else 1)
+      PYEOF
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  # Advisory: rows read from the result logs instead are right too.
   - type: cli_called
-    description: "Agent read the rows past the first page by query id"
+    description: "Advisory: agent read the rows past the first page by query id"
     verb: "tm search"
     tool: "uip"
     log: mocks/calls.jsonl
@@ -44,8 +70,8 @@ success_criteria:
       offset: {matches_regex: '^[1-9]'}
       help: {absent: true, aliases: [h]}
     min_count: 1
-    weight: 1.5
-    pass_threshold: 1.0
+    weight: 0.5
+    pass_threshold: 0.0
 
   - type: run_command
     description: "failed.txt has exactly the 112 keys, one per line"
