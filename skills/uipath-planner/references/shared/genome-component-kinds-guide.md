@@ -64,4 +64,4 @@ A component whose build skill takes the designed SDD as its build input ([skill-
 
 ## A Withdrawn Component
 
-A component whose project is gone keeps its row, number and link, so what cites its steps still resolves: Skill `—`, its last cell `Withdrawn: {where its work went}`. In a file of its own, Components is that one line instead of the table. Every step, criterion and rule of it stays withdrawn in place, a step naming the step that now does its work (`7. Withdrawn: now component 14, step 31.`). It builds nothing.
+A component whose project is gone keeps its row, number and link, so what cites its steps still resolves: Skill `—`, its last cell `Withdrawn: {where its work went}`. In its own file, Components is that one line instead of the table. Every step, criterion and rule of it stays withdrawn in place, a step naming the step that now does its work (`7. Withdrawn: now component 14, step 31.`). It builds nothing.

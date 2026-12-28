@@ -46,7 +46,7 @@ Whatever nobody has answered is written into the genome: a value becomes a Confi
 
 ## What you get
 
-- **One file, `<name>-genome.md`:** what the automation does, its rules, messages, failures and acceptance criteria, then how it is set up and which UiPath skill builds each part. Several projects stand in the same file, unless their steps make it too long to read; each project then has a file of its own. [What a genome holds](what-a-genome-holds.md) shows the format.
+- **One file, `<name>-genome.md`:** what the automation does, its rules, messages, failures and acceptance criteria, then how it is set up and which UiPath skill builds each part. With several projects, each has a file of its own in the folder `<name>-genome/`, and this file holds what they share. [What a genome holds](what-a-genome-holds.md) shows the format.
 - **An SDD beside it,** in two cases: you designed from a document (the SDD came first), or you asked for one, in the request ("… and write the SDD") or afterwards ("Write the SDD for `<name>-genome.md`"). It holds the same automation in the solution-design form people review, and ends with every question still open, each with the role that answers it.
 - **Without an SDD,** the genome holds the questions still open, and "Interview me on the open questions" asks them.
 

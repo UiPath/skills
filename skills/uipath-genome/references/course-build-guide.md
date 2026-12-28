@@ -138,7 +138,7 @@ Three files, each read alone by its own reader. The genome says what there is an
 
 - a line the build did otherwise is rewritten where it stands, and Differences from the Source says why; a rule, a recipient or an outcome changes only on the user's yes;
 - Record of the Build: every step and every old part with the file it became, the parts not rebuilt included; what was checked, with the result: each acceptance criterion as § 3 says, brought up to date with the corrections and the runs made since, how many differences § 3 found and what became of each that was not corrected, and a run on stand-ins case by case under that name;
-- Status: `Built` with the date, the version, the path and the number of the last decision the projects hold, `Deployed`, and `Lists` with the paths of the two lists; an `Approved change` row that was built comes out.
+- Status: `Built` with the date, the version, the path and the number of the last decision the projects hold, for each file of the genome, `Deployed`, and `Lists` with the paths of the two lists; an `Approved change` row that was built comes out.
 
 **`open-items.md`, for whoever sets up the environment** and has not read the genome: every step before the first run, as [open-items-guide.md](open-items-guide.md) states, its Cutover from the answer on when the old automation stops.
 

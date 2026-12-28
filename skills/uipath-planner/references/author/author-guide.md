@@ -83,7 +83,7 @@ What you are nearly sure of goes into one list of plain statements to confirm or
 
 ## Step 4 — Write
 
-`<slug>-genome.md` from the template, in one message with the file-write tool, since a shell can refuse a command of that length, in the folder the user named or else the working directory, named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)). Several files, where [genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1a gives each project one, go in the same message. The file is the draft: decide what a section states while writing it. An answer is content: it is written as the fact in the section that owns it, with its row in Decided.
+`<slug>-genome.md` from the template, in one message with the file-write tool, since a shell can refuse a command of that length, in the folder the user named or else the working directory, named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)). Of several components, the process genome and a file for each go in the same message ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1a). The file is the draft: decide what a section states while writing it. An answer is content: it is written as the fact in the section that owns it, with its row in Decided.
 
 - **The Workflow holds every step,** numbered through the whole automation: what is done, on what, with which values, and what comes out of it. A step on a screen names the page and what is chosen, typed or read there as the application names it.
 - **Every rule once,** with its condition, its boundary, what follows, and the text it gives, spelled as the user or the application spells it.

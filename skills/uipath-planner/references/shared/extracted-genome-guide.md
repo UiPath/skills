@@ -136,7 +136,7 @@ An extracted genome carries a source's defect only once [defect-verification-gui
   - a criterion the author's note names but never states (which records count as new).
 
   Until the user rules, the genome names the option the rebuild builds and marks it `*[Inferred: D<n>]*`, its entry listing the other options.
-- Where projects have files of their own, the process genome indexes every component's defects under its Error Handling in one table, `Defect | Component step | Rebuild follows`: one row each, the defect named in a few words, with its entry while the choice is open (`D4`), stated in full only at its step.
+- A process genome indexes every component's defects under its Error Handling in one table, `Defect | Component step | Rebuild follows`: one row each, the defect named in a few words, with its entry while the choice is open (`D4`), stated in full only at its step.
 - A defect's own Source Map row names the objects and lines that prove it.
 - A behaviour the source's comments or design show as intended is a rule, not a defect.
 - An AI step's instructions are source like any other step's: a rule that uses data the step is never given, or rules that contradict each other, is a source defect. Following its intent gives the step the data its instructions name, or rewords the rule, and the step's Business Rules state the instructions the rebuild uses.

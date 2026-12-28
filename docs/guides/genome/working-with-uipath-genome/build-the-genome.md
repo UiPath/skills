@@ -8,7 +8,7 @@ When your request asked for the build, it starts on your yes to the genome. Othe
 
 ## Before it asks anything
 
-The build stops, and says why, when the file is not a genome, when a skill the genome names is not installed, or when a file it needs is missing and you cannot give its path: the source, when the genome holds the course only, or one project's own file. When a decision is still open, it asks you with what the automation would then do, and writes your answer into the genome before anything is built. When the answer belongs to somebody else, it names who has to give it, and waits. When the SDD or the readiness file holds answers that change the genome and were never applied, it names them and asks whether to have them applied first. On a no it stops, since a build past them would build what the answers change.
+The build stops, and says why, when the file is not a genome, when a skill the genome names is not installed, or when a file it needs is missing and you cannot give its path: the source, when the genome holds the course only, or the file of one of its projects. When a decision is still open, it asks you with what the automation would then do, and writes your answer into the genome before anything is built. When the answer belongs to somebody else, it names who has to give it, and waits. When the SDD or the readiness file holds answers that change the genome and were never applied, it names them and asks whether to have them applied first. On a no it stops, since a build past them would build what the answers change.
 
 ## What it asks
 

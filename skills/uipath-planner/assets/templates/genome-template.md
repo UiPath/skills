@@ -18,7 +18,7 @@
 |---|---|
 | Written from | {the request of YYYY-MM-DD and the path of each of its files; or {framework} {version}, {export or project}, {date}: `{path}`; other documents, each with what it settled} |
 | Approved | {"not yet", until the user says yes to the approval message; then YYYY-MM-DD by {role}} |
-| Built | {"not yet", or YYYY-MM-DD, version, `{path to the projects}`, decisions up to D{n}} |
+| Built | {"not yet", or YYYY-MM-DD, version, `{path to the projects}`, decisions up to D{n}, of a process also each component's (`component 2: D{n}`)} |
 | Deployed | {"nowhere", or version, folder, since YYYY-MM-DD, and how that is known} |
 | Lists | {"written by the build", then the paths of `open-items.md` and `live-checks.md`} |
 | Approved change | {only while a change waits to be built: what it touches, in the form of the extracted genome guide § Source Map} |
@@ -35,7 +35,7 @@
 
 **Steps:** {"in full" | "the course only; how each step is done stands in {the export | the projects}, in the objects the Source Map names"}
 
-{Several projects: a `###` heading for each, in the order work passes through them; the numbers run on. A project with a file of its own has its steps there: then this section is `## Process Map`, one numbered stage per project, with no Steps line.}
+{A process genome has `## Process Map` in place of this section: one numbered stage per component, in the order work passes through them, with no Steps line. The steps stand in the components' files.}
 
 1. **Trigger**: {what starts it, times and time zone, its inputs, whether runs can overlap}
 2. **{Step name}** (input: {data in}; output: {data out}):
@@ -110,13 +110,13 @@
 
 | # | Component | Type | Skill | Steps | Notes |
 |---|---|---|---|---|---|
-| 1 | {project name} | {RPA process, library, Flow, BPMN process, agent, API workflow, coded app, …; its template where it has one} | `{uipath-skill}` | {a–b; or, when it has a file of its own, a markdown link to `{process-slug}-genome/{slug}-genome.md`} | {what it takes over from the source; why this skill, where another was near} |
+| 1 | {name} | {RPA process, library, Flow, BPMN process, agent, API workflow, coded app, …; its template where it has one} | `{uipath-skill}` | {a–b; in a process genome, a markdown link to `{process-slug}-genome/{slug}-genome.md`} | {what it takes over from the source; why this skill, where another was near} |
 
 {Several projects: the diagram of the projects, their triggers and the queues between them.}
 
 ## Handoffs
 
-{Several projects only.}
+{A process genome only.}
 
 | From | To | Mechanism | Data passed: name, type | Comes back: name, type | Failure behaviour |
 |---|---|---|---|---|---|
@@ -156,7 +156,7 @@
 
 ## Interface
 
-{Only for a library, a test-case group, an automation others start with arguments, and a project with a file of its own.}
+{Only for a library, a test-case group, an automation others start with arguments, and each component of a process.}
 
 - **Inputs:** {name, type, source}
 - **Outputs:** {name, type, consumer}

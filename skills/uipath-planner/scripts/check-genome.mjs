@@ -22,9 +22,8 @@
 //
 // Layouts: a genome has the sections of the genome template, or, when one of its headings is `## Build With`,
 // `## Actors and Systems`, `## Complexity` or `## Error Handling and Recovery`, those of the earlier layout. A process
-// genome of the template's layout holds every project's steps itself, or links a file of its own for each project in
-// Components and has a Process Map in place of its Workflow. The skills table is Components, a component genome's in
-// the earlier layout Build With.
+// genome links a component genome in each Components row and has a Process Map in place of its Workflow. The skills
+// table is Components, a component genome's in the earlier layout Build With.
 //
 // Profiles:
 //   core    the genome contract a smoke test gates on: level and preamble, every section, valid skill names,
@@ -35,15 +34,14 @@
 //           `### Steps` table with exactly one row per Workflow step, a change genome's new steps (the `new` of the
 //           `Approved change` row of its Status table or its Source Map) without a row until they are built and the steps it
 //           withdraws keeping theirs until then; every item that row names held by the
-//           genome its group names (`component 2:`, by its number in Components; the genome carrying the row where the
-//           component has no file of its own, and for the items of no group):
-//           a changed or new step live in its Workflow, a withdrawn one withdrawn there, a rule defined in its
+//           genome its group names (`component 2:`, by its number in Components; the genome carrying the row for the items
+//           of no group): a changed or new step live in its Workflow, a withdrawn one withdrawn there, a rule defined in its
 //           Business Rules (a rule's trailing `(BR-07)`, a decision-table row's `BR-21: …` cell or a formula's
 //           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map. Of the template's layout alone: its sections in its order and no other; the Status table
-//           with its five rows (in no project's own file); the Workflow's `**Steps:**` line, `in full` or `the course
-//           only; …`; Components rows that all link a file of their own or none; a flow's `Decided:` line (in a project's own file
+//           with its five rows (in no component's file); the Workflow's `**Steps:**` line, `in full` or `the course
+//           only; …`; a file for every row of a process genome's Components; a flow's `Decided:` line (in a component's file
 //           `Decided: per the process genome, Flow N.`), or `Undecided (D<n>)`,
 //           an open entry, with the Split options table, or the side outside the genome, and its consumer's `Step groups:` and
 //           `Outcomes:` lines. Of the earlier layout alone: the As-is table, exactly the outcome rows the transactional shape
@@ -141,8 +139,8 @@ const RETIRED_SKILLS = ["uipath-rpa-workflows", "uipath-coded-workflows", "uipat
 export const BUILDER = "uipath-genome";
 const routesToBuilder = (s) => /\buipath-genome(?![\w-])/.test(s);
 
-// The sections of a genome in the template's order. A process genome whose projects have files of their own has a
-// Process Map where the others have their Workflow.
+// The sections of a genome in the template's order. A process genome has a Process Map where a component has its
+// Workflow.
 export const GENOME_SECTIONS = [
   "Overview", "Workflow", "Business Rules", "Messages, Files and Reports", "Error Handling", "Acceptance Criteria",
   "Differences from the Source", "Open Decisions", "Decided", "Conditions of the Build", "Components", "Handoffs",
@@ -151,7 +149,7 @@ export const GENOME_SECTIONS = [
 ];
 // written only where they apply
 export const OPTIONAL_SECTIONS = ["Differences from the Source", "Decided", "Conditions of the Build", "Handoffs", "Interface", "Source Map"];
-// the process genome's alone, for a project with a file of its own
+// of a process, its process genome's alone
 const WHOLE_GENOME_SECTIONS = ["Deployment", "Record of the Build"];
 // the Status table above the Overview; an `Approved change` row joins these while a change waits to be built
 export const STATUS_ROWS = ["Written from", "Approved", "Built", "Deployed", "Lists"];
@@ -635,8 +633,8 @@ function checkLayout(text, sections, part, r) {
   else if (missing.length) r.strict(`Status table: no row for ${repr(missing)}`);
 }
 
-/** The sections of a genome in the template's layout: mapped, a process genome whose projects have files of their own. */
-const layoutSections = (mapped) => (mapped ? GENOME_SECTIONS.map((s) => (s === "Workflow" ? "Process Map" : s)) : GENOME_SECTIONS);
+/** The sections of a genome of LEVEL in the template's layout. */
+const layoutSections = (level) => (level === "process" ? GENOME_SECTIONS.map((s) => (s === "Workflow" ? "Process Map" : s)) : GENOME_SECTIONS);
 const requiredSections = (sections, part) => sections.filter((s) => !OPTIONAL_SECTIONS.includes(s) && !(part && WHOLE_GENOME_SECTIONS.includes(s)));
 
 /** Map of entry number → 'open' | 'decided' | 'withdrawn' | 'malformed' for the entries of a genome's Open Decisions
@@ -1104,7 +1102,7 @@ const LIST_SEPARATOR = /\s*(?:→|->|,|\band\b)\s*/g;
 
 // the number a Decided row gives a flow's `Decided:` line, at its end
 const DECIDED_NUMBER = /\s*\(D\d+(?:\s*,\s*D\d+)*\)\.?\s*$/;
-// a project's own file leaves the division of a flow to its process genome
+// a component leaves the division of a flow to its process genome
 const DECIDED_BY_PROCESS = /Decided:(?:\*\*)? per the process genome/i;
 // a flow whose split nobody has decided names the open entry that asks it above its Split options table
 const UNDECIDED = /\bUndecided \(D(\d+)\)/;
@@ -1471,27 +1469,11 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
   return r.errors.map((e) => `${baseName(path)}: ${e}`);
 }
 
-/** The numbers of the steps that a process genome in one file gives its library components, by their Steps cells. */
-function librarySteps(text) {
-  const [header, rows] = firstTable(sectionBody(text, "Components"));
-  const at = header.findIndex((c) => c.toLowerCase() === "steps");
-  const ranges = rows.filter((row) => /\blibrary\b/i.test(row[2] ?? "")).flatMap((row) => [...(row[at] ?? "").matchAll(/(\d+)(?:\s*[–-]\s*(\d+))?/g)]);
-  return new Set(ranges.flatMap(([, from, to]) => Array.from({ length: Math.max(0, Number(to ?? from) - Number(from)) + 1 }, (_, i) => String(Number(from) + i))));
-}
-
-/** What a change's groups name of the components without a file of their own, with the process genome's own items. */
-function itemsInFile(change, numbers) {
-  const lists = [change.own, ...numbers.map((n) => change.groups.get(n)).filter(Boolean)];
-  return Object.fromEntries(CHANGE_KINDS.map((kind) => [kind, lists.flatMap((items) => items[kind])]));
-}
-
 function checkProcess(path, a) {
   const text = read(path);
   const r = new Report(a.profile, a.shapeChecks === "gate", a.partNotes);
   const earlier = isEarlierLayout(text), pos = h2Positions(text), links = componentLinks(path, text);
-  // one file holds every project's steps, unless the projects have files of their own
-  const oneFile = !earlier && !links.length && (sectionPos(pos, "Workflow") !== null || sectionPos(pos, "Process Map") === null);
-  const sections = layoutSections(!oneFile);
+  const sections = layoutSections("process");
   // a process genome's criteria are end to end, so the earlier layout's floors by complexity are a component genome's alone
   checkCommon(path, text, "process", earlier ? EARLIER_PROCESS_SECTIONS : requiredSections(sections, false), r, CORE_FLOOR);
   if (!earlier) checkLayout(text, sections, false, r);
@@ -1517,9 +1499,9 @@ function checkProcess(path, a) {
     if (rowWithdrawn && !genomeWithdrawn) r.strict(`Components: '${row[1]}' is withdrawn and its genome's ${skillsSection(read(target))} is not — write it as one 'Withdrawn:' line`);
     if (!rowWithdrawn && genomeWithdrawn) r.strict(`Components: the genome of '${row[1]}' is withdrawn and its row is not — end the row with 'Withdrawn: {where its work went}'`);
   }
-  if (!links.length && !oneFile) r.core("Components table links no component genome");
+  if (!links.length) r.core("Components table links no component genome");
   const own = tableRows(comp, "| #").filter((row) => !links.some(([, , , n]) => n === row[0])); // the components without a file of their own
-  if (!earlier && links.length) for (const row of own) r.strict(`Components: '${row[1]}' links no file of its own and others do — every project of a genome has one, or none has`);
+  if (!earlier && links.length) for (const row of own) r.strict(`Components: '${row[1]}' links no genome — every component of a process has a file of its own`);
   const targets = links.map(([, t]) => posix(t).toLowerCase());
   const first = (i) => targets.indexOf(targets[i]) === i;
   for (const [link] of links.filter((_, i) => !first(i))) r.strict(`Components table links ${link} more than once`);
@@ -1527,7 +1509,7 @@ function checkProcess(path, a) {
   const slug = baseName(path).replace(/-genome\.md$/i, "");
   const home = dirname(resolvePath(path));
   const sameFolder = links.some(([, target]) => posix(dirname(target)).toLowerCase() === posix(home).toLowerCase());
-  if (!oneFile && /-genome$/i.test(baseName(home)) && (sameFolder || baseName(home).toLowerCase() === `${slug}-genome`.toLowerCase())) {
+  if (/-genome$/i.test(baseName(home)) && (sameFolder || baseName(home).toLowerCase() === `${slug}-genome`.toLowerCase())) {
     r.strict(`process genome sits inside its component folder ${baseName(home)}/; write it beside that folder`);
   }
   checkSourceFramework(text, r);
@@ -1538,17 +1520,11 @@ function checkProcess(path, a) {
     if (!existsSync(target)) continue;
     try { for (const n of namedEntries(read(target), true)) namedByComponents.add(n); } catch (e) { if (!(e instanceof InputError)) throw e; }
   }
-  checkOpenDecisions(text, r, null, namedByComponents, oneFile);
+  checkOpenDecisions(text, r, null, namedByComponents, false);
   checkPlatformDependencies(path, text, "process", r);
   const processEntries = openDecisions(text);
   const componentErrors = [];
   const change = approvedChange(text);
-  if (oneFile) {
-    checkWorkflow(text, r);
-    checkConfigurationQuestions(text, r);
-    checkCaseBuildInput(path, text, r);
-    checkStepsTable(text, r, false, change && itemsInFile(change, own.map((row) => row[0])));
-  }
   for (const [link, target, isLibrary, n] of links.filter((_, i) => first(i))) {
     if (!existsSync(target)) r.core(`linked component genome missing on disk: ${link}`);
     else {
@@ -1557,7 +1533,7 @@ function checkProcess(path, a) {
       catch (e) { if (!(e instanceof InputError)) throw e; r.core(e.message); }
     }
   }
-  checkApprovedChange(change, text, r, new Map([...(earlier ? [] : own.map((row) => [row[0], path])), ...links.map(([, target, , n]) => [n, target])]));
+  checkApprovedChange(change, text, r, new Map(links.map(([, target, , n]) => [n, target])));
   // two live components share at least one edge; one left beside a withdrawn one shares none. The template's layout may
   // have other tables under it, the fields of what several projects use
   const handoffs = sectionBody(text, "Handoffs");
@@ -1570,7 +1546,7 @@ function checkProcess(path, a) {
 }
 
 /** [failures, notes] of every step table against the export's inventory. Ids are compared as text. Each genome is
- * [path, whether its steps are a library's: true, false or the Set of the steps that are]. */
+ * [path, whether its steps are a library's]. */
 export function checkExport(genomes, processes, recordsets) {
   const byId = new Map(processes.map((p) => [String(p.id), p]));
   const byName = new Map();
@@ -1583,7 +1559,6 @@ export function checkExport(genomes, processes, recordsets) {
   const errors = [], notes = [], used = [];
   for (const [path, isLibrary] of genomes) {
     const table = existsSync(path) ? stepsTable(read(path)) : null;
-    const inLibrary = (step) => (isLibrary instanceof Set ? isLibrary.has(step) : isLibrary);
     for (let row of table ? table[1] : []) {
       row = [...row, ...Array(Math.max(0, STEPS_COLUMNS.length - row.length)).fill("")];
       if (isCourseTable(table[0])) row[2] = "none"; // its third column is Notes
@@ -1595,7 +1570,7 @@ export function checkExport(genomes, processes, recordsets) {
         if (ident === null) errors.push(`${where}: \`${name}\` has no id — cite it as \`Name\` (id)`);
         else if (p === undefined) errors.push(`${where}: \`${name}\` (${ident}) is no process of the export${data.has(ident) ? " — it is a data set: move it to Data sets" : ""}`);
         else if (p.name.toLowerCase() !== name.toLowerCase()) errors.push(`${where}: id ${ident} is \`${p.name}\`, the row says \`${name}\``);
-        else used.push([where, inLibrary(row[0]), p]);
+        else used.push([where, isLibrary, p]);
       }
       for (const [name, ident] of references(row[2])[0]) {
         const d = data.get(ident ?? "");
@@ -1787,7 +1762,7 @@ function run(argv, out) {
     errors = a.level === "component" ? checkComponent(paths[0], a, false) : checkProcess(paths[0], a);
     if (a.processes) {
       const linked = a.level === "process" ? componentLinks(paths[0], read(paths[0])).map(([, target, lib]) => [target, lib]) : [];
-      const genomes = linked.length ? linked : [[paths[0], a.level === "process" && librarySteps(read(paths[0]))]];
+      const genomes = linked.length ? linked : [[paths[0], false]];
       const [exportErrors, exportNotes] = checkExport(genomes, loadInventory(a.processes, "process inventory"), loadInventory(a.recordsets, "recordset list"));
       errors.push(...exportErrors);
       notes = exportNotes;

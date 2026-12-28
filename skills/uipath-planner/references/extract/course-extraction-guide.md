@@ -57,9 +57,9 @@ What the source, the request or a document the user gave settles is no question.
 
 ### 3. Write the genome
 
-`<slug>-genome.md` from the template, named by the source's solution or process, in the folder the user named or else the working directory. Write for somebody who has never seen the old automation:
+`<slug>-genome.md` from the template, named by the source's solution or process, in the folder the user named or else the working directory; of several components the process genome and a file for each ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1a), in one message. Write for somebody who has never seen the old automation:
 
-- **The Workflow is a few numbered steps a process,** under `**Steps:** the course only; …`. How a step is carried out, and how a control is recognised, stay in the source. A test suite has one numbered step per test case, in a line that says what it proves.
+- **The Workflow of each component is a few numbered steps,** under `**Steps:** the course only; …`. How a step is carried out, and how a control is recognised, stay in the source. A test suite has one numbered step per test case, in a line that says what it proves.
 - **Every rule once,** with its condition, its boundary, its rounding where it computes, what follows, and the text it gives. Texts that people read or search for (subjects, messages, failure texts, file names, column headings) are spelled as in the source. A choice the code makes and nobody would guess (which of two rows wins, what an empty value counts as, what the errors a handler takes are) is a rule too, where it decides what comes out.
 - **A value that differs between environments is a Configuration Question,** also where the source has it typed into a step: addresses, paths, shares, mailboxes, recipients, the names of queues and credentials.
 - **A rule that comes out otherwise than in the source is the user's decision;** without their answer it stays as the source has it, also where it looks like a mistake. Differences from the Source names each, with what is kept although odd and what is not rebuilt.
@@ -75,7 +75,7 @@ Then go through the renderings once more, object by object, and correct the file
 
 ## Steps Written In Later
 
-"Write the steps in" on a genome whose Steps line says the course only, asked for before a build by people who sign off each step, or afterwards for documentation or a process map. [extract-guide.md](extract-guide.md) on the source the Steps line names, or, once `Built` carries a date, on the finished projects, into the same file, whatever its size becomes. Of that guide, Steps 2, 4 to 6, 8, 11 and 12 alone: its questions (Steps 1 and 10) are about a rebuild, and nobody asked for one.
+"Write the steps in" on a genome whose Steps line says the course only, asked for before a build by people who sign off each step, or afterwards for documentation or a process map. [extract-guide.md](extract-guide.md) on the source the Steps line names, or, once `Built` carries a date, on the finished projects, into the same files. Of that guide, Steps 2, 4 to 6, 8, 11 and 12 alone: its questions (Steps 1 and 10) are about a rebuild, and nobody asked for one.
 
 - **The source says what is done.** Where the genome differs from finished projects, the projects count, and the closing message names the difference.
 - **The genome settles what the source cannot show:** the purpose, what people do before and after, why a rule exists, which oddities stay on purpose. Its Decided rows are the user's answers: never asked again.

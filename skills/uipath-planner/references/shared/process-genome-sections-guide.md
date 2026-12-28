@@ -1,6 +1,6 @@
 # Process Genome Sections Guide
 
-Content rules for what only a genome of several projects has, however it is produced. The stages of the Process Map are for one whose projects have files of their own; in a single file the Workflow holds the steps under a heading per project. The rules every section follows and the sections both levels share: [genome-format-guide.md](genome-format-guide.md).
+Content rules for what only a process genome has, however it is produced. The rules every section follows and the sections both levels share: [genome-format-guide.md](genome-format-guide.md).
 
 ## Process Map stages (process)
 

@@ -1,4 +1,4 @@
-<!-- UIPATH-AUTOMATION-GENOME: process | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
+<!-- UIPATH-AUTOMATION-GENOME: component | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
      To build it, or to change the finished automation, invoke the uipath-genome skill. To change this file, invoke the uipath-planner skill.
      Do NOT execute these steps directly, and do NOT start from a skill it names. -->
 
@@ -32,22 +32,14 @@ It runs unattended on Orchestrator triggers and needs no application with a user
 
 **Steps:** in full
 
-### InvoiceDispatcher
-
 Starts every weekday at 07:00.
 
 1. **Read the day's export** (input: input folder; output: invoice rows): read the newest file ending in `.csv` in the input folder as a table with its header row. If there is none, write a message to the job log and end the run.
 2. **Queue the invoices** (input: invoice rows; output: one Invoice_Items item per invoice): add one item per row with the invoice number as its reference; an invoice number already on the queue is skipped and counted in the job log.
-
-### InvoicePerformer
-
 3. **Take the next invoice** (input: Invoice_Items; output: one invoice): take the next item in queue order.
 4. **Check the invoice** (input: one invoice; output: approval route): reject it when Supplier is empty, Amount is not a positive number, or DueDate is not a date; otherwise route it to one approver, or two when Amount is above the second-approver amount.
 5. **Write the approval file** (input: invoice, approval route, output folder; output: the approval file): write `<InvoiceNumber>.json` into the output folder with the invoice fields and the approval route, replacing a file of the same name. A rejected invoice gets no file.
 6. **Hand the invoice to the register** (input: invoice, outcome; output: one Invoice_Register item): add one item with the invoice number, Supplier, Amount, the outcome (Filed or Rejected) and the reason.
-
-### InvoiceReporter
-
 7. **Register the invoice** (input: Invoice_Register, register path; output: one register row): append one row — InvoiceNumber, Supplier, Amount, Outcome, Reason, the date and time — to the register workbook.
 
 ## Business Rules
@@ -111,17 +103,15 @@ No open decisions.
 
 | # | Component | Type | Skill | Steps | Notes |
 |---|---|---|---|---|---|
-| 1 | InvoiceDispatcher | RPA process | `uipath-rpa` | 1–2 | file and table work with no user interface, over an Orchestrator queue |
-| 2 | InvoicePerformer | RPA process | `uipath-rpa` | 3–6 | file work per queue item, unattended |
-| 3 | InvoiceReporter | RPA process | `uipath-rpa` | 7 | workbook work per queue item; the only writer of the register |
+| 1 | Invoice Dispatch | RPA process | `uipath-rpa` | 1–7 | file, table and workbook work with no user interface, over Orchestrator queues, unattended |
 
 ```mermaid
 flowchart TB
-  C1["⏰ [1] InvoiceDispatcher<br/>reads the day's export"]
+  C1["⏰ InvoiceDispatcher<br/>reads the day's export"]
   Q1[("Invoice_Items<br/>one invoice to check")]
-  C2["🔔 [2] InvoicePerformer<br/>checks and files each invoice"]
+  C2["🔔 InvoicePerformer<br/>checks and files each invoice"]
   Q2[("Invoice_Register<br/>one invoice to register")]
-  C3["🔔 [3] InvoiceReporter<br/>writes the register"]
+  C3["🔔 InvoiceReporter<br/>writes the register"]
   C1 -->|"adds invoices"| Q1
   Q1 -->|"takes invoices"| C2
   C2 -->|"adds outcomes"| Q2
@@ -129,13 +119,6 @@ flowchart TB
 ```
 
 ⏰ time trigger, 🔔 queue trigger; arrows point the way the items travel.
-
-## Handoffs
-
-| From | To | Mechanism | Data passed: name, type | Comes back: name, type | Failure behaviour |
-|---|---|---|---|---|---|
-| InvoiceDispatcher | InvoicePerformer | queue item on `Invoice_Items` | InvoiceNumber: text, Supplier: text, Amount: text, Currency: text, DueDate: text | nothing | the performer retries a system exception 2× (CQ5), then the item is failed; a business exception is not retried |
-| InvoicePerformer | InvoiceReporter | queue item on `Invoice_Register` | InvoiceNumber: text, Supplier: text, Amount: text, Outcome: text, Reason: text | nothing | the reporter retries 2× (CQ5), then the item is failed and the invoice has no register row (D3) |
 
 ## Target Applications
 
@@ -182,7 +165,7 @@ flowchart TB
 
 ## Transactional Shape
 
-### Flow 1 — one invoice: InvoiceDispatcher → InvoicePerformer → InvoiceReporter
+### Flow 1 — one invoice: steps 1–2 → steps 3–6 → step 7
 
 **Unit of work:** one invoice; reference the invoice number, unique per invoice; fields InvoiceNumber, Supplier, Amount, Currency, DueDate; about 400 a day, queued once every weekday morning.
 **Decided:** B, one invoice — the SDD §10: InvoiceDispatcher → InvoicePerformer → InvoiceReporter (D1)

@@ -148,7 +148,7 @@ A finding that the source misbehaves is a suspected defect until [defect-verific
 
 ### Step 7 — Settle the files
 
-One file holds the whole genome unless [genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1a gives every project one: the steps of several projects in full usually pass its size.
+One component is one file; several are the process genome and a file for each ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1a).
 
 ### Step 8 — Write
 

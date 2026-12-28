@@ -7,11 +7,11 @@ The build reads the genome as written ([SKILL.md](../SKILL.md) Critical Rule 2).
 | Level | File | Scope |
 |---|---|---|
 | **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, business rule, case plan) |
-| **Process genome** | `<slug>-genome.md`, its Workflow under a heading per project; or, with the steps of large projects in full, plus `<slug>-genome/<component-slug>-genome.md` per component | Business process realised by two or more buildable projects |
+| **Process genome** | `<slug>-genome.md` plus `<slug>-genome/<component-slug>-genome.md` per component | Business process realised by two or more components |
 
 Rules:
 
-1. **One component genome is one buildable project**, except test components: every test component of a process (a group of test cases over data rows for one business area) is built into a *single* test project, `<ProcessName>.Tests`, with one configuration for constants. Each group keeps its own component, a heading of the one file or a genome file of its own, and its own folder in that project; never build one test project per business area. A process genome whose components are the groups of one UiPath test project, plus one shared component for its execution template and helpers, rebuilds that one project.
+1. **One component genome is one buildable project**, except where its `Decided:` line divides a flow between several ([transactional-execution-guide.md § Projects from the split answers](transactional-execution-guide.md#projects-from-the-split-answers)), and except test components: every test component of a process (a group of test cases over data rows for one business area) is built into a *single* test project, `<ProcessName>.Tests`, with one configuration for constants. Each group keeps its own component genome and its own folder in that project; never build one test project per business area. A process genome whose components are the groups of one UiPath test project, plus one shared component for its execution template and helpers, rebuilds that one project.
 2. **A component genome's `Part of:` line links its process genome**: the build reads Status, Conditions of the Build and the Source Map rows that describe the whole source — Source framework, Source export, Requested change, Inventory, Not covered, Unused and Related resources — from that process genome, and a standalone component genome carries them itself. A component reached through a process genome's links is inside it, with or without the line.
 3. **Detail lives at the lowest level that owns it.** The build reads a component's steps, rules, error handling and criteria in its component genome, and what spans components (process map, handoffs, shared platform dependencies, the transactional shape, cross-cutting rules, end-to-end criteria, deployment) in the process genome.
 4. **A section that is missing says nothing**: what the build needs of it is asked, or is an edit for `uipath-planner` ([execution-guide.md § 1.1](execution-guide.md)), never inferred.
@@ -24,7 +24,7 @@ Rules:
 
 ## Components
 
-One skill per row names the build skill that owns each component. **The build finds a component's own file only through its link in the Components table.** A test component's Type cell names the shared test project.
+One skill per row names the build skill that owns each component. **The build finds a process genome's components only through the links in its Components table.** A test component's Type cell names the shared test project.
 
 - A Type cell names the component type (`RPA process`), never a role: a robot that fills a queue and one that works it are two rows, both `uipath-rpa`.
 - **A human approval or validation checkpoint** inside a Flow, BPMN process, Case plan or agent is built by the containing component's skill; a Notes cell naming `uipath-human-in-the-loop` means the builder consults it for the gate design. A Workflow step carrying a `**Decision Capture:**` block is built in this order: the host skill builds the node; `uipath-human-in-the-loop` builds the step's task app from the block, whole, through `uipath-coded-apps`; the host skill names the app the way it names an app that is not yet published. The app is published with the rest of the build on the deploy answer ([execution-guide.md § 3.6](execution-guide.md)), never mid-build. A host that left the app unresolved fills it in once the deploy publishes the app, and the deploy republishes that host; on Not now, the open items name it.
@@ -36,7 +36,7 @@ One skill per row names the build skill that owns each component. **The build fi
 
 ## Status, Conditions and Record
 
-Where projects have files of their own, all three stand in the process genome, for every project. **Status** says how far the automation is: written from what, approved when and by whom, built when and up to which decision (`D{n}`), deployed where. Rows of Decided after that decision are what is still to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover. **Record of the Build** names the file each step stands in, with what was checked and how, each acceptance criterion included: a later change finds its place there.
+Of a process, all three stand in the process genome, for every project. **Status** says how far the automation is: written from what, approved when and by whom, built when and up to which decision of each file (`D{n}`, `component 2: D{n}`), deployed where. Rows of Decided after that decision are what is still to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover. **Record of the Build** names the file each step stands in, with what was checked and how, each acceptance criterion included: a later change finds its place there.
 
 ## Platform Dependencies
 
