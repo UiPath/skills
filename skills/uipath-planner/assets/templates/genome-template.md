@@ -96,7 +96,7 @@
 
 {Only when a build follows. What the user said and allowed about it:}
 
-- {Where the robot runs, and its Robot version; the folder for the projects; package versions}
+- {Where the robot runs, and its Robot version; the folder for the projects; package versions; of a test suite, whether its cases are handed over ready to run}
 - {The applications in reach, with which data the robot may run on them; who may receive what a test run sends; for each of the others, whether a stand-in may take its place, for runs or for the selectors alone}
 - {The services and connections the tenant has; what may be created in it, and run there for a test}
 - {A rebuild: when the old automation stops, and what keeps the two apart while both run; the migration pack read}

@@ -1,6 +1,6 @@
 # Build Guide — the `build` verb
 
-`build` turns a genome into the automation it specifies: it asks what the genome leaves open, builds every component through its owning skill, wires them, gives each acceptance criterion a verdict and completes the genome as the record of what was built. A genome with an `Approved change` row is a **change build**; otherwise one extracted from a UiPath source is a **refactor**, and one extracted from another framework's export a **migration** ([SKILL.md § Setup](../SKILL.md), Build mode). This guide holds what every build starts from and which guide goes on; its read plan and [execution-guide.md](execution-guide.md) are the procedure for a rebuild too large for two builders.
+`build` turns a genome into the automation it specifies: it asks what the genome leaves open, builds every component through its owning skill, wires them, gives each acceptance criterion a verdict and completes the genome as the record of what was built. A genome with an `Approved change` row is a **change build**; otherwise one extracted from a UiPath source is a **refactor**, and one extracted from another framework's export a **migration** ([SKILL.md § Setup](../SKILL.md), Build mode). This guide holds what every build starts from and which guide goes on; its read plan and [execution-guide.md](execution-guide.md) are the procedure for a rebuild whose source is larger than one session can read.
 
 ## Which Way
 
@@ -8,7 +8,7 @@
 |---|---|
 | no source at hand: a new automation, or a rebuild whose export or projects nobody can give any more | [new-automation-build-guide.md](new-automation-build-guide.md) |
 | a Source Map, with the source at hand | [rebuild-guide.md](rebuild-guide.md) |
-| a Source Map whose source passes two builders' measure ([rebuild-guide.md § 2. Build](rebuild-guide.md)) | § Verb Rules and § Read Plan below, then [execution-guide.md](execution-guide.md). |
+| a Source Map whose source is larger than one session can read: renderings of the reached objects above about 900 KB for a context of 1M tokens, in proportion for a smaller one | § Verb Rules and § Read Plan below, then [execution-guide.md](execution-guide.md). |
 
 The first two guides have a read plan of their own, and nothing below § Start is read for them. A builder reads the process genome with the files of the components it builds. The third way asks the configuration questions in batches, builds in groups with ledgers to resume from, and ends with a report that others can check.
 
@@ -20,7 +20,7 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 
 - **Nothing in the genome is open** (below), and its Status carries the approval. A person who asks for the build of a genome they hand over has approved it, once nothing in it is open: write that date and role. Otherwise put what is open to the user with what the automation would then do, write the answers in, show what they change, and write `Approved` on the yes. Nobody there to answer → name each question with who answers it, and stop.
 - **Every skill Components names is installed** (below).
-- **What Conditions of the Build leaves out, and the build cannot do without, is asked now.** With nobody to ask, a technical choice takes the owning skill's recommendation, and nothing is run on a real application, sent to anybody or created in a tenant.
+- **Everything the build needs to know is answered:** what the genome does not say is asked now, from [configuration-questions-guide.md § One list of what a build needs to know](configuration-questions-guide.md). With nobody to ask, a technical choice takes the owning skill's recommendation, and nothing is run on a real application, sent to anybody or created in a tenant.
 
 `prepare` is [prepare-guide.md](prepare-guide.md), for every genome: its readiness file is for people who answer or review before the build.
 
@@ -34,7 +34,7 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 
 **A Components skill the host lacks** (found when the start row of § Read Plan invokes each named skill), other than a retired name ([genome-reading-guide.md § Components](genome-reading-guide.md)): name the skill and the components that need it, say the build needs it installed, and stop.
 
-**A question is open in the genome.** The build starts on a genome with no open entry in its Open Decisions, in a change build, a refactor and an autonomous run too: a robot built on a default nobody confirmed does the wrong thing with real records. This lists what is open in a genome and its component genomes: every open entry but the two kinds the build settles itself, an SDD Build Assumption and a reading checked against the application ([execution-guide.md § 2.2](execution-guide.md)), and every constant with no default:
+**A question is open in the genome.** The build starts on a genome with no open entry in its Open Decisions, in a change build, a refactor and an autonomous run too: a robot built on a default nobody confirmed does the wrong thing with real records. This lists what is open in a genome and its component genomes: every open entry but the two kinds the build settles itself, an SDD Build Assumption and a reading checked against the application ([new-automation-build-guide.md § What the build keeps to](new-automation-build-guide.md)), and every constant with no default:
 
 ```bash
 grep -niE '^[0-9]+\. .*\((((business outcome|run behaviour|reading|material); answered by: )|constant; default: *([`*"]*none([^a-z]|$)|([^();]|\([^()]*\))*(not in the export|, *[`*"]*none[`*"]* +for([^a-z]|$))))' <GENOME_MD> <COMPONENT_GENOMES> | grep -viE '\(constant; .*, given [0-9]{4}-[0-9]{2}-[0-9]{2} by |SDD Build Assumption A|\(reading; .*; checked against the application\)'
