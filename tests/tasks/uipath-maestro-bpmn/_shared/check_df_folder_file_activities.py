@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _shared.bpmn_check import context_inputs, fail, parse_bpmn, root_bindings  # noqa: E402
 from _shared.df_v3_bpmn import (  # noqa: E402
     body,
+    declared_variables,
     df_nodes,
     load_fixture,
     output_vars,
@@ -35,6 +36,7 @@ from _shared.df_v3_bpmn import (  # noqa: E402
     reachable,
     reads_var,
     scalar,
+    var_ids_named,
 )
 
 FIELD = "attachment"
@@ -72,8 +74,9 @@ def main() -> None:
         if field != FIELD:
             errors.append(f'{label} target="body" _fieldName is {field!r}, not {FIELD!r}')
         record_id = param(node, "recordId")
-        if not reads_var(record_id, {source}):
-            errors.append(f"{label} recordId is {record_id!r}, not a read of process variable {source}")
+        if not reads_var(record_id, var_ids_named(root, source)):
+            errors.append(f"{label} recordId is {record_id!r}, not a read of process variable {source} "
+                          f"(declared: {declared_variables(root)})")
     file_inputs = [i for i in context_inputs(upload) if i.attrib.get("name") == "file" or i.attrib.get("target") == "file"]
     downloaded = output_vars(download)
     if not any(reads_var(i.attrib.get("value") or i.text or "", downloaded) for i in file_inputs):

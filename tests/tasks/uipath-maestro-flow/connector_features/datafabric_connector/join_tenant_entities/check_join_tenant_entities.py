@@ -51,6 +51,12 @@ def check(doc):
     for field, want in JOIN_FIELDS.items():
         if P.scalar(P.param(node, field)) != want:
             errors.append(f"{field} is {P.param(node, field)!r}, not {want!r}")
+    if errors:
+        d = P.detail(node)
+        errors.append(
+            f"node {node.get('id')} ({node.get('type')}) detail: objectName={d.get('objectName')!r}, "
+            f"queryParameters={sorted((d.get('queryParameters') or {}).keys())}, "
+            f"bodyParameters={sorted((d.get('bodyParameters') or {}).keys())}")
     return errors
 
 

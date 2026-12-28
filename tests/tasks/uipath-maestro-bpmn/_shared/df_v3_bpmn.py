@@ -18,6 +18,7 @@ from _shared.bpmn_check import (
     BodyShapeError,
     body_object,
     context_value,
+    declared_variable_elements,
     elements,
     query_parameters,
 )
@@ -70,6 +71,22 @@ def reachable(root: ET.Element, start_id: str) -> set[str]:
 def output_vars(node: ET.Element) -> set[str]:
     """The process variables a node writes its outputs to (``uipath:output var=``)."""
     return {o.attrib["var"] for o in node.iter(f"{{{NS['uipath']}}}output") if o.attrib.get("var")}
+
+
+def var_ids_named(root: ET.Element, name: str) -> set[str]:
+    """The ids a process variable called ``name`` is read by: ``name`` itself plus the id
+    of every declared variable whose id or ``name`` attribute is ``name`` (an input's id
+    and display name may differ, e.g. id ``sourceId`` named ``sourceRecordId``)."""
+    ids = {name}
+    for var in declared_variable_elements(root):
+        if name in (var.attrib.get("id"), var.attrib.get("name")) and var.attrib.get("id"):
+            ids.add(var.attrib["id"])
+    return ids
+
+
+def declared_variables(root: ET.Element) -> list[str]:
+    """``id (name)`` of every declared variable, for failure messages."""
+    return [f"{v.attrib.get('id')} ({v.attrib.get('name')})" for v in declared_variable_elements(root)]
 
 
 def reads_var(value: str, names: set[str]) -> bool:
