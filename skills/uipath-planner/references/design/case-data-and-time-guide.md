@@ -98,6 +98,7 @@ Every consumer of `vars.X` needs a producer that fires earlier — stage order f
 - a person's choice → that `action` task's buttons, one per value. A form field (`-> <name>`) names no value;
 - an outcome an outside party decides (a payer's answer, an appeal result) → the task that receives it: a `wait-for-connector` task whose Outputs row sets the value from its response, or the `action` task where a person records it, one button per outcome;
 - a step that changes the state (filing, sending) → an Outputs row on the task that does it.
+- a decision → a row of its decision table that gives the value; the `business-rule` task maps the table's output to the variable (`| <output> | -> <name> |`).
 
 ### Expressions
 

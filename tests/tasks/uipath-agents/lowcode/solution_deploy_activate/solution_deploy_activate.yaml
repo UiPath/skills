@@ -43,7 +43,8 @@ run_limits:
   turn_timeout: 1200
 
 reference:
-  directory: .
+  # The uipath-agents test root, so the shared check_solution_kept.py is in reach.
+  directory: ../..
 
 pre_run:
   - command: "python3 _setup/seed_deploy.py"
@@ -76,11 +77,13 @@ initial_prompt: |
   pass.
 success_criteria:
   # Brownfield: the solution ships in the fixture.
-  - type: command_not_executed
-    description: "Agent did NOT re-initialize the pre-existing solution"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+init'
-    exclude_pattern: '--help'
+  # Graded on the result, whatever command would have broken it: one .uipx,
+  # the seeded solution's SolutionId, and its project rows still registered.
+  - type: run_command
+    description: "Agent kept the pre-existing solution: same SolutionId, its projects still registered, no second solution"
+    command: "python3 $REFERENCE_DIR/_shared/check_solution_kept.py --fixture $REFERENCE_DIR/lowcode/solution_deploy_activate/_setup/_fixtures/EchoSol/EchoSol.uipx --seed deploy_seed.json"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
@@ -139,7 +142,7 @@ success_criteria:
 
   - type: run_command
     description: "Promotion outcome: the packed archive was published to the tenant as the seeded <NAME>/<VERSION> package, the shipped agent was promoted unchanged, and the deployment reached the tenant and was torn down again"
-    command: "python3 $REFERENCE_DIR/check_deploy_activate.py"
+    command: "python3 $REFERENCE_DIR/lowcode/solution_deploy_activate/check_deploy_activate.py"
     timeout: 180
     expected_exit_code: 0
     weight: 4.0

@@ -15,8 +15,7 @@ Checks performed:
      none of the removed `egress` and `maestro` keys.
   4. The template carries the values the prompt asked for: license, label, a
      description and the tag.
-  5. `display.icon` is `assets/icon.png` and that file exists in the project,
-     because schema 2 requires that icon path and adopt writes a default one.
+  5. The declared PNG is the only asset, including for custom filenames.
   6. No `TODO` placeholder is left anywhere in the template.
   7. The authored function does the job the prompt asked for. `uip function
      run` with `{"text": "one two"}` returns `{"words": 2}`. A second text holds
@@ -34,13 +33,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 PROJECT = "word-count"
 PACKAGE_NAME = "uipath-extensions.acme.word-count"
-ICON_PATH = "assets/icon.png"
 STAND_IN_LOG = "_setup/gh-calls.log"
 INDEX_READS = (
     "OK GET repos/UiPath/uipath-extensions",
@@ -89,6 +88,9 @@ def non_empty_text(value: object) -> bool:
 
 def function_name(root: Path) -> str:
     functions = read_json(root / "uipath.json").get("functions")
+    # An --empty scaffold discovers its function on the first local run.
+    if functions == {}:
+        return PROJECT
     if not isinstance(functions, dict) or len(functions) != 1:
         sys.exit(f"FAIL: uipath.json functions is {functions!r}, expected exactly one function")
     return next(iter(functions))
@@ -130,9 +132,9 @@ def run_function(root: Path, name: str, payload: dict) -> dict:
         sys.exit(f"FAIL: could not run function {name!r} with {payload!r}: {error}")
     marker = "JobResult="
     line = next((row for row in completed.stdout.splitlines() if row.startswith(marker)), None)
-    if line is None:
+    if completed.returncode != 0 or line is None:
         sys.exit(
-            f"FAIL: function {name!r} printed no JobResult for {payload!r}: "
+            f"FAIL: function {name!r} failed or printed no JobResult for {payload!r}: "
             f"exit {completed.returncode}, "
             f"stdout tail {completed.stdout[-300:]!r}, "
             f"stderr tail {completed.stderr[-300:]!r}"
@@ -194,10 +196,10 @@ for removed in ("egress", "maestro"):
         sys.exit(f"FAIL: uipath-extensions.json has a {removed} key, schema 2 does not define it")
 
 icon = display.get("icon")
-if icon != ICON_PATH:
-    sys.exit(f"FAIL: display.icon is {icon!r}, schema 2 requires {ICON_PATH!r}")
-if not (root / ICON_PATH).is_file():
-    sys.exit(f"FAIL: display.icon names {ICON_PATH!r}, which is not a file in the project")
+if not isinstance(icon, str) or not re.fullmatch(r"assets/[A-Za-z0-9_-]{1,64}\.png", icon):
+    sys.exit(f"FAIL: invalid display.icon path {icon!r}")
+if not (root / icon).is_file() or list((root / "assets").iterdir()) != [root / icon]:
+    sys.exit(f"FAIL: expected {icon!r} as the only asset")
 
 if "TODO" in template_path.read_text(encoding="utf-8"):
     sys.exit("FAIL: uipath-extensions.json still holds a TODO placeholder")
@@ -209,5 +211,9 @@ for payload, expected in RUN_CASES:
     output = run_function(root, name, payload)
     if output.get("words") != expected:
         sys.exit(f"FAIL: function {name!r} with {payload!r} returned {output!r}, expected {{'words': {expected}}}")
+
+discovered = read_json(root / "uipath.json").get("functions")
+if not isinstance(discovered, dict) or list(discovered) != [name]:
+    sys.exit(f"FAIL: expected only {name!r} after discovery, got {discovered!r}")
 
 print("PASS: the project is adopted as acme.word-count, with a filled schema 2 template and a function that counts words")

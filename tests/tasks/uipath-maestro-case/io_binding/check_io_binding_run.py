@@ -182,7 +182,7 @@ def assert_sdd_output_contract() -> None:
 def _output_reference(task: dict, output_name: str) -> str:
     rows = (task.get("data") or {}).get("outputs") or []
     row = one([r for r in rows if r.get("name") == output_name], f"{output_name!r} output of {task.get('displayName')!r}")
-    return VARS_PREFIX + str(row.get("id") or row.get("var"))
+    return VARS_PREFIX + str(row.get("var") or row.get("id"))
 
 
 def assert_consumers_bound(tasks: list[dict]) -> None:

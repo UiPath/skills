@@ -98,6 +98,23 @@ def sdd_task_block(sdd: str, name: str) -> str:
     return "\n".join(rows)
 
 
+def condition_tables(text: str) -> str:
+    """The text without prose tables: a table counts only if its header's first
+    cell is WHEN or it sits under a heading naming Condition(s)."""
+    kept, under, keep = [], False, None
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("#"):
+            under = bool(re.search(r"(?i)\bconditions?\b", s))
+        if not s.startswith("|"):
+            keep = None
+        elif keep is None:
+            keep = under or s.strip("|").split("|")[0].strip().upper() == "WHEN"
+        if keep is not False:
+            kept.append(line)
+    return "\n".join(kept)
+
+
 def main() -> None:
     sdd = read_required(Path("sdd.md"))
 
@@ -139,10 +156,18 @@ def main() -> None:
     # Scope to authored rules: the SDD's Design Rationale is *required* to explain
     # why a deterministic route avoids `user-selected-stage`, and naming the
     # anti-pattern in that explanation must not read as using it.
-    sdd_rules = authored_rule_text(sdd).lower()
+    rules_sdd = condition_tables(sdd)
+    sdd_rules = authored_rule_text(rules_sdd).lower()
     if "user-selected-stage" in sdd_rules and "wait-for-user" not in sdd_rules:
         fail("user-selected-stage appears without an upstream wait-for-user exit")
-    rejected = authored_rule_text(sdd_task_block(sdd, "Application Rejected"))
+    # The stage's own `##`/`###` section, up to the next heading of the same or a
+    # higher level, plus every condition row naming the stage.
+    stage = re.search(
+        r"(?ims)^(#{2,3})\s+(?:\w+\s+)?stage\b[^\n]*Application Rejected[^\n]*\n.*?(?=^#{1,2}\s|^\1\s|\Z)",
+        rules_sdd,
+    )
+    section = stage.group(0) if stage else ""
+    rejected = authored_rule_text(section + "\n" + sdd_task_block(rules_sdd, "Application Rejected"))
     if "user-selected-stage" in rejected.lower():
         fail("Application Rejected uses user-selected-stage for deterministic rejection")
 

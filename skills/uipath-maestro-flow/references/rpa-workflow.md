@@ -39,8 +39,8 @@ deployed process), set `location: 'in-solution'` and `projectId`, and omit
   fills in, what it refuses, and when to fall back to the ids below.
 - **Where the two ids come from.**
 <!--skill-flavor:rpa-sibling-register:start-->
-  Register the sibling and refresh resources
-  (`uip solution projects add`, then `uip solution resources refresh`), then
+  Register the RPA project `<RpaProject>` with the `uipath-solution`
+  skill, then refresh resources with it, then
 <!--skill-flavor:rpa-sibling-register:end-->
   run `uip maestro flow registry list --local --output json` from the Flow
   project directory. The generated
@@ -74,6 +74,34 @@ and the deployed contract rather than copying values from a different folder.
 To type an argument differently from its value (for example an object filled
 from an expression), add `inputSchema`; keep one a decompiled step carries. See
 [Orchestrator Processes](or-processes.md#argument-types-inputschema).
+
+## Which entry point runs
+
+The step starts a job of the process it names, and the job runs that
+process's entry point: the workflow set as main in Studio, unless another was
+picked for the process
+([Managing processes](https://docs.uipath.com/orchestrator/automation-cloud/latest/user-guide/managing-processes)).
+No `rpaWorkflow()` field passes another. When the flow calls an entry point
+other than main, or several entry points of one RPA project:
+
+1. **Published process:** create one Orchestrator process per entry point and
+   write each step with its own process's `name` and `folderPath`. Take
+   `<ENTRY_POINT_PATH>` from the `Path` of each entry point the package lists:
+
+   ```bash
+   uip or packages entry-points "<PACKAGE_ID>:<VERSION>" --output json
+   uip or processes create --name "<PROCESS_NAME>" --package-key "<PACKAGE_ID>" \
+     --package-version "<VERSION>" --folder-path "<FOLDER_PATH>" \
+     --entry-point "<ENTRY_POINT_PATH>" --output json
+   ```
+
+2. **In-solution sibling:** the solution holds one process per project, and its
+   entry-point fields are read-only:
+   `uip solution resources edit` skips them and still reports success. Give
+   each entry point the flow calls its own project, and write one step per
+   project. In each project's `project.json`, set `main` to that workflow and
+   make it the only `entryPoints` entry; a project from `uip rpa init` starts
+   with `Main.xaml` in both.
 
 ## Where the job runs
 

@@ -13,7 +13,10 @@ Automation Cloud Orchestrator enforces per-tenant rate limits on the Jobs and Qu
 3. **Budget every `uip` call and external script at 100 requests per minute for the whole tenant.** Only calls made by the Get Jobs, Get Queue Items and Orchestrator HTTP Request activities inside a running job count as automation usage (1,000 per minute). The CLI, PowerShell scripts, monitoring tools and other integrations share the 100-per-minute budget.
 4. **Do not use `--export` for routine log or audit reads.** `uip or jobs logs --export` and `uip or audit-logs list --export` call export endpoints capped at **100 requests per day per tenant**, resetting at 00:00 UTC and shared with everyone on the tenant. Read with `--output json` and paginate. Export only when the user explicitly asks for a CSV file.
 5. **Keep `--limit` at 100 or below on `queue-items list`.** `GET /odata/QueueItems` rejects `$top` above 100 with HTTP 400, so the CLI refuses a larger `--limit` itself (`invalid_argument`, no call made). Paginate with `--offset` (see [orchestrator.md — Pagination pattern](orchestrator.md#common-flags)). Other listings are not capped at 100. `jobs logs` reads a `--limit` above 1000 in pages of 1000 itself (current uip; on an older one keep `--limit 1000` and step `--offset`), and on Automation Cloud reaches only the newest 10000 matching entries (see [run-jobs.md — Step 6: Get Logs](run-jobs.md#step-6-get-logs)).
-6. **The CLI does not retry a 429.** It returns `Result: Failure` with `ErrorCode: rate_limited` and a `Retry` hint. Handle it as described in [Handling a 429](#handling-a-429). Never retry immediately in a tight loop.
+6. **Filter and sort queue items only by the fields Orchestrator allows, or let the user choose to turn Strict API off.** With the tenant's **Strict API** setting on (Tenant → Settings → General → API Settings, key `OData.StrictApi`) — the default for new Automation Cloud and Dedicated tenants, off on older tenants until an administrator opts in and on standalone Orchestrator — `GET /odata/QueueItems` refuses `$filter` and `$orderby` on the fields the [Strict API](https://docs.uipath.com/orchestrator/automation-cloud/latest/api-guide/managing-logical-resources#strict-api) table lists, the item dates among them, with HTTP 400 (`The property 'CreationTime' cannot be used in the $filter query option`), even with `QueueDefinitionId` in the same filter. Filter by `QueueDefinitionId`, `Reference` (`eq`, `ne`, `startswith`, `endswith`, `contains`, `not contains`), `Status`, `Priority`, `ProcessingExceptionType`, `ReviewStatus`, `RobotId` or `Id`; order by `Id`, `Status`, `Priority`, `StartProcessing` or `EndProcessing`. When a workflow needs a refused filter or sort, present both options and let the user choose; never change the setting yourself:
+   - **Keep Strict API on**: carry the value (a date) in `SpecificContent` at add, page through every item (rule 5) and compare it client-side. Items added without the value cannot be selected.
+   - **Turn Strict API off**: a user who can edit tenant settings turns it off, which allows these filters and sorts again for every caller in the tenant. UiPath recommends keeping it on, since filtering or sorting on these fields can cause performance issues ([Orchestrator User Guide — Settings](https://docs.uipath.com/orchestrator/automation-cloud/latest/user-guide/configuring-tenant-settings)).
+7. **The CLI does not retry a 429.** It returns `Result: Failure` with `ErrorCode: rate_limited` and a `Retry` hint. Handle it as described in [Handling a 429](#handling-a-429). Never retry immediately in a tight loop.
 
 ---
 
@@ -75,11 +78,12 @@ For direct REST calls, honor `Retry-After` the same way and read `X-RateLimit-Re
 
 ### Queue item field size caps
 
-Counted in UTF-16 characters (each character is 2 bytes in storage, so a UTF-8 byte count underestimates usage for non-ASCII text). A write above a cap returns an error.
+Counted in UTF-16 characters (each character is 2 bytes in storage, so a UTF-8 byte count underestimates usage for non-ASCII text). `SpecificContent` and `Output` are counted on the serialized JSON, key names and structure included; `Progress` as the length of the string. `Reference` holds at most 128 characters; `SpecificContent`, `Output` and `Progress` are refused at or above their cap. A refused write returns HTTP 400.
 
 | Queue item field | Limit |
 |---|---|
-| `Progress` | 104,857 characters |
+| `Reference` | 128 characters |
+| `Progress` | 102,400 characters, set by the tenant's configuration (the published 104,857 is refused) |
 | `AnalyticsData` / `Analytics` | 5,120 characters |
 | `OutputData` / `Output` | 51,200 characters |
 | `SpecificContent` / `SpecificData` | 256,000 characters |

@@ -97,7 +97,8 @@ is still going.
 
 <!--skill-flavor:offline-checks:start-->
 Never use `debug` as validation. `check` and `validate` are the offline checks;
-`debug` executes against real services.
+`debug` executes the process, and calls the real service of every step that has
+no enabled mock in the designer.
 <!--skill-flavor:offline-checks:end-->
 
 <!--skill-flavor:fix-and-ship:start-->
@@ -115,3 +116,7 @@ are already signed in to the tenant of the user, so there is no `uip login`.
 
 <!--skill-flavor:upload-consent:start-->
 <!--skill-flavor:upload-consent:end-->
+
+<!--skill-flavor:debug-mocks:start-->
+`uip maestro bpmn debug` runs through the designer, so it uses the enabled mocks the designer has loaded. A `mocks.json` written this turn may not be loaded yet: do not debug in the same turn to test it. In the reply, say which steps are mocked, and ask the user to check that **Enable mock** is on for each of them in the designer before the next Debug.
+<!--skill-flavor:debug-mocks:end-->

@@ -19,9 +19,7 @@ with `code` a number; there is no `statusCode`. Reading `output.code` needs
 (`HTTP_READ_UNKNOWN_FIELD`), so on it read neither field and route a status with
 `.onError()` + `err(step, 'status')`,
 <!--skill-flavor:http-code-sdk-upgrade:start-->
-or upgrade the copy `uip` uses:
-`npm install -g @uipath/maestro-builder-sdk@latest`, or
-`npm install --save-dev @uipath/maestro-builder-sdk@latest` for a workspace copy.
+or upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:http-code-sdk-upgrade:end-->
 A status check is an `.onError()` handler reading `err(step, 'status')`, not a
 `branches` condition on `statusCode`.

@@ -76,18 +76,18 @@ uip is connectors publish --wait --version <NEXT_VERSION>  # otherwise
 
 Before every `publish`, ask the user (`AskUserQuestion`). Use these option labels as written. `<KEY>` is `custom-<ORG>-<SLUG>`. The tenant name (`Data.Tenant` in the login status output, SKILL.md step 0, with `--output json`) goes in the option's description:
 - **Publish `<KEY>` `<VERSION>` to your private tenant**
-- **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — publish, then follow [Publish and test](#publish-and-test)
+- **Publish and Test `<KEY>` `<VERSION>` in your private tenant** — publish, then follow [Publish and test](#publish-and-test)
 
 When the connector is built for use in a flow, list the first option first and add ` (Recommended)` to its label: an unpublished connector cannot be used in the flow. Offer no other option, and no decline option. Never publish without a yes; a yes covers that one publish. Any answer other than one of the two options is a no.
 
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
-`--version` goes into the uploaded zip only; the folder is not changed. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
-After `publish --wait` succeeds (and after the test, when the user picked the **and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+`--version` goes into the uploaded zip. Once `--wait` sees the job succeed, the CLI also saves it as the folder's `element-metadata.json:latestVersion` and returns `Data.LatestVersionUpdated: true`, so do not bump the folder by hand. When it could not save it, `Data.LatestVersionHint` says what to do: check `uip is connectors publish-status <id>` for SUCCESS with no `VERSION_NOT_NEWER`, then set `latestVersion` by hand. Never re-publish the same version to save it; the tenant already has it and refuses it as not newer. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
+After `publish --wait` succeeds (and after the test, when the user picked the **Publish and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
 
 ## Publish and test
 
-Only when the user picked the **and Test** option. Start after `publish --wait` ends in `SUCCESS`; if the publish fails, stop and report it.
+Only when the user picked the **Publish and Test** option. Start after `publish --wait` ends in `SUCCESS`; if the publish fails, stop and report it.
 
 ```bash
 # 1. Create a connection on the published connector.

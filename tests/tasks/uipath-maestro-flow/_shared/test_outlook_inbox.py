@@ -1,4 +1,4 @@
-"""outlook_inbox resolves the Inbox folder id from the live MailFolder listing and fails closed when it cannot."""
+"""outlook_inbox resolves the Inbox folder id live from Graph's well-known Inbox and fails closed when it cannot."""
 
 from __future__ import annotations
 
@@ -11,14 +11,21 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import outlook_inbox  # noqa: E402
 from filter_expression import unmet_clauses  # noqa: E402
 from outlook_inbox import inbox_clause, inbox_folder_ids  # noqa: E402
 
 CONNECTION_ID = "75dfafb4-3717-470c-a5f6-bdc144757a67"
-FOLDERS = [{"id": "AAMkDrafts=", "displayName": "Drafts"}, {"id": "AAMkInbox=", "displayName": "Inbox"}]
+INBOX = {"Data": {"id": "AAMkInbox=", "displayName": "Inbox"}}
+# A folder name no failure message may print.
+PRIVATE_FOLDER = "Quarterly Board Minutes"
+# The connector's answer to a `get` on an object with no Retrieve operation (captured live).
+UNSUPPORTED = json.dumps(
+    {"Result": "Failure", "ErrorCode": "not_found", "Message": "404 ", "Instructions": '{"message":"No API found at that URL for the given token and credentials"}'}
+)
 
 
-def listing(monkeypatch, stdout: str = "", returncode: int = 0, stderr: str = "") -> list[list[str]]:
+def lookup(monkeypatch, stdout: str = json.dumps(INBOX), returncode: int = 0, stderr: str = "") -> list[list[str]]:
     calls: list[list[str]] = []
 
     def run(args, **kwargs):
@@ -29,26 +36,25 @@ def listing(monkeypatch, stdout: str = "", returncode: int = 0, stderr: str = ""
     return calls
 
 
-def test_returns_the_inbox_id_of_the_bound_connection(monkeypatch) -> None:
-    calls = listing(monkeypatch, "banner\n" + json.dumps({"Data": FOLDERS}))
+def test_returns_the_well_known_inbox_id_of_the_bound_connection(monkeypatch) -> None:
+    calls = lookup(monkeypatch, "banner\n" + json.dumps(INBOX))
 
     assert inbox_folder_ids(CONNECTION_ID) == ["AAMkInbox="]
     assert calls == [
-        ["uip", "is", "resources", "run", "list", "uipath-microsoft-outlook365", "MailFolder", "--connection-id", CONNECTION_ID, "--output", "json"]
+        [
+            "uip", "is", "resources", "run", "get", "uipath-microsoft-outlook365", "MailFolder",
+            "--connection-id", CONNECTION_ID, "--output", "json", "--query", "id=inbox",
+        ]
     ]
 
 
 @pytest.mark.parametrize(
-    "data",
-    [
-        {"items": [{"Id": "AAMkInbox=", "DisplayName": " INBOX "}]},
-        {"Items": [{"id": "AAMkInbox=", "displayName": "inbox"}]},
-        [{"id": "AAMkInbox=", "displayName": "Inbox"}],
-    ],
-    ids=["pascal-case-items", "capitalised-items", "plain-list"],
+    "folder",
+    [{"id": "AAMkInbox=", "displayName": "Posteingang"}, {"Id": "AAMkInbox=", "DisplayName": "Boîte de réception"}],
+    ids=["german", "french-pascal-case"],
 )
-def test_reads_the_listing_shapes_the_cli_emits(monkeypatch, data) -> None:
-    listing(monkeypatch, json.dumps({"Data": data}))
+def test_the_display_name_does_not_matter(monkeypatch, folder) -> None:
+    lookup(monkeypatch, json.dumps({"Data": folder}))
 
     assert inbox_folder_ids(CONNECTION_ID) == ["AAMkInbox="]
 
@@ -60,7 +66,7 @@ def test_falls_back_to_the_legacy_execute_verb(monkeypatch) -> None:
         calls.append(args)
         if args[3] == "run":
             return subprocess.CompletedProcess(args, 1, "", "error: unknown command 'run'")
-        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
+        return subprocess.CompletedProcess(args, 0, json.dumps(INBOX), "")
 
     monkeypatch.setattr(subprocess, "run", run)
 
@@ -73,7 +79,7 @@ def test_passes_the_given_environment_to_uip(monkeypatch) -> None:
 
     def run(args, **kwargs):
         seen.append(kwargs.get("env"))
-        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
+        return subprocess.CompletedProcess(args, 0, json.dumps(INBOX), "")
 
     monkeypatch.setattr(subprocess, "run", run)
     inbox_folder_ids(CONNECTION_ID, {"AUTH": "yes"})
@@ -83,7 +89,7 @@ def test_passes_the_given_environment_to_uip(monkeypatch) -> None:
 
 @pytest.mark.parametrize("connection_id", ["", "  "])
 def test_fails_without_a_connection(monkeypatch, connection_id) -> None:
-    calls = listing(monkeypatch)
+    calls = lookup(monkeypatch)
 
     with pytest.raises(SystemExit, match="no bound Outlook connection"):
         inbox_folder_ids(connection_id)
@@ -93,20 +99,35 @@ def test_fails_without_a_connection(monkeypatch, connection_id) -> None:
 @pytest.mark.parametrize(
     ("kwargs", "message"),
     [
-        ({"returncode": 1, "stderr": "not logged in"}, "exited 1"),
-        ({"returncode": 1, "stderr": "invalid_grant"}, "ENVIRONMENT"),
-        ({"stdout": "no json here"}, "no folder list"),
-        ({"stdout": json.dumps({"Data": "oops"})}, "no folder list"),
-        ({"stdout": json.dumps({"Data": [{"id": "AAMkDrafts=", "displayName": "Drafts"}]})}, "named Inbox"),
-        ({"stdout": json.dumps({"Data": [{"displayName": "Inbox"}]})}, "named Inbox"),
+        ({"returncode": 1, "stdout": UNSUPPORTED}, r"ENVIRONMENT: the connector cannot retrieve a MailFolder"),
+        ({"returncode": 1, "stderr": "AADSTS50173: invalid_grant"}, "ENVIRONMENT: the connection's grant is dead"),
+        ({"returncode": 1, "stdout": json.dumps({"ErrorCode": "rate_limited", "Message": "429"})}, r"exited 1 \(rate_limited\)"),
+        ({"returncode": 1, "stderr": "not logged in"}, r"exited 1, so"),
+        ({"stdout": json.dumps({"Data": {"displayName": "Inbox"}})}, "returned no folder id"),
+        ({"stdout": json.dumps({"Data": [{"id": "AAMkInbox=", "displayName": "Inbox"}]})}, "returned no folder id"),
+        ({"stdout": json.dumps({"Data": {"id": True}})}, "returned no folder id"),
+        ({"stdout": json.dumps({"Data": {"id": "  "}})}, "returned no folder id"),
+        ({"stdout": "no json here"}, "returned no folder id"),
     ],
-    ids=["cli-error", "dead-grant", "no-json", "wrong-data-type", "no-inbox", "inbox-without-id"],
+    ids=["no-retrieve", "dead-grant", "rate-limited", "cli-error", "no-id", "list-shaped", "boolean-id", "blank-id", "no-json"],
 )
 def test_fails_when_the_lookup_does_not_resolve(monkeypatch, kwargs, message) -> None:
-    listing(monkeypatch, **kwargs)
+    calls = lookup(monkeypatch, **kwargs)
 
     with pytest.raises(SystemExit, match=message):
         inbox_folder_ids(CONNECTION_ID)
+    assert len(calls) == 1
+
+
+def test_a_failed_call_never_prints_its_output(monkeypatch) -> None:
+    envelope = json.dumps({"Result": "Failure", "ErrorCode": "invalid_argument", "Message": PRIVATE_FOLDER})
+    lookup(monkeypatch, envelope, returncode=1, stderr=PRIVATE_FOLDER)
+
+    with pytest.raises(SystemExit) as exc:
+        inbox_folder_ids(CONNECTION_ID)
+    message = str(exc.value.code)
+    assert "exited 1 (invalid_argument)" in message
+    assert PRIVATE_FOLDER not in message
 
 
 def test_fails_when_uip_cannot_run(monkeypatch) -> None:
@@ -133,141 +154,71 @@ def test_clause_requires_the_exact_id_as_a_whole_conjunct() -> None:
         assert unmet_clauses(expression, [clause]), expression
 
 
-def test_clause_accepts_any_folder_named_inbox() -> None:
+def test_clause_escapes_the_ids() -> None:
     clause = inbox_clause(["A.1", "B+2"])
 
     assert not unmet_clauses("parentFolderId=='B+2'", [clause])
     assert unmet_clauses("parentFolderId=='A-1'", [clause])
 
 
-def paged(monkeypatch, pages: list[dict]) -> list[list[str]]:
-    calls: list[list[str]] = []
-
-    def run(args, **kwargs):
-        calls.append(args)
-        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": pages[len(calls) - 1]}), "")
-
-    monkeypatch.setattr(subprocess, "run", run)
-    return calls
-
-
-def test_finds_the_inbox_on_a_later_page(monkeypatch) -> None:
-    calls = paged(
-        monkeypatch,
-        [
-            {"items": [FOLDERS[0]], "Pagination": {"HasMore": "true", "NextPageToken": "tok1"}},
-            {"items": [FOLDERS[1]], "Pagination": {"HasMore": "false"}},
-        ],
-    )
-
-    assert inbox_folder_ids(CONNECTION_ID) == ["AAMkInbox="]
-    assert "--query" not in calls[0]
-    assert calls[1][-2:] == ["--query", "nextPage=tok1"]
-
-
-def test_stops_reading_pages_once_the_inbox_is_found(monkeypatch) -> None:
-    calls = paged(monkeypatch, [{"items": FOLDERS, "Pagination": {"HasMore": True, "NextPageToken": "tok1"}}])
-
-    assert inbox_folder_ids(CONNECTION_ID) == ["AAMkInbox="]
-    assert len(calls) == 1
-
-
-def test_fails_when_the_last_page_has_no_inbox(monkeypatch) -> None:
-    paged(
-        monkeypatch,
-        [
-            {"items": [FOLDERS[0]], "Pagination": {"HasMore": "true", "NextPageToken": "tok1"}},
-            {"items": [FOLDERS[0]], "Pagination": {"HasMore": "false"}},
-        ],
-    )
-
-    with pytest.raises(SystemExit, match=r"none of the 2 MailFolders"):
-        inbox_folder_ids(CONNECTION_ID)
-
-
-def test_fails_when_the_page_token_repeats(monkeypatch) -> None:
-    page = {"items": [FOLDERS[0]], "Pagination": {"HasMore": "true", "NextPageToken": "tok1"}}
-    calls = paged(monkeypatch, [page, page, page])
-
-    with pytest.raises(SystemExit, match="repeated its page token"):
-        inbox_folder_ids(CONNECTION_ID)
-    assert len(calls) == 2
-
-
-def test_fails_when_more_pages_are_reported_without_a_token(monkeypatch) -> None:
-    paged(monkeypatch, [{"items": [FOLDERS[0]], "Pagination": {"HasMore": "true"}}])
-
-    with pytest.raises(SystemExit, match="no NextPageToken"):
-        inbox_folder_ids(CONNECTION_ID)
-
-
-class Clock:
-    """A fake monotonic clock that each stand-in `uip` call advances, recording the timeout it was given."""
-
-    def __init__(self, monkeypatch, step: float = 0.0) -> None:
-        import outlook_inbox
-
-        self.now, self.step, self.timeouts = 0.0, step, []
-        monkeypatch.setattr(outlook_inbox.time, "monotonic", lambda: self.now)
-
-    def run(self, args, **kwargs):
-        self.timeouts.append(kwargs["timeout"])
-        self.now += self.step
-        token = f"tok{len(self.timeouts)}"
-        page = {"items": [FOLDERS[0]], "Pagination": {"HasMore": "true", "NextPageToken": token}}
-        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": page}), "")
-
-
 def test_the_grader_deadline_is_below_the_criterion_limit() -> None:
-    import outlook_inbox
-
     assert outlook_inbox.GRADER_DEADLINE_SECONDS < 300
     assert outlook_inbox.start_deadline() - outlook_inbox.time.monotonic() <= outlook_inbox.GRADER_DEADLINE_SECONDS
 
 
-def test_each_call_gets_the_time_left_before_the_deadline(monkeypatch) -> None:
-    clock = Clock(monkeypatch, step=100.0)
-    monkeypatch.setattr(subprocess, "run", clock.run)
+def test_the_call_gets_the_time_left_before_the_deadline(monkeypatch) -> None:
+    monkeypatch.setattr(outlook_inbox.time, "monotonic", lambda: 200.0)
+    timeouts: list[float] = []
 
-    with pytest.raises(SystemExit, match="deadline passed with no Inbox found in the 3 MailFolders"):
-        inbox_folder_ids(CONNECTION_ID, deadline=250.0)
-    assert clock.timeouts == [120, 120, 50]
+    def run(args, **kwargs):
+        timeouts.append(kwargs["timeout"])
+        return subprocess.CompletedProcess(args, 0, json.dumps(INBOX), "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    inbox_folder_ids(CONNECTION_ID, deadline=250.0)
+
+    assert timeouts == [50.0]
 
 
-def test_fails_without_calling_uip_when_the_deadline_passed_before_the_lookup(monkeypatch) -> None:
-    clock = Clock(monkeypatch)
-    monkeypatch.setattr(subprocess, "run", clock.run)
-    import outlook_inbox
-
+def test_fails_without_calling_uip_when_the_deadline_passed(monkeypatch) -> None:
     deadline = outlook_inbox.start_deadline()
-    clock.now = outlook_inbox.GRADER_DEADLINE_SECONDS + 1
+    monkeypatch.setattr(outlook_inbox.time, "monotonic", lambda: deadline + 1)
+    calls = lookup(monkeypatch)
 
     with pytest.raises(SystemExit, match="deadline passed"):
         inbox_folder_ids(CONNECTION_ID, deadline=deadline)
-    assert clock.timeouts == []
+    assert calls == []
 
 
 def test_the_legacy_verb_retry_also_stops_at_the_deadline(monkeypatch) -> None:
-    clock = Clock(monkeypatch)
-    calls: list[float] = []
+    now = [0.0]
+    monkeypatch.setattr(outlook_inbox.time, "monotonic", lambda: now[0])
+    timeouts: list[float] = []
 
     def run(args, **kwargs):
-        calls.append(kwargs["timeout"])
-        clock.now = 300.0
+        timeouts.append(kwargs["timeout"])
+        now[0] = 300.0
         return subprocess.CompletedProcess(args, 1, "", "error: unknown command 'run'")
 
     monkeypatch.setattr(subprocess, "run", run)
 
     with pytest.raises(SystemExit, match="deadline passed before"):
         inbox_folder_ids(CONNECTION_ID, deadline=250.0)
-    assert calls == [120]
+    assert timeouts == [120]
 
 
-def test_a_uip_call_that_times_out_fails_with_the_deadline_message(monkeypatch) -> None:
+@pytest.mark.parametrize(
+    ("deadline_left", "message"),
+    [(1000.0, "did not answer within its 120s call limit"), (50.0, "deadline passed before")],
+    ids=["call-limit", "grader-deadline"],
+)
+def test_a_uip_call_that_times_out_names_the_limit_it_hit(monkeypatch, deadline_left, message) -> None:
+    monkeypatch.setattr(outlook_inbox.time, "monotonic", lambda: 0.0)
+
     def run(args, **kwargs):
         raise subprocess.TimeoutExpired(args, kwargs["timeout"])
 
     monkeypatch.setattr(subprocess, "run", run)
 
-    with pytest.raises(SystemExit, match="deadline passed before"):
-        inbox_folder_ids(CONNECTION_ID)
+    with pytest.raises(SystemExit, match=message):
+        inbox_folder_ids(CONNECTION_ID, deadline=deadline_left)

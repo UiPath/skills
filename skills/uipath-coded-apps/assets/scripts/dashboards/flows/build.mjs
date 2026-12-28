@@ -3,7 +3,6 @@
 // every widget/view, injects routes, runs the full-app tsc backstop, and finalizes
 // state.json. Extracted from build-dashboard.mjs.
 
-import { execSync } from 'child_process'
 import { join, resolve, dirname, basename } from 'path'
 import { existsSync, readFileSync, mkdirSync, copyFileSync, unlinkSync } from 'fs'
 import {
@@ -13,7 +12,7 @@ import {
 import {
   log, fail, emit, writeAtomic, setWidgetsDir, assertScaffoldExtracted,
   resolveMetric, buildWidgetFile, buildViewSpec, generateViewFile, generateKeyedDetailViewFile,
-  generateDashboardFiles, injectAppRoutes, runMetricsTypecheck,
+  generateDashboardFiles, injectAppRoutes, runMetricsTypecheck, runTsc,
   widgetGetsDetailView, widgetLayoutGroup, autoSubtitle, metricModuleSpecifier, compileColumns,
   toPascalCase, hashContent,
   DASHBOARD_PORT, DASHBOARD_SCOPES, MIN_SDK_VERSION, STATE_SCHEMA_VERSION,
@@ -292,7 +291,7 @@ export async function runDashboardBuild(intent, intentPath) {
     // Step 6 — Full-app tsc backstop. Metric-level errors were already caught by
     // Stage A; a failure here is an integration/template error, not a metric bug.
     try {
-      execSync('npx tsc --noEmit', { cwd: P, stdio: 'pipe' })
+      runTsc(P, ['--noEmit'])
       emit('TSC_PASS')
     } catch (e) {
       const tscOut = e.stdout?.toString() ?? ''

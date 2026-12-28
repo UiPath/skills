@@ -47,6 +47,8 @@ def _connection_node(**overrides: object) -> dict:
         {"url": "/tasks/v1/lists/@default/tasks", "query": {"showHidden": True}},
         {"connection": "11111111-2222-4333-8444-555555555555"},
         {"url": "/tasks/v1/lists/@default/tasks?showHidden=true", "query": {}},
+        {"url": "/lists/@default/tasks"},  # base URL already ends in /tasks/v1
+        {"url": "=js:`/lists/${$vars.start.output.taskListId}/tasks`"},
     ],
 )
 def test_query_params_connection_mode_relative_url_passes(overrides: dict) -> None:
@@ -59,11 +61,15 @@ def test_query_params_connection_mode_relative_url_passes(overrides: dict) -> No
         {"authentication": "manual"},
         {"targetConnector": "uipath-google-gmail"},
         {"method": "POST"},
-        {"url": "=js:`/lists/${$vars.start.output.taskListId}/tasks`"},
         {"query": {"showHidden": "false"}},
         {"url": "/tasks/v1/lists/@default/tasks?showHidden=false", "query": {}},
         {"url": "https://tasks.example.com/tasks/v1/lists/@default/tasks"},  # absolute foreign host
         {"url": "/tasks/v1/lists/@default"},  # tasklists.get, not tasks.list
+        {"url": "/lists/@default/tasks/abc"},  # tasks.get, not tasks.list
+        {"url": "/lists/@default/tasks-x"},  # look-alike suffix
+        {"url": "/lists/@default/tasks.json"},
+        {"url": "/users/@me/lists"},  # tasklists.list
+        {"url": "/v1/lists/@default/tasks"},  # partial prefix
         {"url": "/v1/other", "extra": {"url": "/tasks/v1/lists/@default/tasks"}},  # nested decoy url
     ],
 )

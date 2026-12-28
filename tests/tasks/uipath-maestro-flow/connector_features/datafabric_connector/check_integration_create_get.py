@@ -5,7 +5,7 @@ import glob
 import json
 import sys
 
-from df_entity import entity_name
+from df_entity import entity_name, plain_type
 
 ENTITY = "FlowCodeEvalEntity"
 REQUIRED_EXPANSION = {1, 2, 3}
@@ -19,7 +19,7 @@ def main() -> int:
         with open(path) as f:
             doc = json.load(f)
         for node in doc.get("nodes", []):
-            ntype = node.get("type", "")
+            ntype = plain_type(node)
             detail = node.get("inputs", {}).get("detail", {})
             if entity_name(detail) != ENTITY:
                 continue

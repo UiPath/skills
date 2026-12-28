@@ -21,7 +21,7 @@ CONNECTION_ID = "75dfafb4-3717-470c-a5f6-bdc144757a67"
 
 @pytest.fixture(autouse=True)
 def inbox(monkeypatch) -> list[str]:
-    """Stands in for the live MailFolder listing; records the connection ids it was asked about."""
+    """Stands in for the live Inbox lookup; records the connection ids it was asked about."""
     asked: list[str] = []
 
     def lookup(connection_id: str, env=None, deadline=None) -> list[str]:

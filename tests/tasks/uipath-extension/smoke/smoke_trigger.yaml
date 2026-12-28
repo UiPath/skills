@@ -8,11 +8,34 @@ description: >
 tags: [uipath-extension, smoke, mode:build, lifecycle:discover]
 
 run_limits:
-  # A budget of three tool calls: far short of a full run, and one step of
-  # margin for an agent that lists the workspace before it reads SKILL.md.
-  # With stop_early on_pass the run ends the moment SKILL.md is read, so this
-  # cap only bounds a miss.
+  # Allow a workspace check and a read before activation. A turn may
+  # contain several tool calls. Stop as soon as the skill is invoked.
   max_turns: 3
+
+# Supply the function the prompts refer to. An empty workspace can use
+# all three turns on file searches. Reuse only the handler, without a node
+# manifest, publisher, fixtures or any hint about which skill to load.
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fault_fixture/_setup/functions
+      mount_point: functions
+    - type: starter_files
+      files:
+        - path: uipath.json
+          content: |
+            {"targetRuntime":"javascript","functions":{"word-count":"functions/word-count.ts:default"}}
+        - path: package.json
+          content: |
+            {
+              "name": "word-count",
+              "version": "1.0.0",
+              "type": "module",
+              "devDependencies": {
+                "@uipath/coded-functions-js-sdk": "^0.7.0",
+                "typescript": "^5.7.0"
+              }
+            }
 
 dataset:
   id_field: id

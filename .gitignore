@@ -111,3 +111,5 @@ tests/tasks/**/seed.json
 customer-escalation-live/
 # Call log of the stand-in gh. A committed copy would be mounted into the sandbox and satisfy the check:
 tests/tasks/**/_setup/gh-calls.log
+# Inputs the Claude PR review and task lint workflows prefetch for Claude:
+.claude-review/

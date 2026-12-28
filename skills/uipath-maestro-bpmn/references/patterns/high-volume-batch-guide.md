@@ -20,10 +20,10 @@ import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
 export default bpmn('invoice-batch')
   .name('InvoiceBatch')
   .flowMode('sequence')
-  .var('batchItems', 'jsonSchema')
+  .var('batchItems', 'jsonSchema', { elementId: 'fetchBatch' })
   .var('itemResults', 'array', { default: [] })
-  .var('batchSummary', 'jsonSchema')
-  .var('policySatisfied', 'boolean', { default: false })
+  .var('batchSummary', 'jsonSchema', { elementId: 'aggregate' })
+  .var('policySatisfied', 'boolean', { default: false, elementId: 'aggregate' })
   .startEvent('start', { name: 'Nightly', timer: { cycle: 'R/P1D' } })
   .scriptTask('fetchBatch', { name: 'Fetch invoices', script: 'return { items: [] };', outputs: { batchItems: '=result.response.items' } })
   .subProcess(

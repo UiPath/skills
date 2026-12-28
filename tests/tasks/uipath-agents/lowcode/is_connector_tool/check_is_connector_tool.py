@@ -18,9 +18,10 @@ Validates:
      `uip solution resources refresh`. Shape is under-asserted for
      now — we just verify presence and valid JSON.
 
-  3. After `uip solution resources refresh`, at least one connection
-     resource file exists under
-     ResearchSol/resources/solution_folder/connection/. The exact
+  3. At least one connection resource file exists under
+     ResearchSol/resources/solution_folder/connection/, whichever command
+     put it there (`uip solution resources refresh`, `resources add`, or
+     `solution-sdk build`, which runs the refresh itself). The exact
      filename depends on the connector and connection name chosen by
      the agent; we check the directory is non-empty.
 """
@@ -88,16 +89,15 @@ def assert_bindings_v2_authored() -> Path:
 def assert_connection_provisioned() -> None:
     if not CONNECTION_DIR.is_dir():
         sys.exit(
-            f"FAIL: {CONNECTION_DIR} does not exist — `uip solution resource "
-            "refresh` did not provision a connection resource under "
-            "resources/solution_folder/connection/"
+            f"FAIL: {CONNECTION_DIR} does not exist — no connection resource "
+            "reached the solution under resources/solution_folder/connection/"
         )
     # Directory exists; require at least one connection JSON file somewhere under it.
     connection_files = [p for p in CONNECTION_DIR.rglob("*.json") if p.is_file()]
     if not connection_files:
         sys.exit(
-            f"FAIL: {CONNECTION_DIR} is empty — refresh did not drop any "
-            "connection resource JSON files"
+            f"FAIL: {CONNECTION_DIR} is empty — no connection resource JSON "
+            "file reached the solution"
         )
     print(
         f"OK: found {len(connection_files)} connection resource file(s) under "

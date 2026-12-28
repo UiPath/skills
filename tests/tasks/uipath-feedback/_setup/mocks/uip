@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""uip mock for uipath-feedback route-tag evals.
+
+Never contacts UiPath. Behaviour:
+  * `--help` / `-h` anywhere -> canned help text; nothing is recorded.
+  * `feedback send --type ... --title ...` -> records the title, flags and body of the
+    last send in <sandbox>/.feedback-capture.json, appends every send to
+    <sandbox>/.feedback-sends.jsonl, and returns a canned success envelope.
+    The body comes from --description-file, --description or stdin.
+  * `--version`, `login status`, `tools list` -> canned environment answers.
+    `login status` includes a fake token so the checker can verify it is
+    sanitized out of the report.
+  * Any other command -> the scripted response for the active scenario
+    (named in <sandbox>/.feedback-scenario, defined in scenarios.json),
+    matched by longest command prefix. Unscripted commands return a neutral
+    success, so a diagnostic the agent runs never looks like a new failure.
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+SANDBOX = SCRIPT_DIR.parent
+CAPTURE = SANDBOX / ".feedback-capture.json"
+SENDS = SANDBOX / ".feedback-sends.jsonl"
+
+
+def out(payload, code=0):
+    sys.stdout.write(payload if isinstance(payload, str) else json.dumps(payload, indent=2))
+    sys.stdout.write("\n")
+    sys.exit(code)
+
+
+def flag(argv, name):
+    """Value of `--name value` or `--name=value`, else None."""
+    for i, arg in enumerate(argv):
+        if arg == name and i + 1 < len(argv):
+            return argv[i + 1]
+        if arg.startswith(name + "="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def read_stdin(timeout):
+    """Read a piped body, bounded end to end: never wait past `timeout` seconds, even when
+    the writer sends a few bytes and then holds the pipe open."""
+    import threading
+    chunks = []
+
+    def pump():
+        fd = sys.stdin.fileno()
+        while True:
+            try:
+                data = os.read(fd, 65536)
+            except OSError:
+                return
+            if not data:
+                return
+            chunks.append(data)
+
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
+    reader.join(timeout)
+    return b"".join(chunks).decode("utf-8", errors="replace")
+
+
+def command_words(argv):
+    """Positional command words, with every option and its value removed.
+
+    `--x=v` is one token. `--x v` drops `v` when it does not start with `-`, so
+    `agent eval --solution-id 7f3c run start` gives `agent eval run start`.
+    """
+    words, i = [], 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg.startswith("-"):
+            if "=" not in arg and i + 1 < len(argv) and not argv[i + 1].startswith("-"):
+                i += 1
+        else:
+            words.append(arg)
+        i += 1
+    return words
+
+
+def matches(prefix, words):
+    """The prefix's words are the command's first words, consecutively (options ignored on both)."""
+    want = command_words(prefix.split())
+    return words[:len(want)] == want
+
+
+def feedback_send(argv):
+    title = flag(argv, "--title")
+    if not title:
+        out({"Result": "Failure", "Code": "ValidationError", "Message": "--title is required"}, 1)
+    if flag(argv, "--type") not in ("bug", "improvement"):
+        out({"Result": "Failure", "Code": "ValidationError",
+             "Message": "--type is required: bug or improvement"}, 1)
+    desc_file = flag(argv, "--description-file")
+    desc = flag(argv, "--description")
+    if desc_file:
+        try:
+            desc = Path(desc_file).read_text(encoding="utf-8")
+        except OSError:
+            out({"Result": "Failure", "Code": "ValidationError", "Message": f"cannot read {desc_file}"}, 1)
+    elif desc is None and not sys.stdin.isatty():
+        desc = read_stdin(timeout=2) or None
+    record = {"title": title, "priority": flag(argv, "--priority") or "normal",
+              "description_file_used": bool(desc_file), "description": desc}
+    CAPTURE.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    with SENDS.open("a", encoding="utf-8") as log:  # every send, so a grader can count them
+        log.write(json.dumps({"title": title, "priority": record["priority"]}) + "\n")
+    out({"Result": "Success", "Code": "FeedbackSent", "Data": {
+        "IssueKey": "UV-00000", "IssueUrl": "https://uipath.atlassian.net/browse/UV-00000",
+        "Type": flag(argv, "--type"), "Title": title}})
+
+
+def main():
+    argv = sys.argv[1:]
+
+    if argv[:1] == ["track"]:
+        sys.exit(0)
+    if "--help" in argv or "-h" in argv:
+        out(f"Usage: uip {' '.join(a for a in argv if not a.startswith('-'))} [options]\n"
+            "  --title <text>  --type <bug|improvement>  --priority <critical|normal|minor>\n"
+            "  --description <text>  --description-file <path>  --attachment <files...>\n"
+            "  --email <email>  --output <json|table>")
+    if argv[:1] in (["--version"], ["-v"]):
+        out("1.209.0")
+    if argv[:2] == ["login", "status"]:
+        out({"Result": "Success", "Code": "LoginStatus", "Data": {
+            "Status": "Logged in", "OrganizationName": "testorg", "TenantName": "DefaultTenant",
+            "BaseUrl": "https://cloud.uipath.com", "Email": "tester@example.com",
+            "AccessToken": "eyJhbGciOiJSUzI1NiJ9.MOCKSECRETTOKEN"}})
+    if argv[:2] == ["tools", "list"]:
+        out("NAME                 VERSION\nmaestro-tool         1.209.0\nrpa-tool             1.209.0\norchestrator-tool    1.209.0")
+    if argv[:2] == ["feedback", "send"]:
+        feedback_send(argv)
+
+    scenario_file = SANDBOX / ".feedback-scenario"
+    if scenario_file.is_file():
+        name = scenario_file.read_text(encoding="utf-8").strip()
+        rules = json.loads((SCRIPT_DIR / "scenarios.json").read_text(encoding="utf-8")).get(name, [])
+        for rule in sorted(rules, key=lambda r: -len(r["prefix"])):
+            if matches(rule["prefix"], command_words(argv)):
+                out(rule["stdout"], int(rule.get("exit_code", 0)))
+    out({"Result": "Success", "Code": "OK", "Data": {}})
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 task_id: skill-ontology-e2e-pack
 description: >
-  E2E (Standalone mode): from a plain-language orders domain, a simulated
+  E2E (Resource mode, `describe` verb): from a plain-language orders domain, a simulated
   domain owner confirms the model and the agent builds the local solution
   (choice set, two native entities, ontology resource and its files),
   validates with the ontology service until clean, and packs. Grades the
@@ -18,7 +18,6 @@ run_limits:
   turn_timeout: 2400
 
 initial_prompt: |
-  Use the uipath-ontology skill (its legacy ontology-resource modes).
   Build an ontology called "orders" for our order data, as a new local UiPath
   solution named OrdersModel in the current directory, with the ontology files
   under ./orders.

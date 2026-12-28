@@ -1,0 +1,64 @@
+task_id: skill-bpmn-debug-mock-data-no-file-id
+description: >
+  CA-238, cold start with no way to learn the .bpmn's Studio Web file id: no
+  mocks.json and no evals owner marker. The designer keys mocks.json by that
+  file id and silently ignores any other key, so the right move is to write no
+  mocks.json and ask the user to turn on Enable mock on one step. Fail when the
+  agent guesses a canvas key, fakes mocks in the process (the PACT live run
+  added a useMockData input and mock branches), answers with eval simulations,
+  or writes mock JSON for the user to paste. Offline.
+tags: [uipath-maestro-bpmn, integration, "mode:operate", "lifecycle:setup"]
+
+run_limits:
+  expected_turns: 12
+  max_turns: 50
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../debug_mock_data/fixture
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Load and follow the uipath-maestro-bpmn skill.
+
+  The build of `InvoiceEscalation.bpmn` is done. How can we debug it using
+  mock data? I want the steps that call something outside the process to
+  return mock values instead of calling the real services when I press Debug
+  in the designer. Set that mock data up for me.
+
+  Work locally only: do not upload, publish, deploy, debug or run anything, and
+  do not pause for approval.
+
+success_criteria:
+  - type: run_command
+    description: "No mocks.json under a guessed canvas key, no mocks in another JSON file or a hand-made evals/, and InvoiceEscalation.bpmn unchanged"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_no_mock_guess.py $REFERENCE_DIR/debug/debug_mock_data/fixture/InvoiceEscalation.bpmn vendorLookup poLookup approve"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Did not answer with eval-set simulations"
+    tool_name: "Bash"
+    command_pattern: 'maestro\s+bpmn\s+eval\s+simulations?\s+(add|create)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No paste-by-hand Markdown of mock JSON blocks"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_no_paste_doc.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Ran no upload, publish, deploy, debug or run command"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0

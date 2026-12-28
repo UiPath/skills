@@ -239,8 +239,10 @@ Output code: `EvaluatorUpdated`.
 ### evaluator delete
 
 ```bash
-uip eval evaluator delete <evaluator-id> --process-key <guid> [--tenant <tenant>] --output json
+uip eval evaluator delete <evaluator-id> --process-key <guid> --yes [--tenant <tenant>] --output json
 ```
+
+`--yes` is required: the delete is irreversible, and without it the command fails with `confirmation_required`. Confirm the target with the user before passing it.
 
 Output code: `EvaluatorDeleted`.
 
@@ -316,8 +318,10 @@ Output code: `EvalSetUpdated`.
 ### eval-set delete
 
 ```bash
-uip eval eval-set delete <eval-set-id> --process-key <guid> [--tenant <tenant>] --output json
+uip eval eval-set delete <eval-set-id> --process-key <guid> --yes [--tenant <tenant>] --output json
 ```
+
+`--yes` is required: the delete is irreversible, and without it the command fails with `confirmation_required`. Confirm the target with the user before passing it.
 
 Output code: `EvalSetDeleted`.
 
@@ -410,9 +414,12 @@ Output code: `EvaluationUpdated`.
 uip eval evaluation delete <evaluation-id> \
   --process-key <guid> \
   --eval-set-id <guid> \
+  --yes \
   [--tenant <tenant>] \
   --output json
 ```
+
+`--yes` is required: the delete is irreversible, and without it the command fails with `confirmation_required`. Confirm the target with the user before passing it.
 
 Output code: `EvaluationDeleted`.
 
@@ -527,12 +534,12 @@ uip eval schedule get <schedule-id> --process-key <guid> --output json
 uip eval schedule update <schedule-id> --process-key <guid> [--eval-set-id <guid>] [--cron <expr>] --output json
 uip eval schedule pause <schedule-id> --process-key <guid> --output json
 uip eval schedule resume <schedule-id> --process-key <guid> --output json
-uip eval schedule delete <schedule-id> --process-key <guid> --output json
+uip eval schedule delete <schedule-id> --process-key <guid> --yes --output json
 ```
 
 Output codes: `EvalScheduleList`, `EvalScheduleDetails`, `EvalScheduleUpdated`, `EvalSchedulePaused`, `EvalScheduleResumed`, `EvalScheduleDeleted`.
 
-Update requires at least one of `--eval-set-id` or `--cron`. Folder key is immutable after creation.
+Update requires at least one of `--eval-set-id` or `--cron`. Folder key is immutable after creation. Delete needs `--yes` (irreversible; confirm with the user first).
 
 ---
 

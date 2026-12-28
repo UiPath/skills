@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:uipath="http://uipath.com/schema/1.0/dmn/authoring" id="definitions_MemberPrices" name="MemberPrices" namespace="http://uipath.com/dmn/ns_MemberPrices" xmlns:kie="https://kie.org/dmn/extensions/1.0">
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:uipath="https://uipath.com/schema/1.0/dmn/extensions" id="definitions_MemberPrices" name="MemberPrices" namespace="http://uipath.com/dmn/ns_MemberPrices" xmlns:kie="https://kie.org/dmn/extensions/1.0">
   <extensionElements>
     <uipath:authoring surface="decision-graph" />
   </extensionElements>

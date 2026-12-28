@@ -45,7 +45,7 @@ casePlan('<id>')
 
 ## Where `assetRef` works
 
-Only as a task input's `value`. Never in a rule `expression`, `skipWhen`, a
+Only as a task input's `value`. Never in a rule `expression`, a
 script task, or an `outputs` source: the engine resolves assets only in task
 inputs.
 
@@ -96,7 +96,7 @@ it into `.asset()` by hand. A new asset in a brownfield edit is a normal
 ## Older SDKs
 
 If `assetRef` is not listed in `dist/api-index.md`, the builder cannot declare
-an asset. Upgrade the SDK. If you can't, ask the user to add the asset in
+an asset. Upgrade the SDK copy `uip` uses (workspace copy, else global). If you can't, ask the user to add the asset in
 Studio Web's data manager, then decompile again. Headless: list it under Open
 questions as **[REQUIRED]**.
 

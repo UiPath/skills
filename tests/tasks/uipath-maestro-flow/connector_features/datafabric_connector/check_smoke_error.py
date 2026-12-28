@@ -9,7 +9,7 @@ the prompt-driven shape plus entity split already blocks the common wrong-reason
 paths. Add topology parsing if a live case slips through."""
 import glob, json, sys
 
-from df_entity import entity_name
+from df_entity import entity_name, plain_type
 
 CREATE_ENTITY = "NonExistentEntity"
 QUERY_ENTITY = "FlowCodeEvalEntity"
@@ -24,10 +24,10 @@ for path in glob.glob("**/*.flow", recursive=True):
         doc = json.load(f)
     nodes = doc.get("nodes", [])
     error_creates = [n for n in nodes
-                     if n.get("type", "").removesuffix("-preview-").endswith(".create-entity-record")
+                     if plain_type(n).endswith(".create-entity-record")
                      and entity_of(n) == CREATE_ENTITY]
     good_queries = [n for n in nodes
-                    if n.get("type", "").removesuffix("-preview-").endswith(".query-entity-records")
+                    if plain_type(n).endswith(".query-entity-records")
                     and entity_of(n) == QUERY_ENTITY]
 
     if not error_creates:

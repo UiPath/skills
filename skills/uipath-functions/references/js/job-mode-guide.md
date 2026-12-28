@@ -9,7 +9,14 @@ A function has exactly one calling mode, selected by its declaration:
 - **Run-as-job** — `method` + `path` omitted. Started by anything that can start an Orchestrator job on the function's release: the job-start API, a schedule or trigger, a Maestro process, an RPA process, an agent, or another coded function. This guide's subject.
 - **HTTP** — `method` + `path` declared: called synchronously through the Orchestrator HTTP trigger ([http-semantics-guide.md](http-semantics-guide.md)). Under the hood the trigger executes each call as a job (which is why the fault semantics below also apply), but the function's one caller surface is its trigger.
 
-Do not design a function for both modes. The runtime does not yet enforce the split (an HTTP-declared function can currently be started as a plain job) — that is an enforcement gap, never a supported pattern. Logic needed on both surfaces: two thin `defineFunction` entries sharing a `_`-prefixed helper module in one project — the `bindings_v2.json` HttpTrigger row exists only for the HTTP one ([bindings-guide.md](bindings-guide.md)).
+**The project's kind decides which functions it holds:**
+
+- `--kind job`, the default: run-as-job functions, and HTTP functions invoked through their triggers. Every function that Maestro, an agent, another function or the job-start API starts lives in this kind of project.
+- `--kind http`: HTTP functions only, each invoked only through its HTTP trigger. Pack refuses a function without `method` + `path`.
+
+An existing project's kind is `targetRuntime` in `uipath.json`: `javascript` is `--kind job`, `javascript-server` is `--kind http`. A job start against a `--kind http` project fails with `1015`.
+
+Do not design a function for both modes. Logic needed on both surfaces: two thin `defineFunction` entries sharing a `_`-prefixed helper module in one `--kind job` project — the `bindings_v2.json` HttpTrigger row exists only for the HTTP one ([bindings-guide.md](bindings-guide.md)).
 
 ### Picking the mode (a design-time choice)
 

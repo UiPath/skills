@@ -1,5 +1,7 @@
 """The Flow, BPMN and Case graders each import their own copy of filter_expression.py and outlook_inbox.py; the copies must not drift.
 
+Their unit tests live only in the Flow copy, so this test is what covers the BPMN and Case copies.
+
 Run from repo root:
     pytest tests/scripts/test_maestro_filter_expression_copies.py
 """

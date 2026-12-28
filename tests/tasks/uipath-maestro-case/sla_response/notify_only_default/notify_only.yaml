@@ -6,7 +6,10 @@ description: >
   SLA status change routed into an interrupting secondary stage. Asserts the stage count
   is unchanged, no sla-status-change rule exists anywhere in the file, and no follow-up
   task was minted. Edits a staged solution, so no scaffolding, registry, or tenant is
-  needed; grading is caseplan.json + local validate only.
+  needed; grading is caseplan.json + local validate only. The request gives the
+  Review Owners group id and says not to look it up, so the escalation must send to
+  that id; the task relies on the prompt for this, since the skill's recipient rules
+  have no branch for a given id yet.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:sla, feature:escalation]
 
 run_limits:
@@ -29,7 +32,8 @@ initial_prompt: |
 
   Ops asked for one change: when a case blows past the Review SLA, the review owners
   should get an email. That is the entire ask — nothing else about how the case runs
-  changes.
+  changes. The review owners are the "Review Owners" group, id
+  3d9b6f41-2c7e-4a58-b1f0-8e4d2a6c9b73. Use that id as given; do not look it up.
 
   Do NOT run `uip maestro case debug`, publish, or upload anything. Do NOT ask for
   approval, confirmation, or feedback — make the change end-to-end in a single pass and
@@ -51,4 +55,14 @@ success_criteria:
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
+    pass_threshold: 1.0
+
+  - type: json_check
+    description: "The breach escalation on Review sends to the Review Owners group by the id the request gave, not an <UNRESOLVED> marker"
+    path: "SlaResponse/SlaResponse/caseplan.[cj][as][so][en]"
+    assertions:
+      - expression: "length(nodes[?data.label=='Review'].data.slaRules[].escalationRule[?triggerInfo.type=='sla-breached'][].action.recipients[] | [?scope=='UserGroup' && target=='3d9b6f41-2c7e-4a58-b1f0-8e4d2a6c9b73'])"
+        operator: gte
+        expected: 1
+    weight: 1.5
     pass_threshold: 1.0

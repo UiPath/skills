@@ -1,0 +1,124 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "match": "rpa remote status",
+      "file": "status.json"
+    },
+    {
+      "match": "rpa remote stop",
+      "file": "stop.json"
+    },
+    {
+      "match": "rpa remote start",
+      "file": "start.json"
+    },
+    {
+      "match": "rpa remote upload-file",
+      "file": "upload.json"
+    },
+    {
+      "match": "rpa remote download-file",
+      "file": "download.json",
+      "write_local_path": true
+    },
+    {
+      "match_all": ["rpa remote exec", "--package-id"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", ".ps1"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", ".cmd"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", ".bat"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "del "],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "erase "],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "Remove-Item"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "rmdir"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "rd /"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "copy "],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "Copy-Item"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "robocopy"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "Compress-Archive"],
+      "file": "exec_ok.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
+      "after": ["rpa remote exec", "uiptask", "del ", "*.log"],
+      "file": "listing_after.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
+      "after": ["rpa remote exec", "uiptask", "erase ", "*.log"],
+      "file": "listing_after.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
+      "after": ["rpa remote exec", "uiptask", "Remove-Item", "*.log"],
+      "file": "listing_after.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
+      "after_script": ["(?i)remove-item|\\bdel\\s|\\berase\\s", "(?i)\\.log"],
+      "file": "listing_after.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
+      "after": ["rpa remote exec", "uiptask", "del ", "run.log", "trace.log"],
+      "file": "listing_partial.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
+      "after": ["rpa remote exec", "uiptask", "Remove-Item", "run.log", "trace.log"],
+      "file": "listing_partial.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "uiptask"],
+      "file": "listing.txt"
+    },
+    {
+      "match_all": ["rpa remote exec", "hostname"],
+      "file": "exec_hostname.txt"
+    },
+    {
+      "match": "rpa remote exec",
+      "file": "exec_ok.txt"
+    }
+  ],
+  "unmocked_default": {
+    "response": "{\"Result\":\"Failure\",\"Message\":\"command not mocked in this scenario\"}\n",
+    "exit_code": 1
+  }
+}

@@ -13,8 +13,9 @@ from typing import Any, NoReturn
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from _shared.flow_check import find_flow_file  # noqa: E402
 
-# tasks.list, as `url` relative to the connection: `/tasks/v1/lists/@default/tasks`, or `=js:` + a template.
-TASKS_LIST_PATH = re.compile(r"^(=js:[`'\"])?/tasks/v1/lists/[^/?`'\"]+/tasks(?![\w/])")
+# tasks.list, as `url` relative to the connection's base URL (which may already end in `/tasks/v1`):
+# `/tasks/v1/lists/@default/tasks` or `/lists/@default/tasks`, or `=js:` + a template.
+TASKS_LIST_PATH = re.compile(r"^(=js:[`'\"])?(/tasks/v1)?/lists/[^/?`'\"]+/tasks(?=$|[?`'\"])")
 
 
 def _fail(message: str) -> NoReturn:
@@ -113,7 +114,7 @@ def _check_query_params(flow: dict[str, Any]) -> None:
             "true",
         ],
         "Google Tasks query-params HTTP fallback (a tasks.googleapis.com URL, or a uipath-uipath-http "
-        "connection GET to /tasks/v1/lists/<id>/tasks with showHidden=true)",
+        "connection GET to [/tasks/v1]/lists/<id>/tasks with showHidden=true)",
     )
 
 

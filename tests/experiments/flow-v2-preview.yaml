@@ -1,10 +1,19 @@
 experiment_id: flow-v2-preview
 description: >-
   Flow v2: the three Maestro builder-SDK skills (uipath-maestro-{flow,case,bpmn})
-  as the ONLY skill catalog, under the docker driver. All three are promoted to
-  skills/uipath-maestro-{flow,case,bpmn}, and preview/skills/uipath-maestro-{flow,case,bpmn}
-  are symlinks to them, so a run measures the SDK authoring path with no v1 skill
-  in the catalog.
+  as the ONLY skill catalog, under the docker driver. The three skills under
+  preview/skills/uipath-maestro-{flow,case,bpmn} are forks (real folders, not
+  symlinks) of the promoted skills/uipath-maestro-{flow,case,bpmn}, and teach the
+  version 7 preview of @uipath/maestro-builder-sdk, so a run measures the SDK
+  authoring path with no v1 skill in the catalog.
+
+# WHAT THIS EXPERIMENT NEEDS: an image (or a mount at PREVIEW_FLOW_SDK_ROOT) that
+# holds @uipath/maestro-builder-sdk@7.0.0-alpha.N, the version 7 pre-release. It
+# is NOT yet published (it goes to an internal registry only), and no image is
+# known to bake it. pre_run sets PREVIEW_SDK_MIN_MAJOR=7, so
+# stage-preview-sdk-workspace.sh FAILS with a clear message when the staged
+# package is older, instead of running the previous SDK under a version 7 label.
+# Version 7 reads no connector library, so the library is not required for it.
 
 # Pointing the catalog at preview/ is necessary but not sufficient: a task can
 # undo it from its own side. Until 2026-09-23 every uipath-maestro-bpmn task
@@ -45,8 +54,9 @@ defaults:
         - E2E_PROCESS_KEY
         - E2E_LONG_PROCESS_KEY
       extra_mounts:
-        # uip login state. Same destination nightly.yaml uses; do not "fix" it.
-        - ~/.uipath:/.uipath:rw
+        # Launch through tests/scripts/with-uipath-seed.py. Only the filtered
+        # login is visible to the task, including during token rotation.
+        - $UIPATH_AUTH_SEED:/.uipath-host:ro
         # Repo root. Narrowing plugins.path to preview/ drops the automatic
         # repo-root mount this experiment otherwise relies on for plugin
         # discovery. (No criterion shells out to $SKILLS_REPO_PATH any more —
@@ -65,11 +75,16 @@ defaults:
     ignore_patterns: []
 
   pre_run:
+    # Runs before each task's own pre_run, so a task's setup scripts already see
+    # the login.
+    - command: "seed-uipath-auth"
+      timeout: 30
     # Link the image's @uipath/maestro-builder-sdk and connector registry into the workspace,
     # the same setup nightly.yaml runs. Unconditional here: a preview run always
     # authors through the SDK. Replaces the old in-sandbox `npm install`, which the
     # shared image made unnecessary when it started baking the package.
-    - command: bash "$SKILLS_REPO_PATH/tests/scripts/stage-preview-sdk-workspace.sh"
+    # PREVIEW_SDK_MIN_MAJOR=7: fail unless the staged SDK is version 7 or later.
+    - command: PREVIEW_SDK_MIN_MAJOR=7 bash "$SKILLS_REPO_PATH/tests/scripts/stage-preview-sdk-workspace.sh"
       timeout: 30
 
   post_run:
