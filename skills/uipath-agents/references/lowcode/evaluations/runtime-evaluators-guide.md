@@ -44,7 +44,7 @@ Output code: `EvaluatorsImported`. One row per file:
 What the import does:
 
 - **Checks every file before writing any.** A bad file (invalid JSON, missing `id`/`name`, an unsupported `type`, a missing `model` or `prompt`, a file already in the new format) fails the whole command with `ValidationError` (exit 3) and `Nothing was imported`. Fix the files it names and run it again.
-- **Updates in place on re-import.** The evaluator is keyed on the file's `id`. Importing the same file again updates that evaluator and keeps its `EvaluatorId`; it never makes a duplicate. If an import fails part-way, the error lists what was already imported, and running the same command again is safe.
+- **Updates in place on re-import with the same `--workload-id`.** The evaluator is keyed on the file's `id` and the workload ID. Importing the same file again under that workload ID updates the evaluator and keeps its `EvaluatorId`. Another workload ID, or omitting the flag for an agent, creates a second evaluator. If an import fails part-way, the error lists what was already imported, and running the same command again is safe.
 - **Resolves `"model": "same-as-agent"`** to the model of the deployed agent package. Files from `uip agent eval evaluator add` use `same-as-agent`, so they import as they are.
 
 Only **low-code** evaluator files import. Their `type` maps to a runtime type:
@@ -133,7 +133,7 @@ Then add data points and run: [runtime-eval-run.md](runtime-eval-run.md) § Typi
 - **Don't re-create by hand an evaluator the project already has.** Import the file: you keep its prompt and model, and a later re-import updates it.
 - **Don't hand the eval set `EvaluatorId`.** `--evaluator-refs` takes `ExternalId`.
 - **Don't import into a process key from another tenant or folder** than the one you resolved in Step 1; evaluators are scoped to one process.
-- **Don't delete and re-import to update an evaluator.** Re-import updates in place; a delete breaks every eval set that refers to it until it is imported again.
+- **Don't delete and re-import to update an evaluator.** Re-import with the same `--workload-id` updates in place; a delete breaks every eval set that refers to it until it is imported again.
 - **Don't fix a file the import rejected by dropping it from `--input` silently.** Tell the user which evaluator was left out and why.
 
 ## Troubleshooting
