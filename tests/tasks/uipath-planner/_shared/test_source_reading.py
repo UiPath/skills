@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 import zipfile
 from pathlib import Path
@@ -1811,3 +1812,16 @@ def test_a_reading_named_outside_the_working_folder_is_not_opened(reading, tmp_p
     (reading[0] / "lines.json").write_text(json.dumps(index), encoding="utf-8")
     run("trace", reading[0], stating(example, SAID), "--lines", "1-3", ok=False)
     assert not any("somebody else" in f.read_text(encoding="utf-8") for f in reading[0].glob("*.txt"))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="short folder names are a Windows form")
+def test_a_folder_s_short_name_is_the_same_folder(tmp_path):
+    import ctypes
+    write(tmp_path, {"a long folder name/Task 1.txt": "Do 1\n", "a long folder name/Task-1.txt": "Do 2\n"})
+    held = ctypes.create_unicode_buffer(500)
+    ctypes.windll.kernel32.GetShortPathNameW(str(tmp_path / "a long folder name"), held, 500)
+    if "~" not in Path(held.value).name:
+        pytest.skip("this drive keeps no short names")
+    for given in ([tmp_path / "a long folder name"], [tmp_path / "a long folder name" / "Task 1.txt"]):
+        assert run("read", "--rendering", *given, "--out", held.value, ok=False).returncode == 2
+    assert (tmp_path / "a long folder name" / "Task-1.txt").read_text(encoding="utf-8") == "Do 2\n"

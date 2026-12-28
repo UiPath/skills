@@ -1726,7 +1726,7 @@ function* allFiles(dir, own, links) {
 function filesOf(given, out) {
   return [...new Set(given.map((p) => path.resolve(p)).flatMap((p) => {
     if (!isFolder(p)) {
-      if (samePath(path.dirname(p)) === samePath(path.resolve(out))) fail(`${posix(p)} lies in the --out folder: write the readings to another folder`);
+      if (fs.existsSync(p) && samePath(fs.realpathSync.native(path.dirname(p))) === samePath(fs.realpathSync.native(out))) fail(`${posix(p)} lies in the --out folder: write the readings to another folder`);
       return [p];
     }
     const links = [], inOrder = [...allFiles(p, folderInside(p, out), links)].sort((a, b) => posix(a).localeCompare(posix(b), undefined, { numeric: true }));
@@ -1766,7 +1766,7 @@ function readGiven(given, base, args, out, index, readings) {
 
 /** The folder of the readings where it lies inside ROOT, as the walk will meet it. */
 function folderInside(root, out) {
-  const inner = path.relative(fs.realpathSync(root), fs.realpathSync(out));
+  const inner = path.relative(fs.realpathSync.native(root), fs.realpathSync.native(out));  // native: a folder's short name on Windows is the same folder
   if (!inner) fail("--out is the source folder itself: write the readings to another folder");
   return inner.split(path.sep)[0] === ".." || path.isAbsolute(inner) ? null : samePath(path.join(root, inner));
 }
