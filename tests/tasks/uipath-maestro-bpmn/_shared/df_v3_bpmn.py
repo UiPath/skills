@@ -81,6 +81,20 @@ def var_ids_named(root: ET.Element, name: str) -> set[str]:
     for var in declared_variable_elements(root):
         if name in (var.attrib.get("id"), var.attrib.get("name")) and var.attrib.get("id"):
             ids.add(var.attrib["id"])
+    # A copy of the input counts as the input: any element that writes a variable
+    # (`var=`) from a value naming the input, e.g. a start-event output
+    # `name="sourceRecordId" var="sourceRecordIdIn"` or a mapping `=vars.sourceRecordId`.
+    changed = True
+    while changed:
+        changed = False
+        for el in root.iter():
+            target = el.attrib.get("var")
+            if not target or target in ids:
+                continue
+            sources = [el.attrib.get(k, "") for k in ("name", "source", "value")] + [el.text or ""]
+            if any(s.strip() in ids or reads_var(s, ids) for s in sources):
+                ids.add(target)
+                changed = True
     return ids
 
 
