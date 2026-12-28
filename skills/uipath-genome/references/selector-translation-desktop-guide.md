@@ -18,4 +18,6 @@ A cell of a Windows Forms list view (`SysListView32`) found by row content and c
 
 ## Rule 9 — desktop
 
+**A window class with a generated ending keeps its fixed beginning** (`cls='WindowsForms10.Window*'`), and a title the part that does not change.
+
 **A window's UI Automation tree holds the windows it owns** (the `uia` attribute reference, owned windows), so a `uia` search from the owner's scope also matches in every open window it owns, and there first: a Find Elements with no Target in the owner's card returns the owned windows' matches ahead of the owner's, and a target under the owner's window selector resolves a control of an owned window, whatever the card's attach mode.
