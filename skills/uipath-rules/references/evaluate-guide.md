@@ -78,7 +78,7 @@ uip rules eval runs start --set <SET_NAME> --draft-id <DRAFT_ID> --wait --path <
 `--wait` polls until the run ends (default 600 seconds; `--timeout <SECONDS>`, at most 3600) and prints one envelope with `Code: RulesEvalRunCompleted` and each data point's result in `Data.Results`. The misses are what `runs results <RUN_ID> --only-failed` lists (step 5): a data point that errored or that any evaluator scored below full marks.
 
 <!--skill-flavor:run-folder:start-->
-Without a folder flag the rule is evaluated in the personal workspace, which needs a user login (`uip login`); pass `--folder-path` or `--folder-key` (never both) for another folder; a draft run needs a folder too. Without `--draft-id`, `runs start` needs the project inside its solution folder, as `uip rules init` creates it.
+Without a folder flag the rule is evaluated in the personal workspace, which needs a user login (`uip login`); pass `--folder-path` or `--folder-key` (never both) for another folder. A run of a draft takes the same folder default, and needs a user login whatever the folder: the evaluation service runs no draft for an external application. Without `--draft-id`, `runs start` needs the project inside its solution folder, as `uip rules init` creates it.
 <!--skill-flavor:run-folder:end-->
 
 ### 5. Read results
