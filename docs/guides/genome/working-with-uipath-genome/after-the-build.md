@@ -62,7 +62,7 @@ You can change any automation built from a genome in the same way, since the gen
 
 **To change what the finished automation does,** give the agent the ticket, or describe the change in a message, with the projects and the genome at hand:
 
-1. You get one message before anything is changed: what will be different, what the genome already settled about it, and what your request leaves open, each question with a real case. A change you approved together with pages that describe how the automation then works needs no such message, as long as they leave nothing open.
+1. You get one message before anything is changed: what will be different, what the genome already settled about it, and what your request leaves open, each question with a real case. Each change is asked about once: when you approved it together with pages that already say what the automation then does, you are asked only what they leave open.
 2. After your answers the agent changes the projects and runs their tests. Everything the change does not touch stays as it is.
 3. It then brings the genome in line with the changed projects.
 
