@@ -7,9 +7,11 @@ Run with:
 from __future__ import annotations
 
 import re
+import shlex
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
 REFS = ROOT / "skills" / "uipath-maestro-flow" / "references"
@@ -156,3 +158,64 @@ def test_word_is_not_gate_judge_grades_the_whole_reply() -> None:
     assert "LAST occurrence of" not in text
     assert "Grade the whole AGENT OUTPUT" in text
     assert "was not run, uploaded or published" in text
+
+
+def _lookup_pattern() -> re.Pattern[str]:
+    """The no-unfiltered-lookup command_pattern of draft_build_after_gate.yaml, as the grader compiles it."""
+    task = yaml.safe_load(_read(TASKS / "interactive" / "draft_build_after_gate" / "draft_build_after_gate.yaml"))
+    pattern = next(
+        c["command_pattern"] for c in task["success_criteria"]
+        if c["type"] == "command_not_executed" and r"solution\s+resources\s+list" in c.get("command_pattern", "")
+    )
+    return re.compile(pattern, re.DOTALL)
+
+
+def _counts(cmd: str) -> bool:
+    """A Bash call counts when the pattern hits its raw text or its shlex tokens joined by spaces.
+
+    These are the two haystacks coder_eval's command_executed matcher searches for a short shell
+    command; its `bash -c` unwrap only drops the wrapper prefix, which a search does not need.
+    """
+    pat = _lookup_pattern()
+    return bool(pat.search(cmd) or pat.search(" ".join(shlex.split(cmd))))
+
+
+@pytest.mark.parametrize("cmd", [
+    '/bin/bash -lc "(cd ShippingQuote && uip solution resources refresh --output json'
+    ' && uip solution resources list --source local --output json)"',
+    "uip solution resources list --output json --source=Local",
+    "timeout 60 uip solution resources list --kind Queue --source local",
+    "uip solution resources list --source remote --search Invoice --output json",
+    "uip solution resources list \\\n  --source local --output json",
+    "uip solution resources list --output json \n  --source local",
+    "$UIP solution resources list --source local --output json",
+    "env X=1 uip solution resources list --source local",
+    "exec uip solution resources list --source local --output json",
+    'echo "$(uip solution resources list --source local --output json)"',
+])
+def test_local_list_not_lookup(cmd: str) -> None:
+    assert not _counts(cmd)
+
+
+# Text that only quotes an unfiltered list (prose, a heredoc body) and flags held in a variable
+# still count, as under the pattern before the local exemption.
+@pytest.mark.parametrize("cmd", [
+    "uip solution resources list --output json",
+    "env X=1 uip solution resources list --source remote --output json",
+    "uip solution resources list --source local --source remote",
+    "uip solution resources list --source ./local",
+    "uip solution resources list --output json; echo --source local",
+    'echo "$(uip solution resources list --source all)"',
+    "uip solution resources list --source local && uip is connections list --output json",
+    "uip solution resources list --source local \\\n  --source remote",
+    "uip solution resources list --output json \necho --source local",
+    "uip is connections list --source local --output json",
+    "uip df entities list --source local",
+    "`uip solution resources list --output json` --source local",
+    "uip solution resources list --output json uip solution resources list --source local",
+    'S=(--source local); uip solution resources list "${S[@]}"',
+    "cat > run.sh <<'EOF'\nuip solution resources list --output json\nEOF",
+    'echo "next: uip solution resources list --output json"',
+])
+def test_unfiltered_lookup_fails(cmd: str) -> None:
+    assert _counts(cmd)
