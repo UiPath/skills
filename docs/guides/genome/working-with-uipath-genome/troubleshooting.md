@@ -30,12 +30,6 @@
 
 **Fix:** once the design is agreed, ask for the genome, or ask to build it.
 
-### The genome does not hold every step
-
-**Cause:** the rebuild follows at once and reads the steps in the source, so the genome holds the course only and says where the rest stands.
-
-**Fix:** say "Write the steps in". They go into the genome, from the source or, once the automation is built, from the finished projects.
-
 ### Someone edited the genome by hand
 
 **Cause:** a hand edit can shift a number, leave a mark that names no entry, or put the SDD out of step.

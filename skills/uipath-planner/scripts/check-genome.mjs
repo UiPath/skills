@@ -41,8 +41,7 @@
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map. Of the template's layout alone: its sections in its order and no other; the Status table
 //           with its five rows, Conditions of the Build, Handoffs, Deployment and Record of the Build in no component of a
-//           process, which has an Interface; the Workflow's `**Steps:**` line, `in full` or `the course
-//           only; …`; a file for every row of a process genome's Components; a flow's `Decided:` line (in a component's file
+//           process, which has an Interface; a file for every row of a process genome's Components; a flow's `Decided:` line (in a component's file
 //           `Decided: per the process genome, Flow N.`), or `Undecided (D<n>)`,
 //           an open entry, with the Split options table, or the side outside the genome, and its consumer's `Step groups:` and
 //           `Outcomes:` lines. Of the earlier layout alone: the As-is table, exactly the outcome rows the transactional shape
@@ -53,8 +52,7 @@
 //           in the shape rule-id.mjs holds) and no ID defined twice, split options named by letter with only their Requires and Changes cells,
 //           complete for every unit and alternative unit, a `Decided:` project chain on option B only and naming two
 //           or more projects, retry and consecutive-failure stop; step table cells
-//           holding references only, its columns those of the course (Step, Source objects, Notes) only where the Workflow holds the
-//           course only; a change genome's `Approved change` row in its form (`CR-3 (<design>): changed
+//           holding references only; a change genome's `Approved change` row in its form (`CR-3 (<design>): changed
 //           4; new 14; withdrawn 9; rules BR-03; criteria 5`, a process genome's items in one `component 2: ….` group
 //           per component, each ending with a period) and on no component genome of a process;
 //           Open Decisions entries open, decided (`(decided 2026-12-22: …)`, or with who answered, `(decided 2026-12-22
@@ -225,13 +223,8 @@ export const SPLIT_COLUMNS = ["unit of work", "option", "requires", "changes aga
 export const STUB = "Not transactional";
 // a flow with one side outside the genome names it instead of the table
 const EXTERNAL_SIDE = /Split options:(?:\*\*)? none\s*[—–-]+\s*the (consumer|producer) is outside this genome/i;
-// where the steps stand, the first line of a Workflow
-const STEPS_LINE = /^\*\*Steps:\*\*[ \t]*(.*)$/m;
-const STEPS_IN_FULL = /^in full\.?$/;
-const COURSE_ONLY = /^the course only\b/;
-// an extracted genome's Source Map step table, and the one a genome with the course only may have
+// an extracted genome's Source Map step table
 export const STEPS_COLUMNS = ["step", "source objects", "data sets", "captures", "notes"];
-export const COURSE_COLUMNS = ["step", "source objects", "notes"];
 const REFERENCE = /^`([^`]+)`(?:\s*\(((?:[^()`]|`[^`]*`)*)\))?$/; // `Name`, `Name` (id), `Name` (id, locator)
 // The `{…}` placeholders of the genome template's Transactional Shape and of the transactional shape guide's layout
 // tables, a one-word one with the word before it or what it is attached to (`retried {n}`, `(D{n}`). A genome's own
@@ -1336,10 +1329,6 @@ function checkApprovedChange(change, text, r, components = null) {
   }
 }
 
-/** Whether a genome says that its Workflow holds the course only. */
-const holdsCourseOnly = (text) => COURSE_ONLY.test(sectionBody(text, "Workflow").match(STEPS_LINE)?.[1] ?? "");
-const isCourseTable = (header) => header.join("|") === COURSE_COLUMNS.join("|");
-
 /** An extracted genome's step table: one row per Workflow step (core), reference-only cells (strict). In a change
  * genome (items: what its `Approved change` row names for this genome), a new step gets its row once it is built, and
  * a step the change withdraws keeps its row until then: the build removes its workflow through it. */
@@ -1348,8 +1337,7 @@ function checkStepsTable(text, r, withdrawn = false, items = undefined) {
   const table = stepsTable(text);
   if (table === null) { if (!withdrawn) r.core("Source Map has no '### Steps' table pairing each Workflow step with its source objects"); return; }
   const [header, rows] = table;
-  const course = isCourseTable(header) && holdsCourseOnly(text);
-  if (!course && header.join("\u0000") !== STEPS_COLUMNS.join("\u0000")) r.strict(`step table columns are ${repr(header)}, expected Step, Source objects, Data sets, Captures, Notes`);
+  if (header.join("\u0000") !== STEPS_COLUMNS.join("\u0000")) r.strict(`step table columns are ${repr(header)}, expected Step, Source objects, Data sets, Captures, Notes`);
   const steps = workflowSteps(text);
   const added = new Set(items?.new), removed = new Set(items?.withdrawn);
   const keys = rows.map((row) => row[0]);
@@ -1367,10 +1355,6 @@ function checkStepsTable(text, r, withdrawn = false, items = undefined) {
     row = [...row, ...Array(Math.max(0, STEPS_COLUMNS.length - row.length)).fill("")];
     const [sources, prose] = references(row[1]);
     if (!sources.length) r.strict(`step table, step ${row[0]}: no source object`);
-    if (course) {
-      for (const part of prose) r.strict(`step table, step ${row[0]}: '${part.slice(0, 60)}' is not a reference — move it to Notes`);
-      continue;
-    }
     const [data, dataProse] = references(row[2]);
     for (const part of [...prose, ...dataProse]) r.strict(`step table, step ${row[0]}: '${part.slice(0, 60)}' is not a reference — move it to Notes`);
     if (!data.length && row[2].trim().toLowerCase() !== "none") r.strict(`step table, step ${row[0]}: Data sets is empty — write 'none' when no data set drives the step`);
@@ -1423,10 +1407,6 @@ function checkWorkflow(text, r, { withdrawn = false, library = false } = {}) {
     if (liveRules) r.core(`${skills} is withdrawn and ${liveRules} business rules are not: withdraw each in place`);
   } else if (steps < CORE_FLOOR && !exempt) r.core(`workflow: ${steps} numbered steps, expected >= ${CORE_FLOOR}`);
   if ((workflow.match(/^\d+\. \*\*/gm) ?? []).length < steps) r.strict("workflow: steps not all in the '1. **Step name**' form");
-  if (withdrawn || isEarlierLayout(text)) return;
-  const stand = workflow.match(STEPS_LINE)?.[1].trim();
-  if (stand === undefined) r.strict("workflow: no '**Steps:**' line — '**Steps:** in full', or '**Steps:** the course only; how each step is done stands in …'");
-  else if (!STEPS_IN_FULL.test(stand) && !COURSE_ONLY.test(stand)) r.strict(`workflow: '**Steps:** ${stand}' is neither 'in full' nor 'the course only; how each step is done stands in …'`);
 }
 
 /** Configuration Questions holds something (core), a numbered list or the stub line (strict). */
@@ -1567,7 +1547,6 @@ export function checkExport(genomes, processes, recordsets) {
     const table = existsSync(path) ? stepsTable(read(path)) : null;
     for (let row of table ? table[1] : []) {
       row = [...row, ...Array(Math.max(0, STEPS_COLUMNS.length - row.length)).fill("")];
-      if (isCourseTable(table[0])) row[2] = "none"; // its third column is Notes
       const where = `${baseName(path)} step ${row[0]}`;
       const [sources] = references(row[1]);
       if (!sources.length) errors.push(`${where}: no source object`);

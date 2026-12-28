@@ -29,17 +29,6 @@ A genome is a PDD (process definition document) and an SDD (solution design docu
 | What was built | Record of the Build | Writes which file each step stands in and what was checked |
 | Where it came from (extracted genomes only) | Source Map | Finds each step in the source, and carries its UI targets and test data over |
 
-### Where the steps stand
-
-The first line of the Workflow says how much of the steps the genome holds:
-
-| The line reads | The Workflow holds | When |
-| --- | --- | --- |
-| **Steps:** in full | Every step with its fields and values | A new automation, since nothing else holds its steps. An existing one when people will study or sign off each step, when you want it documented, or when whoever builds it will not have the source |
-| **Steps:** the course only | What happens, in a few numbered steps per process. How each step is done stays in the export or the projects, in the parts the Source Map names | A migration, a test suite or a refactor that goes on to the build, which reads the rest in the source |
-
-The rules, messages, failures, decisions and settings are written in full either way. The agent says in its first message which of the two it will write, and you can ask for the other. You can also have the steps written in later: say "Write the steps in".
-
 ### One file or several
 
 An automation with one project has one file, `<name>-genome.md`. With several projects, each has a file of its own in the folder `<name>-genome/`, and `<name>-genome.md` beside it holds what they share: the status and the approval, the process map, what passes between the projects, the rules that hold for more than one, the deployment and the record of the build. Start with that file: its Components table links the others. A robot that collects the work into a queue and the one that works the queue are described in one file when the automation is new, since you can still decide on one robot instead.

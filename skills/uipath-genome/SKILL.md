@@ -14,7 +14,6 @@ Three verbs: `build`; `change`, which alters a finished automation and then has 
 
 1. **Read the genome whole** and take from it the facts the read plans branch on. Each guide names a fact as written here (`change` needs the Level alone):
    - **Level** — the first-line marker `<!-- UIPATH-AUTOMATION-GENOME: component|process`. A file without the marker is not a genome: say `uipath-planner` writes genomes, and stop.
-   - **Steps** — the first line of the Workflow: in full (also when it has no such line), or the course only, the rest standing in the source; of a process genome, that of its components.
    - **Status** — what was approved, built and deployed, and whether a change waits (`Approved change`); of a genome with a `Part of:` line, its process genome's.
    - **Component genomes** — the files a process genome's Components table links; a library component is the one whose Type cell says library.
    - **Extracted** — the genome has a `## Source Map` that is not the stub. **Source framework** — the Source Map's `Source framework` row; a component genome with a `Part of:` line takes it from its process genome. **Build mode** — an `Approved change` row in Status: a change build; otherwise not extracted: a build; extracted from a UiPath source: a refactor; from another framework: a migration, or a refactor when the request asks for one. An extracted genome whose row names no framework: ask the user which framework the source is.

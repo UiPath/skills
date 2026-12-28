@@ -130,7 +130,7 @@ Extracted genomes only: where every part of the genome came from. A genome witho
 |---|---|---|---|---|
 | 3 | `Submit_Order` (482113, lines 29–40) | `Order_Rows` (1207) | 2 | The confirmation is sent by `Send_Confirmation` (529077), a step of its own; called by the run's root `Order_Main` (310045) |
 
-1. **One row per Workflow step**; a test component's steps are its test cases. A genome that holds the course only has the columns Step, Source objects and Notes, a step naming every object that carries it out. A withdrawn step has no row, except one the `Approved change` row withdraws: its row finds the workflow the change build removes.
+1. **One row per Workflow step**; a test component's steps are its test cases. A withdrawn step has no row, except one the `Approved change` row withdraws: its row finds the workflow the change build removes.
 2. **Source objects** are the objects whose behaviour the step implements, primary first: a rebuild that keeps the source's names names the step's file or workflow after it. A framework source's object is `` `Name` (id) `` or `` `Name` (id, {locator}) `` — the id identifies the copy; a UiPath source's is its project-relative path, a test case with its `testCaseId`.
 3. **Data sets** are the data sets that drive the step — the rows or items it is run over — or `none`; a configuration table, a file the step writes or a URL is in Notes.
 4. **Captures** is the number of screenshots the source takes in the step, never a count of recorded UI actions; the build checks the rebuild's evidence against it.

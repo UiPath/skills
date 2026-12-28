@@ -28,8 +28,6 @@ The run starts as a job with no input and works in a browser already signed in t
 
 ## Workflow
 
-**Steps:** in full
-
 Each value below is entered by clicking its field, emptying it, then typing the value.
 
 1. **Trigger** (input: none; output: start log line): Started as a job with no arguments, in an interactive desktop session. Writes the start line of Messages, Files and Reports.

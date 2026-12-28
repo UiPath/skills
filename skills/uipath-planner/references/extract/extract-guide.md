@@ -1,6 +1,6 @@
 # Extraction Guide — a genome with every step of an existing automation
 
-Read the source once as one numbered reading, write each genome from it with every statement naming the source lines it rests on, then let the script and a fresh reader compare the two. The genome reads as authored: behavioural, generalized, replication-grade, provenance confined to the Source Map. When the steps can stay where they are: [course-extraction-guide.md](course-extraction-guide.md).
+Read the source once as one numbered reading, write each genome from it with every statement naming the source lines it rests on, then let the script and a fresh reader compare the two. The genome reads as authored: behavioural, generalized, replication-grade, provenance confined to the Source Map. When the request goes on to the build: [rebuild-extraction-guide.md](rebuild-extraction-guide.md).
 
 ## Verb Rules
 
@@ -21,7 +21,6 @@ A row's files and its command go out in one message.
 |---|---|---|
 | start | — | [extracted-genome-guide.md](../shared/extracted-genome-guide.md) and [genome-questions-guide.md](../shared/genome-questions-guide.md) whole; [genome-format-guide.md](../shared/genome-format-guide.md) whole but § Design Links, read when the run has a preferences file or an agreed SDD; the [template](../../assets/templates/genome-template.md) |
 | start | the source is a UiPath project or solution | [uipath-source-guide.md](uipath-source-guide.md) whole, and the inventory command (Step 2) |
-| start | the automation has a genome, and the request asks for its steps to be written in | [course-extraction-guide.md § Steps Written In Later](course-extraction-guide.md#steps-written-in-later) |
 | start | the source is another framework's export | [source-frameworks-guide.md](source-frameworks-guide.md) whole, then the pack's source guide it names |
 | the inventory is printed | — | every reading (Step 4), with the rows below that apply |
 | the inventory is printed | it lists a XAML or coded C# project | [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md), the § Signals sections of what the inventory holds, § REFramework projects with a `Framework/` folder or queue items only, § Signals — Test projects with registered test cases only |

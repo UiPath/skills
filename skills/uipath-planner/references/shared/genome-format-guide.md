@@ -4,14 +4,7 @@ Content rules for every genome, however produced — `author`, `extract` and `ed
 
 ## What a Genome Holds
 
-**What people decide about an automation, and whatever its next reader cannot find elsewhere. For the rest it says where it stands.** The sections, their order and their rules are the same for every genome. One thing varies, where the steps stand, and the first line of the Workflow says it:
-
-| `**Steps:**` | The Workflow holds | When |
-|---|---|---|
-| `in full` | every step with its fields and values | nothing else holds them: a new automation. Or somebody needs them written down: people who study or sign off each step, a document, a process map, a builder who will not have the source, a build in parts of a source larger than two builders hold |
-| `the course only; how each step is done stands in {the export / the projects}, in the objects the Source Map names` | each process's course, a few numbered steps in the words of the work | an export or finished projects hold them, and whoever builds or maintains the automation reads them there |
-
-Every rule, message, file, failure, decision and setting is written either way. How the request was worded, the kind of document handed in and the platform of the source decide nothing here. Steps left where they stand can be written in later, in the same files ([edit-guide.md](../edit/edit-guide.md), "Write the steps in").
+**Everything somebody needs to understand the automation, approve it and build it: what was decided, every step with its fields and values, every rule, message, file, failure and setting.** The sections, their order and their rules are the same for every genome; how the request was worded, the kind of document handed in and the platform of the source decide nothing here. How a control is recognised on a screen is no part of it: that stays in the source, or is found on the application when it is built.
 
 ## Writing Rules
 
@@ -42,7 +35,7 @@ Every rule, message, file, failure, decision and setting is written either way. 
 Rules:
 
 1. **Choose the level before writing, by the buildable projects the rebuild needs.** One project → component genome. Two or more projects, or one coordinator plus anything it invokes → process genome. A robot that fills a queue and the one that works it count as one: whether one flow is one project or several is a decision that can still change, so they are one `uipath-rpa` component, whose `Decided:` line names the projects the build makes ([transactional-shape-guide.md](transactional-shape-guide.md) rule 8). An extracted genome counts the projects the source guide's § Component Detection maps, not the source's own units and not what is decided about them: a dispatcher and a performer the source keeps apart are two components. Components that an answer merges, libraries included, each keep their file and their steps; all but one open their Notes `Folded into <component>:`. A single source workflow or bot whose parts it maps to different project types (a Flow and the RPA process it starts) is a process genome. Never flatten a multi-project process into one component genome; never split a single project into a process genome. A process genome left with one project stays a process genome ([genome-component-kinds-guide.md § A Withdrawn Component](genome-component-kinds-guide.md#a-withdrawn-component)).
-1a. **The number of components decides the files, never their length,** which differs from one writing to the next. A component genome is one file. A process genome is a main file and one for each component, all from the same template, also when the steps are the course only: the main file has a Process Map where a component's has its Workflow, and each component's steps, rules and criteria count from 1.
+1a. **The number of components decides the files, never their length,** which differs from one writing to the next. A component genome is one file. A process genome is a main file and one for each component, all from the same template: the main file has a Process Map where a component's has its Workflow, and each component's steps, rules and criteria count from 1.
 2. **A component genome inside a process carries the `Part of:` line** immediately after the blueprint blockquote, linking back to the process genome, and an Interface that agrees with its rows of Handoffs. It has no Status table, Conditions of the Build, Handoffs, Deployment or Record of the Build: the process genome's hold for it.
 3. **Detail lives at the lowest level that owns it.** Component-specific workflow steps, business rules, error handling, and acceptance criteria go in the component genome. The process genome holds only what spans components: process map, handoffs, shared platform dependencies, the transactional shape (its flows, producers and consumers), cross-cutting rules, end-to-end criteria, questions and decisions that concern several components, deployment. A process genome's cross-cutting rule is a rule of the work that steps of several components apply; how components connect — what a call carries, an asset's name in place of a secret included, and how one component reaches an application another opened — is stated in Handoffs and the components' Interfaces, never as a rule.
 4. **Test components share one test project:** [genome-component-kinds-guide.md § Test Suites](genome-component-kinds-guide.md#test-suites).
@@ -85,7 +78,7 @@ Sufficient:
    e. If any mismatch exceeds tolerance, flag the invoice with the field, expected value, and actual value
 ```
 
-Test, where the steps are in full: if a builder cannot rebuild the step from the text alone, add detail. Never compress distinct steps to hit a count: the source or description decides how many steps there are.
+Test: if a builder cannot rebuild the step from the text alone, add detail. Never compress distinct steps to hit a count: the source or description decides how many steps there are.
 
 **Composite UI interactions carry their full contract.** Source frameworks and descriptions bundle a multi-step interaction into one step: type-ahead pick, menu or tree path, option list, find-row-then-act, keystrokes to the focused element. The substep states, in behavioural words, everything the builder needs to rebuild the interaction:
 

@@ -1,5 +1,5 @@
 """The two layouts check-genome.mjs reads. A genome has the sections of the genome template: one file for a component,
-a main file and one per component for a process, its steps in full or the course only, the decisions taken in a table of
+a main file and one per component for a process, the decisions taken in a table of
 their own. One with a heading of the earlier layout keeps the checks of that layout. The checker is Node; these tests drive it through
 `node`, so the CI job needs Node >= 20 on the runner.
 
@@ -45,8 +45,6 @@ DIVIDED = """<!-- UIPATH-AUTOMATION-GENOME: component | This file is the specifi
 Every invoice of the intake folder is filed under its order, or stays where it is with its reason in the report.
 
 ## Workflow
-
-**Steps:** in full
 
 1. **Trigger**: every weekday at 07:00, Europe/Berlin.
 2. **Collect the invoices** (input: the intake folder; output: one work item per file): each PDF becomes a work item under its file name.
@@ -144,17 +142,11 @@ def with_section(text, heading, body):
 # the same work in one run
 LONE = with_section(DIVIDED, "Transactional Shape", STUB)
 STEP_ROWS = [f"| {n} | `Step_{n}` ({100 + n}) | none | 0 | |" for n in range(1, 5)]
-COURSE_ROWS = [f"| {n} | `Step_{n}` ({100 + n}); `Helper` (200) | `Step_{n}` is called by `Main` (100) |" for n in range(1, 5)]
 STEPS_HEADER = "| Step | Source objects | Data sets | Captures | Notes |\n|---|---|---|---|---|\n"
-COURSE_HEADER = "| Step | Source objects | Notes |\n|---|---|---|\n"
 
 
 def extracted(text, rows=STEP_ROWS, header=STEPS_HEADER):
     return f"{text}\n## Source Map\n\n| Row | Source artifact | Notes |\n|---|---|---|\n| Source framework | UiPath 26.0 | |\n\n### Steps\n\n{header}" + "\n".join(rows) + "\n"
-
-
-def course(text):
-    return text.replace("**Steps:** in full", "**Steps:** the course only; how each step is done stands in the export, in the objects the Source Map names", 1)
 
 
 def approved_change(text, items):
@@ -317,20 +309,6 @@ def test_a_component_of_a_process_leaves_the_whole_to_its_process_genome(check):
 def test_the_status_table_and_its_rows_fail_strict_only(check):
     fails(check, re.sub(r"^\| Status \|.*?\n\n", "", LONE, flags=re.M | re.S), "no Status table ('| Status | |') above the Overview")
     fails(check, changed(LONE, "| Lists | written by the build |\n", ""), "Status table: no row for ['Lists']")
-
-
-@pytest.mark.parametrize("line, told", [("", "no '**Steps:**' line"), ("**Steps:** some of them", "'**Steps:** some of them' is neither 'in full' nor"), ("**Steps:** in the export", "is neither 'in full'")])
-def test_the_workflow_says_where_its_steps_stand(check, line, told):
-    fails(check, changed(LONE, "**Steps:** in full", line), told)
-
-
-def test_a_genome_with_the_course_only_may_name_its_objects_in_three_columns(check):
-    for text in (extracted(course(DIVIDED), COURSE_ROWS, COURSE_HEADER), extracted(course(LONE), COURSE_ROWS, COURSE_HEADER), extracted(course(LONE))):
-        rc, out = check(text)
-        assert rc == 0, out
-    fails(check, extracted(LONE, COURSE_ROWS, COURSE_HEADER), "step table columns are ['step', 'source objects', 'notes']")
-    fails(check, extracted(course(LONE), COURSE_ROWS[:3], COURSE_HEADER), "step table: Workflow step 4 has 0 rows, expected exactly one", core=True)
-    fails(check, extracted(course(LONE), [*COURSE_ROWS[:3], "| 4 | the mail step | |"], COURSE_HEADER), "step table, step 4: no source object")
 
 
 def test_a_criteria_floor_of_three_whatever_the_genome(check):

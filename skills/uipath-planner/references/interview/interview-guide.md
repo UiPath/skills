@@ -1,6 +1,6 @@
 # Interview Guide — ask what is open, before and after the SDD or genome is written
 
-The interview asks the user what the source leaves open. Before a document is written it asks only what changes the design, and writes each answer as content in the section that owns it; once it is written it asks the document's open items, and applies each answer as `edit` applies answers. It runs inside two verbs and as a verb of its own; `author`, and `extract` before a rebuild, ask everything in one message of their own instead ([author-guide.md](../author/author-guide.md) Step 3, [course-extraction-guide.md](../extract/course-extraction-guide.md) Step 2):
+The interview asks the user what the source leaves open. Before a document is written it asks only what changes the design, and writes each answer as content in the section that owns it; once it is written it asks the document's open items, and applies each answer as `edit` applies answers. It runs inside two verbs and as a verb of its own; `author`, and `extract` before a rebuild, ask everything in one message of their own instead ([author-guide.md](../author/author-guide.md) Step 3, [rebuild-extraction-guide.md](../extract/rebuild-extraction-guide.md) Step 2):
 
 | Where | When it is offered | Gaps it asks | Answers go |
 |---|---|---|---|

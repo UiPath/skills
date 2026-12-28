@@ -1482,8 +1482,6 @@ def test_lines_only_a_wide_statement_names_are_told_once(tmp_path, example):
 
 TELLING = """## Workflow
 
-**Steps:** in full
-
 1. **Trigger**: every morning. {@1}
 2. **Check the amount** (input: the invoice; output: a verdict):
    a. Above 500 it is rejected. {@2-3}

@@ -26,8 +26,6 @@ Each weekday morning this automation writes a one-line text note, `Daily note fo
 
 ## Workflow
 
-**Steps:** in full
-
 1. **Take the business date** (input: none; output: business date): take today's date as the business date, formatted `yyyy-MM-dd`.
 2. **Compose the note** (input: business date; output: note text): the text is `Daily note for <business date>`.
 3. **Write the note** (input: note text, business date, notes folder; output: the note file): create the notes folder if it is missing, then write the text to `note-<business date>.txt` in it, replacing a file of the same name.

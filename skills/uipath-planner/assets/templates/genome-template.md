@@ -33,9 +33,7 @@
 
 ## Workflow
 
-**Steps:** {"in full" | "the course only; how each step is done stands in {the export | the projects}, in the objects the Source Map names"}
-
-{A process genome has `## Process Map` in place of this section: one numbered stage per component, in the order work passes through them, with no Steps line. The steps stand in the components' files.}
+{A process genome has `## Process Map` in place of this section: one numbered stage per component, in the order work passes through them. The steps stand in the components' files.}
 
 1. **Trigger**: {what starts it, times and time zone, its inputs, whether runs can overlap}
 2. **{Step name}** (input: {data in}; output: {data out}):

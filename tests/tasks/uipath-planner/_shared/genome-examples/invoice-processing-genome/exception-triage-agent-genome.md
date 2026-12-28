@@ -20,8 +20,6 @@ Given an invoice record, its discrepancies, and the PO summary, the agent decide
 
 ## Workflow
 
-**Steps:** in full
-
 1. **Receive** (input: record, discrepancies, PO summary).
 2. **Fetch line detail when needed** (input: `unmatched-line` discrepancies; output: full extraction output): when a discrepancy is `unmatched-line` and Configuration Question 3 allows it, read the extraction JSON from the bucket to see every invoice line; otherwise work from the discrepancies alone.
 3. **Classify each discrepancy**:

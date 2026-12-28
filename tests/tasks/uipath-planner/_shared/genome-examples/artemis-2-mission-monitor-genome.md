@@ -28,8 +28,6 @@ The automation maintains a lightweight state file tracking the last known missio
 
 ## Workflow
 
-**Steps:** in full
-
 1. **Trigger**: Orchestrator time trigger fires every 3 minutes.
 2. **Load state** (input: state file; output: last phase, last poll timestamp, reported event IDs): read the local JSON state file. If it does not exist (first run), initialize defaults and set the last poll timestamp to the configured lookback (default 1 hour ago).
 3. **Poll NASA APIs** (input: last poll timestamp; output: current phase, list of events with ID, description, timestamp):

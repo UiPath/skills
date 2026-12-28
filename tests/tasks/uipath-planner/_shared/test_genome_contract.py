@@ -89,11 +89,6 @@ def test_template_preamble_and_blockquote_are_what_the_checker_reads():
     assert C["BUILDER"] in comment and C["BUILDER"] in blockquote
 
 
-def test_template_steps_line_is_the_one_the_checker_reads():
-    line = re.search(r"^\*\*Steps:\*\* \{(.+)\}$", section(T, "Workflow"), re.M).group(1)
-    assert re.findall(r'"(in full|the course only)\b', line) == ["in full", "the course only"]
-
-
 def test_transactional_shape_tables_are_the_checkers():
     assert C["STUB"] in section(T, "Transactional Shape")
     assert lower(table_after(shape_layout(), "Unit of work")[0]) == C["SPLIT_COLUMNS"]
@@ -105,8 +100,6 @@ def test_template_deployment_bullets_are_the_checkers():
 
 def test_step_tables_are_the_checkers():
     assert lower(table_after(section(T, "Source Map"), "Step")[0]) == C["STEPS_COLUMNS"]
-    course = re.search(r"the course only[^.|]*?columns (\w+), ([\w ]+) and (\w+)", (SHARED / "extracted-genome-guide.md").read_text(encoding="utf-8"))
-    assert lower(list(course.groups())) == C["COURSE_COLUMNS"]
 
 
 def test_platform_dependency_kinds_are_the_checkers_in_order():

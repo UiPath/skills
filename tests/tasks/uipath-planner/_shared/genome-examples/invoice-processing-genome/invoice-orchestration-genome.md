@@ -20,8 +20,6 @@ Each queue item on the intake queue starts one instance of this process. The ins
 
 ## Workflow
 
-**Steps:** in full
-
 1. **Trigger**: a new item on the intake queue starts the instance with the item's specific content.
 2. **Extract and match** (input: `PdfBucketPath`; output: invoice record, `MatchResult`, `Discrepancies[]`): start the extraction robot's matching entry point and wait.
 3. **Route on match result**: `matched` and total ≤ auto-approval ceiling → step 6; otherwise → step 4.

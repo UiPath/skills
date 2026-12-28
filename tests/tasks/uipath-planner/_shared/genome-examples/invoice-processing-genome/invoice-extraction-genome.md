@@ -20,8 +20,6 @@ One RPA project, three entry points. The intake entry point runs every 15 minute
 
 ## Workflow
 
-**Steps:** in full
-
 1. **Trigger A**: time trigger every 15 minutes.
 2. **Scan mailbox** (output: list of unread mails with at least one PDF attachment): read unread mails in the configured folder; skip mails without a PDF and notify the sender that no invoice was attached.
 3. **Dispatch** (input: mail; output: queue item): save each PDF to the bucket under `year/month/<mailId>.pdf`, create a queue item with `MailId`, `PdfBucketPath`, `ReceivedAt`, `SenderAddress`, mark the mail read.

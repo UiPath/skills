@@ -1,6 +1,6 @@
-# Course Extraction Guide — a genome whose steps stay in the source
+# Rebuild Extraction Guide — the genome an existing automation is rebuilt from
 
-`extract` writes such a genome when an export or finished projects hold the steps and whoever builds from it reads them there ([SKILL.md § Where the Steps Stand](../../SKILL.md#where-the-steps-stand)): a migration, a test suite of another framework or a refactor of UiPath projects that goes on to its build. The genome holds the course of each process in a few steps, and everything else every genome holds: each rule, message and failure, how it is set up on UiPath, what was decided. One list of questions comes before it and the user's approval after it; the build then writes into it where each part stands. This guide replaces [extract-guide.md](extract-guide.md) for that run.
+`extract` follows it when the request goes on to the build: a migration, a test suite of another framework or a refactor of UiPath projects. One list of questions comes before the genome, a reader that wrote none of it and the user's approval after it; the build then writes into it where each part stands. This guide replaces [extract-guide.md](extract-guide.md) for that run.
 
 A **rendering** is the text a script writes of one object's steps: the framework pack's script for an export, `source-reading.mjs` for UiPath projects.
 
@@ -8,7 +8,7 @@ A **rendering** is the text a script writes of one object's steps: the framework
 
 | Phase | Condition | Read |
 |---|---|---|
-| start | — | the [template](../../assets/templates/genome-template.md), whose placeholders say what each section holds; [genome-format-guide.md](../shared/genome-format-guide.md) § Writing Rules and § Platform Dependencies; [genome-questions-guide.md](../shared/genome-questions-guide.md) § What settles an entry and § What no single step shows; [genome-approval-guide.md](../shared/genome-approval-guide.md) |
+| start | — | the [template](../../assets/templates/genome-template.md), whose placeholders say what each section holds; [genome-format-guide.md](../shared/genome-format-guide.md) § Writing Rules, § Workflow and § Platform Dependencies; [genome-questions-guide.md](../shared/genome-questions-guide.md) § What settles an entry and § What no single step shows; [genome-approval-guide.md](../shared/genome-approval-guide.md) |
 | start | the run is unattended ([SKILL.md](../../SKILL.md) Critical Rule 9), or an answer will sit with somebody else | [genome-questions-guide.md](../shared/genome-questions-guide.md) § Open Decisions and § Ambiguity Marker |
 | start | another framework's export | [source-frameworks-guide.md](source-frameworks-guide.md) § Other frameworks — the framework migration pack, then the pack's README § Frameworks and the framework's source guide whole |
 | start | UiPath projects | [uipath-source-guide.md](uipath-source-guide.md) whole; once the inventory is printed, the § Signals sections of what it holds, in [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md) and [uipath-non-rpa-signals-guide.md](uipath-non-rpa-signals-guide.md) |
@@ -31,11 +31,11 @@ A **rendering** is the text a script writes of one object's steps: the framework
 
 Then read the rendering of every object a run reaches, whole and yourself: the questions and the rules come out of the steps, which a helper's summary leaves out. What the source guide says a genome or its Source Map holds is what the new automation has to do. A value a rendering does not show is read from the source itself, the way the source guide gives, before it is relied on; secrets stay masked. A file beside the source that explains it (a README, an instruction file) is evidence for the purpose and for how failures are handled, never for a step.
 
-**Larger than two builders hold:** renderings of the reached objects above about 500 KB for a context of 1M tokens, in proportion for a smaller one. Say so and recommend a genome with the steps in full ([extract-guide.md](extract-guide.md)), since a source of that size is built in parts, which work from the genome's steps. The user decides; an unattended run takes the recommendation.
+**Larger than one session can read:** renderings of the reached objects above about 900 KB for a context of 1M tokens, in proportion for a smaller one. After the questions of Step 2 the genome is then written in parts, as [extract-guide.md](extract-guide.md) says.
 
 ### 2. Ask everything in one list
 
-One message, before anything is written: every question the rebuild needs a person for, in the words of the people who do the work, each with what the source shows and what you would do. Send it and end the turn, unless the run is unattended: a genome written on defaults is written twice. It opens with one line on what you will write: what the automation does, every rule and how it is set up, the steps staying in the source, unless somebody has to study or sign off each step; and that the user approves it before anything is built. It replaces the interview and the build's configuration questions. Six kinds of question:
+One message, before anything is written: every question the rebuild needs a person for, in the words of the people who do the work, each with what the source shows and what you would do. Send it and end the turn, unless the run is unattended: a genome written on defaults is written twice. It opens with one line on what you will write: what the automation does, step by step, every rule and how it is set up; and that the user approves it before anything is built. It replaces the interview and the build's configuration questions. Six kinds of question:
 
 1. **What people do around the automation.** Who or what makes each file, mail and record it reads; what people do with each one it writes or sends; what they do by hand with an item it skips, refuses or fails; who else reads its files, queues and tables. The source shows the automation's side only, so each of these is asked, also where a likely answer suggests itself. Of a test suite: who starts a run and when, what a red case makes them do, who reads the evidence.
 2. **What the source leaves open.** An automation or file it uses and does not hold, an empty setting, the accounts, the form of an input nobody supplied. And what starts each process in daily use: a time, an item that waits, a person, or the end of another process, then also after one that failed. This is asked also where the user starts the first runs by hand or somebody else sets up the schedule: a time is only set up, while a start that follows another process is built.
@@ -59,24 +59,25 @@ What the source, the request or a document the user gave settles is no question.
 
 `<slug>-genome.md` from the template, in the folder the user named or else the working directory, named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md#file-naming-and-location)); of several components the process genome and a file for each ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1a), in one message. Write for somebody who has never seen the old automation:
 
-- **The Workflow of each component is a few numbered steps,** under `**Steps:** the course only; …`. How a step is carried out, and how a control is recognised, stay in the source. A test suite has one numbered step per test case, in a line that says what it proves.
+- **The Workflow of each component holds every step** with its fields and values, as [genome-format-guide.md § Workflow](../shared/genome-format-guide.md) says: numbered in the order of the run, the detail of a step under it, a rule or a failure named by its number and not told again. How a control is recognised stays in the source. A test suite has one numbered step per test case, in a line that says what it proves.
 - **Every rule once,** with its condition, its boundary, its rounding where it computes, what follows, and the text it gives. Texts that people read or search for (subjects, messages, failure texts, file names, column headings) are spelled as in the source. A choice the code makes and nobody would guess (which of two rows wins, what an empty value counts as, what the errors a handler takes are) is a rule too, where it decides what comes out.
 - **A value that differs between environments is a Configuration Question,** also where the source has it typed into a step: addresses, paths, shares, mailboxes, recipients, the names of queues and credentials.
 - **A rule that comes out otherwise than in the source is the user's decision;** without their answer it stays as the source has it, also where it looks like a mistake. Differences from the Source names each, with what is kept although odd and what is not rebuilt.
 - **Acceptance Criteria are the cases a person can try on the finished automation,** taken from the source, its tests and the answers: the plain good one, each outcome a rule or a failure leads to, and each case an answer decided, with what the run then leaves. The build gives each one a result.
 - **A line that rests on neither the source nor an answer** ends with `*[Inferred: D<n>]*`, and Open Decisions holds its question.
-- **The Source Map** holds its contract rows and one row per step with the objects that carry it out ([extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md)); the build reads the rest of each object's facts from the source. Where the steps are the course only, the table needs the columns Step, Source objects and Notes.
+- **The Source Map** holds its contract rows and one row per step with the objects that carry it out ([extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md)); the build reads the rest of each object's facts from the source.
 
-Then go through the renderings once more, object by object, and correct the genome where a rule, message, file or failure path is missing or different, and through every file of it, where a statement stands in no rendering and in no answer. Run [SKILL.md § Check](../../SKILL.md#check).
+### 4. Compare the genome with the source
 
-### 4. Approval and hand-over
+Once every file is written and before the approval message, an agent that wrote none of it compares the genome with the source: the user approves what stands here, and its writer does not see its own misreading by looking again. It runs on a smaller model of this session's family, but never its smallest; with none between, on this session's own. One agent for each 250 KB or so of renderings, each with whole objects, at most two at once; without subagents, this session does it. The brief names <GENOME_FILES>, <RENDERINGS> with what made them, the pack's source guide § Expression Translation and § Framework Pitfalls, <WORK_DIR>, and says: "You wrote none of it. What Decided holds is no difference, and neither is how a control is recognised. Correct nothing, ask nobody." Then what it compares, word for word:
+
+- **Source to genome, object by object:** each condition with its boundary, each text, file, setting and failure path has its statement, and the statement says what the source does. What follows is traced to its end: a flag, a message or a status that is set is followed to where it is read, replaced or cleared, also in the objects that called this one, since what an object reports is often not what the run ends with.
+- **Genome to source, statement by statement:** each rests on a rendering or on an answer.
+
+It writes `genome-check.md` in the working folder, a numbered list: each difference with the statement and its file, the object and its line, and what the source does on one real case. What it does with an input it was not written for counts as much as the plain case.
+
+Then this session opens each place the list names, and corrects the statement or writes beside it why it stands. One that makes a question asked or an answer given wrong is put to the user again before the approval message. Run [SKILL.md § Check](../../SKILL.md#check).
+
+### 5. Approval and hand-over
 
 [genome-approval-guide.md](../shared/genome-approval-guide.md).
-
-## Steps Written In Later
-
-"Write the steps in" on a genome whose Steps line says the course only, asked for before a build by people who sign off each step, or afterwards for documentation or a process map. [extract-guide.md](extract-guide.md) on the source the Steps line names, or, once `Built` carries a date, on the finished projects, into the same files. Of that guide, Steps 2, 4 to 6, 8, 11 and 12 alone: its questions (Steps 1 and 10) are about a rebuild, and nobody asked for one.
-
-- **The source says what is done.** Where the genome differs from finished projects, the projects count, and the closing message names the difference.
-- **The genome settles what the source cannot show:** the purpose, what people do before and after, why a rule exists, which oddities stay on purpose. Its Decided rows are the user's answers: never asked again.
-- **The numbers stay:** the detail of a course step goes under it as substeps, a step the course did not name takes the next free number where it runs, and rules and decisions keep theirs. The Steps line then reads `in full`, and what stands about the old automation stays: its Source Map, with the finished projects' version in a row of its own, and the Record of the Build.

@@ -28,8 +28,6 @@ When the classification confidence falls below a configurable threshold, the aut
 
 ## Workflow
 
-**Steps:** in full
-
 1. **Receive document** (input: file path; output: document reference):
    a. Accept the document path as an input argument
    b. Load the document from the local file system

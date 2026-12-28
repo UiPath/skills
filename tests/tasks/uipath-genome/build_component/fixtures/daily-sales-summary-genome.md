@@ -28,8 +28,6 @@ It runs unattended on an Orchestrator time trigger, needs no application with a 
 
 ## Workflow
 
-**Steps:** in full
-
 1. **Trigger** (input: none; output: business date, folder locations): the run starts on weekdays at 19:00, the tenant's time zone, with no arguments. It takes today's date as the business date and reads the input, output and archive folder locations.
 2. **List the day's exports** (input: input folder; output: list of CSV files): list every file ending in `.csv` in the input folder. If there is none, write a one-line message to the job log saying no exports arrived and end the run without writing a summary.
 3. **Read every export** (input: list of CSV files; output: one table of sales lines):

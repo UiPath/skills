@@ -1,6 +1,6 @@
-# Course Build Guide — `build` on a genome whose steps stand in its source
+# Rebuild Guide — `build` on a genome with its source at hand
 
-The genome says what the automation does and how it is set up on UiPath, with the user's approval; the export or the projects its Source Map names hold the steps, and the build reads both. "The builder" is this session, or an agent § 2 starts for larger work. It also serves an extracted genome that holds the steps in full: these then say what the source does, and the source is still where values, targets and texts are read. The build leaves the genome as the record of what was built and, in the hand-off folder, two lists for other readers: what to set up, and what to check on the real applications.
+The genome says what the automation does and how it is set up on UiPath, with the user's approval; the export or the projects its Source Map names hold the same steps as they were carried out, and the build reads both: values, targets and texts are taken from the source. "The builder" is this session, or an agent § 2 starts for larger work. The build leaves the genome as the record of what was built and, in the hand-off folder, two lists for other readers: what to set up, and what to check on the real applications.
 
 A **rendering** is one object's steps as text: of an export, what the pack's script writes; of a UiPath source, the reading of it that is on disk, or the workflow file itself. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
 
@@ -32,7 +32,7 @@ A builder makes the brief's reads all at once, since one file after the other ca
 
 ### 1. Start
 
-[build-guide.md § Start](build-guide.md#start) says what has to hold; one point Conditions of the Build leaves without an answer, the stand-ins included, is asked now. Then, before the first build, the source is at its path and is the release the genome names. Missing → ask for it. Nobody has it: a genome with its steps in full is built by [new-automation-build-guide.md](new-automation-build-guide.md); one that holds the course only has no steps to build, so say so and stop.
+[build-guide.md § Start](build-guide.md#start) says what has to hold; one point Conditions of the Build leaves without an answer, the stand-ins included, is asked now. Then, before the first build, the source is at its path and is the release the genome names. Missing → ask for it. Nobody has it: [new-automation-build-guide.md](new-automation-build-guide.md) builds from the genome alone.
 
 **`Built` carries a date:** the finished projects hold the steps, and the source is not needed. Build into them what the `Approved change` row of Status names, or, without one, the rows of Decided after the last decision `Built` names; Step 3 then covers what they touch, to the end of the run, with the copy the builder made of the projects before it changed them in the source's place. Where `Deployed` names a place the automation runs, the setup list then holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11); where nothing is deployed yet, its steps are corrected in place. The live checks gain the rows of what changed and keep every row still open.
 
@@ -53,7 +53,7 @@ You build <ALL | PART> of <a migration | a refactor | a test suite> in <ROOT>. W
 
 Read in one message:
 - <GENOME_MD>, <the file of each project you build, where Components links one>, <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG, only the elements those objects act on>
-- in <SKILL_DIR>/references/, whole: course-build-guide.md
+- in <SKILL_DIR>/references/, whole: rebuild-guide.md
 - <the automation acts on screens: there, whole, composite-interactions-guide.md, ui-verification-guide.md>, <and an
   export's targets are translated: ui-target-migration-guide.md, selector-translation-guide.md,
   selector-translation-<web, sap, desktop: those of the applications>-guide.md, offline-definition-workarounds-guide.md>
@@ -88,7 +88,7 @@ workflows of a project together, several Write calls in one message (up to about
 one command that prints only the errors: every message carries all that was read before it.
 
 Yours: <PROJECTS, each with the objects it takes over>, in <PROJECTS_DIR>. Working folder: <WORK_DIR>.
-Keep to § 2 Build of course-build-guide.md, from "What the builder keeps to" on. Once a project's workflows validate, analyze,
+Keep to § 2 Build of rebuild-guide.md, from "What the builder keeps to" on. Once a project's workflows validate, analyze,
 build and pack it. Run none, the read-only
 contract probe aside where an application is in reach: its settings hold the real addresses, and its mail goes out from
 this machine's mailbox. Then compare your part with its source and correct it as § 3 says, <ALL, or the second of two: and close the build>.
@@ -154,9 +154,4 @@ The two lists stand in `<slug>-handoff/`, beside the projects and never inside o
 
 ### 5. Close
 
-The final message: what was built and where, what differs from today, each acceptance criterion not met, what was not tested, the paths of the genome, the setup list and the live checks, and what in them cannot wait. It ends with two questions, each skipped when the request answers it:
-
-1. **Deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `Deployed` then names where it runs. Offer started triggers only when the setup list leaves no sign-in or password to a person and the user has said that the old automation is switched off, or that what keeps the two apart is in place.
-2. **Do you want every step written into the genome too?** It is worth having when its documentation or a process map is to be made from it, or when others will maintain the robot from the genome alone; otherwise the projects hold the steps. Not asked when the genome has them.
-
-**On a yes:** `uipath-planner` writes them, `edit "<GENOME_MD>"` with "Write the steps in", the projects' path and the yes quoted. Where the host has subagents, start one on your own model for it, since this session's context is full of the build: it invokes the skill, asks nobody, and returns the genome's path, its `CHECK` files, its open questions and where the genome differed from the projects. An agent that was started cannot start others, so start the reader of each `CHECK` file yourself, on the builder's model, with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." Hand what they return, and the user's answers to the open questions, back to it. Without subagents, invoke the skill here. `uipath-planner` not installed → say that writing the steps in needs it.
+The final message: what was built and where, what differs from today, each acceptance criterion not met, what was not tested, the paths of the genome, the setup list and the live checks, and what in them cannot wait. It ends with one question, unless the request answers it: **deploy it, with its triggers off or started, or not now?** Only the user's answer deploys anything; `Deployed` then names where it runs. Offer started triggers only when the setup list leaves no sign-in or password to a person and the user has said that the old automation is switched off, or that what keeps the two apart is in place.

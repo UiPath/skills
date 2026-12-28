@@ -30,8 +30,6 @@ It runs unattended on Orchestrator triggers and needs no application with a user
 
 ## Workflow
 
-**Steps:** in full
-
 Starts every weekday at 07:00.
 
 1. **Read the day's export** (input: input folder; output: invoice rows): read the newest file ending in `.csv` in the input folder as a table with its header row. If there is none, write a message to the job log and end the run.

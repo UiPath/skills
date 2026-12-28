@@ -20,15 +20,12 @@ Before you start, collect what sits beside the automation: its documents, the fi
 
 ## When the rebuild follows
 
-A migration, and a refactor whose genome you ask for, go on to the build in the same session, for one project or several, and for a test suite. The genome then holds what the automation does, every rule, message and failure, what was decided, and how it will be set up on UiPath. The steps stay where they are: the genome gives the course of each process in a few steps and names the part of the source that holds the rest, and the build reads it there.
-
-The agent says so in its first message. Ask for every step to be written down instead when people will study or sign off the automation step by step first, or when whoever builds it will not have the source. When the source is too large for two agents to build, the agent recommends it and you decide.
+A migration, and a refactor whose genome you ask for, go on to the build in the same session, for one project or several, and for a test suite. The genome then holds what the automation does step by step, every rule, message and failure, what was decided, and how it will be set up on UiPath. Before you approve it, an agent that wrote none of it compares it with the source. The build works from the genome and reads names, texts and screens in the source.
 
 1. **All questions come in one message,** before anything is written: what people do around the automation, what the source leaves open, what looks wrong, how it is set up on UiPath and divided into projects, and what the build may use. They take the place of the interview and of the build's own questions.
 2. **You approve the genome from one message.** It names the projects, what will differ from today, what is dropped, and what the agent decided itself. Nothing is built before your yes.
 3. **The result can be tried on stand-ins.** When a website, a web service or a desktop application cannot be reached from the build machine, the agent can write a small program that answers as the old automation expects, and run a copy of the new automation on it with invented data. This finds wrong selectors and wrongly handled answers. It does not show how the real system looks or behaves today. The agent asks you first.
 4. **The build writes into the genome what was built:** which file each step stands in, what it took over from the old automation, and what was checked. The hand-off folder holds two lists: `open-items.md`, the setup before the first run, and `live-checks.md`, what to check on the real applications.
-5. **The steps can be written in later.** Say "Write the steps in": before the build they come from the source, afterwards from the finished projects. It is worth having when other people will maintain the automation or need its documentation, or when you want a process map.
 
 To change the automation later, say what should change: [Change it later](after-the-build.md#change-it-later).
 
