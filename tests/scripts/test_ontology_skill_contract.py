@@ -14,6 +14,7 @@ SOLUTION_DIR_SKILL = SKILLS / "uipath-solution"
 # Resource mode's guide and its supporting guides
 GUIDE_DIR = SKILL_DIR / "references/resource"
 RESOURCE_GUIDE = GUIDE_DIR / "resource-mode-guide.md"
+SAVED_MODEL = GUIDE_DIR / "saved-model-guide.md"
 DATA_MODEL = SKILL_DIR / "references/data-model"
 
 NEGATION = re.compile(r"\b(never|not|no|don't|do not|without|instead of|refuse|reject|stop)\b", re.I)
@@ -393,7 +394,7 @@ def test_validation_needs_login_and_no_offline_flag():
 
 def test_saved_model_and_report_blocks_have_exact_fields():
     t = read(RESOURCE_GUIDE)
-    h = fenced_block_starting(section(t, "Saved model"), "ONTOLOGY_NAME: exact slug")
+    h = fenced_block_starting(read(SAVED_MODEL), "ONTOLOGY_NAME: exact slug")
     r = fenced_block_starting(section(t, "Report"), "SOLUTION_DIR: absolute path")
     assert tuple(re.findall(r"^([A-Z_]+):", h, re.M)) == MODEL_FIELDS
     assert tuple(re.findall(r"^([A-Z_]+):", r, re.M)) == REPORT_FIELDS
@@ -532,7 +533,7 @@ def test_resource_mode_chooses_one_verb_in_its_guide():
     # "operation" names an ontology's TypeScript operations only, so the guides that do not cover them never use it
     covers_operations = {"operations-guide.md", "mock-data-guide.md", "resource-mode-guide.md", "errors-guide.md",
                           "artifacts-guide.md", "owl-patterns-guide.md", "shacl-patterns-guide.md",
-                          "mapping-yarrrml-guide.md"}
+                          "mapping-yarrrml-guide.md", "saved-model-guide.md"}
     for g in GUIDE_DIR.glob("*.md"):
         if g.name not in covers_operations:
             assert not re.search(r"(?<!`)\boperations?\b(?!/)", read(g), re.I), g.name
@@ -587,7 +588,7 @@ def test_a_pdd_or_sdd_is_built_only_when_the_skill_is_named_and_never_handed_off
     assert "5. **A PDD or SDD** by read 2 → `derive`" in verbs()
     assert "document-guide.md" in section(s, "Stage 2") and "document-guide.md" in section(s, "Reference Navigation")
     for step in ("concepts", "properties", "labels", "model", "built"):
-        assert f"`{step}`" in section(s, "Saved model"), step
+        assert f"`{step}`" in read(SAVED_MODEL), step
     tasks = ROOT / "tests/tasks/uipath-ontology"
     for f in ("smoke_sdd_document/smoke_sdd_document.yaml", "e2e_sdd_to_pack/e2e_sdd_to_pack.yaml"):
         y = yaml.safe_load(read(tasks / f))
@@ -682,7 +683,7 @@ def test_file_field_upgrade_cost_is_told_before_confirmation():
 
 def test_saved_model_is_written_resumed_and_kept_current():
     t = read(RESOURCE_GUIDE)
-    sm = section(t, "Saved model")
+    sm = read(SAVED_MODEL)
     assert "<WORKDIR>/input/model.md" in sm and "CONFIRMED_THROUGH" in sm
     for step in ("model", "built"):
         assert f"`{step}`" in sm, step
@@ -721,7 +722,7 @@ def test_update_keeps_the_saved_model_current():
     t = read(RESOURCE_GUIDE)
     up = section(t, "Updating an existing solution")
     assert "input/model.md" in up and "save each change" in up and "CONFIRMED_THROUGH: built" in up
-    assert "Update, not resume." in section(t, "Saved model")
+    assert "Update, not resume." in read(SAVED_MODEL)
 
 
 def test_a_missing_ont_command_stops_the_build():
@@ -861,7 +862,7 @@ def test_artifacts_only_has_no_solution():
     t = read(RESOURCE_GUIDE)
     assert "not for the `draft` verb" in section(t, "Stage 2")
     assert "`draft` verb has no `SOLUTION_DIR`" in section(t, "Paths")
-    assert "no `SOLUTION_DIR` is a `draft` run: continuing after `model` re-runs Stage 5 only" in section(t, "Saved model")
+    assert "no `SOLUTION_DIR` is a `draft` run: continuing after `model` re-runs Stage 5 only" in read(SAVED_MODEL)
 
 
 def test_handoff_warns_about_same_name_entities():
@@ -1130,17 +1131,20 @@ def test_resource_guide_gates_operations_on_the_ask_and_places_them_between_vali
     assert "never unprompted" in row and "operations-guide.md" in row and "Stage 7b" in row
     assert t.index("### Stage 7 ") < t.index("### Stage 7b") < t.index("### Stage 8")
     stage = section(t, "Stage 7b")
+    assert "operations-guide.md#the-loop" in stage and "mock-data-guide.md" in stage and "<Name>-shapes.ttl" in stage
+    assert "uip ont operations create" in stage and "uip ont operations list --local" in stage
+    loop = section(operations_guide(), "The loop")
     for cmd in ("uip ont operations create", "uip ont files add", "uip ont mock-records generate",
-                "uip ont operations run", "uip ont operations list"):
-        assert cmd in stage, cmd
-    assert "`files add` them (it regenerates `<name>.d.ts`" in stage
-    assert "--kind READ|WRITE" in stage and "`Promise<void>`" in stage
-    assert "key field" in stage and "<Name>-shapes.ttl" in stage and "asks for 200 rows" in stage
+                "uip ont operations run", "uip ont operations list", "uip ont artifacts check"):
+        assert cmd in loop, cmd
+    assert "`files add` them (it regenerates `<name>.d.ts`" in loop and "<WORKDIR>/<Name>-shapes.ttl" in loop
+    assert "--kind READ|WRITE" in loop and "`Promise<void>`" in loop and "key field" in loop
+    assert "asks for 200 rows" in loop and "Stop after 5 rounds" in loop and "mock-data-guide.md" in loop
 
 
 def test_critical_rule_states_the_final_operation_design():
     rule = next(l for l in section(read(RESOURCE_GUIDE), "Critical Rules").splitlines() if l.startswith("19."))
-    for needle in ("only when the user asks", "export default async function defineOperation", "`operations/<name>.ts`",
+    for needle in ("only when the user asks", "export default async function defineOperation", "/operations/<name>.ts`",
                    "`<name>.d.ts`", "the only operations file you write", "typed from the schema, the shapes file and the mapping",
                    "Ask the user before marking a field writable", "no import and no other export",
                    "--kind READ|WRITE", "uip ont operations update", "the kind, label and description never go in it",

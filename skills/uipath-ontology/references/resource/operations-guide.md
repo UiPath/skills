@@ -79,13 +79,26 @@ A name is a letter, then up to 99 letters, digits, `-` or `_`, unique ignoring c
 
 ## The loop
 
-1. The schema, the shapes file and the mapping are in the zip (`files add` of the `.ofn`, the `-shapes.ttl` and the mapping has run), with the terms the operations need.
-2. `uip ont operations create <name> --kind READ|WRITE [--label '<LABEL>'] [--description '<DESCRIPTION>'] --local` for each operation the user wants. Pick `WRITE` only when the operation changes data; the label and description are what the user calls it and what it does.
-3. Edit `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts` to do what was asked.
-4. Make the rows the operation runs over, as [mock-data-guide.md](mock-data-guide.md) says: `uip ont mock-records generate <ontology> --local` when its even spread is enough, otherwise linked rows written as `mock/<Object>.csv` files and loaded with `mock-records import <ontology> --local --dir ... --yes`.
-5. `uip ont operations run <name> --local --input '<json>'`. On `OperationCheckFailed` or `OperationCompileFailed`, read `Data.problems` (`file`, `line`, `code`, `reason`), fix those lines and run again. Check the statement's SQL and the result against what the user asked for.
-6. `uip ont files add <ontology> "<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts" ... --local` with every operation.
-7. `uip ont operations list --local` shows every operation `current`, except an `external` one; then pack.
+Run every command with `--ontology <Name> --local --solution-folder "<SOLUTION_DIR>"`, after the ontology validates (Stage 7 of [resource-mode-guide.md](resource-mode-guide.md)).
+
+1. State what each operation uses, per [What the types come from](#what-the-types-come-from): the `ont:filter`, `ont:required`, `ont:sort`, `ont:group` and `ont:aggregate` terms of the fields it reads; for an object it writes, its key field, the mapping's `operations` when it deletes, `ont:writable`, and the `sh:minCount`, length and value-list terms. Ask the user before marking a field writable.
+2. Write `<WORKDIR>/<Name>-shapes.ttl` ([shacl-patterns-guide.md](shacl-patterns-guide.md#the-shapes-file)) and add what is missing to the `.ofn` and the mapping in `WORKDIR`. Run `uip ont artifacts check` on each file and `files add` them (it regenerates `<name>.d.ts`; read its notes), then validate again.
+3. `uip ont operations create <name> --kind READ|WRITE [--label '<LABEL>'] [--description '<DESCRIPTION>'] --local` for each operation the user wants. Pick `WRITE` only when the operation changes data; the label and description are what the user calls it and what it does.
+4. Edit `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts` to do what was asked: no import, the inputs are the parameters after `ctx`, a READ's return type is its rows, and a WRITE returns `Promise<void>` and names its record by its key field. Await every call.
+5. Make the rows the operation runs over, as [mock-data-guide.md](mock-data-guide.md) says: `uip ont mock-records generate <ontology> --local` when its even spread is enough, otherwise linked rows written as `mock/<Object>.csv` files and loaded with `mock-records import <ontology> --local --dir ... --yes`.
+6. `uip ont operations run <name> --local --input '<json>'`. On `OperationCheckFailed` (a `TSnnnn` type error or a file-level `COMPILE_*` code) or `OperationCompileFailed` (a `COMPILE_*` code, fixed as [errors-guide.md](errors-guide.md#compile-codes) says), read `Data.problems` (`file`, `line`, `code`, `reason`), fix those lines and run again. Check the statement's SQL and the result against what the user asked for. Stop after 5 rounds on the same operation and show the problems.
+7. `uip ont files add <ontology> "<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts" ... --local` with every operation. `files add` does not compile; the ontology service does at install, so every operation has passed its mock run first.
+8. `uip ont operations list --local` shows every operation `current`, except an `external` one (a `.ttl` operation the CLI does not author): leave it alone. Then pack.
+
+Rules for the loop:
+
+- A name is a letter, then letters, digits, `-` or `_`. Register `READ` for queries only and `WRITE` for changes.
+- A file has no import and only the default function, with no kind, label or description in it. A column that may be empty is `T | null`.
+- A write is one `insert`, `update` or `delete`, the last call, to an object whose mapping gives it a key field. An `update` or `delete` names its record with `where(<key field>.eq(value))` and nothing else. An insert sets every field with `sh:minCount 1` it may set, since no default is filled in.
+- A read of every field with no `where()` has a constant `limit(n)` of at most 999; a read with no `limit(n)` asks for 200 rows and fails when more match.
+- The function checks an input value against the field's allowed values or length, as the platform does not.
+- A refused method or write names the term, key or write to add: add it as in step 2, never work around it in the `.ts`.
+- After any later change to the schema, the shapes file or the mapping, mock-run each operation again. A mock run of a WRITE saves its change to `sample-records.json`, so later runs read it.
 
 ## Anatomy
 
@@ -206,7 +219,15 @@ The mock run type-checks first, and a source with type errors reports only those
 
 ## Mock run
 
-`run --local` type-checks and compiles the source with its registered kind, then runs it against `ontology/<ontology>/sample-records.json`: an object of arrays, rows by object name. Fill it with `mock-records generate`, then edit it, or import your own rows with `mock-records import`, so the rows exercise the filters (a choice field holds its value name, such as `"Open"`). The run needs no login. A successful write is saved to `sample-records.json` for the objects it changed, so the next run reads it, and `Data.Saved` lists each with its number of records; reset the rows with `mock-records generate --yes` or `import --yes`. It prints `Statements` (the SQL, its parameters as `:p1`, `:p2`, …, rows read or `rowsAffected`) and `Result` (the rows for a READ, `{ "rowsAffected": n }` for a WRITE, as on the tenant), and `Data.Changed`, the number of records a write changed (0 for a read, a failed run, or an operation that writes nothing). A write is planned while the function runs and applied to the sample records only after the function returns without error, so a function that throws after its write changes nothing. It fails `OperationRunFailed` on what only running shows, with the platform's code in `Data.error.code`: `MISSING_REQUIRED_PARAM` (a required input left out), `MALFORMED_REQUEST` (an input of another type, or an empty list), `SCRIPT_FAILED` (a thrown error, a read with no `limit()` over more than 200 sample rows, or a call left un-awaited), `RECORD_NOT_FOUND` / `MORE_THAN_ONE_RESULT` (a one-row read matching no record or several), `WRITE_KEY_NOT_UNIQUE` (a write by a key several sample records share). Returned rows are checked as on the tenant (a required column missing, empty or of another type fails), and a run that reads more than 2 MB of records fails. The message says how to fix it. A file with no entry fails `OperationNotRegistered` before anything compiles. The first run installs the operations compiler; when that fails it reports `OperationsSdkInstallFailed` with npm's error, and the next run tries again. It proves the operation's logic and the SQL it produces, not the tenant's data.
+`run --local` type-checks and compiles the source with its registered kind, then runs it against `ontology/<ontology>/sample-records.json`: an object of arrays, rows by object name. Fill it with `mock-records generate`, then edit it, or import your own rows with `mock-records import`, so the rows exercise the filters (a choice field holds its value name, such as `"Open"`). The run needs no login.
+
+A successful write is saved to `sample-records.json` for the objects it changed, so the next run reads it, and `Data.Saved` lists each with its number of records; reset the rows with `mock-records generate --yes` or `import --yes`.
+
+It prints `Statements` (the SQL, its parameters as `:p1`, `:p2`, …, rows read or `rowsAffected`) and `Result` (the rows for a READ, `{ "rowsAffected": n }` for a WRITE, as on the tenant), and `Data.Changed`, the number of records a write changed (0 for a read, a failed run, or an operation that writes nothing). A write is planned while the function runs and applied to the sample records only after the function returns without error, so a function that throws after its write changes nothing.
+
+It fails `OperationRunFailed` on what only running shows, with the platform's code in `Data.error.code`: `MISSING_REQUIRED_PARAM` (a required input left out), `MALFORMED_REQUEST` (an input of another type, or an empty list), `SCRIPT_FAILED` (a thrown error, a read with no `limit()` over more than 200 sample rows, or a call left un-awaited), `RECORD_NOT_FOUND` / `MORE_THAN_ONE_RESULT` (a one-row read matching no record or several), `WRITE_KEY_NOT_UNIQUE` (a write by a key several sample records share).
+
+Returned rows are checked as on the tenant (a required column missing, empty or of another type fails), and a run that reads more than 2 MB of records fails. The message says how to fix it. A file with no entry fails `OperationNotRegistered` before anything compiles. The first run installs the operations compiler; when that fails it reports `OperationsSdkInstallFailed` with npm's error, and the next run tries again. It proves the operation's logic and the SQL it produces, not the tenant's data.
 
 ## After deploy
 
