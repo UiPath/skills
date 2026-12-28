@@ -1,6 +1,6 @@
 # Hand-off Guide — the folder beside the projects
 
-Read at the end of a build by [new-automation-build-guide.md](new-automation-build-guide.md) or [rebuild-guide.md](rebuild-guide.md), and of a `change`. The genome says what the automation is, as it was built, and can be built again from nothing; what belongs to this one build stands here: where it is, how it was checked, what is left to do.
+Read at the end of a build and of a `change`. The genome says what the automation is, as it was built, and can be built again from nothing; what belongs to this one build stands here: where it is, how it was checked, what is left to do.
 
 The folder is `<slug>-handoff/`, named with the genome's slug, beside the projects or the solution and never inside one, whose package would ship it.
 
@@ -26,10 +26,10 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 | | |
 |---|---|
 | Genome | `<path>`, decisions up to D<n> <of a process also each component's: component 2: D<n>> |
-| Built | <YYYY-MM-DD>, version <x>: `<path>`; <each project with its type and package> |
+| Built | <YYYY-MM-DD>, version <x>: `<path>`; <each project with its type and package>; <the feed the libraries were packed to> |
 | Source | `<path>` (<what identifies it>) |
 | Deployed | <nowhere, or version, folder, since YYYY-MM-DD> |
-| Started by | <each process: what starts it, and how to run it by hand> |
+| Started by | <each process: what starts it, and how to run it by hand; a coded app: its local address and the data it shows> |
 
 ## Steps
 | Step | Built in | From the source |
@@ -55,12 +55,21 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 
 ## Not tried
 - <what no run showed, and what to look at first>
+
+## To expect on the first live run
+- <step or criterion>: <what looks like a fault and is not, or fails because the source's own data or defect does, and why>
+
+## Still to answer
+- <question>, <who answers it>: <what the build does until then>; <what changes with another answer>
 ````
 
 - **Steps** names every step and every old part with the file it became, the parts not rebuilt included, so that a later change finds its place. A build writes its lines as each batch validates; a builder that stopped goes on with the first step without one.
 - **Acceptance criteria** give a result by number: **run** (a run showed it), **read** (it is in the code, with what kept it from being run), **not met** (with what is missing). A criterion on the quality of a language model's answer is run several times, and a miss is a finding on the model, never on the build.
 - **Data the runs changed** names every change a run of the build made in a system or a store, also one made on a test instance. Nothing is undone unasked.
 - **Changed projects** is for a build into projects that were there before: every difference from the copy made before the first change; a change to a library's public workflow is marked breaking for its other consumers.
+- **Every line is read without the genome open:** full sentences, a component and a step by the name the genome gives them beside the number, a source object by the name its author wrote, and never a finding, a question or a part of this build by its number.
+- **To expect on the first live run** and **Still to answer** keep the person who runs it from taking a kept defect for a new fault, and a question from being lost when the session ends.
+- It does not say that results match the source's: the build read the two side by side, and only a comparison of two runs shows that.
 - A decision the build took, and a difference from the source, is not told here: it stands in the genome, under Decided and Differences from the Source.
 
 A change, a deploy and the live checks bring the README to what is then true, in place: the version, the decisions the projects hold, where it runs, the steps and criteria touched.
