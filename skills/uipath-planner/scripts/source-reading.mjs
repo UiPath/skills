@@ -1725,7 +1725,10 @@ function* allFiles(dir, own, links) {
 /** The files GIVEN names, a folder's own in the order of their names, `Task 2` before `Task 10`: a command line cannot name some hundred files. */
 function filesOf(given, out) {
   return [...new Set(given.map((p) => path.resolve(p)).flatMap((p) => {
-    if (!isFolder(p)) return [p];
+    if (!isFolder(p)) {
+      if (samePath(path.dirname(p)) === samePath(path.resolve(out))) fail(`${posix(p)} lies in the --out folder: write the readings to another folder`);
+      return [p];
+    }
     const links = [], inOrder = [...allFiles(p, folderInside(p, out), links)].sort((a, b) => posix(a).localeCompare(posix(b), undefined, { numeric: true }));
     if (links.length) console.log(`Not read, links and the folders of git and node: ${links.map(posix).join(", ")}`);
     if (!inOrder.length) fail(`${posix(p)} holds no file`);
@@ -2248,7 +2251,7 @@ function cmdTrace(args) {
   if (document) return;
   if (!levelOf(genome)) { console.log("Notes get no CHECK file: the readers judge the genome written from them, and its trace writes the files."); return; }
   if (wanted.size || unjudged.length) {
-    const readings = names.map((file) => ({ name: path.basename(file, ".txt"), text: fs.readFileSync(path.join(work, file), "utf8").split("\n") }));
+    const readings = names.map((file) => ({ name: path.basename(file, ".txt"), text: fs.readFileSync(path.join(work, path.basename(file)), "utf8").split("\n") }));
     const changed = [...wanted].every((n) => last.seen[n]) && !(unjudged.length && !last.round);  // each was in a reader's file before
     writeChecks(work, `${slug}-${changed ? "changed" : "check"}-${round}`, readings, wanted, of, new Map([...left].filter(([n]) => !of.has(n))), changed, unjudged).forEach((f) => console.log(`${changed ? "CHANGED" : "CHECK"} ${f}`));
     console.log([wanted.size ? `${wanted.size} lines to judge: ${ranges([...wanted])}` : "", unjudged.length ? `${unjudged.length} ${unjudged.length === 1 ? "statement" : "statements"} without a source line to judge` : ""].filter(Boolean).join("; "));

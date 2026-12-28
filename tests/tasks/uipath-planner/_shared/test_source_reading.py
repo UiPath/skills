@@ -1796,3 +1796,18 @@ def test_a_reference_that_lost_its_commas_is_named_in_a_pass_over_some_lines_too
     notes = tmp_path / "part-notes.md"
     notes.write_text("## Workflow\n\n1. **Trigger**: every morning. {@12-184060100}\n", encoding="utf-8")
     assert "No such lines 12-184060100" in run("trace", reading[0], notes, "--lines", "1", ok=False).stdout
+
+
+def test_a_file_named_alone_is_not_read_into_its_own_folder(tmp_path):
+    write(tmp_path, {"docs/sdd.md": "Text one.\n", "docs/sdd.txt": "Mine\n"})
+    refused = run("read", "--document", tmp_path / "docs" / "sdd.md", "--out", tmp_path / "docs", ok=False)
+    assert refused.returncode == 2 and (tmp_path / "docs" / "sdd.txt").read_text(encoding="utf-8") == "Mine\n", refused.stderr
+
+
+def test_a_reading_named_outside_the_working_folder_is_not_opened(reading, tmp_path, example):
+    index = json.loads((reading[0] / "lines.json").read_text(encoding="utf-8"))
+    (tmp_path / "outside.txt").write_text("1 the password of somebody else\n", encoding="utf-8")
+    index["readings"].append("../outside.txt")
+    (reading[0] / "lines.json").write_text(json.dumps(index), encoding="utf-8")
+    run("trace", reading[0], stating(example, SAID), "--lines", "1-3", ok=False)
+    assert not any("somebody else" in f.read_text(encoding="utf-8") for f in reading[0].glob("*.txt"))

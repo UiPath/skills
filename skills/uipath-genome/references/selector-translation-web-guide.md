@@ -52,7 +52,7 @@ An XPath `text()` is a node's own text: `aaname`, on a `BUTTON` `innertext` (§ 
 1. waits for the node the path starts from;
 2. raises the count from 1 and takes the first node that fits: its `tag` and every other attribute the locator names of it, read with Get Attribute, are what the locator asks for. A sibling, and a block or row found by what it holds, fits only with the control the locator looks for inside it (Check App State, short timeout). An `ancestor::…[1]`, a row or any other block, is the nearest node that fits, with or without the control, which is then looked for in that node alone: a climb past it acts on another one;
 3. for a count above 1, checks the lower ones once more without waiting and takes the lowest that fits, since a page still loading shows a later block first;
-4. starts again at 1 when the `<nav>` step alone finds nothing, which means that every node was tried, until the source's own wait for this step is over. Then the step has failed.
+4. when the `<nav>` step alone finds nothing, every node from this start was tried: it goes on from the next node with the same text (`idx='{{Start}}'` on the start's tag, from 2), as the source's locator does, and starts again with the first until the source's own wait for this step is over. Then the step has failed, or a check has its answer: no.
 
 Each such path is a row of the live checks.
 
