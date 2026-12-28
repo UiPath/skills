@@ -5,13 +5,18 @@ on:
     - cron: '0 4 * * *' # daily at 04:00 UTC
   workflow_dispatch:
 
+# Only the clean rekey job may produce Studio Web exceptions for publication.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  refresh:
+  build:
     runs-on: uipath-ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     env:
       # Turn off the CLI's startup version-sync: on a `-dev` CLI it would try to
       # re-align tools through the release-channel path (which can't resolve
@@ -20,6 +25,8 @@ jobs:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Check for existing open refresh PR
         id: check
@@ -63,11 +70,10 @@ jobs:
       - name: Install uip CLI (GitHub Packages @dev)
         if: steps.check.outputs.exists != 'true'
         env:
-          # Feed read only — deliberately NOT the repo-write PAT. See the
-          # `Open PR` step below for the split rationale. Falls back to
-          # GH_PAT so this keeps working until GH_PACKAGES_TOKEN is created;
-          # drop the fallback once it exists.
-          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          # Feed read only. GH_PACKAGES_TOKEN is exposed to
+          # `pull_request`-triggered builds on this public repo, so it must
+          # never carry write access.
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           npm config set @uipath:registry https://npm.pkg.github.com/
           npm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
@@ -111,40 +117,109 @@ jobs:
             git diff --stat -- assets/uip-catalog-snapshot.json
           fi
 
-      # The studioweb ratchet keys each mention by the longest verb the Node
-      # catalog knows, so a new deeper verb (`maestro bpmn eval`) moves
-      # existing mentions onto a key whose ceiling is 0 and fails `Build and
-      # inspect every skill package` with no flavor change. `--rekey` moves
-      # each ceiling and allow entry with its mention, comparing a scan under
-      # the committed catalog (HEAD) with one under the rebuilt one. It exits
-      # 1 and writes nothing when the ratchet already fails on main, which
-      # fails this run before a PR opens: fix main's ratchet first.
-      - name: Re-key studioweb ratchet to the new catalog
+      - name: Upload the rebuilt catalog
         if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: catalog
+          path: assets/uip-catalog-snapshot.json
+          if-no-files-found: error
+          retention-days: 1
+
+  rekey:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: uipath-ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: catalog
+          path: ${{ runner.temp }}/input/assets
+
+      - name: Re-key Studio Web commands from the trusted checkout
         run: |
+          python3 scripts/apply-refresh-files.py --from "$RUNNER_TEMP/input" --allow assets/uip-catalog-snapshot.json
           git show HEAD:assets/uip-catalog-snapshot.json > "$RUNNER_TEMP/previous-uip-catalog.json"
           node scripts/studioweb-browser-commands.mjs --rekey \
             --previous-catalog "$RUNNER_TEMP/previous-uip-catalog.json"
-          git diff --stat -- tests/scripts/studioweb-browser-commands.json
+          mkdir -p "$RUNNER_TEMP/refresh"
+          cp --parents assets/uip-catalog-snapshot.json tests/scripts/studioweb-browser-commands.json "$RUNNER_TEMP/refresh/"
+
+      - name: Upload the refreshed files
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: refresh
+          path: ${{ runner.temp }}/refresh
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: rekey
+    if: needs.rekey.outputs.artifact_id != ''
+    runs-on: uipath-ubuntu-latest
+    # Holds the repo-bot App key; deploys only from main [CA-188].
+    environment: repo-bot
+    permissions:
+      # The branch push uses the GITHUB_TOKEN that checkout persists. The PR
+      # and label calls use the App token.
+      contents: write
+    steps:
+      - name: Require an isolated GitHub-hosted runner
+        run: test "$RUNNER_ENVIRONMENT" = github-hosted
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Download the refreshed files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          artifact-ids: ${{ needs.rekey.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/refresh
+
+      - name: Apply the refreshed files
+        run: |
+          python3 scripts/apply-refresh-files.py --from "$RUNNER_TEMP/refresh" \
+            --allow assets/uip-catalog-snapshot.json \
+            --allow tests/scripts/studioweb-browser-commands.json \
+            > "$RUNNER_TEMP/applied.txt"
+          cat "$RUNNER_TEMP/applied.txt"
+
+      # App token, not GITHUB_TOKEN: a PR opened by GITHUB_TOKEN fires no
+      # `pull_request:` workflows, so the verb gate and smoke tests would never
+      # run on it. The token only opens the PR and labels it: git pushes with
+      # the checkout's GITHUB_TOKEN, so contents stays read. issues:write
+      # covers the label calls (labels live under Issues — a token without it
+      # fails with `HTTP 404 .../labels`, which broke this workflow for a
+      # month from 2026-06-30).
+      - name: Mint repo-bot token
+        id: bot-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_BOT_APP_ID }}
+          private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+          permission-issues: write
 
       - name: Open PR with updated catalog
-        if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
-        # Use a PAT (not GITHUB_TOKEN) so the opened PR triggers
-        # `pull_request:` workflows — required-check workflows authored by
-        # GITHUB_TOKEN do not fire, which would let `--auto` merge before
-        # the verb gate / smoke tests ran.
-        #
-        # GH_PAT is the repo-WRITE credential: contents + pull-requests +
-        # issues (labels live under the Issues permission — a token without
-        # it fails here with `HTTP 404 .../labels`, which is how this
-        # workflow broke for a month from 2026-06-30). It is referenced only
-        # by this workflow and automerge-catalog-refresh.yml, both of which
-        # trigger on `schedule`/`check_suite` and so cannot be influenced by
-        # a PR author. Feed reads use GH_PACKAGES_TOKEN instead, because
-        # that secret IS exposed to `pull_request`-triggered builds on this
-        # public repo and must not carry write access.
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
         run: |
           set -euo pipefail
 
@@ -157,15 +232,16 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local core.hooksPath /dev/null
 
           git checkout -b "$BRANCH"
-          git add assets/uip-catalog-snapshot.json tests/scripts/studioweb-browser-commands.json
-          git commit -m "chore: refresh uip CLI catalog ($CLI_VERSION, $VERB_COUNT verbs)" \
+          git --literal-pathspecs add --pathspec-from-file="$RUNNER_TEMP/applied.txt"
+          git commit --no-verify -m "chore: refresh uip CLI catalog ($CLI_VERSION, $VERB_COUNT verbs)" \
             -m "Re-keys tests/scripts/studioweb-browser-commands.json to the new catalog's command paths."
-          git push -u origin "$BRANCH"
+          git push --no-verify -u origin "$BRANCH"
 
           # Past this point the branch exists on the remote, so any failure
-          # would strand it: the guard at the top of this job only looks for
+          # would strand it: the guard at the top of `build` only looks for
           # open PRs, so it never notices its own debris, and 34 orphans
           # accumulated while the label call below was failing. Worse, the
           # branch name is derived from version + UTC date, so a same-day
@@ -176,7 +252,7 @@ jobs:
           cleanup_branch() {
             if [ "$PR_CREATED" != "true" ]; then
               echo "::warning::PR creation did not complete — deleting pushed branch $BRANCH"
-              git push origin --delete "$BRANCH" || true
+              git push --no-verify origin --delete "$BRANCH" || true
             fi
           }
           trap cleanup_branch EXIT
