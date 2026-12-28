@@ -10,7 +10,7 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 
 - **Nothing in the genome is open** (below), and its Status carries the approval. A person who asks for the build of a genome they hand over has approved it, once nothing in it is open: write that date and role. Otherwise put what is open to the user with what the automation would then do, write the answers in, show what they change, and write `Approved` on the yes. Nobody there to answer → name each question with who answers it, and stop.
 - **Every skill Components names is installed** (below).
-- **Everything the build needs to know is answered:** what the genome does not say is asked now, from [configuration-questions-guide.md § What a build needs to know](configuration-questions-guide.md). With nobody to ask, a technical choice takes the owning skill's recommendation, and nothing is run on a real application, sent to anybody or created in a tenant.
+- **Everything the build needs to know is answered:** what the genome does not say is asked now, from [configuration-questions-guide.md § What a build needs to know](configuration-questions-guide.md). With nobody to ask, a technical choice takes its recommendation ([configuration-questions-guide.md § Autonomous runs](configuration-questions-guide.md)), and nothing is run on a real application, sent to anybody or created in a tenant that the request does not allow.
 
 `prepare` is [prepare-guide.md](prepare-guide.md), for every genome: its readiness file is for people who answer or review before the build.
 
@@ -56,19 +56,21 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 |---|---|---|---|
 | start | session | — | [execution-guide.md](execution-guide.md); [configuration-questions-guide.md](configuration-questions-guide.md), by sections; each skill Components names, invoked once for what it offers — its SKILL.md only |
 | start | session | designed genome, or a `Preferences:` line | [genome-reading-guide.md § Design Links](genome-reading-guide.md), and the files it names |
-| start | session | a flow of items whose division nobody has decided | [transactional-execution-guide.md](transactional-execution-guide.md) § Shape Rules — its § Every flow and each rule heading whose condition holds — and § Split questions; a flow with one side outside the genome (its `Split options:` line reads `none`) reads § Rule 6 and § Split questions only |
+| start | session | a flow of items, unless the genome answers every split question of it | [transactional-execution-guide.md](transactional-execution-guide.md) § Shape Rules — its § Every flow and each rule heading whose condition holds — and § Split questions; a flow with one side outside the genome (its `Split options:` line reads `none`) reads § Rule 6 and § Split questions only |
 | start | session | migration | [source-frameworks-guide.md](source-frameworks-guide.md) whole, which names the pack's reads; [source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md) and § Migration preflight |
 | start | session | refactor, or the request asks for one | [refactor-guide.md](refactor-guide.md) whole |
 | start | session | change build | [existing-project-guide.md](existing-project-guide.md) and the refactor guide section it names, never the rest of that guide |
 | start | session | a Components row names a retired skill, or a skill in its Notes | [genome-reading-guide.md § Components](genome-reading-guide.md), before the skills are invoked |
 | build | session | the work passes what this session holds ([execution-guide.md § 2.1](execution-guide.md)); in a rebuild, before the comparison (§ 3.2) | [builders-guide.md](builders-guide.md) |
+| build | builder | — | [genome-reading-guide.md](genome-reading-guide.md) § Workflow, § Interface and § Acceptance Criteria |
+| build | builder | refactor | [refactor-guide.md](refactor-guide.md) § The contract, § Characterization, before the first step's logic, and § Run modes where an answer asks for them; [source-migration-guide.md § Test Data](source-migration-guide.md) where the source holds test data |
 | build | builder | the first file of a kind: XAML workflow, coded file, UI activity, test case | the owning skill's mandatory reads for that kind, before that file |
 | build | builder | process genome; a Components row opens `Retired:` or `Folded into` | [process-build-guide.md](process-build-guide.md), before the first project |
 | build | builder | a library component, or a library several projects share | [library-build-guide.md](library-build-guide.md), before the first project |
 | build | builder | a reused location, a library updated in place, a change build | [existing-project-guide.md](existing-project-guide.md), before the project first changes |
 | build | builder | a flow of items | [transactional-execution-guide.md](transactional-execution-guide.md) § Projects from the split answers and § Groups and surfaces, before the first project; § Shape Rules too, when the questions did not read them |
 | build | session | an answer allows resources in the tenant; a coded app | [platform-resources-guide.md](platform-resources-guide.md) § Creating the resources, before the first workflow that uses one; § A coded app's local run, for the builder too |
-| build | builder | credential or Secret assets; a component whose Interface names its SDD; a Decision Capture block | [genome-reading-guide.md](genome-reading-guide.md) § Platform Dependencies; § Interface; § Components |
+| build | builder | credential or Secret assets; a Decision Capture block or a skill in a component's Notes | [genome-reading-guide.md](genome-reading-guide.md) § Platform Dependencies; § Components |
 | build | builder | Platform Dependencies hold a Data model objects table; with an `Ontology:` line | [data-model-objects-guide.md § Every table](data-model-objects-guide.md#every-table); [§ With an `Ontology:` line](data-model-objects-guide.md#with-an-ontology-line) too, whose data model `uipath-ontology` realizes before what builds on the entities |
 | build | builder | extracted | [genome-reading-guide.md](genome-reading-guide.md) § Source Map, § Source values and § Source Defects; [source-migration-guide.md § Credentials](source-migration-guide.md); the sections of the pack's guides [builders-guide.md](builders-guide.md) lists in the brief |
 | build | builder | UI activities | [ui-verification-guide.md](ui-verification-guide.md); [composite-interactions-guide.md](composite-interactions-guide.md) |

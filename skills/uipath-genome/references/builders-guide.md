@@ -46,9 +46,10 @@ Read in one message:
   there, source-migration-guide.md § Credentials and § Source steps that are not UI actions, and genome-reading-guide.md
   § Source values and § Source Defects>
 - <another framework's export: <PACK_DIR>/<FRAMEWORK>/selectors-guide.md, its rules and the sections of <TECHNOLOGIES>, and
-  of its source-guide.md § Component Detection naming, § Composite actions, § Expression Translation, § Framework
+  of its source-guide.md § Component Detection, § Composite actions, § Expression Translation, § Framework
   Pitfalls, <tests: § Evidence and § Test Data>: a function, a loop or an empty value is not always what the same word is
   in .NET>
+- <source at hand: <SOURCE_FACTS>, the table of waits, counts and settings the preflight derived>
 - <each other guide build-guide.md § Read Plan names for the builder under a condition that holds here: <LIST>>
 Where a guide names a table of source facts, read the object's rendering; where it names a configuration answer, the genome
 and the answers below hold it. A guide a rule above sends you to is open to you; no other file of the pack is, but the
@@ -58,7 +59,8 @@ docs, and when, is that skill's to say. Where it would ask for a technical choic
 preferences answer first, then what it recommends; name each choice in what you return. Where it would ask for leave to
 touch something the answers do not allow, the answer is no, and you return the question.
 
-Yours: <PROJECTS, each with the steps or objects it takes over>, in <PROJECTS_DIR>. Working folder: <WORK_DIR>. Your lines of
+Yours: <PROJECTS, each with the steps or objects it takes over>, in <PROJECTS_DIR>. Working folder: <WORK_DIR>.
+<UI targets of a source: The script that registers and links them: <TARGET_TOOL | write it once, there>.> Your lines of
 Steps go into <the README of the hand-off folder | steps-<N>.md>. In the tenant: <what was created, and its folder | nothing>.
 <An approved change: change these projects for what the row names, wherever its effect reaches in the runs before and after
 it, and keep every other behaviour; the copy from before the change is <PATH>.>

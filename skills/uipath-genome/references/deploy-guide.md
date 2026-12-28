@@ -15,5 +15,7 @@ Read once the hand-off is written: whether to deploy, and how.
 - **Deploy and start the triggers**: the same, each trigger switched on once the steps before it are done.
 - **A new version of an automation that is deployed** moves the running one to it, as [open-items-guide.md](open-items-guide.md) rule 11 states, and is never deployed into a new folder beside it.
 
+A host that was built with the name of an app still open (an approval's task app, published only now) is given it and published again.
+
 A deploy ends by naming where the automation runs: each process with its folder, and each app's address, read from the deployment, never assumed. The README of the hand-off folder names it (version, folder, date).
 <!--skill-flavor:deploy-on-answer:end-->

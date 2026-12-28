@@ -9,11 +9,11 @@ Read when the Platform resources answer creates them ([configuration-questions-g
 A Data Fabric entity is created before the first workflow that uses it is written, since that workflow compiles only once the entity is installed from the tenant. The folder is never the one the automation that runs today uses: a resource already there under its name is used as it stands, so a test run would work real items.
 
 - An asset takes the build's value; one with no value yet stays an open item, since an asset cannot be created empty and a made-up value is read without error, then fails where it is used.
-- A Data Fabric entity is loaded with the records the build holds for it (test data seeds). For an entity with no such records that a process of the build fills (a refresh, a sync, an import), the build runs that process once its group is built and validated, through its owning skill's local run, as the Entity fill answer allows ([configuration-questions-guide.md](configuration-questions-guide.md)). If the entity is still empty after that, the README's Status says so.
+- A Data Fabric entity is loaded with the records the build holds for it (test data seeds). For an entity with no such records that a process of the build fills (a refresh, a sync, an import), the build runs that process once its group is built and validated, through its owning skill's local run, as the Entity fill answer allows ([configuration-questions-guide.md](configuration-questions-guide.md)). If the entity is still empty after that, the README's Not tried says so.
 - A connection waits on the user's sign-in in the browser, and a credential or Secret asset on the user creating it in Orchestrator, its secret never passing through the session: the build names each, runs what needs it once the user says it exists, and goes on meanwhile with the groups that need neither. An autonomous run leaves both to the open items.
 - A coded app's external application takes the scopes its owning skill derives.
 
-A resource already there under its name is used as it stands, never changed. A resource the owning skill creates somewhere other than the answer's folder stays where it lands. The README's Status lists every resource created and where it is.
+A resource already there under its name is used as it stands, never changed. A resource the owning skill creates somewhere other than the answer's folder stays where it lands. The README's Data the runs changed lists every resource created and where it is.
 
 ## A coded app's local run
 

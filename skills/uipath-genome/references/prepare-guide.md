@@ -47,7 +47,7 @@ The sections:
 6. **Decisions still open** — every item of the SDD's Action Required with no answer, under its id and its group's heading, in the SDD's own form; with no SDD, each open entry of the genome under Business decisions (a material entry under Material to supply) and each Configuration Question under Configuration values, in the item form, its heading naming the genome's id (`D6`, `CQ2`) and its `Context:` who answers it: an entry's `answered by:`, and for a Configuration Question the environment's owners for a setting, the process owner for a constant. An answer given here is the same item's: it reaches the genome as the SDD's, or the entry's, would. Usually answered by: as each item names.
 
 `prepare` run again keeps every answer and every `Status:`. It drops:
-- each item whose question is now answered elsewhere (the genome, by the decided-values table of [configuration-questions-guide.md](configuration-questions-guide.md) rule 5; the SDD; the preferences file), unless it carries an answer, which stays as the record of the decision;
+- each item whose question is now answered elsewhere (the genome, by [configuration-questions-guide.md § Decided values](configuration-questions-guide.md); the SDD; the preferences file), unless it carries an answer, which stays as the record of the decision;
 - each item and line of Genome edits marked `Applied`.
 
 It draws again a decision whose Recommended option rests on an answer since changed (a settings store that names the template a change removed), clearing an answer that chose the option the change replaced.
