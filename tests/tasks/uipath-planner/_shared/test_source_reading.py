@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import zipfile
 from pathlib import Path
 
@@ -1761,3 +1762,33 @@ def test_a_file_that_stands_twice_in_one_project_is_not_said_to_be_another_s(tmp
     make(tmp_path / "A", {"Main.xaml": MAIN, "One/Post.xaml": POST, "Two/Post.xaml": POST}, name="A")
     out, _ = read(tmp_path / "A", tmp_path / "work")
     assert "(in this project)" in out and "TWICE" not in run("trace", tmp_path / "work", example, ok=False).stdout, out
+
+
+def test_masking_a_long_line_does_not_read_its_rest_for_every_name(tmp_path):
+    write(tmp_path, {"a.txt": json.dumps([{"token": f"Kx81m!{n}", "order": n} for n in range(20000)])})
+    began = time.monotonic()
+    run("read", "--rendering", tmp_path / "a.txt", "--out", tmp_path / "w")
+    assert time.monotonic() - began < 5 and "Kx81m" not in (tmp_path / "w" / "a.txt").read_text(encoding="utf-8")
+
+
+def test_the_readings_never_go_into_the_folder_they_read(tmp_path):
+    write(tmp_path, {"in/Task 1.txt": "Do 1\n", "in/Task-1.txt": "Do 2\n", "in/.git/config": "[core]\n", "in/node_modules/x/readme.md": "Text\n"})
+    refused = run("read", "--rendering", tmp_path / "in", "--out", tmp_path / "in", ok=False)
+    assert refused.returncode == 2 and (tmp_path / "in" / "Task-1.txt").read_text(encoding="utf-8") == "Do 2\n", refused.stdout + refused.stderr
+    out = run("read", "--rendering", tmp_path / "in", "--out", tmp_path / "in" / "w").stdout
+    assert out.count(": lines") == 2 and "in/.git" in out and "in/node_modules" in out, out
+
+
+def test_two_projects_of_one_name_are_told_apart_by_their_folders(tmp_path, example):
+    root = tmp_path / "both"
+    for folder in ("Dispatcher", "Performer"):
+        make(root / folder, {"Main.xaml": MAIN.replace("Run started", f"Run {folder} started"), "Login.xaml": POST}, name="BlankProcess")
+    out, _ = read(root, tmp_path / "work")
+    assert "Login.xaml (BlankProcess (Dispatcher))" in out, out
+    assert "Login.xaml (BlankProcess (Dispatcher), BlankProcess (Performer))" in run("trace", tmp_path / "work", example, ok=False).stdout
+
+
+def test_a_reference_that_lost_its_commas_is_named_in_a_pass_over_some_lines_too(reading, tmp_path):
+    notes = tmp_path / "part-notes.md"
+    notes.write_text("## Workflow\n\n1. **Trigger**: every morning. {@12-184060100}\n", encoding="utf-8")
+    assert "No such lines 12-184060100" in run("trace", reading[0], notes, "--lines", "1", ok=False).stdout
