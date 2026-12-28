@@ -65,7 +65,7 @@ jobs:
           pytest tests/tasks/uipath-agents/ -v
           pytest tests/tasks/uipath-solution/ -v
           pytest tests/tasks/uipath-review/ -v
-          pytest tests/scripts/test_refresh_cli_declarations.py tests/scripts/test_workflow_write_credentials.py tests/scripts/test_apply_refresh_files.py -v
+          pytest tests/scripts/test_refresh_cli_declarations.py tests/scripts/test_workflow_write_credentials.py tests/scripts/test_apply_refresh_files.py tests/scripts/test_automerge_catalog_refresh.py -v
           pytest tests/scripts/test_no_access_token_flag.py -v
           pytest tests/scripts/test_ontology_skill_contract.py tests/scripts/test_ontology_solution_golden.py tests/scripts/test_check_ontology_classes.py -v -rs
           pytest tests/scripts/test_check_sensitive_content.py -v
