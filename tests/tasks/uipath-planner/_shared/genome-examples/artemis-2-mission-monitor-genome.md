@@ -12,9 +12,6 @@
 |---|---|
 | Written from | the request to monitor the live Artemis 2 mission by email |
 | Approved | not yet |
-| Built | not yet |
-| Deployed | nowhere |
-| Lists | written by the build |
 
 ## Overview
 
@@ -141,7 +138,3 @@ Not transactional: the run is one unit of work — one poll, one change decision
 - **Entry points:** the main workflow, with no arguments, started by the trigger ArtemisMonitor-Schedule
 - **Runtime:** Windows, unattended
 - **Kept out of the logs:** none
-
-## Record of the Build
-
-Not built yet.

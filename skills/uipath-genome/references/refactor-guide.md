@@ -60,7 +60,7 @@ The source's behaviour is pinned in tests before the rebuild's logic exists, so 
 4. **Recorded runs are replayed when the user has them** — job logs with the items each run handled and what it did, the records a run wrote: the rebuild's decisions on those inputs equal the source's, except the plan's differences.
 5. **The source is not run to make expectations** against production systems; its outcomes come from its workflows, the genome and the recorded runs.
 
-The results — tests per step, passed, and the plan rows they cover — go in the completion report, or, in a build by [rebuild-guide.md](rebuild-guide.md), which writes none, in the genome's Record of the Build with the decisions and differences they cover.
+The results — tests per step, passed, and the plan rows they cover — go in the completion report, or, in a build by [rebuild-guide.md](rebuild-guide.md), in the hand-off's README under What was checked, with the decisions and differences they cover.
 
 ## Run modes
 
@@ -89,7 +89,7 @@ The refactor's open-items file for the solution ([open-items-guide.md](open-item
 
 ## Done
 
-A refactor is done when every step's characterization tests run with their results written down, the run modes and the comparison are built where the answer asked for them, and the Cutover section is written. In a build by [rebuild-guide.md](rebuild-guide.md) the genome's Decided and Differences from the Source are its plan and the Record of the Build holds its results. In one by [execution-guide.md](execution-guide.md) these conditions join that guide's list, the refactor plan is written too, and the completion report adds one line: `Refactor: <component → target | folded into X | retired>, …; plan refactor-plan.md (<n> differences, <m> unproven); characterization <passed>/<total>; modes <both | dry run | none>; comparison <built | not built>`.
+A refactor is done when every step's characterization tests run with their results written down, the run modes and the comparison are built where the answer asked for them, and the Cutover section is written. In a build by [rebuild-guide.md](rebuild-guide.md) the genome's Decided and Differences from the Source are its plan and the hand-off's README holds its results. In one by [execution-guide.md](execution-guide.md) these conditions join that guide's list, the refactor plan is written too, and the completion report adds one line: `Refactor: <component → target | folded into X | retired>, …; plan refactor-plan.md (<n> differences, <m> unproven); characterization <passed>/<total>; modes <both | dry run | none>; comparison <built | not built>`.
 
 ## Deployed State
 

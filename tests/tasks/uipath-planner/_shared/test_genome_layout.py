@@ -36,9 +36,6 @@ DIVIDED = """<!-- UIPATH-AUTOMATION-GENOME: component | This file is the specifi
 |---|---|
 | Written from | the request of 2026-12-01 |
 | Approved | 2026-12-02 by the process owner |
-| Built | not yet |
-| Deployed | nowhere |
-| Lists | written by the build |
 
 ## Overview
 
@@ -123,9 +120,6 @@ No open values — no configuration needed.
 - **Runtime:** Windows, unattended
 - **Kept out of the logs:** none
 
-## Record of the Build
-
-Not built yet.
 """
 STUB = "Not transactional: the run is one unit of work.\n"
 
@@ -150,7 +144,7 @@ def extracted(text, rows=STEP_ROWS, header=STEPS_HEADER):
 
 
 def approved_change(text, items):
-    return text.replace("| Lists | written by the build |", f"| Lists | written by the build |\n| Approved change | CR-3 (change/ticket.md): {items} |", 1)
+    return re.sub(r"^(\| Approved \|.*)$", lambda m: f"{m.group(1)}\n| Approved change | CR-3 (change/ticket.md): {items} |", text, count=1, flags=re.M)
 
 
 @pytest.fixture
@@ -243,14 +237,6 @@ def test_an_earlier_process_genome_keeps_its_checks(tmp_path):
     assert "Components table links no component genome" in run_process(process, "core")[1], "in the earlier layout every component has a file"
 
 
-def test_an_earlier_genome_the_build_has_written_into_still_passes(check):
-    record = "## Record of the Build\n\n| Step or part | Built in | From the source |\n|---|---|---|\n| 1–4 | `Requisitions/Dispatch.xaml` | — |\n\n"
-    status = "| Status | |\n|---|---|\n| Built | 2026-12-02, 1.0.0, `C:/Projects/Requisitions/Main.xaml` |\n\n"
-    rc, out = check(EARLIER.replace("## Complexity", record + "## Complexity", 1).replace("## Overview", status + "## Overview", 1))
-    assert rc == 0, out
-    assert "code-level token '.xaml'" in check(EARLIER.replace("## Complexity", record.replace("Record of the Build", "Files") + "## Complexity", 1))[1]
-
-
 def test_an_earlier_genome_may_take_its_settled_entries_into_decided(check):
     entry = re.search(r"^1\. .*\n", section_of(EARLIER, "Open Decisions"), re.M).group(0)
     settled = changed(EARLIER, entry, "").replace("*[Inferred: D1]*", "Europe/Berlin (D1)")
@@ -263,7 +249,7 @@ def test_an_earlier_genome_may_take_its_settled_entries_into_decided(check):
 # --- sections, Status and the Steps line ----------------------------------------------------------
 
 REQUIRED = ["Overview", "Workflow", "Business Rules", "Messages, Files and Reports", "Error Handling", "Acceptance Criteria", "Open Decisions", "Components",
-            "Target Applications", "Platform Dependencies", "Configuration Questions", "Transactional Shape", "Deployment", "Record of the Build"]
+            "Target Applications", "Platform Dependencies", "Configuration Questions", "Transactional Shape", "Deployment"]
 
 
 @pytest.mark.parametrize("heading", REQUIRED)
@@ -293,7 +279,7 @@ INTERFACE = "## Interface\n\n- **Inputs:** none\n- **Outputs:** none\n- **Side e
 def part_of(text):
     """text, a component genome that stands alone, as a component of a process."""
     part = re.sub(r"^\| Status \|.*?\n\n", "", text.replace("## Overview", PART_OF, 1), flags=re.M | re.S)
-    return with_section(with_section(part, "Deployment", None), "Record of the Build", None) + "\n" + INTERFACE
+    return with_section(part, "Deployment", None) + "\n" + INTERFACE
 
 
 def test_a_component_of_a_process_leaves_the_whole_to_its_process_genome(check):
@@ -302,13 +288,13 @@ def test_a_component_of_a_process_leaves_the_whole_to_its_process_genome(check):
     assert rc == 0 and "Its process genome decides" in out, out
     fails(check, part.replace(INTERFACE, ""), "no '## Interface'")
     fails(check, changed(part, PART_OF, PART_OF.replace("## Overview", re.search(r"^\| Status \|.*?\n\n", LONE, re.M | re.S).group(0) + "## Overview")), "Status table in a component of a process")
-    for heading in ("Conditions of the Build", "Handoffs", "Deployment", "Record of the Build"):
+    for heading in ("Conditions of the Build", "Handoffs", "Deployment"):
         fails(check, f"{part}\n## {heading}\n\nx\n", f"section '## {heading}' in a component of a process")
 
 
 def test_the_status_table_and_its_rows_fail_strict_only(check):
     fails(check, re.sub(r"^\| Status \|.*?\n\n", "", LONE, flags=re.M | re.S), "no Status table ('| Status | |') above the Overview")
-    fails(check, changed(LONE, "| Lists | written by the build |\n", ""), "Status table: no row for ['Lists']")
+    fails(check, re.sub(r"^\| Approved \|.*\n", "", LONE, count=1, flags=re.M), "Status table: no row for ['Approved']")
 
 
 def test_a_criteria_floor_of_three_whatever_the_genome(check):
@@ -327,11 +313,10 @@ def test_the_skills_table_is_components(check, skill, told):
     assert "Components names no skill" in check(changed(LONE, "`uipath-rpa`", "—"), "core")[1]
 
 
-def test_only_a_file_the_build_fills_names_files(check):
-    built = with_section(LONE, "Record of the Build", "| Step or part | Built in | From the source |\n|---|---|---|\n| 1–4 | `InvoicePerformer/Main.xaml` | — |\n")
-    built = changed(built, "| Built | not yet |", "| Built | 2026-12-03, 1.0.0, `C:/Projects/InvoicePerformer/Main.xaml`, decisions up to D2 |")
-    assert check(built)[0] == 0, check(built)[1]
-    fails(check, changed(built, "moves to the folder", "moves by `Main.xaml` to the folder"), "code-level token '.xaml'")
+def test_a_genome_names_no_file_of_a_build(check):
+    fails(check, changed(LONE, "moves to the folder", "moves by `Main.xaml` to the folder"), "code-level token '.xaml'")
+    recorded = LONE.rstrip("\n") + "\n\n## Record of the Build\n\n| Step or part | Built in |\n|---|---|\n| 1–4 | `InvoicePerformer/Main.xaml` |\n"
+    fails(check, recorded, "code-level token '.xaml'")
 
 
 def test_a_strict_pass_says_that_the_approval_is_still_to_come(check):

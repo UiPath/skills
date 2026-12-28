@@ -40,13 +40,13 @@
 //           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map. Of the template's layout alone: its sections in its order and no other; the Status table
-//           with its five rows, Conditions of the Build, Handoffs, Deployment and Record of the Build in no component of a
+//           with its two rows, Conditions of the Build, Handoffs and Deployment in no component of a
 //           process, which has an Interface; a file for every row of a process genome's Components; a flow's `Decided:` line (in a component's file
 //           `Decided: per the process genome, Flow N.`), or `Undecided (D<n>)`,
 //           an open entry, with the Split options table, or the side outside the genome, and its consumer's `Step groups:` and
 //           `Outcomes:` lines. Of the earlier layout alone: the As-is table, exactly the outcome rows the transactional shape
 //           allows, the Split options table, a decided flow's too, and criteria by the stated complexity. Of both:
-//           behavioural wording (no code-level tokens outside Status, Record of the Build and Source Map), configuration question kind
+//           behavioural wording (no code-level tokens outside Status and Source Map), configuration question kind
 //           and default, bold step names, acceptance criteria numbered 1, 2, 3 … in order with no number twice (a
 //           withdrawn one keeping its place), every business rule (`- …` or `* …`) ending with its ID (`(BR-07)`,
 //           in the shape rule-id.mjs holds) and no ID defined twice, split options named by letter with only their Requires and Changes cells,
@@ -144,14 +144,14 @@ export const GENOME_SECTIONS = [
   "Overview", "Workflow", "Business Rules", "Messages, Files and Reports", "Error Handling", "Acceptance Criteria",
   "Differences from the Source", "Open Decisions", "Decided", "Conditions of the Build", "Components", "Handoffs",
   "Target Applications", "Platform Dependencies", "Configuration Questions", "Transactional Shape", "Interface",
-  "Deployment", "Record of the Build", "Source Map",
+  "Deployment", "Source Map",
 ];
 // written only where they apply
 export const OPTIONAL_SECTIONS = ["Differences from the Source", "Decided", "Conditions of the Build", "Handoffs", "Interface", "Source Map"];
 // of a process, its process genome's alone
-const WHOLE_GENOME_SECTIONS = ["Conditions of the Build", "Handoffs", "Deployment", "Record of the Build"];
+const WHOLE_GENOME_SECTIONS = ["Conditions of the Build", "Handoffs", "Deployment"];
 // the Status table above the Overview; an `Approved change` row joins these while a change waits to be built
-export const STATUS_ROWS = ["Written from", "Approved", "Built", "Deployed", "Lists"];
+export const STATUS_ROWS = ["Written from", "Approved"];
 
 // The earlier layout, known by a heading the template does not have: a genome in it keeps its own sections and order.
 const EARLIER_HEADING = /^## (?:Build With|Actors and Systems|Complexity|Error Handling and Recovery)\b/im;
@@ -401,10 +401,10 @@ function checkSourceFramework(text, r) {
 /** The text above a genome's first section, where its Status table stands. */
 const opening = (text) => text.split(/^## /m)[0];
 
-/** A genome's text without the three places that name files and projects on purpose: Status, Record of the Build and Source Map. */
+/** A genome's text without the two places that name files and projects on purpose: Status and Source Map. */
 function specification(text) {
   const body = text.split(/^## Source Map\s*$/m)[0], top = opening(body);
-  return top.replace(/^\| Status \|.*\n(?:\|.*\n?)*/m, "") + body.slice(top.length).replace(/^## Record of the Build\b[\s\S]*?(?=^## |(?![\s\S]))/m, "");
+  return top.replace(/^\| Status \|.*\n(?:\|.*\n?)*/m, "") + body.slice(top.length);
 }
 
 const cells = (row) => row.trim().replace(/^\|+|\|+$/g, "").split("|").map((c) => c.trim());

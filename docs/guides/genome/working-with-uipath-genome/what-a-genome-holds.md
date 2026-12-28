@@ -26,7 +26,6 @@ A genome is a PDD (process definition document) and an SDD (solution design docu
 | What was decided | Differences from the Source (a rebuild only), Open Decisions, Decided | Builds nothing while a decision is open, and adds the decisions it took itself |
 | How it is built | Conditions of the Build, Components, Handoffs (several projects only), Target Applications | Gives each project to its UiPath skill, and uses only the applications and resources you allowed |
 | How it is set up | Platform Dependencies, Configuration Questions, Transactional Shape, Interface (when something else calls it), Deployment | Declares the queues, assets, credentials, triggers and connections, one table per kind, and lists what the target environment still needs |
-| What was built | Record of the Build | Writes which file each step stands in and what was checked |
 | Where it came from (extracted genomes only) | Source Map | Finds each step in the source, and carries its UI targets and test data over |
 
 ### One file or several
@@ -167,7 +166,6 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 
 **Deployment** says how the projects are packaged, what starts each of them, what kind of robot runs them, and which data stays out of the logs.
 
-**Record of the Build** reads "Not built yet." until the build fills it with the file each step stands in and what was checked. A later change starts from this table.
 
 **Interface**, for an automation that others call, says what it takes in and gives back. **Handoffs**, when there are several projects, says what passes between them. **Source Map** is present only in a genome extracted from an existing automation; [Existing automations](existing-automations.md#what-an-extracted-genome-adds) covers it.
 
@@ -181,7 +179,7 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 | `<name>-readiness.md` (optional) | The build's questions and tasks, with the answers so far and the decisions still open | `uipath-genome`, with "Prepare the build" | Fill it in with the engineer and the system owners |
 | A preferences file (optional) | Your team's standing answers and development standards | You, from the planner's `preferences-template.md` | Give it once ([Write a preferences file](preferences-and-standards.md)) |
 | The projects | The automation itself | Each product's UiPath skill, through `uipath-genome` | Run, check, deploy |
-| `<name>-handoff/` | What is left to do: the setup steps for the target environment, and what is still to check on the real applications. For a rebuild whose source is too large for two agents, also the completion report | `uipath-genome` | Work through `open-items.md` ([After the build](after-the-build.md)) |
+| `<name>-handoff/` | One build of the genome: its record in `README.md`, the setup steps for the target environment, and what is still to check on the real applications | `uipath-genome` | Read its `README.md`, then work through `open-items.md` ([After the build](after-the-build.md)) |
 
 ## Words used in these guides
 
@@ -201,11 +199,10 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 | Preferences file | Your team's standing answers and development standards, given once |
 | Process genome | The genome of an automation with several projects |
 | Readiness file | `<name>-readiness.md`, written by "Prepare the build": the build's questions and tasks, and the decisions still open |
-| Record of the Build | The section the build fills: which file each step stands in, and what was checked |
 | Refactor review | The agent's look, on request, for places the rebuild may be better shaped than the source, discussed with you before anything changes |
 | Ruling | Your decision on a source defect: fix it, or keep the source's behaviour |
 | SDD | Solution design document: the automation as a design for people, ending with the open questions |
 | Source defect | A bug found and verified in the source of an extracted genome |
 | Source Map | The section of an extracted genome that says where each step came from and what was left out |
 | Transactional Shape | The section that describes work done item by item, and how it is divided between projects |
-| Verdict | What the build says about one acceptance criterion. In the genome's Record of the Build: run, read in the code, or not met. In a completion report: met, met (static), partial, not met or not verifiable |
+| Verdict | What the build says about one acceptance criterion. In the hand-off folder's README: run, read in the code, or not met. In a completion report: met, met (static), partial, not met or not verifiable |

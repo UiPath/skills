@@ -152,22 +152,20 @@ def test_a_process_genome_fingerprint_covers_its_components(tmp_path):
     assert genome_cli(process) != before
 
 
-STATUS = "| Status | |\n|---|---|\n| Approved | {} |\n| Built | {} |\n\n"
-RECORD = "## Record of the Build\n\n{}\n\n"
+STATUS = "| Status | |\n|---|---|\n| Approved | {} |\n\n"
 
 
-def genome_text(approved: str, built: str, record: str, rule: str = "Above 5000 an approval is needed.") -> str:
-    return ("# Genome: P\n\n" + STATUS.format(approved, built) + f"## Business Rules\n\n- {rule} (BR-01)\n\n"
-            + RECORD.format(record) + "## Source Map\n\nNone.\n")
+def genome_text(approved: str, rule: str = "Above 5000 an approval is needed.") -> str:
+    return "# Genome: P\n\n" + STATUS.format(approved) + f"## Business Rules\n\n- {rule} (BR-01)\n\n## Source Map\n\nNone.\n"
 
 
-def test_what_the_build_records_leaves_a_genome_fingerprint_unchanged_and_a_rule_does_not(tmp_path):
+def test_an_approval_leaves_a_genome_fingerprint_unchanged_and_a_rule_does_not(tmp_path):
     genome = tmp_path / "p-genome.md"
-    genome.write_text(genome_text("not yet", "not yet", "Not built yet."), encoding="utf-8")
+    genome.write_text(genome_text("not yet"), encoding="utf-8")
     before = genome_cli(genome)
-    genome.write_text(genome_text("2026-12-01 by the process owner", "2026-12-02, 1.0.0", "| 1 | `P/Main.xaml` | — |"), encoding="utf-8")
+    genome.write_text(genome_text("2026-12-01 by the process owner"), encoding="utf-8")
     assert genome_cli(genome) == before
-    genome.write_text(genome_text("not yet", "not yet", "Not built yet.", "Above 9000 an approval is needed."), encoding="utf-8")
+    genome.write_text(genome_text("not yet", "Above 9000 an approval is needed."), encoding="utf-8")
     assert genome_cli(genome) != before
 
 

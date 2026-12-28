@@ -8,7 +8,7 @@ Reading and building are checked apart, with you in between:
 
 1. **A checkpoint before any code.** Everything the agent understood is plain text you review before the build starts, so a wrong reading is fixed in the genome.
 2. **Hidden rules written down.** Rules that live in error handlers, default values and settings files are read like any step and written at the step where they act, so the review sees them.
-3. **Judged against the genome.** Expected outcomes come from the genome and, for an existing project, its source, never from what the build produced, so a test cannot pass by agreeing with the build. Whether the results match the source's is for whoever can compare runs; the genome's Record of the Build says which file stands for which part of the source, so they know what to compare.
+3. **Judged against the genome.** Expected outcomes come from the genome and, for an existing project, its source, never from what the build produced, so a test cannot pass by agreeing with the build. Whether the results match the source's is for whoever can compare runs; the hand-off folder's README says which file stands for which part of the source, so they know what to compare.
 4. **Every fix checked again.** After a fix, every run and test it touches runs again. A fix that breaks a criterion already met is undone, and what is written down at the end is the final build's result.
 5. **What is left out is listed.** Every part of the source is rebuilt or named in the Source Map for your review, as not covered, unused or dead code, and each checkpoint of a test suite is asserted or listed as not asserted, with the reason.
 

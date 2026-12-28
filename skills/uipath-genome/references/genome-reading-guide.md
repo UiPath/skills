@@ -34,9 +34,9 @@ One skill per row names the build skill that owns each component. **The build fi
 - **A retired skill name** — `uipath-rpa-workflows`, `uipath-coded-workflows`, `uipath-coded-agents` — builds through `uipath-rpa`, and the report names the row for a `uipath-planner` edit.
 - **A skill the host lacks**: [build-guide.md § Start](build-guide.md) (name it and stop).
 
-## Status, Conditions and Record
+## Status and Conditions
 
-Of a process, all three stand in the process genome, for every project. **Status** says how far the automation is: written from what, approved when and by whom, built when and up to which decision of each file (`D{n}`, `component 2: D{n}`), deployed where. Rows of Decided after that decision are what is still to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover. **Record of the Build** names the file each step stands in, with what was checked and how, each acceptance criterion included, a component's steps and criteria under its number in Components (`component 2: 1–3`): a later change finds its place there.
+Of a process, both stand in the process genome, for every project. **Status** says what the genome was written from, when and by whom it was approved, and whether an approved change waits to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover.
 
 ## Platform Dependencies
 
@@ -96,7 +96,7 @@ Each step `N. **{Step name}**` keys its row in the Source Map's step table by nu
 
 ## Acceptance Criteria
 
-The verdicts in the Record of the Build and a comparison of two runs cite each criterion by its number; a withdrawn criterion is not checked. **A criterion resting on a language model's answer** is checked as written: with a supplied or recorded answer (it tests the build, not the model), as an invariant whatever the model answers, or over several runs on an input whose right answer is computed outside the model — a miss there is a finding on the model, never on the build.
+The results in the hand-off's README and a comparison of two runs cite each criterion by its number; a withdrawn criterion is not checked. **A criterion resting on a language model's answer** is checked as written: with a supplied or recorded answer (it tests the build, not the model), as an invariant whatever the model answers, or over several runs on an input whose right answer is computed outside the model — a miss there is a finding on the model, never on the build.
 
 ## Ambiguity Marker
 

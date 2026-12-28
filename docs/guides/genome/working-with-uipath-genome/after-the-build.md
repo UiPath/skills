@@ -9,10 +9,10 @@ What was built stands in the genome. What is left to do stands in the hand-off f
 ## Read what was built
 
 1. **The final message:** what was built and where, what the runs showed, what was not tried, and what you still have to decide.
-2. **The genome's Status and Record of the Build:** the version and where the projects are, the file each step stands in, and for each criterion whether a run showed it, it was only read in the code, or it is not met.
+2. **The hand-off folder's `README.md`:** the version and where the projects are, the file each step stands in, for each criterion whether a run showed it, it was only read in the code, or it is not met, and what was not tried.
 3. **Decided,** its latest rows: the choices the build made, each with its reason. Say which ones you want changed.
 
-For a rebuild whose source was too large for two agents, the hand-off folder also holds a completion report. Read its `README.md` in this order:
+For a rebuild whose source was too large for two agents, the `README.md` is a longer completion report. Read it in this order:
 
 1. **Status:** how many acceptance criteria are met, how many only statically, what was created in the tenant, and whether anything was deployed.
 2. **Next steps:** what to do before the first run.
@@ -58,7 +58,7 @@ The hand-off is written as Markdown for the next agent and the engineer. For oth
 
 ## Change it later
 
-You can change any automation built from a genome in the same way, since the genome's Record of the Build says which file each step stands in.
+You can change any automation built from a genome in the same way, since the README of its hand-off folder says which file each step stands in.
 
 **To change what the finished automation does,** give the agent the ticket, or describe the change in a message, with the projects and the genome at hand:
 

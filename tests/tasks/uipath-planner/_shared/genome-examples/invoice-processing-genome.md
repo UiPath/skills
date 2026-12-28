@@ -12,9 +12,6 @@
 |---|---|
 | Written from | the request of Accounts Payable to automate the intake, matching and posting of supplier invoices |
 | Approved | not yet |
-| Built | not yet |
-| Deployed | nowhere |
-| Lists | written by the build |
 
 ## Overview
 
@@ -178,7 +175,3 @@ Not transactional: a coordinator whose per-item lifecycle is the orchestration's
 - **Entry points:** component 2's intake entry point and component 1; components 2 (matching, posting) and 3 started only by component 1; how each starts: Platform Dependencies, Triggers.
 - **Runtime:** component 2 on Windows, unattended; components 1 and 3 serverless.
 - **Kept out of the logs:** none.
-
-## Record of the Build
-
-Not built yet.

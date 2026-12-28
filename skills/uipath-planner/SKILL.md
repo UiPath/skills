@@ -21,7 +21,7 @@ the **task-list tool** creates, updates and lists tasks with blocked-by links �
 
 1. **A genome is in play** (a path given, or one this run wrote) **and the verb is `author`, `extract`, `edit`, `interview` or `check`**: read its first line and its section headings once. They answer every read-plan condition about the genome:
    - its level — the first-line marker;
-   - how far it is — Status, its `Approved` and `Built` rows, of a genome with a `Part of:` line its process genome's;
+   - whether it is approved, and whether a change waits — Status, of a genome with a `Part of:` line its process genome's;
    - whether it is extracted — a Source Map with a step table, not a stub;
    - its source framework — the Source Map's `Source framework` row;
    - whether it is transactional — a Transactional Shape that is not the stub;
@@ -46,7 +46,7 @@ plus live tasks created with the task-list tool;
 <!--skill-flavor:plan-design-only-outputs:end-->
 they NEVER write automation code (XAML, C#, Python) or project or scaffold files. Extraction's working files — the readings, inventory JSON and check files under the work dir, part briefs and ledgers — are not deliverables and are exempt. Implementation always routes to a specialist, and every genome build to `uipath-genome`.
 2. **Choose the verb first** (§ Choosing the Verb) and run § Setup, before anything else. Every verb then reads by its guide's § Read Plan, as § Setup item 2 states. Exception: a Case Management SDD already on disk (a Case Definition Blueprint: `### Case Metadata` in §1, or `## Section 1: Case Definition`) whose request says design-only, Phase 1 only, review first, not to build, not to create the case plan, or to stop before tenant work, and neither names a verb nor asks for a genome or readiness file → not this skill: load `uipath-maestro-case`, whose Stop rule applies; the `## Planner Handoff` header alone is no reason to write a genome or readiness file or to run a `uipath-genome` verb. A request that names a verb, or asks for a genome or readiness file, keeps its verb (§ Choosing the Verb). A request to write a case design — an SDD or an `sdd.draft.md`, design-only or not — is `design` here, never this exception: write it from `assets/templates/case-sdd-template.md` and run its § Check (Critical Rule 10).
-3. **One writer, one builder, one handoff.** `author`, `extract` and `edit` write every genome and end with its strict check (§ Check); `uipath-genome` builds every genome as written and records in it what was built: Status, the Record of the Build, the decisions it took itself, and a line it had to build otherwise. A rule, an outcome or a recipient changes only on the user's word. The genome is what passes to `uipath-genome`; for a designed genome the agreed SDD is its source ([genome-format-guide.md § Design Links](references/shared/genome-format-guide.md)).
+3. **One writer, one builder, one handoff.** `author`, `extract` and `edit` write every genome and end with its strict check (§ Check); `uipath-genome` builds every genome as written and brings it to what was built: a line it had to build otherwise, and the decisions it took itself. A rule, an outcome or a recipient changes only on the user's word. The genome is what passes to `uipath-genome`; for a designed genome the agreed SDD is its source ([genome-format-guide.md § Design Links](references/shared/genome-format-guide.md)).
 4. **The output follows the input.**
    - **A genome is written only for a request that asks for one, or for a migration from another platform,** whose framework migration pack is read through this skill and `uipath-genome` alone. Any other request to build goes to the skills that build the products, with the genome offered in one line where it helps (§ Choosing the Verb item 5).
    - A PDD or process source gets an **SDD**, also when the request goes on to the build.
@@ -145,7 +145,7 @@ Every verb asks within these caps; a guide that names a cap links here.
 
 ## Check
 
-The scripts read form. What a genome says is compared line by line with what it was written from — the export, the projects, the request and the answers; once `Built` carries a date, with the finished projects — as the verb's guide says.
+The scripts read form. What a genome says is compared line by line with what it was written from — the export, the projects, the request and the answers; after a build, the finished projects — as the verb's guide says.
 
 <!--skill-flavor:sdd-check-commands:start-->
 SDD — run each that applies on every SDD file written or changed, repair each `FAIL:` line in the file, and run it again until it prints `OK`:

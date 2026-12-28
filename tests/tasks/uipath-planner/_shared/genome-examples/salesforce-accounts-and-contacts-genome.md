@@ -12,9 +12,6 @@
 |---|---|
 | Written from | UiPath, Studio 26.0, project `SalesforceAccountsAndContacts` 1.0.0: `<SOURCE_DIR>/SalesforceAccountsAndContacts` |
 | Approved | not yet |
-| Built | not yet |
-| Deployed | nowhere the project shows |
-| Lists | written by the build |
 
 ## Overview
 
@@ -145,10 +142,6 @@ Not transactional: the run is one unit of work — one fixed account with its tw
 - **Entry points:** the main workflow, with no arguments, started as a job
 - **Runtime:** Windows, unattended, in an interactive desktop session
 - **Kept out of the logs:** none
-
-## Record of the Build
-
-Not built yet.
 
 ## Source Map
 

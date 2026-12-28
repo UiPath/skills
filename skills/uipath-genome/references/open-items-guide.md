@@ -4,7 +4,7 @@ Written last, for the engineer who deploys the build, often on another machine a
 
 ## Files and placement — every file
 
-In the hand-off folder ([completion-report-guide.md](completion-report-guide.md)), never inside a project folder (it would ship in the package) or the solution folder:
+In the hand-off folder ([handoff-guide.md](handoff-guide.md); of a build by [execution-guide.md](execution-guide.md), [completion-report-guide.md](completion-report-guide.md)), never inside a project folder (it would ship in the package) or the solution folder:
 
 | Executed genome | Files |
 |---|---|

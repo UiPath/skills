@@ -162,8 +162,7 @@ Beside the format guides' section rules:
 - **Platform Dependencies:** the source guide's § Platform Resources, a UiPath source's deployed state too, each under its source name.
 - **Configuration Questions:** only values [extracted-genome-guide.md § Open values](../shared/extracted-genome-guide.md) calls open; a question only its default can answer is a fixed value.
 - **Transactional Shape:** the division and the As-is are exactly the source's: its queues, statuses, tags, locks, ledgers, parent and child levels and robot count.
-- **Record of the Build:** a genome of finished UiPath projects names the workflow each step stands in, from the step table, so that a change finds it.
-- **Status:** the source and its date; for an automation that runs, `Built` and `Deployed` with the version read.
+- **Status:** the source and its date.
 - **Source Map** (Step 9), and in an unattended run the refactor answers (Step 10).
 
 ### Step 9 — Complete the Source Map as the migration contract

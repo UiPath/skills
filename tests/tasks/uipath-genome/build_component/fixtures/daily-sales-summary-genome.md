@@ -12,9 +12,6 @@
 |---|---|
 | Written from | the process owner's description, 2026-12-02 |
 | Approved | 2026-12-02 by the process owner |
-| Built | not yet |
-| Deployed | nowhere |
-| Lists | written by the build |
 
 ## Overview
 
@@ -138,7 +135,3 @@ Not transactional: the run is one unit of work — it succeeds when the summary 
 - **Entry points:** DailySalesSummary takes no arguments; the trigger DailySales-Evening starts it.
 - **Runtime:** unattended.
 - **Kept out of the logs:** none named.
-
-## Record of the Build
-
-Not built yet.

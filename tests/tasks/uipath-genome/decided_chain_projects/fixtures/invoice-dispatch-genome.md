@@ -12,9 +12,6 @@
 |---|---|
 | Written from | the process owner's description, 2026-12-02 |
 | Approved | 2026-12-03 by the process owner |
-| Built | not yet |
-| Deployed | nowhere |
-| Lists | written by the build |
 
 ## Overview
 
@@ -176,7 +173,3 @@ flowchart TB
 - **Entry points:** each process's main workflow, run with no arguments; its outputs are the side effects in the Workflow. The Triggers table says what starts it.
 - **Runtime:** Windows, unattended.
 - **Kept out of the logs:** none.
-
-## Record of the Build
-
-Not built yet.

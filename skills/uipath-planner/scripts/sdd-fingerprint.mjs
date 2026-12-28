@@ -10,9 +10,8 @@
 // questions, written again from the genome after every write). A solution root SDD (`Project SDD role` root) is
 // hashed followed by each child SDD it lists, each normalized the same way. An SDD in another format (a PDF, a Word
 // file) is hashed whole.
-// A genome: sha256 of the genome with LF line endings, without its Status table and its `## Record of the Build`
-// section (what the build and a deploy write there changes nothing the genome says the automation does), a process
-// genome followed by each component genome its Components table links, in order, once each.
+// A genome: sha256 of the genome with LF line endings, without its Status table (an approval changes nothing the
+// genome says the automation does), a process genome followed by each component genome its Components table links, in order, once each.
 // check-genome.mjs imports both, and genomeRow: its strict profile fails a genome whose SDD changed since the genome
 // was written, and an SDD written from a genome that changed since. pdd-check.mjs fails such a PDD.
 //
@@ -26,7 +25,6 @@ import { pathToFileURL } from 'node:url';
 const LATE_ROWS = /^\|\s*\*\*(Tasks file|Genome)\*\*\s*\|.*\n?/gm;
 const OPEN_QUESTIONS = /^## Action Required\b[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gm;
 const STATUS_TABLE = /^\| *Status *\| *\| *\n(?:\|[^\n]*\n)*/m;  // its second heading is empty: no table of an item's statuses
-const BUILD_RECORD = /^## Record of the Build\b[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/m;
 const COMPONENT_LINK = /\]\(([^)\s]+-genome\.md)\)/g;
 const ROOT_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*root\s*\|/im;
 // children: every `*-sdd.md` link target or backticked path in the root, and every bare one in a table row or
@@ -49,7 +47,7 @@ function childRefs(text) {
 const lf = (text) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 const whole = (text) => lf(text).replace(LATE_ROWS, '');
 const normalize = (text) => whole(text).replace(OPEN_QUESTIONS, '');
-const specification = (text) => lf(text).replace(STATUS_TABLE, '').replace(BUILD_RECORD, '');
+const specification = (text) => lf(text).replace(STATUS_TABLE, '');
 
 function read(path, what, clean = normalize) {
     try {

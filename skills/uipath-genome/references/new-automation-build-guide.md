@@ -16,7 +16,8 @@ The genome holds what the automation does step by step, with the user's approval
 | builder | it builds test cases | [test-execution-guide.md](test-execution-guide.md) § Test cases, § Rules and § Test data — pipeline |
 | builder | Platform Dependencies holds a Data model objects table | [data-model-objects-guide.md](data-model-objects-guide.md), the sections it opens with |
 | builder | a step carries a Decision Capture block, or a component's Interface names the SDD it is built from | [genome-reading-guide.md](genome-reading-guide.md) § Components and § Interface |
-| builder | `Built` carries a date | [existing-project-guide.md](existing-project-guide.md) whole; the genome holds the answers to the questions it names |
+| builder | an `Approved change` row waits | [existing-project-guide.md](existing-project-guide.md) whole; the genome holds the answers to the questions it names |
+| this session, end | — | [handoff-guide.md](handoff-guide.md) |
 | builder, end | the target environment needs setup | [open-items-guide.md](open-items-guide.md) by sections: each headed "every file", and those of the UiPath services the automation uses |
 | this session, end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
 
@@ -40,7 +41,7 @@ The genome holds what the automation does step by step, with the user's approval
 ```text
 You build the automation <GENOME_MD> describes, in <PROJECTS_DIR>. Work with absolute paths and keep your working files in
 <WORK_DIR>.
-<Built carries a date: Change these projects for what the Approved change row names, or rows <D<N> to D<M>, per file> of Decided,
+<an Approved change row waits: Change these projects for what the row names,
 alone, in the workflows <those the change touches> and wherever its effect reaches in the runs before and after it. Copy
 them into <WORK_DIR> first, keep every other behaviour, and pack under a new version.>
 Read in one message: <GENOME_MD>, <the file of each project you build, where Components links one>, <the preferences file it names>, <each file of the request the automation works with>, and
@@ -79,21 +80,18 @@ The builder goes through the genome once more, statement by statement, against t
 
 **Several projects** are then joined: each row of Handoffs against what both projects declare (the name that is started, every value's name and type, which are required), and each shared table and queue against what every project writes and reads; one case of the genome followed from the first project to the last, run where that needs no deploy and read where it does, with the values as they arrive; then the solution is packed as § Wiring handoffs says. After any correction, one of § 4 included, the hand-overs it touches are checked and the solution is packed again.
 
-The builder writes `<slug>-handoff/open-items.md`, beside the projects and never inside one, when the environment needs anything before the first run. Where an application was not in reach, `live-checks.md` stands beside it: a row for each target and each result only that application can show, in the columns Screen (or system) | Element or step | Check | Why | Needs (read-only, or run) | State (open).
+The builder writes `open-items.md` in the hand-off folder when the environment needs anything before the first run. Where an application was not in reach, `live-checks.md` stands beside it: a row for each target and each result only that application can show, in the columns Screen (or system) | Element or step | Check | Why | Needs (read-only, or run) | State (open).
 
 ### 4. Hand over
 
 The questions the build raised go to the user, and the answers, with any correction the user makes later, into the projects. Where agents built them, the one whose projects an answer touches gets it, since it still holds them, the last one where it touches the projects of both, and this session opens the files only where a returned table and the genome do not agree. No second reader is started.
 
-Then it completes the genome in place, so that it reads as a description of the finished automation:
+Then it brings the genome, in place, to what was built, so that it reads as a description of the finished automation and holds nothing of the build itself: a line the build did otherwise is rewritten where it stands; a choice the build made that somebody maintaining it would ask about is a row of Decided; an `Approved change` row that was built comes out. A rule, a recipient or an outcome changes only on the user's yes.
 
-- a line the build did otherwise is rewritten where it stands; a rule, a recipient or an outcome changes only on the user's yes;
-- Record of the Build: the file each step stands in, from the builder's table; Checked: each acceptance criterion by its number, **run**, **read** or **not met** as the table has it after the last correction, and what else the runs showed;
-- Decided: each choice the build made that somebody maintaining it would ask about;
-- Status: `Built` with the date, the version, the path and the number of the last decision the projects hold, for each file of the genome, `Deployed`, and `Lists` with the paths of the lists written; an `Approved change` row that was built comes out.
+And it writes the hand-off folder's `README.md` as [handoff-guide.md](handoff-guide.md) says: Steps from the builder's table, each acceptance criterion by its number as the table has it after the last correction, what else the runs showed and what was not tried.
 
-**The final message:** what was built and where, what the runs showed, each acceptance criterion not met, what was not tried, what the user has to know or decide, and the paths of the genome and the lists. It ends with one question, skipped when the request answers it: **deploy it, with its triggers off or started, or not now?** The question names the tenant, and only the answer deploys anything. Offer started triggers only when the setup list leaves no sign-in or password to a person.
+**The final message:** what was built and where, what the runs showed, each acceptance criterion not met, what was not tried, what the user has to know or decide, and the paths of the genome and the hand-off folder. It ends with one question, skipped when the request answers it: **deploy it, with its triggers off or started, or not now?** The question names the tenant, and only the answer deploys anything. Offer started triggers only when the setup list leaves no sign-in or password to a person.
 
-**A change that was approved in the genome** (`Built` carries a date): the same steps, for what the `Approved change` row names, or the rows of Decided after the last decision `Built` names, the brief with its line for that; the projects are copied first, and each changed one packs under a new version. Where `Deployed` names a place, the setup list holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11). A live check still open stays open.
+**A change that was approved in the genome** (an `Approved change` row waits): the same steps, for what the row names, the brief with its line for that; the projects are copied first, and each changed one packs under a new version. Where the automation is deployed, the setup list holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11). A live check still open stays open.
 
-**The live checks, once the application can be reached:** ask which instance it is, whether the robot may run there and with which data, or only be looked at. The targets that are still placeholders are captured as [live-application-guide.md § Authored genomes — capturing targets live](live-application-guide.md) says, then the open rows are closed, the read-only ones first, the others once the steps of the setup list they need are done. Where the application does something the genome does not know, and it decides what is written, sent, paid or skipped, the user says what follows, as a row of Decided. Corrections go into the projects under new versions; the Record of the Build says what was confirmed, where and when, and `Built` names the last decision the projects now hold.
+**The live checks, once the application can be reached:** ask which instance it is, whether the robot may run there and with which data, or only be looked at. The targets that are still placeholders are captured as [live-application-guide.md § Authored genomes — capturing targets live](live-application-guide.md) says, then the open rows are closed, the read-only ones first, the others once the steps of the setup list they need are done. Where the application does something the genome does not know, and it decides what is written, sent, paid or skipped, the user says what follows, as a row of Decided. Corrections go into the projects under new versions; the README of the hand-off folder says what was confirmed, where and when, and names the last decision the projects now hold.

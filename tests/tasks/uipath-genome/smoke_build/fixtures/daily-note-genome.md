@@ -12,9 +12,6 @@
 |---|---|
 | Written from | the process owner's description, as written up on 2026-12-02 |
 | Approved | 2026-12-02 by the process owner |
-| Built | not yet |
-| Deployed | nowhere |
-| Lists | written by the build |
 
 ## Overview
 
@@ -99,7 +96,3 @@ Not transactional: the run is one unit of work — it succeeds when the note is 
 - **Entry points:** one, with no arguments, started by the trigger DailyNote-Morning
 - **Runtime:** unattended
 - **Kept out of the logs:** none
-
-## Record of the Build
-
-Not built yet.

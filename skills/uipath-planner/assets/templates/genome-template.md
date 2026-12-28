@@ -8,7 +8,7 @@
 
 > **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill.
 
-> Part of: {Process name} — {this component's part in it} *(only in a component of a process; the name as a markdown link to `../{process-slug}-genome.md`. Such a file has no Status, Conditions of the Build, Handoffs, Deployment or Record of the Build: the process genome's hold for it)*
+> Part of: {Process name} — {this component's part in it} *(only in a component of a process; the name as a markdown link to `../{process-slug}-genome.md`. Such a file has no Status, Conditions of the Build, Handoffs or Deployment: the process genome's hold for it)*
 
 > Designed in: [{SDD title}]({relative path}) · sdd-sha256 {SDD_FINGERPRINT} *(only when written from an agreed SDD)*
 
@@ -18,9 +18,6 @@
 |---|---|
 | Written from | {the request of YYYY-MM-DD and the path of each of its files; or {framework} {version}, {export or project}, {date}: `{path}`; other documents, each with what it settled} |
 | Approved | {"not yet", until the user says yes to the approval message; then YYYY-MM-DD by {role}} |
-| Built | {"not yet", or YYYY-MM-DD, version, `{path to the projects}`, decisions up to D{n}, of a process also each component's (`component 2: D{n}`)} |
-| Deployed | {"nowhere", or version, folder, since YYYY-MM-DD, and how that is known} |
-| Lists | {"written by the build", then the paths of `open-items.md` and `live-checks.md`} |
 | Approved change | {only while a change waits to be built: what it touches, in the form of the extracted genome guide § Source Map} |
 
 ## Overview
@@ -166,16 +163,6 @@
 - **Entry points:** {what each process starts with, and who or what starts it}
 - **Runtime:** {Windows | cross-platform | serverless; attended or unattended}
 - **Kept out of the logs:** {data, or none}
-
-## Record of the Build
-
-{"Not built yet." until the build writes it.}
-
-| Step or part | Built in | From the source |
-|---|---|---|
-| {N, or a range built in one file; of a process `component 2: 1–3`} | `{Project}/{File}` | {what it takes over; — for a new automation} |
-
-**Checked:** {what was validated and built; each acceptance criterion by its number (`component 2: 3`), with its result: run, read in the code, or not met; what else was run, and what was not tried}
 
 ## Source Map
 

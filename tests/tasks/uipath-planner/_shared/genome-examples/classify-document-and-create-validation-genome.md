@@ -12,9 +12,6 @@
 |---|---|
 | Written from | the request to classify documents and have a person check the uncertain ones |
 | Approved | not yet |
-| Built | not yet |
-| Deployed | nowhere |
-| Lists | written by the build |
 
 ## Overview
 
@@ -137,7 +134,3 @@ Not transactional: one item's work started per item by the caller that passes th
 - **Entry points:** the main workflow, started with `DocumentPath`
 - **Runtime:** Windows, unattended, with persistence while a task is open
 - **Kept out of the logs:** none
-
-## Record of the Build
-
-Not built yet.

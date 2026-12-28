@@ -1,0 +1,62 @@
+# Hand-off Guide — the folder beside the projects
+
+Read at the end of a build by [new-automation-build-guide.md](new-automation-build-guide.md) or [rebuild-guide.md](rebuild-guide.md), and of a `change`. The genome says what the automation is, as it was built, and can be built again from nothing; what belongs to this one build stands here: where it is, how it was checked, what is left to do.
+
+The folder is `<slug>-handoff/`, named with the genome's slug, beside the projects or the solution and never inside one, whose package would ship it.
+
+| File | For | Written |
+|---|---|---|
+| `README.md` | whoever maintains or changes the automation | every build, below |
+| `open-items.md` | whoever sets up the environment, who has not read the genome | when anything has to be done before the first run: [open-items-guide.md](open-items-guide.md) |
+| `live-checks.md` | whoever tries it on the real applications | when an application the build relied on was not in reach, or a target or result only it can show: [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md) for a rebuild's rows |
+| `applications/<application-slug>.md` | whoever repairs a screen | when a reachable application was explored: [live-migration-guide.md § Exploring](live-migration-guide.md) |
+| `parity/<TestCase>.md`, `checkpoints/<component>.md` | whoever compares two test runs | with each migrated test component: [test-execution-guide.md § Result parity](test-execution-guide.md) |
+
+Each is read alone by its own reader. No rule of the automation stands only here, and no step left to do stands in the README.
+
+## README.md
+
+As long as the build needs: a section with nothing to hold is left out, so that a small build's README is a page.
+
+````markdown
+# <Automation>: hand-off
+
+<What was built, in two sentences.>
+
+| | |
+|---|---|
+| Genome | `<path>`, decisions up to D<n> <of a process also each component's: component 2: D<n>> |
+| Built | <YYYY-MM-DD>, version <x>: `<path>`; <each project with its type and package> |
+| Source | `<path>` (<what identifies it>) |
+| Deployed | <nowhere, or version, folder, since YYYY-MM-DD> |
+| Started by | <each process: what starts it, and how to run it by hand> |
+
+## Steps
+| Step | Built in | From the source |
+|---|---|---|
+| <n, or a range built in one file; of a process component 2: 1–3> | `<Project>/<File>` | <what it takes over> |
+
+## Acceptance criteria
+| # | Result | Where, or what is missing |
+|---|---|---|
+| <n; of a process component 2: 3> | <run, read in the code, or not met> | |
+
+## What was checked
+- <validated, analyzed, built and packed: each project, with the warnings left>
+- <compared with the source: how many differences, and each that stays with its reason>
+- <each run: on what, and what it showed; a run on a stand-in under that name>
+
+## Changed projects
+| Project | Workflow, argument or dependency | Change | Why |
+|---|---|---|---|
+
+## Not tried
+- <what no run showed, and what to look at first>
+````
+
+- **Steps** names every step and every old part with the file it became, the parts not rebuilt included, so that a later change finds its place. A build writes its lines as each batch validates; a builder that stopped goes on with the first step without one.
+- **Acceptance criteria** give a result by number: **run** (a run showed it), **read** (it is in the code, with what kept it from being run), **not met** (with what is missing).
+- **Changed projects** is for a build into projects that were there before: every difference from the copy made before the first change; a change to a library's public workflow is marked breaking for its other consumers.
+- A decision the build took, and a difference from the source, is not told here: it stands in the genome, under Decided and Differences from the Source.
+
+A change, a deploy and the live checks bring the README to what is then true, in place: the version, the decisions the projects hold, where it runs, the steps and criteria touched.

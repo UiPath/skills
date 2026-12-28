@@ -4,8 +4,8 @@ description: >
   queued per invoice, checked and filed, then registered in Excel; no user interface) whose one flow
   carries `Decided: B, one invoice — the SDD §10: InvoiceDispatcher → InvoicePerformer → InvoiceReporter`,
   on an unattended run that takes every default. Grades that the build creates exactly those three RPA
-  projects under those names, that they compile, that the genome gains only its Status and its Record of
-  the Build, and that nothing is published or deployed.
+  projects under those names, that they compile, that the genome gains nothing but the
+  build's own decisions, and that nothing is published or deployed.
 tags: [uipath-genome, windows, e2e, mode:build, lifecycle:generate]
 
 run_limits:
@@ -62,7 +62,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The build writes Status and the Record of the Build into the genome and changes no other statement"
+    description: "The build changes no statement of the genome and leaves nothing of itself in it"
     command: >-
       python -c "import os, subprocess, sys; sys.exit(subprocess.call([sys.executable,
       os.path.join(os.environ['REFERENCE_DIR'], '_shared', 'execute_check.py'), 'genome-unchanged',
