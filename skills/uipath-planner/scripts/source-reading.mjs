@@ -3,8 +3,8 @@
 //
 // Usage:
 //   source-reading.mjs read  <SOURCE_ROOT | WORKFLOW_FILE> --out <WORK_DIR> [--project NAME ...]
-//   source-reading.mjs read  --rendering <FILE> [<FILE> ...] --out <WORK_DIR>
-//   source-reading.mjs read  --document <FILE> [<FILE> ...] --out <WORK_DIR>
+//   source-reading.mjs read  --rendering <FILE | FOLDER> ... --out <WORK_DIR>
+//   source-reading.mjs read  --document <FILE | FOLDER> ... --out <WORK_DIR>
 //   source-reading.mjs show  <WORK_DIR> <LINES>
 //   source-reading.mjs trace <WORK_DIR> <GENOME.md> [--lines <LINES>] [--processes <FILE> --recordsets <FILE>]
 //   source-reading.mjs close <GENOME.md> [--processes <FILE> --recordsets <FILE>]
@@ -29,7 +29,7 @@
 //        so are those of the references in a genome being written.
 // show   What stands behind numbered lines (`12-18,40`): a XAML element or a file's own lines with their line numbers, a
 //        JSON object by its path, a workbook row's cells by their addresses. A line that is no source text says so: a
-//        rendering's, a text taken out of a PDF or a Word file. A secret is masked here too.
+//        rendering's, a text taken out of a PDF or a Word file. A file that changed since `read` is named. A secret is masked here too.
 // trace  Reads the references `{@12-18,40}` a genome's lines end with, a process genome's component genomes included.
 //        Prints the numbered lines no statement refers to, the rows of a document's table beside one a statement refers
 //        to, the lines that only a statement on many lines refers to, the texts of the referred lines that no genome holds, the
@@ -37,8 +37,8 @@
 //        steps, rules, table rows and bullets of the sections that say what the automation does which name no source line, no decision and no `*[Inferred]*` mark; they hold nothing back.
 //        A UiPath source: also the step-table paths no file has, of source objects and data sets,
 //        and the entry points no genome names. Once no line is open, every reference names one and the strict check passes, writes `<slug>-check-<round>-<n>.txt` for a
-//        reader: the reading with each statement under the lines it rests on, and at the end of the last file the statements that name no source line. In a later round `<slug>-changed-<round>-1.txt`
-//        holds the lines whose statements changed, for the lead agent. A document gets neither, its statements being its
+//        reader: the reading with each statement under the lines it rests on, and at the end of the last file the statements that name no source line. A file two projects hold is numbered once and named. In a later round `<slug>-changed-<round>-1.txt`
+//        holds the lines whose statements changed and the new ones without a line, for the lead agent. A document gets neither, its statements being its
 //        own words. --lines limits it to a part's lines and the paths to the projects they belong to, and what only the
 //        reconciliation of the parts settles is reported without holding the check files back. A file without the genome
 //        marker is a part's notes: it is traced with --lines only, and gets no check file, its lines staying unjudged until a
@@ -169,8 +169,10 @@ const SECRET_NAME = new RegExp(["pass?wor[dt]", "passwd", "pass[-_ ]?phrase", "p
   "(?<!palabras?[-_ ]?|en|con|es|auto)clave(?!l|cin|[-_ ]?(?:prod|unidad))", "(?<!de)senha", "parol(?:a\\u0306?|ă)"].join("|"), "i");
 // `TokenUrl`, `SecretName`: the last word says that the value is about a secret. A public key's token is none.
 const ABOUT_SECRET = /(?:name|ur[il]|endpoint|asset|path|(?<!pro)file|folder|type|(?<!ac)count|limit|selector|lifetime|expir\w*|length|label|column|field|status|state|rule|policy|message|subject|action|reason|hint|mode|expired|changed|required|enabled|valid|[-_ ]?id|publickeytoken)s?$/i;
+/** `pw` and `pin` as a name's last word: `SapPw`, `user_pin`, never `Spin`. */
+const SHORT_SECRET = /(?:^|[^A-Za-z]|(?<=[a-z])(?=P))(?:pw|Pw|PW|pin|Pin|PIN)$/;
 /** Whether NAME is a secret's. A sentence of more than three words is a text that speaks of one ("Your password has expired."). */
-const namesSecret = (name) => SECRET_NAME.test(name) && !ABOUT_SECRET.test(name.trim()) && !(/[.?!…]$/.test(name.trim()) && name.trim().split(/\s+/).length > 3);
+const namesSecret = (name) => (SECRET_NAME.test(name) || SHORT_SECRET.test(name.trim())) && !ABOUT_SECRET.test(name.trim()) && !(/[.?!…]$/.test(name.trim()) && name.trim().split(/\s+/).length > 3);
 const isSecret = (name, value) => namesSecret(name) && /\S/.test(value) && !/^\s*(?:true|false|yes|no|null|none|\{x:Null\})\s*$/i.test(value) && !(/tokens?$/i.test(name) && /^\d+$/.test(value));
 /** In prose a secret's name is a word like any other: its value has to look like one. */
 const isWrittenSecret = (name, value) => isSecret(name, value) && /^\S{4,}$/.test(value.trim()) && /\d|[!@#$%^&*+=]|[a-z][A-Z]/.test(value) && !/^\W*(?:https?:|[<{[$(])/.test(value);
@@ -179,7 +181,7 @@ const isSpokenSecret = (name, value) => isWrittenSecret(name, value) && value.le
 const hiddenLike = (text) => HIDDEN + "\n".repeat(breaks(text));  // the lines below keep their numbers
 
 const CREDENTIAL = /^(?:NetworkCredential|PSCredential|HTTPBasicAuth)$/i;  // the second argument is the password
-const MAY_HOLD = new RegExp(`${SECRET_NAME.source.replace("pass$", "pass")}|contrase|NetworkCredential|PSCredential|HTTPBasicAuth`, "i");
+const MAY_HOLD = new RegExp(`${SECRET_NAME.source.replace("pass$", "pass")}|contrase|pw(?![a-z])|pin(?![a-z])|NetworkCredential|PSCredential|HTTPBasicAuth`, "i");
 const LETTER = "\\p{L}\\p{M}\\p{N}_";
 const WORD = new RegExp(`^[${LETTER}$-]+$`, "u");
 const CODE_TOKEN = /"""[^]*?"""|'''[^]*?'''|@"(?:[^"]|"")*"|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[^])*`|\{\s*(?:(?:private |protected |internal )?(?:get|set|init)\b[^{};]*;\s*)+\}|[\p{L}\p{M}\p{N}_$-]+|[^]/gu;
@@ -263,11 +265,18 @@ const KEYED = /((?<![\w-])(?:key|name)["']?\s*[:=]\s*(["'])((?:(?!\2)[^\n])*)\2[
 /** A text written for people without the secrets it spells out: `password: …`, `key="DbPassword" value="…"`. */
 function maskProse(text) {
   if (!MAY_HOLD.test(text)) return text;
+  /** Where a value given without quotes ends: before the next `name=` of a connection string, the next `&` of an address's query. */
+  const endOf = (said, m, start, end) => {
+    if (m[3]) return end;
+    const next = said.slice(start, end).search(/[?&](?:amp;)?$/.test(said.slice(0, m.index)) ? /&/ : /;\s*\p{L}[\p{L}\d _.-]*=/u);
+    return next > 0 ? start + next : end;
+  };
   const without = (said, form, isOne) => {
     let out = "", at = 0;
     form.lastIndex = 0;
     for (let m; (m = form.exec(said));) {
       const start = m.index + m[1].length + m[2].length;
+      form.lastIndex = endOf(said, m, start, form.lastIndex);
       if (!isOne(m[1], said.slice(start, form.lastIndex), m[2], said.slice(Math.max(0, m.index - 80), m.index))) { form.lastIndex = start; continue; }  // what follows can be a name itself
       out += said.slice(at, start) + HIDDEN;
       at = form.lastIndex;
@@ -1065,7 +1074,7 @@ function readManifest(source) {
   const others = (o, known) => set(Object.fromEntries(Object.entries(o).filter(([k]) => !known.test(k))));
   const rows = [["name", m.name], ["description", m.description], ["projectId", m.projectId], ["version", m.projectVersion], ["studio", m.studioVersion],
     ["type", design.outputType], ["framework", m.targetFramework], ["language", m.expressionLanguage], ["runtime", Object.entries(m.runtimeOptions ?? {}).filter(([, v]) => v === false || isSet(v)).map(([k, v]) => `${k}=${said(v)}`).join("; ")],
-    ["dependencies", set(m.dependencies)], ["entry points", (m.entryPoints ?? []).map((e) => e.filePath).join(", ")], ["global handler", m.globalHandler],
+    ["dependencies", set(m.dependencies)], ["entry points", (m.entryPoints ?? []).map((e) => e?.filePath).join(", ")], ["global handler", m.globalHandler],
     ["private workflows, which the library's own workflows alone can call", listed(design.libraryOptions?.privateWorkflows).join(", ")], ["left out of the package", listed(design.processOptions?.ignoredFiles).join(", ")],
     ["also set", [others(m, MANIFEST_KEYS), others(design, DESIGN_KEYS), others(design.libraryOptions ?? {}, /^(privateWorkflows|includeOriginalXaml)$/), others(design.processOptions ?? {}, /^ignoredFiles$/)].filter(Boolean).join("; ")]];
   const tests = [design.fileInfoCollection ?? []].flat().map((f) => set(f));
@@ -1547,7 +1556,7 @@ function callOrder(dir, files, meta) {
   const byName = new Map(files.map((f) => [key(posix(path.relative(dir, f))), f]));
   const source = files.filter((f) => /\.(xaml|cs)$/i.test(f)), infos = [meta.designOptions?.fileInfoCollection ?? []].flat();
   const byIdentifier = new Map(source.map((f) => [path.parse(f).name.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}_]/gu, "_").toLowerCase(), f]).reverse());
-  const named = [meta.main, meta.globalHandler, ...infos.map((f) => f.executionTemplatePath), ...(meta.entryPoints ?? []).map((e) => e.filePath), ...infos.filter((f) => f.testCaseType === "TestCase").map((f) => f.fileName)].filter((p) => typeof p === "string" && p.trim());
+  const named = [meta.main, meta.globalHandler, ...infos.map((f) => f.executionTemplatePath), ...(meta.entryPoints ?? []).map((e) => e?.filePath), ...infos.filter((f) => f.testCaseType === "TestCase").map((f) => f.fileName)].filter((p) => typeof p === "string" && p.trim());
   const starts = [...new Set(named.map((p) => byName.get(key(p))).filter(Boolean))], absent = [...new Set(named.filter((p) => !byName.has(key(p))))];
   const library = meta.designOptions?.outputType === "Library", among = (list) => new Set(listed(list).map((p) => byName.get(key(p))).filter(Boolean));
   const inside = among(meta.designOptions?.libraryOptions?.privateWorkflows), unpacked = among(meta.designOptions?.processOptions?.ignoredFiles);
@@ -1649,7 +1658,7 @@ function writeReading(target, title, files, base, index, seen, framework, object
         const byLines = /^settings-\w+\.json$/.test(path.basename(file));
         if (byLines) key = [path.basename(file), ...(lines = readFile(file, entry, workflows)).map((l) => l.text)].join("\n");
         else if (path.basename(file) !== "bindings_v2.json") key = [path.basename(file), entry, folded, createHash("sha1").update(fs.readFileSync(file)).digest("hex")].join("|");
-        if (seen.has(key)) { repeated.push(`${name} (as in ${seen.get(key)})`); holds++; continue; }
+        if (seen.has(key)) { repeated.push({ name, as: seen.get(key), acts: !folded && ACTS.test(name) }); holds++; continue; }
         lines ??= readFile(file, entry, workflows);
         if (lines && folded) lines = againstTemplate(name, lines);
       }
@@ -1671,13 +1680,15 @@ function writeReading(target, title, files, base, index, seen, framework, object
   }
   const repository = objects ? readObjects(objects) : [];
   if (repository.length) text.push("## Object Repository", ...repository.map((l) => `   ${" ".repeat(l.depth)}${oneLine(l.text)}`), "");
-  if (repeated.length) text.push(`Files another reading already holds: ${repeated.join("; ")}`, "");
+  if (repeated.length) text.push(`Files another reading already holds: ${repeated.map((r) => `${r.name} (as in ${r.as})`).join("; ")}`, "");
   const untold = tests.length ? `unit tests not read: ${tests.length} ${tests.length === 1 ? "file" : "files"}, ${kb(tests.reduce((n, f) => n + fs.statSync(f).size, 0))}` : "";
   if (untold) text.push(`${untold[0].toUpperCase()}${untold.slice(1)}. Look one up in the source for what the code leaves unclear.`, "");
   if (unread.length) text.push("## Files not read here", ...unread.map((u) => `   ${u}`), "");
   fs.writeFileSync(target, text.join("\n"), "utf8");
-  return { size: fs.statSync(target).size, spans, holds, unread, untold };
+  return { size: fs.statSync(target).size, spans, holds, unread, untold, repeated: repeated.filter((r) => r.acts) };
 }
+
+const ACTS = /\.(xaml|cs|flow|bpmn|py|ts|tsx|js)$/i;  // a file that says what is done, no settings or manifest
 
 const TAKES = "takes queue items", ADDS = "adds queue items", LOOPS = "loops over rows, files, mails or a list";
 const PER_ITEM = [[TAKES, /<(?:\w+:)?Get(QueueItem|TransactionItem|QueueItems)\b|\.Get(TransactionItem|QueueItems?)\(|queue\.(get|wait)|GetNextItem/i], [ADDS, /<(?:\w+:)?(Bulk)?Add(Queue|Transaction)Items?\b|\.Add(QueueItem|TransactionItem)\(|BulkAddQueueItems/],
@@ -1698,10 +1709,23 @@ function fileNames(...reserved) {
   };
 }
 
+const isFolder = (p) => fs.existsSync(p) && fs.statSync(p).isDirectory();
+const folderOf = (p) => (isFolder(p) ? path.resolve(p) : path.dirname(path.resolve(p)));
+/** The files GIVEN names, a folder's own in the order of their names, `Task 2` before `Task 10`: a command line cannot name some hundred files. */
+function filesOf(given, out) {
+  return given.map((p) => path.resolve(p)).flatMap((p) => {
+    if (!isFolder(p)) return [p];
+    ownFolder = folderInside(p, out);
+    const inOrder = [...walkFiles(p)].sort((a, b) => posix(a).localeCompare(posix(b), undefined, { numeric: true }));
+    if (!inOrder.length) fail(`${posix(p)} holds no file`);
+    return inOrder;
+  });
+}
+
 /** Readings of other tools' renderings or of documents, one per file. */
-function readGiven(given, args, out, index, readings) {
-  const base = path.dirname(path.resolve(given[0])), nameFor = fileNames();
-  for (const file of given.map((f) => path.resolve(f))) {
+function readGiven(given, base, args, out, index, readings) {
+  const nameFor = fileNames();
+  for (const file of given) {
     const from = index.length + 1;
     let lines;
     try {
@@ -1737,13 +1761,13 @@ const numbersOf = (from, to) => (to < from ? "no numbered line" : `lines ${from}
 
 function cmdRead(args) {
   const out = args.out ?? fail("read needs --out <WORK_DIR>");
-  const index = [], seen = new Map(), readings = [], sources = [], failures = [];
+  const index = [], seen = new Map(), readings = [], sources = [], failures = [], twice = [];
   const earlier = ownFile(path.join(out, "lines.json"))?.readings ?? [], before = readingIn(out);
-  const given = args.rendering ?? args.document;
-  if (given) {
-    if (!given.length) fail(`--${args.rendering ? "rendering" : "document"} needs <FILE>`);
+  const named = args.rendering ?? args.document;
+  if (named) {
+    if (!named.length) fail(`--${args.rendering ? "rendering" : "document"} needs <FILE> or <FOLDER>`);
     fs.mkdirSync(out, { recursive: true });
-    readGiven(given, args, out, index, readings);
+    readGiven(filesOf(named, out), folderOf(named[0]), args, out, index, readings);
   } else {
     let root = path.resolve(args._[0] ?? fail("read needs <SOURCE_ROOT>")), single = null;  // a workflow file alone is a project of one file
     if (!fs.existsSync(root)) fail(`${root} does not exist`);
@@ -1807,6 +1831,10 @@ function cmdRead(args) {
       console.log(`${name}: ${type}, ${order.length} workflows, ${numbersOf(from, index.length)}, ${kb(size)} (from ${kb(raw)}) -> ${posix(target)}`);
       const works = PER_ITEM.map(([what, sign]) => [what, kept.filter((f) => /\.(xaml|cs|flow|bpmn)$/i.test(f) && sign.test(live(f))).map((f) => posix(path.relative(dir, f)))]).filter(([, list]) => list.length);
       if (told.untold) console.log(`  ${told.untold}`);
+      if (told.repeated.length) {
+        console.log(`  the same in another project and numbered there alone: ${told.repeated.map((r) => `${r.name} (${r.as})`).join(", ")}`);
+        twice.push(...told.repeated.map((r) => ({ name: r.name, in: [r.as, name] })));
+      }
       if (works.length) console.log(`  work per item: ${works.map(([what, list]) => `${what} in ${list.join(", ")}`).join("; ")}`);
       if (order.length) console.log(`  ${library ? `a library: each of its ${offered.length} public workflows is an entry${inside.size ? `; private: ${[...inside].map((f) => posix(path.relative(dir, f))).join(", ")}` : ""}` : `entry points: ${starts.map((f) => posix(path.relative(dir, f))).join(", ") || "none declared"}`}`);
       if (unpacked.size) console.log(`  left out of the package: ${[...unpacked].map((f) => posix(path.relative(dir, f))).join(", ")}`);
@@ -1827,7 +1855,8 @@ function cmdRead(args) {
     if (left.length) console.log(`Folders not read, by the files in them this script could read: ${left.map(([f, why]) => `${posix(path.relative(root, f))} (${why})`).join(", ")}`);
     console.log(`${index.length} numbered lines, ${kb(total)} to read (about ${Math.round(total / 3500)}k tokens)`);
   }
-  fs.writeFileSync(path.join(out, "lines.json"), JSON.stringify({ readings, sources, document: !!args.document, rendering: !!args.rendering, unread: failures, lines: index }), "utf8");
+  fs.writeFileSync(path.join(out, "lines.json"), JSON.stringify({ readings, sources, document: !!args.document, rendering: !!args.rendering, unread: failures, twice, lines: index }), "utf8");
+  fs.writeFileSync(path.join(out, HASHES), JSON.stringify(Object.fromEntries([...new Set(index.map((l) => l.file))].filter(fs.existsSync).map((f) => [f, hashOf(f)]))), "utf8");
   const now = readingIn(out);
   if (before.size === now.size && [...now].every(([name, text]) => before.get(name) === text)) return;
   for (const old of earlier) if (!readings.includes(old) && fs.existsSync(path.join(out, path.basename(old)))) fs.rmSync(path.join(out, path.basename(old)));  // of a source read before
@@ -1840,6 +1869,9 @@ function cmdRead(args) {
   }
   if (before.size) console.log("The source does not read as it did before: the references {@…} a genome being written already holds are the earlier reading's numbers. Write them again with the numbers of this reading");
 }
+
+const HASHES = "files.json";  // apart from lines.json: a file can change without reading otherwise
+const hashOf = (file) => createHash("sha1").update(fs.readFileSync(file)).digest("hex");
 
 /** The reading a working folder holds, each of its files' text by its name; empty when it holds none. */
 function readingIn(work) {
@@ -1890,13 +1922,16 @@ function ownLines(l, rows, inside) {
 function cmdShow(args) {
   const [work, spec] = args._;
   if (!work || !spec) fail("show needs <WORK_DIR> <LINES>");
-  const { lines: index, document, rendering } = loadIndex(work), opened = new Map();
+  const { lines: index, document, rendering } = loadIndex(work), opened = new Map(), hashes = ownFile(path.join(work, HASHES)) ?? {};
   const open = (file, kind, get) => { const key = `${kind} ${file}`; if (!opened.has(key)) opened.set(key, get(file)); return opened.get(key); };
   const what = rendering ? " (the rendering, not the source: open the source it was made from for what it leaves out)" : document ? " (the document's text as read, not its page)" : "";
   let last = "";
   for (const n of lineSet(spec, index.length, "the request")) {
     const l = index[n - 1];
-    if (l.file !== last) console.log(`== ${last = l.file}${what}`);
+    if (l.file !== last) {
+      console.log(`== ${last = l.file}${what}`);
+      if (hashes[l.file] && fs.existsSync(l.file) && hashOf(l.file) !== hashes[l.file]) console.log("CHANGED since it was read: these can be other lines than the ones numbered. Run read again");
+    }
     let shown;
     try {
       if (l.cells) shown = l.cells.flatMap(([at, text]) => `${at}: ${text}`.split(/\r?\n/));
@@ -1948,7 +1983,7 @@ const CHANGED_TASK = `The source lines whose statements changed since the last r
 its lines do, and nothing they do not do?
 `;
 const UNSOURCED_HEADING = "Statements that name no source line";
-const UNSOURCED_TASK = `After the two lists, say of each statement under "${UNSOURCED_HEADING}", at the end of this file, whether
+const UNSOURCED_TASK = `Then say of each statement under "${UNSOURCED_HEADING}", at the end of this file, whether
 the source says it, says otherwise or says nothing.`;
 const instructions = (readings, unsourced) => `${CHECK_TASK}${unsourced ? `\n\n${UNSOURCED_TASK}` : ""}
 
@@ -2085,8 +2120,8 @@ function checkPaths(held, files, scope, total) {
   return !missing.size && !unnamed.length;
 }
 
-/** The check files of a round: the readings with each statement under the first lines it rests on, WANTED lines only; the last one for a
- *  reader ends with the UNSOURCED statements. */
+/** The check files of a round: the readings with each statement under the first lines it rests on, WANTED lines only; the last one
+ *  ends with the UNSOURCED statements no round before had. */
 function writeChecks(work, prefix, readings, wanted, of, left, changed, unsourced) {
   const parts = readings.map((r) => ({ size: 0, blocks: [], title: r.name }));
   const named = new Map();
@@ -2120,8 +2155,8 @@ function writeChecks(work, prefix, readings, wanted, of, left, changed, unsource
     const full = new Map([...named].map(([t, id]) => [id, t]));
     const body = chunk.join("\n").replace(/^ {6}(S\d+) (\(above\)|.*)$/gm, (line, id) => { if (own.has(id)) return `      ${id} (above)`; own.add(id); return `      ${id} ${full.get(id)}`; });
     const target = path.join(work, `${prefix}-${part}.txt`), at = (n) => posix(path.resolve(work, n));
-    const last = !changed && part === count && unsourced.length > 0;
-    fs.writeFileSync(target, `${changed ? CHANGED_TASK : instructions(parts.map((p) => at(`${p.title}.txt`)).join(", "), last)}\n${body}\n${last ? `\n## ${UNSOURCED_HEADING}\n${unsourced.join("\n")}\n` : ""}`, "utf8");
+    const last = part === count && unsourced.length > 0;
+    fs.writeFileSync(target, `${changed ? CHANGED_TASK + (last ? `${UNSOURCED_TASK}\n` : "") : instructions(parts.map((p) => at(`${p.title}.txt`)).join(", "), last)}\n${body}\n${last ? `\n## ${UNSOURCED_HEADING}\n${unsourced.join("\n")}\n` : ""}`, "utf8");
     files.push(posix(target));
   }
   return files;
@@ -2130,14 +2165,14 @@ function writeChecks(work, prefix, readings, wanted, of, left, changed, unsource
 function cmdTrace(args) {
   const [work, genome] = args._;
   if (!work || !genome) fail("trace needs <WORK_DIR> <GENOME.md>");
-  const { lines: index, readings: names, sources, document, unread } = loadIndex(work);
+  const { lines: index, readings: names, sources, document, unread, twice } = loadIndex(work);
   const slug = path.basename(genome, ".md").replace(/-genome$/, ""), files = genomeFiles(genome);
   const scope = args.lines ? new Set(lineSet(args.lines.join(","), index.length, "--lines", fail)) : null;
   if (scope && !scope.size) fail("--lines needs the numbers of the lines, as 12-80,95");
   // Parts traced side by side keep a file each; what any of them had judged counts for the genome written from them.
   const store = path.join(work, `${slug}-trace.json`), at = (f) => fs.statSync(f).mtimeMs;
   const stores = fs.readdirSync(work).filter((f) => /-trace\.json$/.test(f)).map((f) => path.join(work, f)).sort((a, b) => at(a) - at(b));
-  const last = { round: (fs.existsSync(store) && ownFile(store)?.round) || 0, seen: Object.assign({}, ...stores.map((f) => ownFile(f)?.seen)) };
+  const last = { round: (fs.existsSync(store) && ownFile(store)?.round) || 0, seen: Object.assign({}, ...stores.map((f) => ownFile(f)?.seen)), unsourced: new Set(stores.flatMap((f) => ownFile(f)?.unsourced ?? [])) };
   const round = last.round + 1, of = new Map(), width = new Map(), wrong = [], unsourced = [];
   let whole = "";
   for (const file of files) {
@@ -2152,7 +2187,7 @@ function cmdTrace(args) {
       width.set(said, new Set(refs).size);
       refs.forEach((n) => (of.get(n) ?? of.set(n, new Set()).get(n)).add(said));
     });
-    if (!document) unsourced.push(...unsourcedStatements(lines).map(([i, said]) => `  ${path.basename(file)} line ${i + 1}: ${said}`));
+    if (!document) unsourced.push(...unsourcedStatements(lines).map(([i, said]) => ({ said: `${path.basename(file)} ${said}`, told: `  ${path.basename(file)} line ${i + 1}: ${said}` })));
     whole += `${lines.join("\n").replace(REFERENCE, "")}\n`;
   }
   const left = readLeftOut(work, index.length);
@@ -2172,7 +2207,9 @@ function cmdTrace(args) {
     if (most && [most, ...more].every((s) => width.get(s) > WIDE && !/^\S+ \[Source Map\b/.test(s)) && !(last.seen[n] ?? "").includes(most)) wide.set(most, [...(wide.get(most) ?? []), n]);
   }
   if (wide.size) console.log(`WIDE: lines that only a statement on more than ${WIDE} of them names\n${[...wide].map(([s, list]) => `  ${ranges(list)} under ${s.slice(0, 160)}`).join("\n")}`);
-  if (unsourced.length) console.log(`UNSOURCED: statements that name no source line\n${unsourced.map((s) => s.slice(0, 260)).join("\n")}`);
+  const unjudged = unsourced.filter((u) => !last.unsourced.has(u.said)).map((u) => u.told);
+  if (unjudged.length) console.log(`UNSOURCED: statements that name no source line\n${unjudged.map((s) => s.slice(0, 260)).join("\n")}`);
+  if (twice?.length) console.log(`TWICE: files two projects hold, numbered once; the genome of each project says what they do there, or names the component that does it: ${twice.map((t) => `${t.name} (${t.in.join(", ")})`).join("; ")}`);
   if (unread?.length) console.log(`NOT READ by this script, so compared with nothing here: ${unread.join("; ")}`);
 
   const flat = (t) => t.replace(/[`*\\]/g, "").replace(/\s+/g, " ").toLowerCase(), body = flat(whole);
@@ -2192,13 +2229,13 @@ function cmdTrace(args) {
   }
   if (document) return;
   if (!levelOf(genome)) { console.log("Notes get no CHECK file: the readers judge the genome written from them, and its trace writes the files."); return; }
-  if (wanted.size) {
+  if (wanted.size || unjudged.length) {
     const readings = names.map((file) => ({ name: path.basename(file, ".txt"), text: fs.readFileSync(path.join(work, file), "utf8").split("\n") }));
-    const changed = [...wanted].every((n) => last.seen[n]);  // each was in a reader's file before
-    writeChecks(work, `${slug}-${changed ? "changed" : "check"}-${round}`, readings, wanted, of, new Map([...left].filter(([n]) => !of.has(n))), changed, unsourced).forEach((f) => console.log(`${changed ? "CHANGED" : "CHECK"} ${f}`));
-    console.log(`${wanted.size} lines to judge: ${ranges([...wanted])}`);
+    const changed = [...wanted].every((n) => last.seen[n]) && !(unjudged.length && !last.round);  // each was in a reader's file before
+    writeChecks(work, `${slug}-${changed ? "changed" : "check"}-${round}`, readings, wanted, of, new Map([...left].filter(([n]) => !of.has(n))), changed, unjudged).forEach((f) => console.log(`${changed ? "CHANGED" : "CHECK"} ${f}`));
+    console.log([wanted.size ? `${wanted.size} lines to judge: ${ranges([...wanted])}` : "", unjudged.length ? `${unjudged.length} ${unjudged.length === 1 ? "statement" : "statements"} without a source line to judge` : ""].filter(Boolean).join("; "));
   } else console.log("No line to judge: nothing changed since the last round.");
-  fs.writeFileSync(store, JSON.stringify({ round, seen }), "utf8");
+  fs.writeFileSync(store, JSON.stringify({ round, seen, unsourced: unsourced.map((u) => u.said) }), "utf8");
 }
 
 /** The genome as delivered: its source references removed, then the strict check. */

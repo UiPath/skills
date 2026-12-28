@@ -1834,7 +1834,8 @@ ENTRY_FORMS = ["(business outcome; answered by: the process owner; builds now: x
              "(material; answered by: whoever holds the source; until answered: a stop) — step 2"]
 VALUE_FORMS = ["(constant; default: none)", "(constant; default: `none`)", "(constant; default: None)", "(constant; default: **none**)", '(constant; default: "none")', "(constant; default:none)", "(constant; default: none given)",
           "(constant; default: 500, given 2026-12-20 by the process owner)", "(constant; default: `key`, not in the export)", "(constant; default: the value (row 5; row 6), not in the export)",
-          "(setting; default: none)", "(constant; default: nonexistent)", "(constant; default: 5) — the older one is not in the export"]
+          "(setting; default: none)", "(constant; default: nonexistent)", "(constant; default: 5) — the older one is not in the export",
+          "(constant; default: 500 for orders, none for returns)"]
 
 
 @pytest.mark.skipif(not shutil.which("bash"), reason="the build's search is a shell command")

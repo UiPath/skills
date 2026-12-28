@@ -35,12 +35,12 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 **A question is open in the genome.** The build starts on a genome with no open entry in its Open Decisions, in a change build, a refactor and an autonomous run too: a robot built on a default nobody confirmed does the wrong thing with real records. This lists what is open in a genome and its component genomes: every open entry but the two kinds the build settles itself, an SDD Build Assumption and a reading checked against the application ([execution-guide.md § 2.2](execution-guide.md)), and every constant with no default:
 
 ```bash
-grep -niE '^[0-9]+\. .*\((((business outcome|run behaviour|reading|material); answered by: )|constant; default: *([`*"]*none([^a-z]|$)|([^();]|\([^()]*\))*not in the export))' <GENOME_MD> <COMPONENT_GENOMES> | grep -viE 'SDD Build Assumption A|\(reading; .*; checked against the application\)'
+grep -niE '^[0-9]+\. .*\((((business outcome|run behaviour|reading|material); answered by: )|constant; default: *([`*"]*none([^a-z]|$)|([^();]|\([^()]*\))*(not in the export|, *none([^a-z]|$))))' <GENOME_MD> <COMPONENT_GENOMES> | grep -viE 'SDD Build Assumption A|\(reading; .*; checked against the application\)'
 ```
 
 - **Someone answers in this session:** ask every one before anything else — [configuration-questions-guide.md § Open decisions](configuration-questions-guide.md).
 - **Nobody can reply in this session, or an answer sits with someone else:** name each question with who answers it, and stop. The genome holds the questions; a readiness file is written when somebody asks to prepare the build, and in the third way. No waiver, default or deadline lets the build past one.
-- **An answer given could not be written into the genome:** an entry whose item is marked `Not applied:` stops the build with that reason, and is not asked again unchanged. In a genome the request keeps read-only, an entry counts as answered once this session or a file of answers holds the settling answer of the role it names.
+- **An answer given could not be written into the genome:** an entry whose item is marked `Not applied:` stops the build with that reason, and is not asked again unchanged. In a genome the request keeps read-only, or where `uipath-planner` is not installed, an entry counts as answered once this session or a file of answers holds the settling answer of the role it names.
 
 **A component genome the Components table links is missing on disk:** ask the user for its path — the one question about the source the build asks. When the user supplies none, report the missing path as an edit for `uipath-planner`, and stop.
 

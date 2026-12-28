@@ -78,10 +78,10 @@ One command writes the readings and prints the inventory: projects, readings wit
 
 ```bash
 SCRIPT read "<SOURCE_ROOT>" --out "<WORK_DIR>"                      # a UiPath source
-SCRIPT read --rendering <FILE> [<FILE> …] --out "<WORK_DIR>"        # another framework: the per-object renderings its source guide says to read, written for every object by one command loop into another folder
+SCRIPT read --rendering "<FOLDER>" --out "<WORK_DIR>"                # another framework: the per-object renderings its source guide says to read, written for every object by one command loop into this folder, which holds nothing else
 ```
 
-Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts: open the file for the rest, a sheet or a data file of which a reading holds the first rows included, where a rule or a table rests on it. A README or an instruction file (`AGENTS.md`) beside the source is evidence for the Overview and for how failures are handled.
+Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts, and `(secret, not shown)` can stand over a plain code (`Account key: 1000-200`): open the file for the rest, a sheet or a data file of which a reading holds the first rows included, where a rule or a table rests on it. A README or an instruction file (`AGENTS.md`) beside the source is evidence for the Overview and for how failures are handled.
 
 **The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md).
 
@@ -205,9 +205,10 @@ One run prints everything a script can find, the strict check of [SKILL.md § Ch
 | `NOT READ` — files the script could not read | Read and compare each yourself |
 | `REFERENCE`, `STEP TABLE`, `ENTRY` | Fix the reference, or the row (Step 9) |
 | `FAIL` | Fix the form |
-| `UNSOURCED` — statements that name no source line | Each is an answer, a decision or what follows from several lines: name its lines, its entry (`D3`) or take it out. What is left goes to the readers with the rest |
+| `UNSOURCED` — statements that name no source line | Each is an answer, a decision or what follows from several lines: name its lines, its entry (`D3`) or take it out. What is left is judged once, by the readers in the first round and by you in a later one |
+| `TWICE` — files two projects hold, numbered in the first alone | The genome of each project says what they do there, or names the component that does it: no `OPEN` line shows that one is missing |
 | `CHECK <file>`, once no `OPEN`, `REFERENCE`, `STEP TABLE`, `ENTRY` or `FAIL` is left, whatever else is printed beside it; a part's notes get none | A reader for each file, below |
-| `CHANGED <file>`, in a later round | Read it yourself and judge each statement against its lines, since a fix can state something the source does not do |
+| `CHANGED <file>`, in a later round | Read it yourself and judge each statement against its lines, a new one without a line against the source, since a fix can state something the source does not do |
 
 In the first round, follow the runs of [genome-questions-guide.md § What no single step shows](../shared/genome-questions-guide.md#what-no-single-step-shows). Settle in the same round what no script sees of [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md): code wording, a rule that only repeats a substep, a rule no criterion meets, a composite action with no contract.
 
