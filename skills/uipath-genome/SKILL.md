@@ -21,13 +21,13 @@ Three verbs: `build`; `change`, which alters a finished automation and then has 
    - **Test components** — a Components Type cell reading "Test-case group…", or `Test case:` steps.
    - **Packaging** — the process genome's Deployment "Packaging and route" line.
    - **Answers beside it** — the SDD and the readiness file beside the genome, read as answers whether or not the genome carries a `Designed in:` line, an SDD for its Action Required section alone ([configuration-questions-guide.md](references/configuration-questions-guide.md) rule 4a).
-2. **Open the verb's guide** and read it whole; of [build-guide.md](references/build-guide.md) § Which Way and § Start first, and the rest only when its table says so. The § Read Plan of the guide in hand names every other file and when it is read. Never work from memory of a guide.
+2. **Open the verb's guide** and read it whole. The § Read Plan of the guide in hand names every other file and when it is read. Never work from memory of a guide.
 
 ## Verbs
 
 | Verb | Input | Output | Guide |
 |---|---|---|---|
-| `build` | A `*-genome.md` | The projects, built through their owning skills; the genome completed as their record; a hand-off folder with the setup list and, where they are needed, the live checks | [build-guide.md](references/build-guide.md), whose § Which Way names the guide of the genome in hand |
+| `build` | A `*-genome.md` | The projects, built through their owning skills; the genome in line with them; a hand-off folder with the setup list and, where they are needed, the live checks | [build-guide.md](references/build-guide.md) |
 | `change` | A request to change what a finished automation does, its projects and its `*-genome.md` | The projects changed and packed under a new version, the genome in line with them, and a setup list and live checks where they are needed | [change-guide.md](references/change-guide.md) |
 | `prepare` | A `*-genome.md`, on the machine that will build it | The build's questions, asked as far as the user wants, then `<slug>-readiness.md` beside the genome with the answers, the questions still open, the genome edits discovery found, the build's tasks and the decisions still open; nothing built | [prepare-guide.md](references/prepare-guide.md) |
 
