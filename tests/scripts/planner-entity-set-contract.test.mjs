@@ -1,4 +1,5 @@
-// uipath-planner's entity-fields-check.mjs copies a project SDD's entity names and fields from two files of the
+// uipath-planner's entity-fields-check.mjs copies an SDD's entity names and fields, and counts the fields of each
+// object the entities carry by the `property` a field is traced to, from two files of the
 // data-model pack: the manifest uipath-ontology's Data-model mode writes (data-model-output-shapes-guide.md § Shape —
 // the manifest) and the result uipath-platform's compiler writes (entities-from-schema-guide.md § Responses). The
 // skills never read each other's files, so this test keeps the planner's reading in step with both: the manifest is
@@ -21,8 +22,16 @@ const manifest = section.match(/```json\r?\n([\s\S]*?)\r?\n```/)[1].replace(/<[A
 const SCHEMA = `Prefix(:=<https://acme.example/ontology/invoice-approval#>)
 Ontology(<https://acme.example/ontology/invoice-approval>
   Declaration(Class(:Invoice))
+  Declaration(DataProperty(:Invoice.Number))
+  Declaration(DataProperty(:Invoice.Total))
+  Declaration(DataProperty(:Invoice.Status))
+  Declaration(ObjectProperty(:Invoice.Supplier))
   Declaration(Class(:Supplier))
+  Declaration(DataProperty(:Supplier.Name))
+  Declaration(DataProperty(:Supplier.Country))
+  Declaration(DataProperty(:Supplier.Rating))
   Declaration(Class(:PaymentRun))
+  Declaration(DataProperty(:PaymentRun.Date))
 )
 `;
 const sdd = (tail) => `# Invoice approval
@@ -38,8 +47,6 @@ Ontology: schema.ofn
 Fields and links: see the model.
 
 ### Data Fabric entities
-
-Objects used: Invoice (reads, writes), Supplier (reads), PaymentRun (reads)
 
 ${tail}
 `;
@@ -87,26 +94,25 @@ test('with no result beside the schema the section names no entity', () => {
   assert.deepEqual(lines, [PENDING_LINE]);
 });
 
-test("the guide's manifest and the compiler's read-back give the entity rows", () => {
+test("the guide's manifest and the compiler's read-back give each object's entities and its covered fields", () => {
   const { dir, result } = pack();
   writeFileSync(join(dir, 'invoice-approval-result.json'), JSON.stringify(result));
   const { lines } = check(dir, PENDING_LINE);
+  // `SupplierId` carries a link and the two vendor ids are join keys: neither is a field of an object. `Rating` is
+  // stored in the native extension and read through the federated entity: one field of Supplier, counted once.
   assert.deepEqual(lines, [
-    '| Entity | Kind | Objects | Fields |',
-    '|---|---|---|---|',
-    '| Invoice | native | Invoice | InvoiceNumber: STRING(40) (required) = Invoice.Number, Total: DECIMAL(2) (required) = Invoice.Total, Status: CHOICE_SET_SINGLE InvoiceStatus = Invoice.Status, SupplierId: STRING(10) = Invoice.Supplier |',
-    '| SupplierRating | native | Supplier (extension) | VendorId: STRING(10) (required; unique), Rating: DECIMAL(0) = Supplier.Rating |',
-    '| Supplier | federated (read-only) | Supplier | VendorId ← Vendor.VendorId, Name ← Vendor.Name = Supplier.Name, Country ← Vendor.Country = Supplier.Country, RatingVendorId ← SupplierRating.VendorId, Rating ← SupplierRating.Rating = Supplier.Rating |',
-    '',
-    'No entity yet: PaymentRun.',
+    '| Object | Entities | Fields covered |',
+    '|---|---|---|',
+    '| Invoice | Invoice (native): InvoiceNumber, Total, Status | 3 of 3 |',
+    '| Supplier | Supplier (federated, read-only): Name, Country, Rating; SupplierRating (native, extension): Rating | 3 of 3 |',
+    '| PaymentRun | — | 0 of 1 |',
   ]);
   assert.deepEqual(check(dir, lines.join('\n')).fails, []);
 });
 
-test('an entity the compiler did not create is no row', () => {
+test('an entity the compiler did not create holds no object, and its fields are not covered', () => {
   const { dir, result } = pack({ created: (name) => name !== 'Supplier' });
   writeFileSync(join(dir, 'invoice-approval-result.json'), JSON.stringify(result));
   const { lines } = check(dir, PENDING_LINE);
-  assert.ok(lines.some((l) => l.startsWith('| SupplierRating |')));
-  assert.ok(!lines.some((l) => l.startsWith('| Supplier |')));
+  assert.ok(lines.includes('| Supplier | SupplierRating (native, extension): Rating | 1 of 3 (not covered: Name, Country) |'));
 });

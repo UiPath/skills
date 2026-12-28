@@ -67,7 +67,7 @@
 //           genome (`<slug>-sdd.md`, a process genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the
 //           genome's current genome-sha256; either SDD, and each child SDD it lists, whose Data model's fields and
 //           links listing, when it has one, is a solution overview's and matches the model its `Ontology:` line names
-//           (data-model-check.mjs), and whose `### Data Fabric entities` names only the entities and fields the
+//           (data-model-check.mjs), and whose `### Data Fabric entities` holds only the entities, fields and counts the
 //           created entity set holds (entity-fields-check.mjs; an SDD that still holds the pending line once the
 //           entities exist is a NOTE, not a failure); a component
 //           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
@@ -691,7 +691,7 @@ function buildAssumptionIds(design) {
 
 /** strict: the two copies an SDD and each child SDD it lists may hold. The fields and links listing of a Data model is
  * a copy of the model: one the model has moved away from fails, as does one in an SDD that is no solution overview.
- * `### Data Fabric entities` is a copy of the created entity set: an entity or a field the build did not produce
+ * `### Data Fabric entities` is a copy of the created entity set: an entity, a field or a count the build did not produce
  * fails; a section that still holds the pending line once the entities exist is a NOTE, since recording them is the
  * user's to decline. */
 function checkSddCopies(sdd, named, r) {

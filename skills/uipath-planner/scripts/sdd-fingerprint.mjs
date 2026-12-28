@@ -7,9 +7,9 @@
 //
 // An SDD: sha256 of the SDD with LF line endings, without its `Genome` handoff row (written after the SDD is
 // agreed), an older SDD's `Tasks file` row, the `| Object | Fields | Links |` listing of its Data model section (a
-// copy of the model, written again when the model changes), what follows the `Objects used:` line of its Data Fabric
-// entities (the pending line, or the entity table and its `No entity yet:` line, with the blank lines around them: a
-// copy of the created entity set) and
+// copy of the model, written again when the model changes), the pending line or the `| Object | Entities | Fields
+// covered |` table of its Data Fabric entities, with the blank lines of that section (a copy of the created entity
+// set) and
 // its `## Action Required — SME Review Items` section (the open questions, written again from the genome after every
 // write). A solution root SDD (`Project SDD role` root) is hashed followed by each child SDD it lists, each
 // normalized the same way.
@@ -28,10 +28,9 @@ import { pathToFileURL } from 'node:url';
 const LATE_ROWS = /^\|\s*\*\*(Tasks file|Genome)\*\*\s*\|.*\n?/gm;
 // the listing data-model-check.mjs prints: this header and no other column, then its rows
 const MODEL_LISTING = /^[ \t]*\|\s*Object\s*\|\s*Fields\s*\|\s*Links\s*\|[ \t]*\n(?:[ \t]*\|[^\n]*(?:\n|(?![\s\S])))*/gim;
-// entity-fields-check.mjs writes these lines under `Objects used:`: the pending line, or the entity table, then `No entity yet:`
+// entity-fields-check.mjs writes these lines into `### Data Fabric entities`: the pending line, or the entity table
 const ENTITY_PENDING = 'Entities: written once the entity set is created.';
-const ENTITY_HEADER = /^\|\s*Entity\s*\|\s*Kind\s*\|\s*Objects\s*\|\s*Fields\s*\|$/i;
-const OBJECTS_USED = /^[ \t]*Objects used:[^\n]*(?:\n|(?![\s\S]))/im;
+const ENTITY_HEADER = /^\|\s*Object\s*\|\s*Entities\s*\|\s*Fields covered\s*\|$/i;
 const OPEN_QUESTIONS = /^## Action Required\b[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gm;
 const COMPONENT_LINK = /\]\(([^)\s]+-genome\.md)\)/g;
 const ROOT_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*root\s*\|/im;
@@ -65,21 +64,19 @@ function inSection(text, title, edit) {
 /** Without the fields and links listing of `### Data model`: a table of that header anywhere else is design. */
 const withoutListing = (text) => inSection(text, 'Data model', (body) => body.replace(MODEL_LISTING, ''));
 
-/** Without what follows the `Objects used:` line of `### Data Fabric entities`: the pending line, or the entity table
- * and its `No entity yet:` line, with the blank lines around them, however they are indented. */
+/** Without what the build writes into `### Data Fabric entities`: the pending line, or the entity table, with the
+ * section's blank lines, however they are indented. Every other line of the section is design and stays: a project
+ * SDD's `Objects used:` line and the line that points at the solution overview. */
 function withoutEntitySet(text) {
     return inSection(text, 'Data Fabric entities', (body) => {
-        const used = body.match(OBJECTS_USED);
-        if (!used) return body;
-        const from = used.index + used[0].length;
         const kept = [];
         let inTable = false;
-        for (const line of body.slice(from).split('\n')) {
+        for (const line of body.split('\n')) {
             const t = line.trim();
             inTable = t.startsWith('|') && (inTable || ENTITY_HEADER.test(t));
-            if (!inTable && t && t !== ENTITY_PENDING && !t.startsWith('No entity yet:')) kept.push(line);
+            if (!inTable && t && t !== ENTITY_PENDING) kept.push(line);
         }
-        return body.slice(0, from) + kept.join('\n') + (kept.length ? '\n' : '');
+        return kept.join('\n') + (kept.length ? '\n' : '');
     });
 }
 

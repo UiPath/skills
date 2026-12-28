@@ -110,14 +110,16 @@ function own(text, from, to, nested) {
   return { text: out, bare: out.replace(/"((?:\\.|[^"\\])*)"|'(?:\\.|[^'\\])*'/g, (literal, body) => (/^-?\d+(\.\d+)?$/.test(body ?? "") ? literal : '""')) };
 }
 
-/** The model as the listing shows it: [{ name, fields: [entry], links: [entry] }], one per class, in the schema's order. */
+/** The model as the listing shows it: [{ name, fields: [entry], links: [entry], properties: [{ property, name }] }],
+ * one per class, in the schema's order. `properties` holds each field of `fields` as the schema names it (`property`,
+ * the local name of its IRI) and as the listing shows it (`name`): entity-fields-check.mjs counts them. */
 export function readModel(schemaPath, constraintsPath) {
   const ofn = readText(schemaPath).replace(/"(?:\\.|[^"\\])*"/g, '""');
   const shape = constraintsPath ? shapes(readText(constraintsPath)) : new Map();
   const classes = axioms(ofn, "Declaration\\(\\s*Class", 1).map(([c]) => local(c));
   const pairs = (keyword) => new Map(axioms(ofn, keyword, 2).map(([p, v]) => [local(p), v]));
   const functional = new Set(axioms(ofn, "FunctionalObjectProperty", 1).map(([p]) => local(p)));
-  const objects = new Map(classes.map((name) => [name, { name, fields: [], links: [] }]));
+  const objects = new Map(classes.map((name) => [name, { name, fields: [], links: [], properties: [] }]));
   const place = (property, domains) => {
     const domain = domains.has(property) ? local(domains.get(property)) : property.split(".")[0];
     const object = objects.get(domain);
@@ -131,6 +133,7 @@ export function readModel(schemaPath, constraintsPath) {
     if (!object) continue;
     const s = shape.get(property);
     const type = dataRanges.get(property) ?? s?.datatype;
+    object.properties.push({ property, name });
     object.fields.push(`${name}${type ? `: ${typeName(type)}` : ""}${tail([...(s?.min >= 1 ? ["required"] : []), ...(s?.bounds ?? [])])}`);
   }
   const [linkDomains, linkRanges] = [pairs("ObjectPropertyDomain"), pairs("ObjectPropertyRange")];

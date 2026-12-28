@@ -224,13 +224,17 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ### Data Fabric entities
 
-<!-- Optional: keep the section only when an ontology ships (this SDD's `Ontology:` line, or the solution overview SDD's) and this project reads or writes an object of the model; otherwise delete it. `Objects used:` names each object this project reads or writes. The table is copied from the created entity set, never derived from the model, and the build reads the tenant: no entity or field name the set does not hold. Until the build has created the set, write the line `Entities: written once the entity set is created.` in place of the table. Rules: sdd-data-model-guide.md rule 8. -->
+<!-- Optional: keep the section only when an ontology ships; otherwise delete it. It shows how the entities the build creates cover the model's objects; the build never reads it. Keep one of two forms (sdd-data-model-guide.md rule 8).
+     This SDD's own `### Data model` has the `Ontology:` line (a single project's SDD): keep the table and delete the two lines under it. Copy the table from the created entity set, never derive it from the model: no entity, field or count the set does not give. Fields covered is `<N> of <T>`: of the object's T fields in the model, the N that at least one entity of the row carries. Until the build has created the set, write the line `Entities: written once the entity set is created.` in place of the table.
+     A project SDD of a solution, whose project reads or writes an object of the model: delete the table and keep the two lines under it. The solution overview SDD holds the table. -->
+
+| Object | Entities | Fields covered |
+|---|---|---|
+| <OBJECT_NAME> | <ENTITY_NAME> (<native / federated, read-only / existing>): <FIELD>, …; … | <N> of <T> |
 
 Objects used: <OBJECT_NAME> (<reads / writes / reads, writes>), …
 
-| Entity | Kind | Objects | Fields |
-|---|---|---|---|
-| <ENTITY_NAME> | <native / federated (read-only) / existing> | <OBJECT_NAME> | <FIELD>: <TYPE>, … |
+Entities: see the solution overview SDD.
 
 ---
 
