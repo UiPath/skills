@@ -23,17 +23,21 @@
 //        without a `.uipx` also the outermost folders with a `package.json` or `pyproject.toml`; a workflow file given alone
 //        is a project of one file. Nothing outside the source root is read, nor the `--out` folder inside it: a listed project
 //        that lies outside is named. The unit tests of a project of code are counted, not read. A file it cannot read, a damaged one included, is listed in its reading with the reason.
-//        Exit 2 when nothing could be read or `--project` names no project. A `left-out.txt` of an earlier reading is renamed
-//        to `left-out.txt.old`: its line numbers are that reading's.
+//        Exit 2 when nothing could be read or `--project` names no project. A source that reads as it did before keeps its
+//        `left-out.txt`, what `trace` has judged and the check files. Of one that reads otherwise, the last two are removed,
+//        `left-out.txt` is renamed to `left-out.txt.old`, its line numbers being the earlier reading's, and a line says that
+//        so are those of the references in a genome being written.
 // show   What stands behind numbered lines (`12-18,40`): a XAML element or a file's own lines with their line numbers, a
 //        JSON object by its path, a workbook row's cells by their addresses. A line that is no source text says so: a
 //        rendering's, a text taken out of a PDF or a Word file. A secret is masked here too.
 // trace  Reads the references `{@12-18,40}` a genome's lines end with, a process genome's component genomes included.
 //        Prints the numbered lines no statement refers to, the rows of a document's table beside one a statement refers
 //        to, the lines that only a statement on many lines refers to, the texts of the referred lines that no genome holds, the
-//        references that name no line, the files `read` could not read, and the strict check's findings. A UiPath source: also the step-table paths no file has, of source objects and data sets,
+//        references that name no line, the files `read` could not read, and the strict check's findings. A UiPath source or a rendering: also the
+//        steps, rules, table rows and bullets of the sections that say what the automation does which name no source line, no decision and no `*[Inferred]*` mark; they hold nothing back.
+//        A UiPath source: also the step-table paths no file has, of source objects and data sets,
 //        and the entry points no genome names. Once no line is open, every reference names one and the strict check passes, writes `<slug>-check-<round>-<n>.txt` for a
-//        reader: the reading with each statement under the lines it rests on. In a later round `<slug>-changed-<round>-1.txt`
+//        reader: the reading with each statement under the lines it rests on, and at the end of the last file the statements that name no source line. In a later round `<slug>-changed-<round>-1.txt`
 //        holds the lines whose statements changed, for the lead agent. A document gets neither, its statements being its
 //        own words. --lines limits it to a part's lines and the paths to the projects they belong to, and what only the
 //        reconciliation of the parts settles is reported without holding the check files back. A file without the genome
@@ -1734,7 +1738,7 @@ const numbersOf = (from, to) => (to < from ? "no numbered line" : `lines ${from}
 function cmdRead(args) {
   const out = args.out ?? fail("read needs --out <WORK_DIR>");
   const index = [], seen = new Map(), readings = [], sources = [], failures = [];
-  const earlier = ownFile(path.join(out, "lines.json"))?.readings ?? [];
+  const earlier = ownFile(path.join(out, "lines.json"))?.readings ?? [], before = readingIn(out);
   const given = args.rendering ?? args.document;
   if (given) {
     if (!given.length) fail(`--${args.rendering ? "rendering" : "document"} needs <FILE>`);
@@ -1824,6 +1828,8 @@ function cmdRead(args) {
     console.log(`${index.length} numbered lines, ${kb(total)} to read (about ${Math.round(total / 3500)}k tokens)`);
   }
   fs.writeFileSync(path.join(out, "lines.json"), JSON.stringify({ readings, sources, document: !!args.document, rendering: !!args.rendering, unread: failures, lines: index }), "utf8");
+  const now = readingIn(out);
+  if (before.size === now.size && [...now].every(([name, text]) => before.get(name) === text)) return;
   for (const old of earlier) if (!readings.includes(old) && fs.existsSync(path.join(out, path.basename(old)))) fs.rmSync(path.join(out, path.basename(old)));  // of a source read before
   for (const old of fs.readdirSync(out)) {
     if (/(^|-)trace\.json$|-(check|changed)-\d+-\d+\.txt$/.test(old)) fs.rmSync(path.join(out, old));
@@ -1832,6 +1838,13 @@ function cmdRead(args) {
       console.log(`${old} gave its reasons by the line numbers of an earlier reading and no longer applies: it is now ${old}.old. Write the reasons that still hold again, with the numbers of this reading`);
     }
   }
+  if (before.size) console.log("The source does not read as it did before: the references {@…} a genome being written already holds are the earlier reading's numbers. Write them again with the numbers of this reading");
+}
+
+/** The reading a working folder holds, each of its files' text by its name; empty when it holds none. */
+function readingIn(work) {
+  const names = ownFile(path.join(work, "lines.json"))?.readings;
+  return new Map(names ? ["lines.json", ...names].map((name) => path.join(work, path.basename(name))).filter(fs.existsSync).map((file) => [path.basename(file), fs.readFileSync(file, "utf8")]) : []);
 }
 
 const LEFT_OUT = /(^|-)left-out\.txt$/;
@@ -1912,8 +1925,8 @@ specification written from them. Someone will rebuild the automation from the st
 Make two lists.
 
 WRONG: a statement that claims something its lines do not do, or widens or narrows it; a line whose statements lose a
-condition, an operand, a boundary, a default, a wait, a count, an order, a literal text or format, or what is done to
-which control or window; a line marked "left out" that changes what the automation does. Not wrong: plain words for a
+condition, an operand, a rounding, a boundary, a default, a wait, a count, an order, a literal text or format, or what is
+done to which control or window; a line marked "left out" that changes what the automation does. Not wrong: plain words for a
 control, an activity or a variable; no selector, designer name or type; a fact another statement carries; "as in the
 template" lines.
 
@@ -1927,12 +1940,17 @@ otherwise. Take each workflow, page, task or component in turn and ask of it:
    still runs?
 4. What it receives, holds or returns that nothing uses, and which values stay empty or at the value they start with?
 5. How a text, a path, a number or a list is put together or compared, where another language would do it otherwise?
+6. What a single line chooses without a word in its statements: which of two rows wins, what an empty value counts as,
+   which errors a handler takes?
 Follow a value into the workflow that is called and back to the caller. State the answer the lines give, never a question
 or advice; where they give none, leave the point out.`;
 const CHANGED_TASK = `The source lines whose statements changed since the last round, each with its statements. Does every statement say what
 its lines do, and nothing they do not do?
 `;
-const instructions = (readings) => `${CHECK_TASK}
+const UNSOURCED_HEADING = "Statements that name no source line";
+const UNSOURCED_TASK = `After the two lists, say of each statement under "${UNSOURCED_HEADING}", at the end of this file, whether
+the source says it, says otherwise or says nothing.`;
+const instructions = (readings, unsourced) => `${CHECK_TASK}${unsourced ? `\n\n${UNSOURCED_TASK}` : ""}
 
 The rest of the source may be judged from another file: nothing is missing because this one ends. Open ${readings}
 for a workflow called from here, or a line you cannot judge.
@@ -1967,6 +1985,23 @@ function statement(lines, i) {
     if (lines[k].trim() && d < depth) { above.unshift(clean(lines[k]).slice(0, 120)); depth = d; }
   }
   return `[${above.join(" > ")}] ${own}`;
+}
+
+const BEHAVIOUR_SECTION = /^## (?:Workflow|Business Rules|Error Handling)\b/;
+const LISTED = /^\s*(?:\d+\.|[a-z]{1,2}\.|[-*])\s+\S/;  // a step, a substep, a rule or another bullet
+const SOURCED_OR_DECIDED = /\{@|\*\[Inferred|\((?:ruling open:\s*|process\s+)?D\d+(?:\s*,\s*D\d+)*\)/;  // a guess has its mark, a decision its number
+const STUB_OR_WITHDRAWN = /^\s*(?:\d+\.|[a-z]{1,2}\.|[-*])\s+(?:Withdrawn:|None\.|No business rules beyond|No error handling:)|\|\s*Withdrawn:/;
+/** The statements of a genome file's LINES that say what the automation does and that nothing stands behind: [index, statement]. */
+function unsourcedStatements(lines) {
+  const found = [];
+  let inside = false, row = 0;  // of the table the line stands in: 1 its header, 2 the rule under it
+  lines.forEach((text, i) => {
+    row = text.trim().startsWith("|") ? row + 1 : 0;
+    if (/^## /.test(text)) inside = BEHAVIOUR_SECTION.test(text);
+    const states = row ? row > 2 && /[\p{L}\p{N}]/u.test(text) : LISTED.test(text);
+    if (inside && states && !SOURCED_OR_DECIDED.test(text) && !STUB_OR_WITHDRAWN.test(text)) found.push([i, statement(lines, i)]);
+  });
+  return found;
 }
 
 /** What a text spells out: its pieces with a word in them, cut at the values it inserts. */
@@ -2050,8 +2085,9 @@ function checkPaths(held, files, scope, total) {
   return !missing.size && !unnamed.length;
 }
 
-/** The check files of a round: the readings with each statement under the first lines it rests on, WANTED lines only. */
-function writeChecks(work, prefix, readings, wanted, of, left, changed) {
+/** The check files of a round: the readings with each statement under the first lines it rests on, WANTED lines only; the last one for a
+ *  reader ends with the UNSOURCED statements. */
+function writeChecks(work, prefix, readings, wanted, of, left, changed, unsourced) {
   const parts = readings.map((r) => ({ size: 0, blocks: [], title: r.name }));
   const named = new Map();
   readings.forEach((reading, k) => {
@@ -2084,7 +2120,8 @@ function writeChecks(work, prefix, readings, wanted, of, left, changed) {
     const full = new Map([...named].map(([t, id]) => [id, t]));
     const body = chunk.join("\n").replace(/^ {6}(S\d+) (\(above\)|.*)$/gm, (line, id) => { if (own.has(id)) return `      ${id} (above)`; own.add(id); return `      ${id} ${full.get(id)}`; });
     const target = path.join(work, `${prefix}-${part}.txt`), at = (n) => posix(path.resolve(work, n));
-    fs.writeFileSync(target, `${changed ? CHANGED_TASK : instructions(parts.map((p) => at(`${p.title}.txt`)).join(", "))}\n${body}\n`, "utf8");
+    const last = !changed && part === count && unsourced.length > 0;
+    fs.writeFileSync(target, `${changed ? CHANGED_TASK : instructions(parts.map((p) => at(`${p.title}.txt`)).join(", "), last)}\n${body}\n${last ? `\n## ${UNSOURCED_HEADING}\n${unsourced.join("\n")}\n` : ""}`, "utf8");
     files.push(posix(target));
   }
   return files;
@@ -2101,7 +2138,7 @@ function cmdTrace(args) {
   const store = path.join(work, `${slug}-trace.json`), at = (f) => fs.statSync(f).mtimeMs;
   const stores = fs.readdirSync(work).filter((f) => /-trace\.json$/.test(f)).map((f) => path.join(work, f)).sort((a, b) => at(a) - at(b));
   const last = { round: (fs.existsSync(store) && ownFile(store)?.round) || 0, seen: Object.assign({}, ...stores.map((f) => ownFile(f)?.seen)) };
-  const round = last.round + 1, of = new Map(), width = new Map(), wrong = [];
+  const round = last.round + 1, of = new Map(), width = new Map(), wrong = [], unsourced = [];
   let whole = "";
   for (const file of files) {
     const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
@@ -2115,6 +2152,7 @@ function cmdTrace(args) {
       width.set(said, new Set(refs).size);
       refs.forEach((n) => (of.get(n) ?? of.set(n, new Set()).get(n)).add(said));
     });
+    if (!document) unsourced.push(...unsourcedStatements(lines).map(([i, said]) => `  ${path.basename(file)} line ${i + 1}: ${said}`));
     whole += `${lines.join("\n").replace(REFERENCE, "")}\n`;
   }
   const left = readLeftOut(work, index.length);
@@ -2134,6 +2172,7 @@ function cmdTrace(args) {
     if (most && [most, ...more].every((s) => width.get(s) > WIDE && !/^\S+ \[Source Map\b/.test(s)) && !(last.seen[n] ?? "").includes(most)) wide.set(most, [...(wide.get(most) ?? []), n]);
   }
   if (wide.size) console.log(`WIDE: lines that only a statement on more than ${WIDE} of them names\n${[...wide].map(([s, list]) => `  ${ranges(list)} under ${s.slice(0, 160)}`).join("\n")}`);
+  if (unsourced.length) console.log(`UNSOURCED: statements that name no source line\n${unsourced.map((s) => s.slice(0, 260)).join("\n")}`);
   if (unread?.length) console.log(`NOT READ by this script, so compared with nothing here: ${unread.join("; ")}`);
 
   const flat = (t) => t.replace(/[`*\\]/g, "").replace(/\s+/g, " ").toLowerCase(), body = flat(whole);
@@ -2156,7 +2195,7 @@ function cmdTrace(args) {
   if (wanted.size) {
     const readings = names.map((file) => ({ name: path.basename(file, ".txt"), text: fs.readFileSync(path.join(work, file), "utf8").split("\n") }));
     const changed = [...wanted].every((n) => last.seen[n]);  // each was in a reader's file before
-    writeChecks(work, `${slug}-${changed ? "changed" : "check"}-${round}`, readings, wanted, of, new Map([...left].filter(([n]) => !of.has(n))), changed).forEach((f) => console.log(`${changed ? "CHANGED" : "CHECK"} ${f}`));
+    writeChecks(work, `${slug}-${changed ? "changed" : "check"}-${round}`, readings, wanted, of, new Map([...left].filter(([n]) => !of.has(n))), changed, unsourced).forEach((f) => console.log(`${changed ? "CHANGED" : "CHECK"} ${f}`));
     console.log(`${wanted.size} lines to judge: ${ranges([...wanted])}`);
   } else console.log("No line to judge: nothing changed since the last round.");
   fs.writeFileSync(store, JSON.stringify({ round, seen }), "utf8");

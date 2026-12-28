@@ -27,7 +27,7 @@ Runs when the extraction guide's sizing (its Step 3) plans parts. Extraction's o
    - the names of lanes, environments and every platform resource, one credential asset per login account ([genome-format-guide.md § Platform Dependencies](genome-format-guide.md));
    - the questions that are process-wide, asked only in the process genome;
    - the owner of each helper that several components call;
-   - in an unattended run, the refactor answers ([extract-guide.md](../extract/extract-guide.md) Step 10): each component's target, and what is retired or folded;
+   - the answers of [extract-guide.md](../extract/extract-guide.md) Step 1, the unused parts that are taken by name among them, and, in an unattended run, the refactor answers (its Step 10): each component's target, and what is retired or folded;
    - each part's finding-id prefix, so ids stay unique within a component's Source Map.
 
    Parts never rerun an export-wide command or the reading command, whose line numbers every part cites. They read their lines of the readings, and the source itself only to verify suspected defects ([defect-verification-guide.md](defect-verification-guide.md)).
