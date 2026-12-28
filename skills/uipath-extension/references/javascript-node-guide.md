@@ -30,7 +30,7 @@ Check `JobResult` status and output arguments. The first run can populate an emp
 
 ## Files and connections
 
-Declare a file input or output as a `JobAttachment` with `x-uipath-resource-kind: "JobAttachment"`. Preview adoption again after adding the first attachment to obtain `maestro/connection.ts`. A connection input does not need the helper. Call the connection with `executeHttp()` or `executeActivity()` from `@uipath/uipath-typescript/connections`. When the job handler's `JobContext` is narrower than the generated helper's `FunctionContext`, use the helper's declared context type.
+Declare a file input or output as a `JobAttachment` with `x-uipath-resource-kind: "JobAttachment"`. Preview adoption again after adding the first attachment to obtain `maestro/connection.ts`. A connection input does not need the helper. Call the connection with `executeHttp()` or `executeActivity()` from `@uipath/uipath-typescript/connections`. Adoption does not add that package. Add `@uipath/uipath-typescript` to `dependencies` if it is missing, and resolve it from the same registry as the other lockfile entries. When the job handler's `JobContext` is narrower than the generated helper's `FunctionContext`, use the helper's declared context type.
 
 ```ts
 import type { FunctionContext } from "@uipath/coded-functions-js-sdk";
