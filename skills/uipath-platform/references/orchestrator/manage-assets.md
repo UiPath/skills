@@ -118,7 +118,7 @@ The response includes the resolved value based on the current user's context (re
 
 `AllowDirectApiAccess: true` on the asset does not reliably change this: on staging the read still comes back blank, so the CLI masks it. The CLI returns a credential unmasked only when Orchestrator actually sends its username or password. Orchestrators without this setting send no `AllowDirectApiAccess` field; treat that as `false`.
 
-On a masked read the `Instructions` say to pass an executor key, or to ask an Orchestrator admin whether the asset should allow direct API access. When the setting is already on, they name only the executor key. Turning the setting on lets every signed-in caller read the credential and may still not unmask this read, so never turn it on yourself (newer CLI builds have `--allow-direct-api-access` on `assets create` and `assets update`); leave it to the user or their admin. With an executor key, the read returns the real value:
+On a masked read the `Instructions` give two ways to the real value: enable direct API access for the asset (Access Scope "Automations and API") and read it through the Orchestrator API, or pass an executor key to this command. When the setting is already on, they name only the executor key. Enabling it lets every signed-in caller read the credential, and `get-asset-value` may still mask it, so ask the user before you change it (newer CLI builds have `--allow-direct-api-access` on `assets create` and `assets update`). With an executor key, the read returns the real value:
 
 ```bash
 uip or assets get-asset-value <asset-key> \
