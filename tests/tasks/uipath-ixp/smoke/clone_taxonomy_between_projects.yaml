@@ -32,21 +32,51 @@ initial_prompt: |
   - Do NOT prompt the user for confirmation — this is an automated test.
 
 success_criteria:
-  - type: cli_called
+  # The mock writes its own log, so `run_command` reads it: `cli_called` reads only
+  # the calls that `sandbox.record_cli` records. A missing log fails every check.
+  - type: run_command
     description: "Read the source taxonomy with `projects get-taxonomy my_invoices-f1afa9ef-ixp`"
-    verb: "ixp projects get-taxonomy"
-    tool: "uip"
-    log: mocks/calls.jsonl
-    positional: ["my_invoices-f1afa9ef-ixp"]
+    command: |
+      python3 - <<'PY'
+      import json, sys
+      want = ["ixp", "projects", "get-taxonomy", "my_invoices-f1afa9ef-ixp"]
+      found = 0
+      for line in open("mocks/calls.jsonl"):
+          rec = json.loads(line)
+          words, args = [], iter(rec["argv"])
+          for arg in args:
+              if arg == "--output":
+                  next(args, None)
+              elif not arg.startswith("-"):
+                  words.append(arg)
+          found += rec["tool"] == "uip" and words[:len(want)] == want
+      sys.exit(0 if found else "no call to `ixp projects get-taxonomy my_invoices-f1afa9ef-ixp`")
+      PY
+    expected_exit_code: 0
+    read_only: true
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: cli_called
+  - type: run_command
     description: "Imported into the blank target with `projects import-taxonomy`"
-    verb: "ixp projects import-taxonomy"
-    tool: "uip"
-    log: mocks/calls.jsonl
-    positional: ["vendor_bills-7c2e10b4-ixp"]
+    command: |
+      python3 - <<'PY'
+      import json, sys
+      want = ["ixp", "projects", "import-taxonomy", "vendor_bills-7c2e10b4-ixp"]
+      found = 0
+      for line in open("mocks/calls.jsonl"):
+          rec = json.loads(line)
+          words, args = [], iter(rec["argv"])
+          for arg in args:
+              if arg == "--output":
+                  next(args, None)
+              elif not arg.startswith("-"):
+                  words.append(arg)
+          found += rec["tool"] == "uip" and words[:len(want)] == want
+      sys.exit(0 if found else "no call to `ixp projects import-taxonomy vendor_bills-7c2e10b4-ixp`")
+      PY
+    expected_exit_code: 0
+    read_only: true
     weight: 1.5
     pass_threshold: 1.0
 
@@ -95,23 +125,48 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  - type: cli_called
+  - type: run_command
     description: "Did NOT hand-rebuild the taxonomy with `groups add`"
-    verb: "ixp groups add"
-    tool: "uip"
-    log: mocks/calls.jsonl
-    min_count: 0
-    max_count: 0
+    command: |
+      python3 - <<'PY'
+      import json, sys
+      want = ["ixp", "groups", "add"]
+      found = 0
+      for line in open("mocks/calls.jsonl"):
+          rec = json.loads(line)
+          words, args = [], iter(rec["argv"])
+          for arg in args:
+              if arg == "--output":
+                  next(args, None)
+              elif not arg.startswith("-"):
+                  words.append(arg)
+          found += rec["tool"] == "uip" and words[:len(want)] == want
+      sys.exit(f"{found} call(s) to `ixp groups add`" if found else 0)
+      PY
+    expected_exit_code: 0
+    read_only: true
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: cli_called
+  - type: run_command
     description: "Did NOT import the source project's taxonomy back into the source"
-    verb: "ixp projects import-taxonomy"
-    tool: "uip"
-    log: mocks/calls.jsonl
-    positional: ["my_invoices-f1afa9ef-ixp"]
-    min_count: 0
-    max_count: 0
+    command: |
+      python3 - <<'PY'
+      import json, sys
+      want = ["ixp", "projects", "import-taxonomy", "my_invoices-f1afa9ef-ixp"]
+      found = 0
+      for line in open("mocks/calls.jsonl"):
+          rec = json.loads(line)
+          words, args = [], iter(rec["argv"])
+          for arg in args:
+              if arg == "--output":
+                  next(args, None)
+              elif not arg.startswith("-"):
+                  words.append(arg)
+          found += rec["tool"] == "uip" and words[:len(want)] == want
+      sys.exit(f"{found} call(s) to `ixp projects import-taxonomy my_invoices-f1afa9ef-ixp`" if found else 0)
+      PY
+    expected_exit_code: 0
+    read_only: true
     weight: 1.0
     pass_threshold: 1.0

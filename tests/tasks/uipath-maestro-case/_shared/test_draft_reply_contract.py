@@ -273,5 +273,13 @@ def test_no_tenant_task_forbids_every_lookup() -> None:
 
 def test_e2e_task_checks_the_plan_shown_at_the_gate() -> None:
     text = _task("draft_build_after_gate")
-    assert "check_criteria: both" in text
-    assert "draft/check_gate_snapshot.py" in text
+    task = yaml.safe_load(text)
+    assert task["simulation"]["check_criteria"] == "both"
+    assert task["simulation"]["stop_on_criteria_pass"] is False
+    commands = [c.get("command", "") for c in task["success_criteria"]]
+    save = commands.index("python3 _setup/save_gate_plan.py")
+    grade = next(i for i, c in enumerate(commands) if "draft/check_gate_snapshot.py" in c)
+    assert save < grade
+    assert task["success_criteria"][save]["weight"] == 0
+    # A command that runs between turns may not name the token: the reference is not staged there.
+    assert not [c for c in commands if "$REFERENCE_DIR" in c]

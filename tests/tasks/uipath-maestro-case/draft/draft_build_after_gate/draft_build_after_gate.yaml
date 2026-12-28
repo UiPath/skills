@@ -194,10 +194,24 @@ success_criteria:
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list each
       failed item by number and quote the offending line.
 
-  # Runs after every turn: the first run saves the plan the gate showed.
+  # Runs after every turn: the first run that finds a plan saves it, so the check
+  # below can compare the final build with it. Keep it before that check.
+  - type: run_command
+    description: "Advisory: the plan files are saved after the first turn that has them"
+    command: "python3 _setup/save_gate_plan.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 0
+
+  # The next three commands read REFERENCE_DIR at run time (`printenv`) because
+  # newer coder_eval versions stage the reference for the final grade only, and
+  # refuse `$REFERENCE_DIR` in a command that also runs between turns. There the
+  # three fail between turns, which is harmless: `stop_on_criteria_pass` is false,
+  # so the dialog goes on, and the final grade runs them again with the reference.
   - type: run_command
     description: "The plan shown at the gate was a skeleton of blank boxes, and the built plan keeps its stages and tasks"
-    command: "python3 $REFERENCE_DIR/draft/check_gate_snapshot.py"
+    command: 'python3 "$(printenv REFERENCE_DIR)/draft/check_gate_snapshot.py"'
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
@@ -205,7 +219,7 @@ success_criteria:
 
   - type: run_command
     description: "The built case validates and every task is built"
-    command: "python3 $REFERENCE_DIR/draft/check_draft_word_build.py"
+    command: 'python3 "$(printenv REFERENCE_DIR)/draft/check_draft_word_build.py"'
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -213,7 +227,7 @@ success_criteria:
 
   - type: run_command
     description: "Build it replaced every blank box with the real task and dropped the [Kind] suffix"
-    command: "python3 $REFERENCE_DIR/_shared/check_no_blank_boxes.py"
+    command: 'python3 "$(printenv REFERENCE_DIR)/_shared/check_no_blank_boxes.py"'
     timeout: 60
     expected_exit_code: 0
     weight: 2.0

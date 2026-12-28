@@ -3,7 +3,7 @@
 
 Overlays the base mock_template (list it SECOND in template_sources so this file
 wins). Python, not sh like the other overlays, because it must write the
-`calls.jsonl` record `cli_called` reads (`log: mocks/calls.jsonl`), and sh
+`mocks/calls.jsonl` record the task's `run_command` criteria read, and sh
 cannot emit argv as JSON. It writes no `calls.log`.
 
 Serves the source project the way the CLI does:
