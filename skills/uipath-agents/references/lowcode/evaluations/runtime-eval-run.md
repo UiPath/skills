@@ -40,10 +40,24 @@ uip or processes get <process-key> --all-fields --output json
 2. **Process already has evaluators or eval sets:** reuse the `WorkloadId` in the output of [evaluator list](#evaluator-list) or [eval-set list](#eval-set-list), even when it is the process key. If both IDs appear, use the one of the eval set you are extending.
 3. If the command's `--help` does not say `--workload-id` defaults to the process key, the `uip` is older and requires it. Pass the process key for a Flow or BPMN process. It also does not print `WorkloadId` for evaluators and eval sets: update `uip` before adding to an agent that already has evals.
 4. **`ProjectKey` empty or all zeros, and the agent has no evals yet:** stop and ask the user for the agent ID. Do not omit `--workload-id`: the command succeeds and stores the evals under the process key.
-5. The workload ID cannot be changed later. To move to another one, in this order:
-   1. Create the evaluators, then the eval set.
-   2. Create every data point again in the new set, with its simulations. A new set starts empty.
-   3. Create the schedule again for the new set, then delete the old schedule after the user confirms. `schedule update --eval-set-id` cannot move it to a set under another workload ID, and the old schedule keeps running the old set.
+5. The workload ID cannot be changed later. To use another one, follow [Move evals to another workload ID](#move-evals-to-another-workload-id).
+
+### Move evals to another workload ID
+
+Nothing is copied: create everything again, in this order. Do not run or schedule the new set before step 4 is done.
+
+1. **Collect what the CLI does not print.** Get these from the agent project files, Studio Web, or the user. Never guess them, scores change:
+   - Evaluator config (prompt, model, target key).
+   - Per-evaluator criteria of each data point.
+   - Simulations stored on the eval set itself. Ask the user to check the old set in Studio Web.
+2. Create the evaluators. `evaluator create` gives each a new `ExternalId`.
+3. Create the eval set with the new `ExternalId`s in `--evaluator-refs`.
+4. Create every data point in the new set. Key `--evaluation-criterias` by the new `ExternalId`s. In `--simulations`, pass the data point's own entries plus the old set's entries; for the same `componentId`, keep the data point's. Without the set's entries, those components run for real.
+5. Move the schedule. `schedule update --eval-set-id` cannot point it at a set under another workload ID.
+   1. Run `schedule get` on the old one. Note cron, status, and, when printed, name and end time. Pause it, so both do not run.
+   2. Create the new one with the same cron, plus `--name` and `--end-date` if `schedule create --help` shows them. Without an end date it stops after one month: tell the user.
+   3. Pause the new one if the old one was paused; a new schedule starts active.
+   4. Delete the old one after the user confirms.
 
 ---
 
@@ -140,7 +154,7 @@ uip eval execute-and-evaluate \
 
 ## Simulatable Components
 
-List what a run can simulate: an agent's tools, escalations, and MCP tools, or the steps of a Flow or BPMN process.
+List what a run can simulate: an agent's tools, escalations, and context indexes, or the connector, agent, and human steps of a Flow or BPMN process (BPMN: also the processes it starts).
 
 ### simulatable-components list
 
@@ -160,7 +174,7 @@ uip eval simulatable-components list \
 | `--process-version` | No | Semantic version; defaults to latest deployed version |
 | `--tenant` | No | UiPath tenant name |
 
-Output code: `SimulatableComponentList`. Each component has: Id, Name, Description, ComponentType (agent: `tool`, `escalation`, `mcpTool`; Flow or BPMN: `connector`, `agent`, `hitl`; BPMN also `process`), SubType, IsEnabled, OutputSchema (when available).
+Output code: `SimulatableComponentList`. Each component has: Id, Name, Description, ComponentType (agent: `tool`, `escalation`, `context`, with MCP tools as `tool` and SubType `Mcp`; Flow or BPMN: `connector`, `agent`, `hitl`; BPMN also `process`), SubType, IsEnabled, OutputSchema (when available).
 
 Use component IDs from this command when configuring `--simulations` on evaluations.
 
@@ -174,7 +188,11 @@ Pass the `ProcessType` that `uip or processes list` shows for the process. Same 
 | Flow | `Flow` or `FlowAutomate` |
 | BPMN process | `ProcessOrchestration` |
 
-> **An empty list does not mean there is nothing to simulate.** With a missing or wrong `--process-type`, a Flow or BPMN process gives an empty list and no error, and a run without simulations then sends real emails or writes real data. If the list is empty, check `--process-type` before any run.
+> **A step without a simulation runs for real: it sends emails and writes data.** Before every run of a Flow or BPMN process:
+>
+> 1. **Check `--process-type`.** A missing or wrong value can give an empty list, an incomplete list, or an error. An empty list does not mean there is nothing to simulate.
+> 2. **Compare the list with the steps of the process.** It leaves out other steps that act on real systems, such as HTTP requests, queue items, and Data Fabric writes. For Flow it also leaves out RPA processes and API workflows. Tell the user which steps will run for real and get a confirmation.
+> 3. **Before scheduling, check that the service simulates scheduled runs.** On an older Agents service, scheduled Flow and BPMN runs ignore simulations, even when a manual run is simulated. First schedule a set whose only simulated step is harmless and check that the result shows its mock value. If you cannot check, do not schedule: stop and tell the user.
 >
 > If the `--help` of this command does not show `--process-type`, the `uip` is older and does not list Flow or BPMN steps. Update `uip` first. If no update is available, stop and tell the user which steps would run for real.
 
@@ -511,7 +529,7 @@ For LLM strategy (default), `outputSchema` is auto-resolved from the simulatable
 | `componentType` | Yes | `ComponentType` from `simulatable-components list` |
 | `simulationStrategy` | No | `0` (Llm), `1` (Mockito), `2` (Static) |
 | `simulationInstruction` | No | LLM instructions for generating response |
-| `mockValue` | No | Fixed return value for Static strategy |
+| `mockValue` | No | Fixed return value for Static strategy. Flow or BPMN step: replaces the whole result, so match the component's `OutputSchema`; a connector's answer goes under `response`, e.g. `{"response":{"ok":true}}`. Another shape gives null outputs or fails the job. |
 | `outputSchema` | No | Auto-resolved for LLM; pass manually to override |
 | `behaviors` | No | Rule-based behaviors for Mockito strategy |
 | `childSimulations` | No | Nested simulations for child components |
@@ -522,6 +540,8 @@ Eval-set mode `execute-and-evaluate` passes stored simulations through automatic
 - The eval set's own simulations, on every evaluation. For the same `componentId`, the evaluation's entry wins.
 
 > **Older `uip` ignores the eval set's own simulations and runs those components for real, with no warning.** A mocked tool can then send real emails or write real data. Update `uip` before the run, or put the simulation on each evaluation.
+>
+> `evaluation update --simulations` replaces the whole list. Read the current one with `evaluation get` first, and pass old and new entries together, with camelCase keys as in the table above.
 
 If it fails with `The eval set has a stored simulation that cannot run`, nothing was submitted. Fix the set's simulations in Studio Web, or update `uip`.
 
