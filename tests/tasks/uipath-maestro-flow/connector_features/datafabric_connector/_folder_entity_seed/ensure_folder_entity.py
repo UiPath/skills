@@ -1,7 +1,7 @@
 """Ensure a Data Fabric entity exists in a folder, for a task whose activity
 picks it on a solution-resource picker (`folderEntityName`).
 
-The Flow, BPMN and Case Data Fabric tasks all mount this one copy at `_setup`.
+The Flow, BPMN, Case and API Workflow Data Fabric tasks all mount this one copy at `_setup`.
 
 Idempotent — used from a task's `pre_run` block:
 

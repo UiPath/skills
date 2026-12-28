@@ -446,7 +446,7 @@ Sample output (Outlook `getNewestEmail`, `--operation List`):
 }
 ```
 
-For every entry with `required: true`, confirm the stub's emitted activity has a value at `with.<location>Parameters.<name>`. Re-stub with `--inputs '{"<name>":"<value>"}'` or hand-edit. See [connector-activity-discovery.md — Required-field cross-check](connector-activity-discovery.md#required-field-cross-check) and [troubleshooting.md](troubleshooting.md#required-request-field-dropped-by-registry-stub).
+For every entry with `required: true`, confirm the stub's emitted activity has a value at `with.<location>Parameters.<name>`. Re-stub with `--inputs '{"<name>":"<value>"}'` or set the value at `with.<location>Parameters.<name>`. See [connector-activity-discovery.md — Required-field cross-check](connector-activity-discovery.md#required-field-cross-check) and [troubleshooting.md](troubleshooting.md#required-request-field-dropped-by-registry-stub).
 
 <!--skill-flavor:local-solution-lifecycle:start-->
 ## `uip solution init`
