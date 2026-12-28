@@ -796,6 +796,7 @@ def test_every_case_of_a_switch_and_an_annotation_written_as_an_element_are_told
     assert 'note="Told to finance ⏎ every evening"' in text
 
 
+HIDDEN = "(secret, not shown)"
 OTHER_NUMBERS = "The source does not read as it did before: the references {@…} a genome being written already holds are the earlier reading's numbers"
 
 
@@ -1549,7 +1550,12 @@ def test_the_last_check_file_asks_about_the_unsourced_statements(tmp_path, examp
     assert "[Workflow] 6. **Filter duplicates**" in listed and "A reported event ID is never re-sent" in listed and "The rates follow" not in listed
     genome.write_text(genome.read_text(encoding="utf-8").replace("their base", "the base"), encoding="utf-8")
     again = run("trace", tmp_path / "work", genome).stdout
-    assert heading not in Path(re.search(r"^CHANGED (.+)$", again, re.M)[1]).read_text(encoding="utf-8") and UNSOURCED in again
+    assert heading not in Path(re.search(r"^CHANGED (.+)$", again, re.M)[1]).read_text(encoding="utf-8") and UNSOURCED not in again, "judged in the round before"
+    genome.write_text(genome.read_text(encoding="utf-8").replace("## Business Rules\n", "## Business Rules\n\n### General\n- A credit note above 900 is paid twice. (BR-99)\n", 1), encoding="utf-8")
+    third = run("trace", tmp_path / "work", genome, ok=False).stdout
+    told = Path(re.search(r"^CHANGED (.+)$", third, re.M)[1]).read_text(encoding="utf-8") if "CHANGED" in third else third
+    assert "paid twice" in third.split(UNSOURCED, 1)[1] and "Filter duplicates" not in third.split(UNSOURCED, 1)[1].split("Strict check")[0]
+    assert heading in told and "paid twice" in told and "1 statement without a source line to judge" in third, third
 
 
 def test_parts_traced_side_by_side_keep_what_each_had_judged(reading, tmp_path, example):
@@ -1659,3 +1665,58 @@ def test_a_manifest_that_is_a_link_gives_nothing_of_the_file_it_leads_to(tmp_pat
         pytest.skip("this machine makes no links to files")
     out, texts = read(tmp_path / "Bot", tmp_path / "work")
     assert list(texts) == ["Bot"] and "Hi" in texts["Bot"] and "lsewhere" not in out + texts["Bot"] and "another folder" not in texts["Bot"], out
+
+
+@pytest.mark.parametrize("said, kept", [
+    ("Server=sql01;User Id=svc;Password=Abc123!x;Database=Orders;Encrypt=True", ";Database=Orders;Encrypt=True"),
+    ("Password=Abc123!x; Initial Catalog=Orders", "; Initial Catalog=Orders"),
+    ("https://portal.example/open?token=abc123DEF&customer=77&page=2", "&customer=77&page=2"),
+    ("https://portal.example/open?a=1&token=abc123DEF&page=2#top", "&page=2#top")])
+def test_masking_a_secret_keeps_what_follows_it(tmp_path, said, kept):
+    write(tmp_path, {"in/a.txt": f"Connect with {said}\n", "in/b.json": json.dumps({"db": said}), "in/c.xml": f"<add value=\"{said.replace('&', '&amp;')}\" />\n"})
+    for name in ("a.txt", "b.json", "c.xml"):
+        run("read", "--rendering", tmp_path / "in" / name, "--out", tmp_path / name[0])
+        text = next((tmp_path / name[0]).glob("*.txt")).read_text(encoding="utf-8").replace("&amp;", "&")
+        assert HIDDEN + kept in text and "Abc123" not in text and "abc123" not in text, text
+
+
+def test_a_secret_that_holds_an_ampersand_or_a_semicolon_goes_whole(tmp_path):
+    write(tmp_path, {"a.txt": "Password=Abc1&cd=12 at night\nPassword=\"Ab1;x=3\";Database=Orders\n"})
+    run("read", "--rendering", tmp_path / "a.txt", "--out", tmp_path / "w")
+    text = (tmp_path / "w" / "a.txt").read_text(encoding="utf-8")
+    assert "cd=12" not in text and "x=3" not in text and "Database=Orders" in text, text
+
+
+def test_pw_and_pin_are_names_of_secrets_at_the_end_of_a_name_alone(tmp_path):
+    write(tmp_path, {"a.json": json.dumps({"SapPw": "Kx81m!", "user_pin": "4711a", "Spin": "left9", "PinColor": "red1"})})
+    run("read", "--rendering", tmp_path / "a.json", "--out", tmp_path / "w")
+    text = (tmp_path / "w" / "a.txt").read_text(encoding="utf-8")
+    assert "Kx81m" not in text and "4711a" not in text and "left9" in text and "red1" in text, text
+
+
+def test_a_folder_of_renderings_is_read_in_the_order_of_its_names(tmp_path):
+    write(tmp_path, {f"in/Task {n}.txt": f"Step of task {n}\n" for n in (1, 2, 10)})
+    out = run("read", "--rendering", tmp_path / "in", "--out", tmp_path / "in" / "work").stdout
+    assert re.findall(r"Task-(\d+)\.txt: lines", out) == ["1", "2", "10"], out
+    again = run("read", "--rendering", tmp_path / "in", "--out", tmp_path / "in" / "work").stdout
+    assert "work" not in "".join(re.findall(r"^(.*)not read", again, re.M)) and again.count(": lines") == 3, "its own readings are none of the renderings"
+    (tmp_path / "none").mkdir()
+    assert "holds no file" in run("read", "--rendering", tmp_path / "none", "--out", tmp_path / "w2", ok=False).stderr
+
+
+def test_a_file_two_projects_hold_is_named_for_both(tmp_path, example):
+    root = tmp_path / "both"
+    for name in ("A", "B"):
+        make(root / name, {"Main.xaml": MAIN.replace("Run started", f"Run {name} started"), "Steps/Post.xaml": POST}, name=name)
+    out, _ = read(root, tmp_path / "work")
+    assert "the same in another project and numbered there alone: Steps/Post.xaml (A)" in out, out
+    told = run("trace", tmp_path / "work", example, ok=False).stdout
+    assert "TWICE" in told and "Steps/Post.xaml (A, B)" in told and "project.json" not in told.split("TWICE", 1)[1].splitlines()[0]
+
+
+def test_show_names_a_file_that_changed_since_it_was_read(project, tmp_path):
+    read(project, tmp_path / "work")
+    assert "CHANGED" not in run("show", tmp_path / "work", "1").stdout
+    (project / "Main.xaml").write_text(MAIN.replace("<Activity", "<!-- a note -->\n<Activity", 1), encoding="utf-8")
+    text = (tmp_path / "work" / "Invoices.txt").read_text(encoding="utf-8")
+    assert "CHANGED since it was read" in run("show", tmp_path / "work", number_of(text, "Run started")).stdout

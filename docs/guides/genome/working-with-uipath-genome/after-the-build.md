@@ -20,7 +20,7 @@ Read the completion report in this order:
 
 Say "fix them" about the criteria not yet met: the agent fixes each one, re-runs what the fix touches, and undoes a fix that breaks a criterion already met.
 
-When the report finds the genome itself wrong, the build does not fix the genome. Its final message offers to send those corrections to `uipath-planner`; on your yes, the genome is edited, and you build again. A ruling still to make, or an unconfirmed decision you want changed, goes the same way: answer it, the genome changes, and the next build follows.
+When the report finds the genome itself wrong, the build does not fix the genome. Its final message offers to send those corrections to `uipath-planner`; on your yes, the genome is edited, and you build again. A ruling still to make, or a decision you want changed, goes the same way: answer it, the genome changes, and the next build follows.
 
 ## Open items
 

@@ -76,10 +76,10 @@ One command writes the readings and prints the inventory: projects, readings wit
 
 ```bash
 SCRIPT read "<SOURCE_ROOT>" --out "<WORK_DIR>"                      # a UiPath source
-SCRIPT read --rendering <FILE> [<FILE> …] --out "<WORK_DIR>"        # another framework: the per-object renderings its source guide says to read, written for every object by one command loop into another folder
+SCRIPT read --rendering "<FOLDER>" --out "<WORK_DIR>"                # another framework: the per-object renderings its source guide says to read, written for every object by one command loop into this folder, which holds nothing else
 ```
 
-Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts: open the file for the rest, a sheet or a data file of which a reading holds the first rows included, where a rule or a table rests on it. A README or an instruction file (`AGENTS.md`) beside the source is evidence for the Overview and for how failures are handled.
+Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts, and `(secret, not shown)` can stand over a plain code (`Account key: 1000-200`): open the file for the rest, a sheet or a data file of which a reading holds the first rows included, where a rule or a table rests on it. A README or an instruction file (`AGENTS.md`) beside the source is evidence for the Overview and for how failures are handled.
 
 **The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md).
 
@@ -212,9 +212,10 @@ One run prints everything a script can find, the strict check of [SKILL.md § Ch
 | `NOT READ` — files the script could not read | Read and compare each yourself |
 | `REFERENCE`, `STEP TABLE`, `ENTRY` | Fix the reference, or the row (Step 9) |
 | `FAIL` | Fix the form |
-| `UNSOURCED` — statements that name no source line | Each is an answer, a decision or what follows from several lines: name its lines, its entry (`D3`) or take it out. What is left goes to the readers with the rest |
+| `UNSOURCED` — statements that name no source line | Each is an answer, a decision or what follows from several lines: name its lines, its entry (`D3`) or take it out. What is left is judged once, by the readers in the first round and by you in a later one |
+| `TWICE` — files two projects hold, numbered in the first alone | The genome of each project says what they do there, or names the component that does it: no `OPEN` line shows that one is missing |
 | `CHECK <file>`, once no `OPEN`, `REFERENCE`, `STEP TABLE`, `ENTRY` or `FAIL` is left, whatever else is printed beside it; a part's notes get none | A reader for each file, below |
-| `CHANGED <file>`, in a later round | Read it yourself and judge each statement against its lines, since a fix can state something the source does not do |
+| `CHANGED <file>`, in a later round | Read it yourself and judge each statement against its lines, a new one without a line against the source, since a fix can state something the source does not do |
 
 In the first round, follow the runs of [genome-questions-guide.md § What no single step shows](../shared/genome-questions-guide.md#what-no-single-step-shows). Settle in the same round what no script sees of [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md): code wording, a rule that only repeats a substep, a rule with no criterion, a composite action with no contract.
 
@@ -245,5 +246,5 @@ It ends on "Want to adjust anything?" ([genome-format-guide.md § Write, Then Of
 
 A refactor or migration request continues from the written genome in the same session, after the refactor review when the request also asked for one:
 
-1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run hands it over without asking. While a question is open, because its answerer is not here or the run is unattended, it is `prepare`, whose readiness file puts it to its owner. Building a genome extracted from a UiPath source is a refactor there; Build With / Components, the `Requested change` row and the `Decided:` lines are its target design. The handover message adds nothing else the genome does not hold, and never a waiver of the build's questions the user did not write.
+1. **Invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare the build, and the user's request quoted verbatim** once the user's edits are in; an unattended run hands it over without asking. While a question is open, because its answerer is not here or nobody can reply in this run, it is `prepare`, whose readiness file puts it to its owner. A request that only says to ask nothing stays `build`, which asks what is open before anything else. Building a genome extracted from a UiPath source is a refactor there; Build With / Components, the `Requested change` row and the `Decided:` lines are its target design. The handover message adds nothing else the genome does not hold, and never a waiver of the build's questions the user did not write.
 2. **`uipath-genome` not installed** → stop after Step 12 and say that the build needs it.
