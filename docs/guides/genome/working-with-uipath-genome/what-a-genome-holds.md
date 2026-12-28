@@ -186,7 +186,7 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 | Word | Meaning |
 | --- | --- |
 | Acceptance criterion | One numbered, testable statement of done. The build checks each one |
-| Completion report | `README.md` in the hand-off folder of a rebuild whose source is too large for two agents: what was built, with a verdict on each acceptance criterion |
+| Completion report | `README.md` in the hand-off folder of a rebuild whose source is too large for one session to read: what was built, with a verdict on each acceptance criterion |
 | Component genome | The genome of an automation with one project, or the file of one project in a larger one |
 | Configuration Question (`CQ3`) | A value somebody must set, with its kind (setting or constant) and its default |
 | Hand-off folder | `<name>-handoff/`, written by the build: everything the person who deploys needs |

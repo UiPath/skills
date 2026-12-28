@@ -12,7 +12,7 @@ What was built stands in the genome. What is left to do stands in the hand-off f
 2. **The hand-off folder's `README.md`:** the version and where the projects are, the file each step stands in, for each criterion whether a run showed it, it was only read in the code, or it is not met, and what was not tried.
 3. **Decided,** its latest rows: the choices the build made, each with its reason. Say which ones you want changed.
 
-For a rebuild whose source was too large for two agents, the `README.md` is a longer completion report. Read it in this order:
+For a rebuild whose source was too large for one session to read, the `README.md` is a longer completion report. Read it in this order:
 
 1. **Status:** how many acceptance criteria are met, how many only statically, what was created in the tenant, and whether anything was deployed.
 2. **Next steps:** what to do before the first run.
@@ -28,7 +28,7 @@ When the build finds a line of the genome wrong, it corrects the line and says s
 
 ## Open items
 
-`open-items.md` is the checklist for whoever deploys, written whenever the target environment needs any setup. It holds the steps of every project. For a rebuild whose source is too large for two agents, each project's own steps are in a file under `open-items/`, and `open-items.md` holds the steps they share; with several solutions, it takes each solution's folder and deploy step in the order they deploy. It covers the folder and robots, packages, queues and assets with the values the build used, machine setup (applications, browser extension, network access), and triggers last. It lists every resource the target tenant needs, also the ones the build created in its own tenant, since those do not exist in the target.
+`open-items.md` is the checklist for whoever deploys, written whenever the target environment needs any setup. It holds the steps of every project. For a rebuild whose source is too large for one session to read, each project's own steps are in a file under `open-items/`, and `open-items.md` holds the steps they share; with several solutions, it takes each solution's folder and deploy step in the order they deploy. It covers the folder and robots, packages, queues and assets with the values the build used, machine setup (applications, browser extension, network access), and triggers last. It lists every resource the target tenant needs, also the ones the build created in its own tenant, since those do not exist in the target.
 
 - **Credentials** list the username only. The password is entered in Orchestrator.
 - **Asset values** under a solution deploy are set in the solution's deploy configuration, and changed later only there: the next upgrade puts back a value changed on the asset itself.

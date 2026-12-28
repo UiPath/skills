@@ -12,9 +12,9 @@ The build stops, and says why, when the file is not a genome, when a skill the g
 
 ## What it asks
 
-A genome written for a build holds the answers already: the decisions, the values, and in its Conditions of the Build what the build may use. The build asks only what is missing there and it cannot do without, such as which applications it may run the robot on, with which data, and what it may create in the tenant.
+A genome written for a build holds the answers already: the decisions, the values, and in its Conditions of the Build what the build may use. The build asks only what is missing there, in one message, such as which applications it may run the robot on, with which data, and what it may create in the tenant. A genome written with no build in mind, like the documentation of an automation you run, answers little of this, so there the message is longer: where the project goes, its packages, the technology for mail or spreadsheets, how work done item by item is divided. Each question says what the genome shows and what the agent would do. Your answers are written into the genome.
 
-A rebuild whose source is too large for two agents is asked more, in batches of up to four questions. Most come with a recommended answer; a business decision comes with none, since its owner decides. They cover:
+A rebuild whose source is too large for one session to read is asked more, in batches of up to four questions. Most come with a recommended answer; a business decision comes with none, since its owner decides. They cover:
 
 - the genome's open values (its Configuration Questions), then the business decisions and the missing material nobody has answered;
 - for a refactor, its own questions ([Rebuilding an existing automation](existing-automations.md#as-a-refactor));
@@ -87,7 +87,7 @@ The final message says what was built and where, what differs from today in a re
 
 ### The report of a large rebuild
 
-For a rebuild whose source is too large for two agents, the hand-off folder also holds a completion report, `README.md`, and more files where they apply:
+For a rebuild whose source is too large for one session to read, the hand-off folder also holds a completion report, `README.md`, and more files where they apply:
 
 | File | What it holds |
 | --- | --- |
