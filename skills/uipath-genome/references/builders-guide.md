@@ -1,6 +1,6 @@
 # Builders Guide — agents that build, compare or try a stand-in
 
-Read before the first agent of a build is started ([execution-guide.md](execution-guide.md) §§ 2.1, 3.2 and 3.5). Bare section numbers are that guide's.
+Read before the first agent of a build is started ([execution-guide.md](execution-guide.md) § 2.1, § 3.2, § 3.5). Bare section numbers are that guide's.
 
 ## For every agent
 
@@ -40,7 +40,7 @@ file or empty folder at a time, by its name.
 Read in one message:
 - <GENOME_MD>, <the file of each project you build>, <the preferences file and the SDD beside it>, <each file of the request
   the automation works with>
-- in <SKILL_DIR>/references/, whole: execution-guide.md, whose §§ 2.2 to 2.5 are your rules
+- in <SKILL_DIR>/references/, whole: execution-guide.md; what it says of building, from § 2.2 to § 2.5, is what you keep to
 - <several builders: there, builders-guide.md § Several builders; <WORK_DIR>/shared.md and each shared-<N>.md>
 - <source at hand: <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG, the elements those objects act on>;
   there, source-migration-guide.md § Credentials and § Source steps that are not UI actions, and genome-reading-guide.md

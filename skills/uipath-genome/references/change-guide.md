@@ -18,7 +18,7 @@ A change that waits in the genome is `build`'s. Any other is large enough to be 
 |---|---|---|
 | start | — | the request with its files; the genome, of a process genome the component genomes the change reaches too |
 | start | — | [existing-project-guide.md](existing-project-guide.md) whole, but for the questions it names, which Step 2 replaces; the request and the answers stand there for the change genome and its row |
-| Step 3 | — | the skill that owns each project to change, and what it asks to be read for the files the change touches; [execution-guide.md](execution-guide.md) §§ 2.2 to 2.4, the request and the answers standing beside the genome there |
+| Step 3 | — | the skill that owns each project to change, and what it asks to be read for the files the change touches; [execution-guide.md](execution-guide.md) § 2.2, § 2.3 and § 2.4, the request and the answers standing beside the genome there |
 | Step 3 | the change adds or alters a UI activity | [ui-verification-guide.md](ui-verification-guide.md) and [composite-interactions-guide.md](composite-interactions-guide.md); where the application is in reach, [live-application-guide.md](live-application-guide.md), each before the first such activity |
 | Step 3 | a package doc or a tool that [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | its row, with the doc |
 | end | the changed version needs setting up, or the automation is deployed | [open-items-guide.md](open-items-guide.md) rule 11, and by sections: each headed "every file", and those of the UiPath services the change touches |
