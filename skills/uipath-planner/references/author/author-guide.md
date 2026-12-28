@@ -41,7 +41,7 @@ Accept anything from one sentence to several pages. Do not ask the user to elabo
 - **A document of more than about a page** (an SDD, a PDD, an SOP) is also numbered, so the genome can be checked against every line of it (Step 10). The numbered reading is what is read. A PDF's table can come out with a row's cells on several lines: settle such a row from what the rest of the document says of it, or from the page itself where the host shows it. Pictures the command counts, and a scan it finds no text in, are read in the document ([pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) § Supported Input Formats and § Handling Screenshots):
 
   ```bash
-  node "<SKILL_DIR>/scripts/source-reading.mjs" read --document "<FILE>" ["<FILE>" …] --out "<WORK_DIR>"
+  node "<SKILL_DIR>/scripts/source-reading.mjs" read --document "<FILE | FOLDER>" … --out "<WORK_DIR>"
   ```
 
   `<WORK_DIR>` is a scratch folder outside the genome's folder. A document the command cannot read (it says why) is read as it is and compared with the genome by hand.

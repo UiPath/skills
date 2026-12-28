@@ -268,8 +268,9 @@ function maskProse(text) {
   /** Where a value given without quotes ends: before the next `name=` of a connection string, the next `&` of an address's query. */
   const endOf = (said, m, start, end) => {
     if (m[3]) return end;
-    const next = said.slice(start, end).search(/[?&](?:amp;)?$/.test(said.slice(0, m.index)) ? /&/ : /;\s*\p{L}[\p{L}\d _.-]*=/u);
-    return next > 0 ? start + next : end;
+    const line = said.slice(start).split("\n", 1)[0];  // the next name can hold a space, where the value was cut
+    const next = line.search(/[?&](?:amp;)?$/.test(said.slice(0, m.index)) ? /&/ : /(?<!&#?\w{1,6});[^\S\n]*\p{L}[\p{L}\d _.-]*=/u);  // no `;` of an `&amp;`
+    return next >= 0 && start + next < end ? start + next : end;
   };
   const without = (said, form, isOne) => {
     let out = "", at = 0;
@@ -1658,7 +1659,7 @@ function writeReading(target, title, files, base, index, seen, framework, object
         const byLines = /^settings-\w+\.json$/.test(path.basename(file));
         if (byLines) key = [path.basename(file), ...(lines = readFile(file, entry, workflows)).map((l) => l.text)].join("\n");
         else if (path.basename(file) !== "bindings_v2.json") key = [path.basename(file), entry, folded, createHash("sha1").update(fs.readFileSync(file)).digest("hex")].join("|");
-        if (seen.has(key)) { repeated.push({ name, as: seen.get(key), acts: !folded && ACTS.test(name) }); holds++; continue; }
+        if (seen.has(key)) { repeated.push({ name, as: seen.get(key).title, acts: seen.get(key).told && !SETS_UP.test(name) && !(framework && /^Tests\//i.test(name)) }); holds++; continue; }
         lines ??= readFile(file, entry, workflows);
         if (lines && folded) lines = againstTemplate(name, lines);
       }
@@ -1666,7 +1667,7 @@ function writeReading(target, title, files, base, index, seen, framework, object
     if (!lines) { unread.push(`${name} (${size})`); continue; }
     holds++;
     if (!lines.length) continue;
-    if (key) seen.set(key, title.split(" (")[0]);
+    if (key) seen.set(key, { title: title.split(" (")[0], told: lines.some((l) => l.must) });
     const notes = [note, encodings.has(file) ? `read as ${encodings.get(file)}: it is not UTF-8` : ""].filter(Boolean).join("; ");
     text.push(`## ${name}${notes ? ` (${notes})` : ""}`);
     for (const l of lines) {
@@ -1688,7 +1689,7 @@ function writeReading(target, title, files, base, index, seen, framework, object
   return { size: fs.statSync(target).size, spans, holds, unread, untold, repeated: repeated.filter((r) => r.acts) };
 }
 
-const ACTS = /\.(xaml|cs|flow|bpmn|py|ts|tsx|js)$/i;  // a file that says what is done, no settings or manifest
+const SETS_UP = /(^|\/)(\.settings\/|project\.(json|uiproj)$|package\.json$|pyproject\.toml$)/i;  // settings and manifests: what each project has of its own
 
 const TAKES = "takes queue items", ADDS = "adds queue items", LOOPS = "loops over rows, files, mails or a list";
 const PER_ITEM = [[TAKES, /<(?:\w+:)?Get(QueueItem|TransactionItem|QueueItems)\b|\.Get(TransactionItem|QueueItems?)\(|queue\.(get|wait)|GetNextItem/i], [ADDS, /<(?:\w+:)?(Bulk)?Add(Queue|Transaction)Items?\b|\.Add(QueueItem|TransactionItem)\(|BulkAddQueueItems/],
@@ -1711,15 +1712,25 @@ function fileNames(...reserved) {
 
 const isFolder = (p) => fs.existsSync(p) && fs.statSync(p).isDirectory();
 const folderOf = (p) => (isFolder(p) ? path.resolve(p) : path.dirname(path.resolve(p)));
+/** Every file under DIR but those under OWN, the readings' folder; LINKS takes the links. */
+function* allFiles(dir, own, links) {
+  for (const entry of entriesOf(dir)) {
+    const full = path.join(dir, entry.name);
+    if (entry.isSymbolicLink()) links.push(full);
+    else if (!entry.isDirectory()) yield full;
+    else if (samePath(full) !== own) yield* allFiles(full, own, links);
+  }
+}
+
 /** The files GIVEN names, a folder's own in the order of their names, `Task 2` before `Task 10`: a command line cannot name some hundred files. */
 function filesOf(given, out) {
-  return given.map((p) => path.resolve(p)).flatMap((p) => {
+  return [...new Set(given.map((p) => path.resolve(p)).flatMap((p) => {
     if (!isFolder(p)) return [p];
-    ownFolder = folderInside(p, out);
-    const inOrder = [...walkFiles(p)].sort((a, b) => posix(a).localeCompare(posix(b), undefined, { numeric: true }));
+    const links = [], inOrder = [...allFiles(p, samePath(path.resolve(out)), links)].sort((a, b) => posix(a).localeCompare(posix(b), undefined, { numeric: true }));
+    if (links.length) console.log(`Links, not followed: ${links.map(posix).join(", ")}`);
     if (!inOrder.length) fail(`${posix(p)} holds no file`);
     return inOrder;
-  });
+  }))];
 }
 
 /** Readings of other tools' renderings or of documents, one per file. */
@@ -1742,7 +1753,7 @@ function readGiven(given, base, args, out, index, readings) {
     readings.push(path.basename(target));
     fs.writeFileSync(target, `${text.join("\n")}\n`, "utf8");
     const pictures = args.document ? countPictures(file) : 0;
-    console.log(`${posix(target)}: lines ${from}-${index.length}, ${kb(fs.statSync(target).size)}${encodings.has(file) ? `, read as ${encodings.get(file)}: it is not UTF-8` : ""}${pictures ? `, ${pictures} picture(s) it cannot hold: look at them in the document` : ""}${args.document && index.length < from ? ", no text: a scan, read its pages as images" : ""}`);
+    console.log(`${posix(target)}${name === path.basename(file) ? "" : ` (${name})`}: lines ${from}-${index.length}, ${kb(fs.statSync(target).size)}${encodings.has(file) ? `, read as ${encodings.get(file)}: it is not UTF-8` : ""}${pictures ? `, ${pictures} picture(s) it cannot hold: look at them in the document` : ""}${args.document && index.length < from ? ", no text: a scan, read its pages as images" : ""}`);
     if (args.document) continue;
     const works = RENDERED.map(([what, sign], k) => [what, index.flatMap((l, i) => (i >= from - 1 && (sign.test(l.text) || PER_ITEM[k][1].test(l.text)) ? [i + 1] : []))]).filter(([, list]) => list.length);
     if (works.length) console.log(`  work per item: ${works.map(([what, list]) => `${what} in ${ranges(list)}`).join("; ")}`);
@@ -1832,8 +1843,8 @@ function cmdRead(args) {
       const works = PER_ITEM.map(([what, sign]) => [what, kept.filter((f) => /\.(xaml|cs|flow|bpmn)$/i.test(f) && sign.test(live(f))).map((f) => posix(path.relative(dir, f)))]).filter(([, list]) => list.length);
       if (told.untold) console.log(`  ${told.untold}`);
       if (told.repeated.length) {
-        console.log(`  the same in another project and numbered there alone: ${told.repeated.map((r) => `${r.name} (${r.as})`).join(", ")}`);
-        twice.push(...told.repeated.map((r) => ({ name: r.name, in: [r.as, name] })));
+        console.log(`  numbered once, the same file standing elsewhere: ${told.repeated.map((r) => `${r.name} (${r.as === name ? "in this project" : r.as})`).join(", ")}`);
+        twice.push(...told.repeated.filter((r) => r.as !== name).map((r) => ({ name: r.name, in: [r.as, name] })));
       }
       if (works.length) console.log(`  work per item: ${works.map(([what, list]) => `${what} in ${list.join(", ")}`).join("; ")}`);
       if (order.length) console.log(`  ${library ? `a library: each of its ${offered.length} public workflows is an entry${inside.size ? `; private: ${[...inside].map((f) => posix(path.relative(dir, f))).join(", ")}` : ""}` : `entry points: ${starts.map((f) => posix(path.relative(dir, f))).join(", ") || "none declared"}`}`);
@@ -2026,15 +2037,20 @@ const BEHAVIOUR_SECTION = /^## (?:Workflow|Business Rules|Error Handling)\b/;
 const LISTED = /^\s*(?:\d+\.|[a-z]{1,2}\.|[-*])\s+\S/;  // a step, a substep, a rule or another bullet
 const SOURCED_OR_DECIDED = /\{@|\*\[Inferred|\((?:ruling open:\s*|process\s+)?D\d+(?:\s*,\s*D\d+)*\)/;  // a guess has its mark, a decision its number
 const STUB_OR_WITHDRAWN = /^\s*(?:\d+\.|[a-z]{1,2}\.|[-*])\s+(?:Withdrawn:|None\.|No business rules beyond|No error handling:)|\|\s*Withdrawn:/;
-/** The statements of a genome file's LINES that say what the automation does and that nothing stands behind: [index, statement]. */
-function unsourcedStatements(lines) {
-  const found = [];
+/** The statements of a genome file's LINES that say what the automation does and that nothing stands behind: [index, statement]. With a
+ *  SCOPE of source lines, those in a step or a group of rules that rests on one of them: a closed genome holds no other references. */
+function unsourcedStatements(lines, scope) {
+  const found = [], blockOf = [], touched = new Set();
+  lines.forEach((text, i) => {
+    blockOf.push(/^#{2,} |^\d+\. /.test(text) ? i : blockOf[i - 1] ?? 0);
+    if (scope && [...text.matchAll(REFERENCE)].some((m) => lineSet(m[1], Infinity, "", () => {}).some((n) => scope.has(n)))) touched.add(blockOf[i]);
+  });
   let inside = false, row = 0;  // of the table the line stands in: 1 its header, 2 the rule under it
   lines.forEach((text, i) => {
     row = text.trim().startsWith("|") ? row + 1 : 0;
     if (/^## /.test(text)) inside = BEHAVIOUR_SECTION.test(text);
     const states = row ? row > 2 && /[\p{L}\p{N}]/u.test(text) : LISTED.test(text);
-    if (inside && states && !SOURCED_OR_DECIDED.test(text) && !STUB_OR_WITHDRAWN.test(text)) found.push([i, statement(lines, i)]);
+    if (inside && states && !SOURCED_OR_DECIDED.test(text) && !STUB_OR_WITHDRAWN.test(text) && (!scope || touched.has(blockOf[i]))) found.push([i, statement(lines, i)]);
   });
   return found;
 }
@@ -2187,7 +2203,7 @@ function cmdTrace(args) {
       width.set(said, new Set(refs).size);
       refs.forEach((n) => (of.get(n) ?? of.set(n, new Set()).get(n)).add(said));
     });
-    if (!document) unsourced.push(...unsourcedStatements(lines).map(([i, said]) => ({ said: `${path.basename(file)} ${said}`, told: `  ${path.basename(file)} line ${i + 1}: ${said}` })));
+    if (!document) unsourced.push(...unsourcedStatements(lines, scope).map(([i, said]) => ({ said: `${path.basename(file)} ${said}`, told: `  ${path.basename(file)} line ${i + 1}: ${said}` })));
     whole += `${lines.join("\n").replace(REFERENCE, "")}\n`;
   }
   const left = readLeftOut(work, index.length);

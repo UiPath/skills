@@ -212,7 +212,7 @@ One run prints everything a script can find, the strict check of [SKILL.md § Ch
 | `NOT READ` — files the script could not read | Read and compare each yourself |
 | `REFERENCE`, `STEP TABLE`, `ENTRY` | Fix the reference, or the row (Step 9) |
 | `FAIL` | Fix the form |
-| `UNSOURCED` — statements that name no source line | Each is an answer, a decision or what follows from several lines: name its lines, its entry (`D3`) or take it out. What is left is judged once, by the readers in the first round and by you in a later one |
+| `UNSOURCED` — steps, rules and handlers that name no source line; the other sections are not looked at | Each is an answer, a decision or what follows from several lines: name its lines, its entry (`D3`) or take it out. What is left is judged once, by the readers in the first round and by you in a later one |
 | `TWICE` — files two projects hold, numbered in the first alone | The genome of each project says what they do there, or names the component that does it: no `OPEN` line shows that one is missing |
 | `CHECK <file>`, once no `OPEN`, `REFERENCE`, `STEP TABLE`, `ENTRY` or `FAIL` is left, whatever else is printed beside it; a part's notes get none | A reader for each file, below |
 | `CHANGED <file>`, in a later round | Read it yourself and judge each statement against its lines, a new one without a line against the source, since a fix can state something the source does not do |

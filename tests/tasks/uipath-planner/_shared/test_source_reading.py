@@ -1521,7 +1521,7 @@ def told_unsourced(out):
 def test_trace_names_the_statements_no_source_line_stands_behind(reading, tmp_path):
     notes = tmp_path / "part-notes.md"
     notes.write_text(TELLING, encoding="utf-8")
-    out = run("trace", reading[0], notes, "--lines", "1-4").stdout
+    out = run("trace", reading[0], notes, ok=False).stdout
     line = lambda part: next(i for i, text in enumerate(TELLING.splitlines(), 1) if part in text)
     assert out.count(UNSOURCED) == 1
     assert told_unsourced(out) == [line(part) for part in ("2. **Check", "by phone", "another currency", "portal is down")], out
@@ -1530,11 +1530,18 @@ def test_trace_names_the_statements_no_source_line_stands_behind(reading, tmp_pa
     assert UNSOURCED not in run("trace", reading[0], notes, "--lines", "1").stdout
 
 
+def test_a_pass_over_some_lines_names_only_what_stands_beside_them(reading, tmp_path):
+    notes = tmp_path / "part-notes.md"
+    notes.write_text(TELLING, encoding="utf-8")
+    said = told_unsourced(run("trace", reading[0], notes, "--lines", "2-3").stdout)
+    assert [TELLING.splitlines()[n - 1].strip()[:12] for n in said] == ["2. **Check t", "b. The clerk"], "the rules and handlers rest on other lines"
+
+
 def test_a_rendering_s_unsourced_statements_are_named_and_a_document_s_are_not(tmp_path):
     write(tmp_path, {"in/Login.txt": "Sign in to the portal\nCheck the amount\nReject it\nMail it\n", "part-notes.md": TELLING})
     for kind, named in (("--rendering", True), ("--document", False)):
         run("read", kind, tmp_path / "in" / "Login.txt", "--out", tmp_path / kind[2:])
-        assert bool(told_unsourced(run("trace", tmp_path / kind[2:], tmp_path / "part-notes.md", "--lines", "1", ok=False).stdout)) == named
+        assert bool(told_unsourced(run("trace", tmp_path / kind[2:], tmp_path / "part-notes.md", ok=False).stdout)) == named
 
 
 def test_the_last_check_file_asks_about_the_unsourced_statements(tmp_path, example):
@@ -1670,6 +1677,7 @@ def test_a_manifest_that_is_a_link_gives_nothing_of_the_file_it_leads_to(tmp_pat
 @pytest.mark.parametrize("said, kept", [
     ("Server=sql01;User Id=svc;Password=Abc123!x;Database=Orders;Encrypt=True", ";Database=Orders;Encrypt=True"),
     ("Password=Abc123!x; Initial Catalog=Orders", "; Initial Catalog=Orders"),
+    ("Password=Abc123!x;Persist Security Info=True", ";Persist Security Info=True"),
     ("https://portal.example/open?token=abc123DEF&customer=77&page=2", "&customer=77&page=2"),
     ("https://portal.example/open?a=1&token=abc123DEF&page=2#top", "&page=2#top")])
 def test_masking_a_secret_keeps_what_follows_it(tmp_path, said, kept):
@@ -1685,6 +1693,10 @@ def test_a_secret_that_holds_an_ampersand_or_a_semicolon_goes_whole(tmp_path):
     run("read", "--rendering", tmp_path / "a.txt", "--out", tmp_path / "w")
     text = (tmp_path / "w" / "a.txt").read_text(encoding="utf-8")
     assert "cd=12" not in text and "x=3" not in text and "Database=Orders" in text, text
+    write(tmp_path, {"b.xml": "<add value=\"Password=Abc1&amp;cd=12xy\" />\n<add value=\"Password=Ab&lt;c9=77x;Database=Orders\" />\n"})
+    run("read", "--rendering", tmp_path / "b.xml", "--out", tmp_path / "wx")
+    text = (tmp_path / "wx" / "b.txt").read_text(encoding="utf-8")
+    assert "12xy" not in text and "77x" not in text and "Database=Orders" in text, text
 
 
 def test_pw_and_pin_are_names_of_secrets_at_the_end_of_a_name_alone(tmp_path):
@@ -1709,7 +1721,7 @@ def test_a_file_two_projects_hold_is_named_for_both(tmp_path, example):
     for name in ("A", "B"):
         make(root / name, {"Main.xaml": MAIN.replace("Run started", f"Run {name} started"), "Steps/Post.xaml": POST}, name=name)
     out, _ = read(root, tmp_path / "work")
-    assert "the same in another project and numbered there alone: Steps/Post.xaml (A)" in out, out
+    assert "numbered once, the same file standing elsewhere: Steps/Post.xaml (A)" in out, out
     told = run("trace", tmp_path / "work", example, ok=False).stdout
     assert "TWICE" in told and "Steps/Post.xaml (A, B)" in told and "project.json" not in told.split("TWICE", 1)[1].splitlines()[0]
 
@@ -1720,3 +1732,32 @@ def test_show_names_a_file_that_changed_since_it_was_read(project, tmp_path):
     (project / "Main.xaml").write_text(MAIN.replace("<Activity", "<!-- a note -->\n<Activity", 1), encoding="utf-8")
     text = (tmp_path / "work" / "Invoices.txt").read_text(encoding="utf-8")
     assert "CHANGED since it was read" in run("show", tmp_path / "work", number_of(text, "Run started")).stdout
+
+
+def test_an_empty_secret_hides_nothing_beside_it(tmp_path):
+    write(tmp_path, {"a.txt": "Server=sql01;Pwd=;Database=Orders1\nhttps://p.example/open?token=&customer=77\n"})
+    run("read", "--rendering", tmp_path / "a.txt", "--out", tmp_path / "w")
+    text = (tmp_path / "w" / "a.txt").read_text(encoding="utf-8")
+    assert "Database=Orders1" in text and "customer=77" in text, text
+
+
+def test_a_folder_given_is_read_whole(tmp_path):
+    write(tmp_path, {"in/bin/Task 1.txt": "Step one\n", "in/a/Task 1.txt": "Step two\n", "in/Placeholder.txt": "Step three\n", "in/LICENSE.txt": "Step four\n"})
+    out = run("read", "--rendering", tmp_path / "in", tmp_path / "in" / "LICENSE.txt", "--out", tmp_path / "w").stdout
+    assert out.count(": lines") == 4 and "(a/Task 1.txt)" in out and "(bin/Task 1.txt)" in out, out
+
+
+def test_a_changed_framework_file_two_projects_hold_is_named(tmp_path):
+    root = tmp_path / "both"
+    for name in ("A", "B"):
+        make(root / name, {"Main.xaml": MAIN.replace("Run started", f"Run {name} started"), "Framework/SetTransactionStatus.xaml": POST, "Framework/KillAllProcesses.xaml": POST.replace("Post", "Kill ledger"),
+                           "Tests/Sample.xaml": POST, "Rates.dmn": "<definitions><decision name='r'/></definitions>"}, name=name)
+    out, _ = read(root, tmp_path / "work")
+    said = next(line for line in out.splitlines() if "numbered once" in line)
+    assert "Framework/KillAllProcesses.xaml (A)" in said and "Rates.dmn (A)" in said and "project.json" not in said, said
+
+
+def test_a_file_that_stands_twice_in_one_project_is_not_said_to_be_another_s(tmp_path, example):
+    make(tmp_path / "A", {"Main.xaml": MAIN, "One/Post.xaml": POST, "Two/Post.xaml": POST}, name="A")
+    out, _ = read(tmp_path / "A", tmp_path / "work")
+    assert "(in this project)" in out and "TWICE" not in run("trace", tmp_path / "work", example, ok=False).stdout, out
