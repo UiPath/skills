@@ -5,6 +5,7 @@ description: >
   entity names, an INNER JOIN on a non-Id field pair and a filter written the
   way Studio Web's filter builder writes a two-entity filter.
 tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, connector, feature:entities]
+skip: true  # until uip asks the tenant for a -preview- connector node: with the connector library on disk, prepare records QueryMultipleEntityRecords_V3 without its join fields on tenants that name V3 -preview- (alpha)
 sandbox:
   template_sources:
     - type: template_dir
