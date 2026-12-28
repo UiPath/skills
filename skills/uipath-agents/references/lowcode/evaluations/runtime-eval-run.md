@@ -192,7 +192,7 @@ Pass the `ProcessType` that `uip or processes list` shows for the process. Same 
 >
 > 1. **Check `--process-type`.** A missing or wrong value can give an empty list, an incomplete list, or an error. An empty list does not mean there is nothing to simulate.
 > 2. **Compare the list with the steps of the process.** It leaves out other steps that act on real systems, such as HTTP requests, queue items, and Data Fabric writes. For Flow it also leaves out RPA processes and API workflows. Tell the user which steps will run for real and get a confirmation.
-> 3. **Before scheduling, check that the service simulates scheduled runs.** On an older Agents service, scheduled Flow and BPMN runs ignore simulations, even when a manual run is simulated. First schedule a set whose only simulated step is harmless and check that the result shows its mock value. If you cannot check, do not schedule: stop and tell the user.
+> 3. **Before scheduling, check that the service simulates scheduled runs.** On an older Agents service, scheduled Flow and BPMN runs ignore simulations, even when a manual run is simulated. Test on a process where every step is safe to run for real, because the unsimulated ones do run: simulate one step, schedule the set, check that the first result shows the mock value, then delete the test schedule so it does not repeat. If there is no such process, do not schedule: stop and tell the user.
 >
 > If the `--help` of this command does not show `--process-type`, the `uip` is older and does not list Flow or BPMN steps. Update `uip` first. If no update is available, stop and tell the user which steps would run for real.
 
