@@ -101,7 +101,7 @@ Get full asset metadata by key. Cross-folder -- no `--folder-path` needed.
 uip or assets get <asset-key> --output json
 ```
 
-**Note:** Credential and secret values are NOT returned by `get`. To read a value, use `get-asset-value` (Step 4); a credential read with your own login comes back masked.
+**Note:** Credential and secret values are NOT returned by `get`. To read a value, use `get-asset-value` (Step 4); a credential or secret read with your own login comes back masked unless the asset allows direct API access.
 
 ## Step 4: Get Asset Value
 
@@ -114,18 +114,18 @@ uip or assets get-asset-value <asset-key> \
 
 The response includes the resolved value based on the current user's context (relevant for PerRobot-scoped assets).
 
-**Credential and WindowsCredential assets are masked on this read.** With your own login, Orchestrator answers with the username and password blanked. The CLI returns them as `null`, sets `Data.Masked: true`, and adds `Instructions` saying what to do next. Do not report a masked read as the credential's value, and do not conclude the credential is empty.
+**Credential, WindowsCredential and Secret assets are masked on this read by default.** With your own login, Orchestrator sends the value blanked. The CLI returns it as `null`, sets `Data.Masked: true`, and adds `Instructions` saying what to do next. Do not report a masked read as the asset's value, and do not conclude the asset is empty.
 
-`AllowDirectApiAccess: true` on the asset does not reliably change this: on staging the read still comes back blank, so the CLI masks it. The CLI returns a credential unmasked only when Orchestrator actually sends its username or password. Orchestrators without this setting send no `AllowDirectApiAccess` field; treat that as `false`.
+There are two ways to the real value. The first is direct API access: once it is on for the asset (Access Scope "Automations and API", `AllowDirectApiAccess: true`), the same command returns the real value. Anyone who can view the asset can then read its value, so ask the user before you turn it on. `assets create` and `assets update` take `--allow-direct-api-access`; for a Credential asset, Orchestrator refuses the update unless you pass the `username:password` value again, so changing it in Orchestrator is easier. Orchestrators without this setting send no `AllowDirectApiAccess` field; treat that as `false`.
 
-On a masked read the `Instructions` give two ways to the real value: enable direct API access for the asset (Access Scope "Automations and API") and read it through the Orchestrator API, or pass an executor key to this command. When the setting is already on, they name only the executor key. Enabling it lets every signed-in caller read the credential, and `get-asset-value` may still mask it, so ask the user before you change it (newer CLI builds have `--allow-direct-api-access` on `assets create` and `assets update`). With an executor key, the read returns the real value:
+The second is an executor key:
 
 ```bash
 uip or assets get-asset-value <asset-key> \
   --folder-path "Finance" --executor-key <executor-key> --output json
 ```
 
-Older CLI builds print the blanks as they come (`CredentialUsername: ""`, `CredentialPassword: ""`, `Value: "username: "`) with no `Masked` field. Treat that answer as masked too.
+Older CLI builds print the blanks as they come (`CredentialUsername: ""`, `CredentialPassword: ""`, `SecretValue: ""`, `Value: "username: "`) with no `Masked` field, whether or not direct API access is on. Treat that answer as masked too.
 
 ## Step 5: Update Asset
 
@@ -257,7 +257,7 @@ uip or assets create "WinCred" "DOMAIN\\user:p@ssw0rd" \
 
 ### `get` does NOT return credential/secret values
 
-`assets get` returns metadata only -- credential and secret values are redacted for security. `assets get-asset-value` returns a value, but a credential read with your own login comes back masked too (Step 4).
+`assets get` returns metadata only -- credential and secret values are redacted for security. `assets get-asset-value` returns a value, but a credential or secret read with your own login comes back masked too unless the asset allows direct API access (Step 4).
 
 ### Cross-folder vs folder-scoped commands
 
