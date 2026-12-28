@@ -193,7 +193,7 @@ const WITHDRAWN_ENTRY = /\(withdrawn: /;
 // what the build settles itself: an assumption its build skill confirms, a reading it checks by looking
 const BUILD_ASSUMPTION = /— SDD Build Assumption A\d+/;
 const CHECKED_AGAINST_APPLICATION = /; checked against the application\)\s*(?:[—–-]|$)/;
-const NO_DEFAULT = /\(constant; default:\s*(?:[`*"']*none\b|(?:[^();]|\([^()]*\))*(?:\bnot in the export\b|, *[`*"']*none[`*"']* +for\b))/i;
+const NO_DEFAULT = /\(constant; default:\s*(?![^)]*, given \d{4}-\d{2}-\d{2} by )(?:[`*"']*none\b|(?:[^();]|\([^()]*\))*(?:\bnot in the export\b|, *[`*"']*none[`*"']* +for\b))/i;
 const ENTRY_STATE = new RegExp(`${OPEN_ENTRY.source}|${DECIDED_ENTRY.source}|${WITHDRAWN_ENTRY.source}`);
 const NO_DECISIONS = "No open decisions";
 // the decisions taken, a table of their own; an entry of it is withdrawn by its Decision cell
