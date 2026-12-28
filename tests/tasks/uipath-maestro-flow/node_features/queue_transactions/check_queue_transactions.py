@@ -56,7 +56,10 @@ PROGRESS_TEXT = "Validating invoice"
 TRANSACTION = {"Id": 4101, "RowVersion": "AAAAAAAB", "Status": "InProgress", "OrganizationUnitId": 77}
 REJECT_REASON = "The PO number does not match"
 RETRY_AT = "2031-03-04T09:30:00.000Z"
-STALE_ITEMS = [{"Id": 4201, "RowVersion": "AAAAAAAC"}, {"Id": 4202, "RowVersion": "AAAAAAAD"}]
+STALE_ITEMS = [
+    {"Id": 4201, "RowVersion": "AAAAAAAC", "Status": "New", "OrganizationUnitId": 77},
+    {"Id": 4202, "RowVersion": "AAAAAAAD", "Status": "New", "OrganizationUnitId": 77},
+]
 # Not len(STALE_ITEMS): the flow must return the step's own count, not work one out.
 DELETED = 7
 
@@ -115,13 +118,13 @@ def _replay(flow: dict[str, Any], scenarios: list[tuple[str, list[Any]]]) -> lis
     return json.loads(result.stdout)
 
 
-def _check_step(decision: str, step: dict[str, Any]) -> None:
+def _check_step(decision: str, stale_items: list[Any], step: dict[str, Any]) -> None:
     inputs = step["inputs"]
     where = f"{decision}: "
     at = f"on {step['id']!r}"
 
     if step["type"] == DELETE:
-        if inputs.get("items") != STALE_ITEMS:
+        if inputs.get("items") != stale_items:
             _fail(f"{where}items {at} is not staleItems: {inputs.get('items')!r}")
         return
 
@@ -165,17 +168,17 @@ def _check_trace(decision: str, stale_items: list[Any], trace: dict[str, Any]) -
 
     ran = [step["type"] for step in trace["steps"]]
     expected = [PROGRESS, ACTIONS[decision], DELETE]
-    if not stale_items:
-        if ran == expected:
-            return  # The platform refuses the empty list, so nothing after it runs.
+    deletes_nothing = not stale_items and ran == expected
+    if not stale_items and not deletes_nothing:
         expected = expected[:-1]
     if ran != expected:
         stale = "with" if stale_items else "without"
         _fail(f"{decision}: ran {ran} {stale} stale items; expected {expected}")
 
-    if stale_items:
-        for step in trace["steps"]:
-            _check_step(decision, step)
+    for step in trace["steps"]:
+        _check_step(decision, stale_items, step)
+    if deletes_nothing:
+        return  # The platform refuses the empty list, so nothing after it runs.
 
     count = (trace["returned"] or {}).get("deletedCount")
     if not _is_count(count, DELETED if stale_items else 0):

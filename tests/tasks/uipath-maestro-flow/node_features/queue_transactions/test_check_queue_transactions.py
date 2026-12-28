@@ -139,6 +139,18 @@ def _script(code: str) -> Edit:
     )
 
 
+# How the SDK compiles `.var('deleted', types.number, 0)` with `{ updates: { deleted: out('cleanup') } }`.
+def _count_in_variable(flow: Flow) -> None:
+    flow["variables"] = {
+        "globals": [
+            {"id": "staleItems", "direction": "in", "type": "array", "triggerNodeId": "start"},
+            {"id": "deleted", "direction": "inout", "type": "number", "defaultValue": 0},
+        ],
+        "variableUpdates": {"cleanup": [{"variableId": "deleted", "expression": _js("$vars.cleanup.output")}]},
+    }
+
+
+NO_STALE = INPUT + "staleItems.length === 0"
 APPROVED = INPUT + "decision === 'approve'"
 COMPUTED_STATUS = _all(
     _lead("decide", "case-approve", "reject"),
@@ -161,6 +173,19 @@ HANDLERS = [
         pytest.param(_all(), id="plain"),
         pytest.param(COMPUTED_STATUS, id="one step computes the status"),
         pytest.param(_guard_delete("0"), id="empty delete skipped"),
+        pytest.param(
+            _set("cleanup", "items", _js(INPUT + "staleItems.filter((i) => i.Status === 'New')")),
+            id="only New items deleted",
+        ),
+        pytest.param(
+            _all(
+                _guard_delete("0"),
+                _lead("hasStale", "false", "end"),
+                _count_in_variable,
+                _return_count("$vars.deleted"),
+            ),
+            id="count kept in a variable that defaults to 0",
+        ),
         pytest.param(_script("return $vars.cleanup.output ?? 0;"), id="count passed through a script"),
         pytest.param(
             _all(_guard_delete("0"), _lead("hasStale", "false", "end"), _return_count("$vars.cleanup.output ?? 0")),
@@ -190,6 +215,14 @@ def test_accepts_a_correct_flow(tmp_path: Path, edit: Edit) -> None:
         (_set("reject", "errorReason", "rejected"), "does not carry rejectReason"),
         (_set("later", "postponeDate", "2027-01-01T00:00:00Z"), "is not retryAt"),
         (_set("cleanup", "items", []), "is not staleItems"),
+        (
+            _set("reject", "status", _js(f"{NO_STALE} ? 'Successful' : 'Failed'")),
+            "reject: status",
+        ),
+        (
+            _set("cleanup", "items", _js(f"{NO_STALE} ? [{INPUT}transaction] : {INPUT}staleItems")),
+            "is not staleItems",
+        ),
         (_return_count("$vars.cleanup.output.deletedCount"), "deletedCount"),
         (_return_count(INPUT + "staleItems.length"), "deletedCount"),
     ],

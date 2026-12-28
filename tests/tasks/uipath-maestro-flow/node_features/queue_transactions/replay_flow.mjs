@@ -38,8 +38,13 @@ function replay(flow, { inputs, outputs }) {
   const trace = { steps: [], returned: null };
   const triggers = flow.nodes.filter((n) => n.type.startsWith('core.trigger.'));
   if (triggers.length !== 1) throw new Error(`expected one trigger, found ${triggers.length}`);
-  // The platform declares every step's variables up front: one that never ran reads as null.
-  const $vars = Object.fromEntries(flow.nodes.map((n) => [n.id, { output: null, error: null }]));
+  // The platform declares every variable up front: one that was never set reads as its default or
+  // null, and so does a step that never ran. A trigger's arguments are read from its output instead.
+  const globals = (flow.variables?.globals ?? []).filter((g) => !g.triggerNodeId);
+  const $vars = Object.fromEntries([
+    ...globals.map((g) => [g.id, g.defaultValue ?? null]),
+    ...flow.nodes.map((n) => [n.id, { output: null, error: null }]),
+  ]);
   let node = triggers[0];
 
   for (let count = 0; node; count += 1) {
