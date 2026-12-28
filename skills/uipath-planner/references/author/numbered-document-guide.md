@@ -5,7 +5,7 @@ An agreed SDD, or a document too long to compare with the genome from memory, is
 ## Number and Read
 
 ```bash
-node "<SKILL_DIR>/scripts/source-reading.mjs" read --document "<FILE>" ["<FILE>" …] --out "<WORK_DIR>"
+node "<SKILL_DIR>/scripts/source-reading.mjs" read --document "<FILE | FOLDER>" … --out "<WORK_DIR>"
 ```
 
 `<WORK_DIR>` is a scratch folder outside the genome's folder. The numbered reading is what is read. A PDF's table can come out with a row's cells on several lines: settle such a row from what the rest of the document says of it, or from the page itself where the host shows it. Pictures the command counts, and a scan it finds no text in, are read in the document ([pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) § Supported Input Formats and § Handling Screenshots). A document the command cannot read (it says why) is read as it is and compared with the genome by hand.
