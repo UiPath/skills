@@ -176,7 +176,7 @@ Pass the `ProcessType` that `uip or processes list` shows for the process. Same 
 
 > **An empty list does not mean there is nothing to simulate.** With a missing or wrong `--process-type`, a Flow or BPMN process gives an empty list and no error, and a run without simulations then sends real emails or writes real data. If the list is empty, check `--process-type` before any run.
 >
-> If `uip eval simulatable-components list --help` does not show `--process-type`, the `uip` is older and does not list Flow or BPMN steps. Update `uip` first. If no update is available, stop and tell the user which steps would run for real.
+> If the `--help` of this command does not show `--process-type`, the `uip` is older and does not list Flow or BPMN steps. Update `uip` first. If no update is available, stop and tell the user which steps would run for real.
 
 ---
 
