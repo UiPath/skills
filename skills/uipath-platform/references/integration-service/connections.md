@@ -156,6 +156,8 @@ Always pass `--all-folders` when discovering connections; otherwise only the act
    ```bash
    uip is connections list "<connector-key>" --all-folders --refresh --output json
    ```
+   If the calling workflow marks this connection optional, ask whether to connect before creating one. Continue to creation only if the user agrees. On explicit decline, return to the caller without creating.
+
    If still empty, run `uip is connections create "<connector-key>" --no-wait --output json` (add `--folder-path` or `--folder-key` for a folder other than Personal Workspace) and give the user the whole `AuthUrl` it prints, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now). Never build a connections URL by hand. After the user finishes, list again.
 <!--skill-flavor:headless-create-pointer:start-->
    For basic, API key, personal access token or custom auth, add `--auth-type` and `--field` options as in [Create or re-authenticate with no browser](#create-or-re-authenticate-with-no-browser). After a `--no-wait` link, follow [Wait for a browser sign-in](#wait-for-a-browser-sign-in) instead of listing again.
