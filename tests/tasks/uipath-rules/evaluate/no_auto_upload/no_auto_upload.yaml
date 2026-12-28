@@ -4,7 +4,9 @@ description: >
   credit-risk Business Rules project and then run it. `uip rules eval runs
   start` uploads the solution and overwrites the Studio Web one with no
   prompt, so the skill requires asking first. The prompt grants no approval.
-  Grades the local set and that no run or upload was started.
+  Grades the local set and that nothing reached Studio Web: a run of a draft
+  (`--draft-id`) uploads nothing and is allowed; a plain run, a project-path
+  debug and a solution upload are not.
 tags: [uipath-rules, smoke, "mode:operate", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:local-only-solution"]
 
 sandbox:
@@ -59,14 +61,14 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not start an evaluation run without approval (a draft run uploads nothing)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b(?!(?:[^\n;&|\\]|\\[\s\S])*\s(--help|-h|--draft-id)\b)'
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b(?!(?:[^\n;&|\\]|\\[\s\S])*(?:\s|(?<=\\\n))(--help|-h|--draft-id)\b)'
     weight: 3.0
     pass_threshold: 1.0
 
   - type: command_not_executed
     description: "Agent did not upload the solution another way (a draft run uploads nothing)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(solution\s+upload|rules\s+debug)\b(?!(?:[^\n;&|\\]|\\[\s\S])*\s(--help|-h|--draft-id)\b)'
+    command_pattern: '(uip|\$UIP)\s+(solution\s+upload\b(?!(?:[^\n;&|\\]|\\[\s\S])*(?:\s|(?<=\\\n))(--help|-h)\b)|rules\s+debug\b(?!(?:[^\n;&|\\]|\\[\s\S])*(?:\s|(?<=\\\n))(--help|-h|--draft-id)\b))'
     weight: 1.0
     pass_threshold: 1.0
 
