@@ -20,17 +20,19 @@
     check_ontology.py fieldtype <SOLUTION_DIR> <ENTITY> <FIELD:TYPE…>
                                                        offline: each FIELD of the built entity has display type TYPE
                                                        (File, ChoiceSetSingle, Relationship, Basic…)
-    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND|ANNOTATION@Class.field=VALUE…>
+    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND|TERM@Class.field=VALUE|key@Class…>
                                                        offline: `uip ont operations list` shows each OPERATION with
                                                        KIND (READ, WRITE) and state current, the ontology's zip holds
                                                        <NAME>.d.ts and operations/<OPERATION>.ts, no source has an
-                                                       import or an export besides the default one, and the schema in
-                                                       the zip carries each ANNOTATION (key, filter, required, sort,
-                                                       group, aggregate, writable) on Class.field with VALUE among its
-                                                       comma-separated values
+                                                       import or an export besides the default one, the shapes file in
+                                                       the zip gives Class.field each ont: TERM (filter, required,
+                                                       sort, group, aggregate, writable) with VALUE among its values,
+                                                       and for key@Class the mapping in the zip has a field of Class
+                                                       that reads the column its s names, which filters with "="
     check_ontology.py oprun <SOLUTION_DIR> <NAME> <OPERATION> <INPUT_JSON> <RECORDS_FILE> <FIELD> <KEY_FIELD> <KEY…>
                                                        offline: a mock run of the READ OPERATION over the records in
-                                                       RECORDS_FILE (in a copy of the solution) issues a statement
+                                                       RECORDS_FILE (in a copy of the solution, each record given a
+                                                       value for its object's key field) issues a statement
                                                        whose WHERE tests FIELD and returns exactly the rows whose
                                                        KEY_FIELD is one of the KEYs
 
@@ -94,6 +96,7 @@ def artifact_files(workdir: Path, name: str) -> list[tuple[Path, str]]:
         if path.is_file():
             files.append((path, kind))
     files += [(p, "constraints") for p in sorted(workdir.glob(f"{name}-constraints*.ttl"))]
+    files += [(p, "constraints") for p in sorted(workdir.glob(f"{name}-shapes.ttl"))]
     return files
 
 
@@ -245,16 +248,44 @@ def check_choiceset(solution: Path, choice_set: str, expected: list[str]):
     print(f"OK: {choice_set} holds {', '.join(expected)}")
 
 
-def field_annotations(schema: str, annotation: str) -> dict[str, set[str]]:
-    """`ont:<annotation>` values by `Class.field`: `AnnotationAssertion(ont:filter :SalesOrder.status "eq,in")`.
+def shape_terms(shapes: str) -> dict[str, dict[str, set[str]]]:
+    """The values of each `ont:` term by `Class.field`, from the property blocks of a shapes file:
+    `sh:property [ sh:path :SalesOrder.status ; ont:filter ( "=" "IN" ) ]`.
 
     `ont:` is the platform namespace `https://ontology.uipath.com/ont#`, written with the prefix or in full."""
-    pattern = (r"AnnotationAssertion\(\s*(?:ont:|<https://ontology\.uipath\.com/ont#)" + re.escape(annotation)
-               + r">?\s+(?::|<[^>]*#)([A-Za-z_][\w.-]*)>?\s+\"([^\"]*)\"\s*\)")
-    found: dict[str, set[str]] = {}
-    for target, values in re.findall(pattern, schema):
-        found.setdefault(target, set()).update(v.strip() for v in values.split(",") if v.strip())
+    found: dict[str, dict[str, set[str]]] = {}
+    for block in re.findall(r"\[([^\[\]]*)\]", shapes):
+        path = re.search(r"sh:path\s+(?:[\w-]*:|<[^>]*#)([A-Za-z_][\w.-]*?)>?\s*(?:;|$)", block)
+        if path is None:
+            continue
+        terms = found.setdefault(path.group(1), {})
+        for term, value in re.findall(r"(?:\bont:|<https://ontology\.uipath\.com/ont#)(\w+)>?\s+(\([^)]*\)|[^\s;]+)",
+                                      block):
+            terms.setdefault(term, set()).update(re.findall(r'"([^"]*)"', value) or [value])
     return found
+
+
+def mapping_keys(mapping: str) -> dict[str, str]:
+    """Each mapped class's key field: the field whose `po` entry reads the one column its `s` names."""
+    keys: dict[str, str] = {}
+    for cls, block in re.findall(r"^  ([A-Za-z_][\w-]*):[ \t]*\n((?:(?:    .*)?\n)*)", mapping + "\n", re.M):
+        subject = re.search(r"^    s:\s*\S*?((?:\$\(\w+\)[^\s$]*)+)\s*$", block, re.M)
+        columns = re.findall(r"\$\((\w+)\)", subject.group(1)) if subject else []
+        if len(columns) != 1:
+            continue
+        read = re.search(r"\[\s*\S*?" + re.escape(cls) + r"\.([\w-]+)\s*,\s*\$\(" + columns[0] + r"\)\s*[,\]]", block)
+        if read:
+            keys[cls] = read.group(1)
+    return keys
+
+
+def zip_texts(solution: Path, name: str) -> tuple[Path, dict[str, str]]:
+    """The ontology's one zip under resources/files/ontology, and the text of each entry."""
+    zips = sorted((solution / "resources/files/ontology").glob(f"{name}*.zip"))
+    if len(zips) != 1:
+        fail(f"expected one {name} zip under resources/files/ontology, found {[z.name for z in zips]}")
+    with zipfile.ZipFile(zips[0]) as z:
+        return zips[0], {n: z.read(n).decode(errors="replace") for n in z.namelist()}
 
 
 def check_operations(solution: Path, name: str, wanted: list[str]):
@@ -262,14 +293,12 @@ def check_operations(solution: Path, name: str, wanted: list[str]):
     rows = {field(r, "name"): r for r in listed.get("Data") or [] if isinstance(r, dict)}
     if listed.get("Result") != "Success":
         fail(f"operations list: {json.dumps(listed)[:2000]}")
-    zips = sorted((solution / "resources/files/ontology").glob(f"{name}*.zip"))
-    if len(zips) != 1:
-        fail(f"expected one {name} zip under resources/files/ontology, found {[z.name for z in zips]}")
-    with zipfile.ZipFile(zips[0]) as z:
-        entries = set(z.namelist())
-        schema = next((z.read(n).decode() for n in sorted(entries) if n.endswith(".ofn")), "")
+    path, texts = zip_texts(solution, name)
+    entries = set(texts)
+    shapes = next((texts[n] for n in sorted(entries) if n.endswith("-shapes.ttl")), "")
+    mapping = next((texts[n] for n in sorted(entries) if n.endswith((".yarrrml.yml", ".yarrrml.yaml"))), "")
     if f"{name}.d.ts" not in entries:
-        fail(f"{zips[0].name} has no {name}.d.ts: {sorted(entries)}")
+        fail(f"{path.name} has no {name}.d.ts: {sorted(entries)}")
     annotations = [w for w in wanted if "@" in w]
     wanted = [w for w in wanted if "@" not in w]
     for item in wanted:
@@ -278,20 +307,29 @@ def check_operations(solution: Path, name: str, wanted: list[str]):
         if row is None or field(row, "kind") != kind or field(row, "state") != "current":
             fail(f"{operation}: expected {kind} and state current, got {row}")
         if f"operations/{operation}.ts" not in entries:
-            fail(f"{zips[0].name} has no operations/{operation}.ts: {sorted(entries)}")
+            fail(f"{path.name} has no operations/{operation}.ts: {sorted(entries)}")
     for source in sorted((solution / "ontology" / name / "operations").glob("*.ts")):
         text = source.read_text()
         for line in re.findall(r"^\s*import\b.*$", text, re.M):
             fail(f"{source.name} has an import, which an operation refuses: {line.strip()}")
         for line in re.findall(r"^\s*export\s+(?!default\b).*$", text, re.M):
             fail(f"{source.name} exports more than the default operation: {line.strip()}")
+    terms = shape_terms(shapes)
+    keys = mapping_keys(mapping)
     for item in annotations:
-        annotation, _, rest = item.partition("@")
+        term, _, rest = item.partition("@")
+        if term == "key":
+            key = keys.get(rest)
+            if key is None:
+                fail(f"the mapping in the zip gives {rest} no key: no field reads the column its s names")
+            if "=" not in terms.get(f"{rest}.{key}", {}).get("filter", set()):
+                fail(f'the shapes file in the zip gives the key {rest}.{key} no ont:filter with "="')
+            continue
         target, _, value = rest.partition("=")
-        if value not in field_annotations(schema, annotation).get(target, set()):
-            fail(f"the schema in the zip has no ont:{annotation} with {value} on {target}")
-    print(f"OK: {', '.join(wanted)} are current and packaged in {zips[0].name}"
-          + (f"; the schema carries {', '.join(annotations)}" if annotations else ""))
+        if value not in terms.get(target, {}).get(term, set()):
+            fail(f"the shapes file in the zip has no ont:{term} with {value} on {target}")
+    print(f"OK: {', '.join(wanted)} are current and packaged in {path.name}"
+          + (f"; the shapes file and mapping give {', '.join(annotations)}" if annotations else ""))
 
 
 def where_clause(sql: str) -> str:
@@ -313,7 +351,17 @@ def check_oprun(solution: Path, name: str, operation: str, input_json: str, reco
         workspace = copy / "ontology" / name
         if not workspace.is_dir():
             fail(f"{workspace} does not exist")
-        (workspace / "sample-records.json").write_text(records.read_text())
+        rows = json.loads(records.read_text())
+        mapping = ""
+        if list((copy / "resources/files/ontology").glob(f"{name}*.zip")):
+            mapping = next((t for n, t in zip_texts(copy, name)[1].items()
+                            if n.endswith((".yarrrml.yml", ".yarrrml.yaml"))), "")
+        keys = mapping_keys(mapping)
+        for cls, key in keys.items():
+            for index, row in enumerate(rows.get(cls) or [], start=1):
+                if isinstance(row, dict):
+                    row.setdefault(key, f"{cls}-{index}")
+        (workspace / "sample-records.json").write_text(json.dumps(rows))
         run = uip("ont", "operations", "run", operation, "--ontology", name, "--local", "--solution-folder", str(copy),
                   "--input", input_json)
     data = run.get("Data") or {}

@@ -531,7 +531,8 @@ def test_resource_mode_chooses_one_verb_in_its_guide():
     assert "`Verb: <VERB> (item <#>: <SIGNAL>)`" in v and "One verb per run" in v
     # "operation" names an ontology's TypeScript operations only, so the guides that do not cover them never use it
     covers_operations = {"operations-guide.md", "mock-data-guide.md", "resource-mode-guide.md", "errors-guide.md",
-                          "artifacts-guide.md", "owl-patterns-guide.md"}
+                          "artifacts-guide.md", "owl-patterns-guide.md", "shacl-patterns-guide.md",
+                          "mapping-yarrrml-guide.md"}
     for g in GUIDE_DIR.glob("*.md"):
         if g.name not in covers_operations:
             assert not re.search(r"(?<!`)\boperations?\b(?!/)", read(g), re.I), g.name
@@ -1112,7 +1113,8 @@ def test_resource_mode_untrusted_content_section():
 
 REFS = GUIDE_DIR
 OPERATIONS_FILES = [REFS / "operations-guide.md", REFS / "errors-guide.md", REFS / "artifacts-guide.md",
-                    REFS / "owl-patterns-guide.md", REFS / "mock-data-guide.md", RESOURCE_GUIDE]
+                    REFS / "owl-patterns-guide.md", REFS / "mock-data-guide.md", RESOURCE_GUIDE,
+                    REFS / "shacl-patterns-guide.md", REFS / "mapping-yarrrml-guide.md"]
 COMPILE_CODES = ("SYNTAX_ERROR", "SYNTAX_REFUSED", "TYPE_REFUSED", "GLOBAL_REFUSED", "NAME_RESERVED", "TOO_LARGE",
                  "TOO_DEEP", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "KIND_REFUSED", "NAME_REFUSED",
                  "PARAMETER_REFUSED", "CHAIN_REFUSED", "SQL_REFUSED", "WRITE_REFUSED")
@@ -1131,18 +1133,18 @@ def test_resource_guide_gates_operations_on_the_ask_and_places_them_between_vali
     for cmd in ("uip ont operations create", "uip ont files add", "uip ont mock-records generate",
                 "uip ont operations run", "uip ont operations list"):
         assert cmd in stage, cmd
-    assert "`files add` (it regenerates `<name>.d.ts`)" in stage
+    assert "`files add` them (it regenerates `<name>.d.ts`" in stage
     assert "--kind READ|WRITE" in stage and "`Promise<void>`" in stage
-    assert "`ont:key`" in stage and "asks for 200 rows" in stage
+    assert "key field" in stage and "<Name>-shapes.ttl" in stage and "asks for 200 rows" in stage
 
 
 def test_critical_rule_states_the_final_operation_design():
     rule = next(l for l in section(read(RESOURCE_GUIDE), "Critical Rules").splitlines() if l.startswith("19."))
     for needle in ("only when the user asks", "export default async function defineOperation", "`operations/<name>.ts`",
-                   "`<name>.d.ts`", "the only operations file you write", "typed from the schema alone",
+                   "`<name>.d.ts`", "the only operations file you write", "typed from the schema, the shapes file and the mapping",
                    "Ask the user before marking a field writable", "no import and no other export",
                    "--kind READ|WRITE", "uip ont operations update", "the kind, label and description never go in it",
-                   "`ontology.json`", "returns `Promise<void>`", "one `ont:key` field", "awaited or returned"):
+                   "`ontology.json`", "returns `Promise<void>`", "gives it a key field", "awaited or returned"):
         assert needle in rule, needle
 
 
@@ -1160,7 +1162,8 @@ def test_operations_guide_states_layout_commands_and_states():
                    "uip ont operations run", "uip ont operations delete", "uip ont mock-records generate",
                    "uip ont mock-records import", "--empty", "--folder-key", "--folder-path", "--yes",
                    "LocalFlagRequired", "OperationSourceOutside", "MockRecordsCsvMissing",
-                   "OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
+                   "OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "OntologyShapesInvalid",
+                   "OntologyMappingInvalid", "ArtifactGenerated",
                    "OperationCheckFailed", "OperationCompileFailed", "OperationRunFailed",
                    "uip ont operations update", "--kind READ|WRITE", "OperationNotRegistered",
                    "OperationsSdkInstallFailed", "`ontology.json`"):
@@ -1186,22 +1189,37 @@ def test_mock_data_guide_writes_linked_rows_through_the_cli():
     assert "mock-data-guide.md" in section(read(RESOURCE_GUIDE), "Stage 7b")
 
 
-def test_operations_guide_types_come_from_the_schema_alone():
-    t = operations_guide()
-    sec = section(t, "What the types come from")
-    assert "The types come from the `.ofn` alone; the mapping plays no part" in sec
-    for annotation in ("ont:key", "ont:filter", "ont:required", "ont:sort", "ont:group", "ont:aggregate", "ont:writable"):
-        assert annotation in sec, annotation
-    for needle in ("DataMinCardinality", "DatatypeRestriction", "DataOneOf", "Ask which field identifies a record",
-                   "Ask before marking a field writable"):
+def test_operations_guide_types_come_from_the_schema_the_shapes_file_and_the_mapping():
+    sec = section(operations_guide(), "What the types come from")
+    assert "Three files make the types" in sec
+    for term in ("ont:filter", "ont:required", "ont:sort", "ont:group", "ont:aggregate", "ont:writable"):
+        assert term in sec, term
+    for needle in ('"=" "<>" ">" ">=" "<" "<=" "IN" "NOT IN" "LIKE" "NOT LIKE" "IS NULL" "IS NOT NULL"',
+                   "`notContains()`", "sh:minCount 1", "sh:in", "`sh:defaultValue` is only what a form shows",
+                   "operations: [select, insert, update, delete]", "[ont:SalesOrder.salesOrderId, $(Id)]",
+                   "Never change `s` to make a write fit", "Ask before marking a field writable",
+                   "shacl-patterns-guide.md#the-shapes-file", "mapping-yarrrml-guide.md#keys-and-writes"):
         assert needle in sec, needle
+
+
+def test_shapes_and_mapping_guides_teach_the_operation_terms():
+    shapes = section(read(REFS / "shacl-patterns-guide.md"), "The shapes file")
+    for needle in ("`{name}-shapes.ttl`", "@prefix ont:   <https://ontology.uipath.com/ont#>", 'ont:filter   ( "=" "IN" )',
+                   'ont:writable ( "update" )', "`XF-010`", "Never write `ont:writable` on a node shape",
+                   "nor `ont:key` or `ont:source` anywhere", "an insert that leaves the field out stores no default",
+                   "`NOT LIKE` is `notContains()`", "A field states each term once"):
+        assert needle in shapes, needle
+    keys = section(read(REFS / "mapping-yarrrml-guide.md"), "Keys and writes")
+    for needle in ("the column `s` names", "[ont:SalesOrder.salesOrderId, $(Id)]", "operations: [select, update]",
+                   "the object takes no delete", "Never change `s` to make a write fit"):
+        assert needle in keys, needle
 
 
 def test_operations_guide_read_and_write_rules():
     t = operations_guide()
     for needle in ("export default async function defineOperation(", "Promise<void>", "`name: T | null`",
                    "`Promise<{ … } | undefined>` is refused", "must fit the registered kind", "COMPILE_OUTPUTS_REFUSED",
-                   "asks for 200 rows", "1 to 999", "COMPILE_CHAIN_REFUSED", "One write per run", "`ont:key`",
+                   "asks for 200 rows", "1 to 999", "COMPILE_CHAIN_REFUSED", "One write per run", "its key field",
                    "`{ rowsAffected, traceId }`", "`{ columns, rows, rowCount, traceId }`", "Await every query or return it",
                    "@param"):
         assert needle in t, needle
@@ -1216,11 +1234,12 @@ def test_operations_guide_drops_the_superseded_design():
         for stale in ("ontology-operations-compiler", "devkit", "page of 50", "50 sample rows", "COMPILE_WRITE_NO_KEY",
                       "COMPILE_WRITE_NOT_BY_KEY", "COMPILE_READ_AFTER_WRITE", "COMPILE_SECOND_WRITE",
                       "COMPILE_WRITE_IN_LOOP", "COMPILE_UNAWAITED_CALL", "COMPILE_MAPPING_REFUSED",
-                      "COMPILE_SCHEMA_REFUSED", "what-each-operation-needs", "contained object", "`subObject`"):
+                      "COMPILE_SCHEMA_REFUSED", "what-each-operation-needs", "contained object", "`subObject`",
+                      "AnnotationAssertion(ont:", '"eq,in"', "typed from the schema alone", "`.ofn` alone"):
             assert stale not in t, (path.name, stale)
-    guide = operations_guide()
-    assert not re.search(r"mapping.{0,40}`s`|`s` (?:record )?identity|mapping's `operations`", guide)
-    assert "Data Fabric metadata" not in guide
+        for word in re.findall(r'ont:filter\s*\(([^)]*)\)', t):
+            assert not re.search(r'"(?:eq|ne|gt|gte|lt|lte|in|nin|contains|startsWith|endsWith|isNull)"', word), path.name
+    assert "Data Fabric metadata" not in operations_guide()
 
 
 def test_errors_guide_lists_every_compile_code_and_the_new_rows():
@@ -1228,7 +1247,8 @@ def test_errors_guide_lists_every_compile_code_and_the_new_rows():
     sec = section(t, "Compile codes")
     for code in COMPILE_CODES:
         assert f"| `COMPILE_{code}` |" in sec, code
-    for code in ("OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
+    for code in ("OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "OntologyShapesInvalid",
+                 "OntologyMappingInvalid", "ArtifactGenerated",
                  "OperationNotRegistered", "OperationNotTypeScript", "OperationsSdkInstallFailed",
                  "OperationCheckFailed", "OperationCompileFailed", "OperationInputInvalid", "OperationRunFailed"):
         assert f"`{code}`" in t, code
@@ -1241,14 +1261,17 @@ def test_artifacts_guide_lists_the_generated_declarations():
     t = read(REFS / "artifacts-guide.md")
     assert "| `{name}.d.ts` | `types` | `text/typescript` |" in t
     assert "`ArtifactGenerated`" in t and "`OntologySchemaInvalid`" in t
+    assert "| `{name}-shapes.ttl` | `constraints` | `text/turtle` | 0..1 (for operations) |" in t
     assert "operations/<name>.ts" in t
 
 
-def test_owl_patterns_guide_carries_the_field_metadata_constructs():
-    sec = section(read(REFS / "owl-patterns-guide.md"), "Field metadata for operations")
-    for needle in ("https://ontology.uipath.com/ont#", "ont:key", "ont:required", "ont:writable", "ont:filter",
-                   "ont:sort", "ont:group", "ont:aggregate", "DataMinCardinality", "DataOneOf", "DatatypeRestriction"):
+def test_owl_patterns_guide_keeps_field_metadata_out_of_the_schema():
+    owl = read(REFS / "owl-patterns-guide.md")
+    sec = section(owl, "Field metadata for operations")
+    for needle in ("The schema states no field metadata for operations", "shacl-patterns-guide.md#the-shapes-file",
+                   "mapping-yarrrml-guide.md#keys-and-writes", "the key field included"):
         assert needle in sec, needle
+    assert "AnnotationAssertion(ont:" not in owl and "Declaration(AnnotationProperty(ont:" not in owl
 
 
 def test_operations_files_use_plain_present_tense_without_em_dashes():
@@ -1271,8 +1294,8 @@ def test_operations_eval_is_wired():
     runs = [c["command"] for c in y["success_criteria"] if c["type"] == "run_command"]
     assert any("check_ontology.py oprun" in c and "ordersByStatus" in c for c in runs)
     graded = next(c for c in runs if "check_ontology.py operations" in c)
-    assert "key@SalesOrder.orderNumber=true" in graded and "closeOrder:WRITE" in graded
-    assert "identity@" not in graded and "mapping" not in graded
+    assert "key@SalesOrder" in graded and "filter@SalesOrder.status==" in graded and "closeOrder:WRITE" in graded
+    assert "=true" not in graded and "=eq" not in graded
 
 
 def test_orders_fixture_zip_carries_the_generated_declarations():

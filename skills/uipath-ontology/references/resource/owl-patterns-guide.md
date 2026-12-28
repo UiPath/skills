@@ -51,10 +51,10 @@ A syntax check alone does not catch these — forbidden constructs parse cleanly
 
 **Forbidden — never write these:**
 - `ObjectExactCardinality` / `DataExactCardinality`
-- `ObjectMinCardinality` / `ObjectMaxCardinality` / `DataMaxCardinality`, and `DataMinCardinality` anywhere but the required-field axiom below
+- `ObjectMinCardinality` / `ObjectMaxCardinality` / `DataMinCardinality` / `DataMaxCardinality`
 - `ObjectAllValuesFrom` / `DataAllValuesFrom`
 - `ObjectHasValue` / `DataHasValue`
-- `ObjectOneOf`, and `DataOneOf` anywhere but a field's `DataPropertyRange`
+- `ObjectOneOf` / `DataOneOf`
 - `ObjectUnionOf` / `DataUnionOf`
 - `ObjectHasSelf`
 - `FunctionalDataProperty`
@@ -62,7 +62,7 @@ A syntax check alone does not catch these — forbidden constructs parse cleanly
 - `HasKey`
 - Negative assertions
 
-**The field metadata constructs below are the exception:** the schema states them. Everything else that is not QL-expressible goes in annotation text:
+A required field, a value list, a length or a range for operations goes in the shapes file ([below](#field-metadata-for-operations)). Everything else that is not QL-expressible goes in annotation text:
 ```text
 AnnotationAssertion(rdfs:comment :placedBy "Each sales order is placed by exactly one customer. 'Exactly one' is QL-inexpressible as an axiom; recorded here.")
 ```
@@ -71,34 +71,7 @@ AnnotationAssertion(rdfs:comment :placedBy "Each sales order is placed by exactl
 
 ## Field metadata for operations
 
-`uip ont files add` generates the ontology's `<name>.d.ts` from the `.ofn` alone, so the schema states what a field allows. Write a construct only where an operation uses it or the user asked for it ([operations-guide.md](operations-guide.md#what-the-types-come-from)). In the schema `ont:` is the platform namespace `https://ontology.uipath.com/ont#`; it is not the ontology's own `ont:` prefix of the mapping.
-
-Declare the prefix and each annotation property you use, once:
-
-```text
-Prefix(ont:=<https://ontology.uipath.com/ont#>)
-Declaration(AnnotationProperty(ont:key))
-Declaration(AnnotationProperty(ont:filter))
-Declaration(AnnotationProperty(ont:writable))
-```
-
-| Metadata | Construct | Values |
-|---|---|---|
-| Identity | `AnnotationAssertion(ont:key :Invoice.number "true")` | `true`; one field per object, with `ont:filter` including `eq`. A write names its record by it |
-| Data type | `DataPropertyRange(:Invoice.issueDate xsd:dateTime)` | `xsd:string integer decimal boolean date dateTime` (every property already has one) |
-| Length, precision, range | `DataPropertyRange(:Invoice.note DatatypeRestriction(xsd:string xsd:maxLength "200"^^xsd:integer))` | `maxLength totalDigits fractionDigits minInclusive maxInclusive` |
-| Allowed values | `DataPropertyRange(:Invoice.status DataOneOf("open" "held" "paid"))` | the listed values, which for a choice set are its value names |
-| Required for an insert | `SubClassOf(:Invoice DataMinCardinality(1 :Invoice.number))` | |
-| Writable | `AnnotationAssertion(ont:writable :Invoice.note "insert,update")` | `insert`, `update` |
-| Filter | `AnnotationAssertion(ont:filter :Invoice.number "eq,in")` | `eq ne gt gte lt lte in nin contains startsWith endsWith isNull` |
-| Required in every read | `AnnotationAssertion(ont:required :Invoice.region "true")` | `true`; with `ont:filter` including `eq`. Every read of the object filters the field with `eq()` or `in()` |
-| Sort | `AnnotationAssertion(ont:sort :Invoice.issueDate "true")` | `true` |
-| Group | `AnnotationAssertion(ont:group :Invoice.status "true")` | `true` |
-| Aggregate | `AnnotationAssertion(ont:aggregate :Invoice.total "sum,min,max")` | `count sum avg min max` |
-
-A `DataPropertyRange` is one axiom per property: put the datatype restriction or value list in the property's single range, not in a second one.
-
-These need a `uip` that accepts them under `XF-005`. If `uip ont validate --local` still rejects one, tell the user to update `uip`; never drop the construct to pass.
+The schema states no field metadata for operations. `uip ont files add` generates `<name>.d.ts` from the schema, the shapes file and the mapping: the shapes file says what each field holds and allows ([shacl-patterns-guide.md](shacl-patterns-guide.md#the-shapes-file)), and the mapping gives each object its key and writes ([mapping-yarrrml-guide.md](mapping-yarrrml-guide.md#keys-and-writes)). The schema declares every field an operation uses, the key field included, with its `DataPropertyRange`, label and comment. Never write `ont:` annotations (`ont:key`, `ont:filter`, `ont:writable` and the others), `DatatypeRestriction`, `DataOneOf` or `DataMinCardinality` into the schema: the type generator reads past them with a note.
 
 ---
 
@@ -226,7 +199,7 @@ AnnotationAssertion(rdfs:comment :SalesOrder.orderDate "The date and time the or
 AnnotationAssertion(rdfs:comment :SalesOrder.status "Values of choice set OrderStatus: 'Open' | 'Shipped' | 'Cancelled' (case-sensitive; copy exactly).")
 ```
 
-When an operation sets or filters the field with a constant, also state the values as the range, in place of `xsd:string`: `DataPropertyRange(:SalesOrder.status DataOneOf("Open" "Shipped" "Cancelled"))`.
+When an operation sets or filters the field with a constant, also list the values with `sh:in` in the field's shape ([shacl-patterns-guide.md](shacl-patterns-guide.md#the-shapes-file)); the range stays `xsd:string`.
 
 **Code list** — cryptic codes with meanings + phrase-to-code bridge:
 ```text

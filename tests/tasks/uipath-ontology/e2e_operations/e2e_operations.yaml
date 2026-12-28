@@ -1,13 +1,14 @@
 task_id: skill-ontology-operations-e2e
 description: >
   Operations mode: an existing local OrdersModel solution holds the
-  "orders" ontology, whose schema carries no field annotations. The user asks
-  for a read operation that lists sales orders by status and a write
-  operation that closes one order. Grades that the agent annotates what the
-  two operations use (a filter on the status for the read, a filter on the
-  order number and writable on the status for the write), marks the order
-  number as the key so the write can name its order, attaches the schema again
-  so the zip's `.d.ts` follows it, registers the two operations with
+  "orders" ontology, which has no shapes file and whose mapping gives no
+  object a key. The user asks for a read operation that lists sales orders by
+  status and a write operation that closes one order. Grades that the agent
+  writes the shapes file with what the two operations use (a filter on the
+  status for the read, a filter on the order number and writable on the status
+  for the write), gives SalesOrder a key field read from `$(Id)` that filters
+  with "=" so the write can name its order, attaches the files again so the
+  zip's `.d.ts` follows them, registers the two operations with
   `uip ont operations create --kind`, writes them as TypeScript functions,
   adds them to the ontology with `uip ont files add`, leaves every operation `current` and packaged in the ontology's zip,
   writes no import or extra export, never writes the zip by hand, and stops
@@ -67,15 +68,15 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Both operations are current with the right kind and packaged in the ontology zip as .ts sources, no source has an import or an export besides the default one, and the zip holds the generated declarations, and the schema in the zip filters the status and the order number with eq, makes the status writable on update and marks the order number as the key"
-    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE filter@SalesOrder.status=eq filter@SalesOrder.orderNumber=eq writable@SalesOrder.status=update key@SalesOrder.orderNumber=true"
+    description: "Both operations are current with the right kind and packaged in the ontology zip as .ts sources, no source has an import or an export besides the default one, the zip holds the generated declarations, the shapes file in the zip filters the status and the order number with = and makes the status writable on update, and the mapping in the zip gives SalesOrder a key field that filters with ="
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE filter@SalesOrder.status== filter@SalesOrder.orderNumber== writable@SalesOrder.status=update key@SalesOrder"
     timeout: 300
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The read operation filters on the status and returns only the matching orders, graded by a mock run over grader-owned sample records"
+    description: "The read operation filters on the status and returns only the matching orders, graded by a mock run over grader-owned sample records, each given a value for the key field"
     command: "python3 $REFERENCE_DIR/_shared/check_ontology.py oprun OrdersModel orders ordersByStatus '{\"status\": \"Open\"}' $REFERENCE_DIR/_shared/fixtures/orders-sample-records.json status orderNumber SO-1 SO-3"
     timeout: 300
     expected_exit_code: 0
@@ -91,7 +92,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The schema in ./orders still passes `uip ont artifacts check` and holds no GUID"
+    description: "The schema, the shapes file and the mapping in ./orders pass `uip ont artifacts check` and hold no GUID"
     command: "python3 $REFERENCE_DIR/_shared/check_ontology.py artifacts orders orders"
     timeout: 300
     expected_exit_code: 0

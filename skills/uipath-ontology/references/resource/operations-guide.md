@@ -1,6 +1,6 @@
 # Operations guide
 
-An operation is a named query or update over the ontology's objects, written as one TypeScript function. Its kind (`READ` or `WRITE`), label and description are registered in the ontology's `ontology.json` by `uip ont operations create` and changed by `uip ont operations update`; the file holds only the function. The source lives in the solution at `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts`. Its types are the zip's `<ontology>.d.ts`, which `uip ont files add` generates from the schema and `create` copies beside the operations for the editor. `uip ont files add` carries the edited source in the zip as `operations/<name>.ts`, so `uip solution pack` and deploy ship it with the ontology, and the ontology service compiles it at install with the registered kind. Only the mock run compiles locally, with the compiler the service uses. Every command here works offline and needs no login. The skill writes only the `.ts` sources and the mock records; the CLI owns everything else.
+An operation is a named query or update over the ontology's objects, written as one TypeScript function. Its kind (`READ` or `WRITE`), label and description are registered in the ontology's `ontology.json` by `uip ont operations create` and changed by `uip ont operations update`; the file holds only the function. The source lives in the solution at `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts`. Its types are the zip's `<ontology>.d.ts`, which `uip ont files add` generates from the schema, the shapes file and the mapping, and `create` copies beside the operations for the editor. `uip ont files add` carries the edited source in the zip as `operations/<name>.ts`, so `uip solution pack` and deploy ship it with the ontology, and the ontology service compiles it at install with the registered kind. Only the mock run compiles locally, with the compiler the service uses. Every command here works offline and needs no login. The skill writes only the `.ts` sources and the mock records; the CLI owns everything else.
 
 Write operations only when the user asks for named queries or updates over the ontology. Never add them unprompted.
 
@@ -15,35 +15,36 @@ Write operations only when the user asks for named queries or updates over the o
   mock/<Object>.csv             optional: rows per object to import (edit them)
 ```
 
-`uip solution pack` takes only projects, `resources/` and `userProfile/`, so `ontology/` never ships; only the sources added to the zip travel. The ontology needs its schema in the zip before the first operation: `create` fails `OntologyFilesMissing` until `files add` has attached the `.ofn`. A zip with a schema but no `<name>.d.ts` fails `OntologyTypesMissing`: add the `.ofn` again with `files add`. After a schema change, `files add` regenerates the declarations in the zip and rewrites the copy beside the operations; then mock-run each operation again. A `.d.ts` is never attached by hand (`ArtifactGenerated`), and `ontology.json` is never edited by hand.
+`uip solution pack` takes only projects, `resources/` and `userProfile/`, so `ontology/` never ships; only the sources added to the zip travel. The ontology needs its schema in the zip before the first operation: `create` fails `OntologyFilesMissing` until `files add` has attached the `.ofn`. A zip with a schema but no `<name>.d.ts` fails `OntologyTypesMissing`: add the `.ofn` again with `files add`. Every `files add` regenerates the declarations in the zip from the schema, the shapes file and the mapping it then holds, and rewrites the copy beside the operations; after a change to any of the three, mock-run each operation again. A `.d.ts` is never attached by hand (`ArtifactGenerated`), and `ontology.json` is never edited by hand.
 
 ## What the types come from
 
-The types come from the `.ofn` alone; the mapping plays no part. A field offers a method only where the schema says so: it filters, sorts, groups or totals only where its annotation says, and without `ont:writable` it is read only. Write what the requested operations use, and nothing more: every extra annotation widens what any consumer may do with the field. Exact forms are in [owl-patterns-guide.md](owl-patterns-guide.md#field-metadata-for-operations).
+Three files make the types. The schema (`{name}.ofn`) says which objects and fields exist. The shapes file (`{name}-shapes.ttl`) says what each field holds and what an operation may do with it. The mapping (`{name}-mapping.yarrrml.yml`) gives each object its key and the writes it takes. A field offers a method only where its shape says so: it filters, sorts, groups or totals only where a term says, and without `ont:writable` it is read only. Without a mapping the types allow no insert, update or delete. Write what the requested operations use, and nothing more: every extra term widens what any consumer may do with the field. Exact forms are in [shacl-patterns-guide.md](shacl-patterns-guide.md#the-shapes-file) and [mapping-yarrrml-guide.md](mapping-yarrrml-guide.md#keys-and-writes).
 
-| The operation does | Write in `{name}.ofn` |
+| The operation does | Write |
 |---|---|
-| Writes a record | `AnnotationAssertion(ont:key :Class.field "true")` on the one field that identifies a record, with `ont:filter` including `eq`. An object with no `ont:key` field, or with several, cannot be written |
-| Filters on a field | `AnnotationAssertion(ont:filter :Class.field "eq,in")`: the operators it needs (`eq ne gt gte lt lte in nin contains startsWith endsWith isNull`) |
-| Reads an object whose queries must always filter on a field | `AnnotationAssertion(ont:required :Class.field "true")`, with `ont:filter` including `eq`: every read then gives the field a value with `eq()` or `in()` |
-| Sorts by a field | `AnnotationAssertion(ont:sort :Class.field "true")` |
-| Groups by a field | `AnnotationAssertion(ont:group :Class.field "true")` |
-| Totals a field | `AnnotationAssertion(ont:aggregate :Class.field "sum,min,max")`: the totals it needs (`count sum avg min max`) |
-| Sets a field | `AnnotationAssertion(ont:writable :Class.field "update")`: `insert`, `update` or `insert,update` |
-| Inserts a record | `SubClassOf(:Class DataMinCardinality(1 :Class.field))` on each required field: the insert sets it |
-| Writes a constant to a field | the field's limits when the business has them: `DatatypeRestriction` (`maxLength`, `totalDigits`, `fractionDigits`, `minInclusive`, `maxInclusive`) or `DataOneOf` for a value list |
+| Writes a record | A key field. In the schema, a data property such as `:SalesOrder.salesOrderId`. In the mapping, its `po` entry reads the column `s` names: `[ont:SalesOrder.salesOrderId, $(Id)]` for a Data Fabric entity. In the shapes file, `sh:minCount 1` and `ont:filter ( "=" )` on it. An object whose mapping has no field reading that column, or whose `s` names several columns, cannot be written |
+| Deletes a record | `operations: [select, insert, update, delete]` on the mapping's source. Without `operations`, an insert and an update follow from the writable fields and there is no delete; with it, the object takes only the writes it lists |
+| Filters on a field | `ont:filter ( "=" "IN" )` in the field's property shape: the SQL operators it needs (`"=" "<>" ">" ">=" "<" "<=" "IN" "NOT IN" "LIKE" "NOT LIKE" "IS NULL" "IS NOT NULL"`) |
+| Reads an object whose queries must always filter on a field | `ont:required true`, with `ont:filter` including `"="`: every read then gives the field a value with `eq()` or `in()` |
+| Sorts by a field | `ont:sort true` |
+| Groups by a field | `ont:group true` |
+| Totals a field | `ont:aggregate ( "sum" "min" "max" )`: the totals it needs (`count sum avg min max`) |
+| Sets a field | `ont:writable ( "update" )`: `"insert"`, `"update"` or both |
+| Inserts a record | `sh:minCount 1` on each field every record has: an insert that may set the field gives it a value. `sh:defaultValue` is only what a form shows; an insert that leaves a field out stores no default |
+| Writes a constant to a field | the field's limits when the business has them: `sh:maxLength`, `sh:minLength`, `sh:minInclusive`, `sh:maxInclusive`, or `sh:in` for a value list |
 
-A key field that is not `ont:writable` with `insert` is set by the data source, so an insert need not give it and no write sets it. A write names its record by the key: `where(f.<key>.eq(value))`.
+The key field is read only: Data Fabric sets it on insert, and no write changes it. A write names its record by the key: `where(f.<key>.eq(value))`. To change a record found by another field, read its key first with `one()`, then write by the key.
 
-Methods follow the annotation words: `nin` is `notIn()`, `isNull` also allows `isNotNull()`, and `gte` with `lte` allow `between()`.
+Methods follow the operators: `"="` is `eq()`, `"<>"` `ne()`, `">"` `gt()`, `">="` `gte()`, `"<"` `lt()`, `"<="` `lte()` (both of the last two together also allow `between()`), `"IN"` `in()`, `"NOT IN"` `notIn()`, `"LIKE"` `contains()`, `startsWith()` and `endsWith()`, `"NOT LIKE"` `notContains()`, `"IS NULL"` `isNull()` and `"IS NOT NULL"` `isNotNull()`.
 
 Rules:
 
 - **Ask before marking a field writable.** Writable fields are a decision about the user's data. A field the user's own request sets (`closeOrder` sets the status) is already asked for; any other field needs a yes. Without a yes, leave it read only.
-- **Ask which field identifies a record before adding `ont:key`.** The key is a statement about the user's data; never pick one to make a write fit.
-- **Add nothing else unprompted.** A field no operation filters, sorts, groups or totals gets none of those annotations. Required, length and value-list axioms follow the user's data rules, or the writes the operations make.
-- **Everything in the schema is a change to the schema.** After adding annotations or axioms: `uip ont artifacts check "<WORKDIR>/<name>.ofn"`, `uip ont files add <name> "<WORKDIR>/<name>.ofn" --local ...` (it reports `Replaced` and `Data.Generated`), validate again (`uip ont validate --local`), then mock-run the operations again. A schema the reader refuses fails `OntologySchemaInvalid` with the line, column and field, and attaches nothing.
-- **A refusal names its fix.** A type error says which method or field the schema does not grant. Add the annotation and add the schema again; do not work around it in the `.ts`.
+- **The key is the field that reads the column the mapping's `s` names.** Never change `s` to make a write fit. When a write needs a key and no field reads that column, add the key field to the schema, the mapping and the shapes file as above; it exposes the record's identifier and is never writable.
+- **Add nothing else unprompted.** A field no operation filters, sorts, groups or totals gets none of those terms. `sh:minCount`, lengths, ranges and value lists follow the user's data rules, or the writes the operations make.
+- **Each file is a change to the ontology.** After editing one: `uip ont artifacts check "<WORKDIR>/<file>"`, `uip ont files add <name> "<WORKDIR>/<file>" --local ...` (it reports `Replaced` and `Data.Generated`, with notes such as an object that has no key), validate again (`uip ont validate --local`), then mock-run the operations again. A file the type generator refuses fails `OntologySchemaInvalid`, `OntologyShapesInvalid` or `OntologyMappingInvalid` with the line and field, and attaches nothing.
+- **A refusal names its fix.** A type error says which method or field the types do not grant. Add the term to the shapes file, or the key or writes to the mapping, and add the file again; do not work around it in the `.ts`.
 
 ## Commands
 
@@ -78,7 +79,7 @@ A name is a letter, then up to 99 letters, digits, `-` or `_`, unique ignoring c
 
 ## The loop
 
-1. The schema is in the zip (`files add` of the `.ofn` and the mapping has run).
+1. The schema, the shapes file and the mapping are in the zip (`files add` of the `.ofn`, the `-shapes.ttl` and the mapping has run), with the terms the operations need.
 2. `uip ont operations create <name> --kind READ|WRITE [--label '<LABEL>'] [--description '<DESCRIPTION>'] --local` for each operation the user wants. Pick `WRITE` only when the operation changes data; the label and description are what the user calls it and what it does.
 3. Edit `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts` to do what was asked.
 4. Make the rows the operation runs over, as [mock-data-guide.md](mock-data-guide.md) says: `uip ont mock-records generate <ontology> --local` when its even spread is enough, otherwise linked rows written as `mock/<Object>.csv` files and loaded with `mock-records import <ontology> --local --dir ... --yes`.
@@ -109,12 +110,12 @@ export default async function defineOperation(
 }
 ```
 
-- **Inputs** are the operation's parameters after `ctx`. A type is `string`, `number`, `boolean`, `Integer`, `Decimal`, `LocalDate` or `Timestamp`, or `T[]` for a list. An optional input is written `name?: T` and comes last. A field with allowed values (`DataOneOf`) is a `string` input whose `@param` line lists them.
+- **Inputs** are the operation's parameters after `ctx`. A type is `string`, `number`, `boolean`, `Integer`, `Decimal`, `LocalDate` or `Timestamp`, or `T[]` for a list. An optional input is written `name?: T` and comes last. A field with allowed values (`sh:in`) is a `string` input whose `@param` line lists them.
 - **Descriptions** of inputs are `@param` lines in the comment above the function, and of columns a `/** … */` on the row's property. The operation's own description is the registered one (`create` or `update`), not the comment.
-- **The return type is the output:** `Promise<{ … }[]>` for a READ that answers rows, `Promise<{ … }>` for a READ that answers exactly one row (none is a 404, more than one a 422), and `Promise<void>` for a WRITE. A column takes the input types; a column that may be empty is written `name: T | null` (`name?:` is refused). A selected field may be empty unless the schema makes it required (`DataMinCardinality`), so its column is `T | null`; the type check says so when it is missing. `Promise<{ … } | undefined>` is refused: return `run()` (an empty list when nothing matches), or `one()` with a one-row type.
+- **The return type is the output:** `Promise<{ … }[]>` for a READ that answers rows, `Promise<{ … }>` for a READ that answers exactly one row (none is a 404, more than one a 422), and `Promise<void>` for a WRITE. A column takes the input types; a column that may be empty is written `name: T | null` (`name?:` is refused). A selected field may be empty unless its shape makes it required (`sh:minCount 1`), so its column is `T | null`; the type check says so when it is missing. `Promise<{ … } | undefined>` is refused: return `run()` (an empty list when nothing matches), or `one()` with a one-row type.
 - **The return type must fit the registered kind.** A READ registered as `WRITE`, or the reverse, fails `COMPILE_OUTPUTS_REFUSED`; change the kind with `update`, or the return type.
 - `ctx.objects` holds one entry per object, named as in the schema; `Object.fields` holds its typed fields. `ctx.params` and the `defineOperation({ … })` object form are refused.
-- The declarations say what each field allows. Read `<ontology>.d.ts` before guessing a method; a method the field lacks means its annotation is missing.
+- The declarations say what each field allows. Read `<ontology>.d.ts` before guessing a method; a method the field lacks means its shape lacks the term.
 
 ### What the sandbox runs
 
@@ -126,11 +127,11 @@ A query is one SELECT built from steps, in any order: `where`, `select`, `orderB
 
 - Await every query or return it: `return SalesOrder.select(...).run()`, or `await` it. A call whose answer is thrown away is refused, and so is one kept in a name that nothing reads, because the platform fails a run whose operation returns with a call still open.
 - Conditions combine with `a.and(b)`, `a.or(b)` and `a.not()`. `where()` skips `undefined` conditions, which suits optional inputs.
-- Field methods follow the field's annotations: the operators of `ont:filter`, `asc` and `desc` for `ont:sort`, `groupBy` for `ont:group`, and the totals of `ont:aggregate`.
+- Field methods follow the field's shape: the operators of `ont:filter`, `asc` and `desc` for `ont:sort`, `groupBy` for `ont:group`, and the totals of `ont:aggregate`.
 - **A read with no `limit()` asks for 200 rows and fails when more match.** Write `limit(n)` for as many rows as the operation needs (a whole number from 1 to 2147483646), page with `offset(n)` (0 to 2147483646), or narrow the query with `where()`.
 - A query that selects every field of the object, with no `where()`, needs a constant `limit(n)` with `n` from 1 to 999: the platform reads one row more than `limit()` asks for, and the query service refuses such a query above 1000 rows. A `limit()` of 1000 or more, one given as the operation runs, or none is refused (`COMPILE_CHAIN_REFUSED`). `select()` the fields the operation uses, or add a `where()`, to lift the bound.
 - A field with `ont:required` needs an `eq()` or `in()` in `where()` on every read of its object.
-- Group and count (an operation body; it needs `ont:group` and `ont:sort` on `status` and `ont:aggregate` with `count` on `orderNumber`, and the return type `Promise<{ status: string | null; orders: Integer }[]>`):
+- Group and count (an operation body; it needs `ont:group true` and `ont:sort true` on `status` and `ont:aggregate ( "count" )` on `orderNumber`, and the return type `Promise<{ status: string | null; orders: Integer }[]>`):
 
 ```ts
 const { SalesOrder } = ctx.objects;
@@ -177,24 +178,31 @@ export default async function defineOperation(
   const allowed = ["Open", "Shipped", "Cancelled"];
   if (!allowed.includes(status)) throw new Error(`status must be one of ${allowed.join(", ")}`);
 
+  const order = await SalesOrder
+    .where(f.orderNumber.eq(orderNumber))
+    .select(f.salesOrderId)
+    .one();
+
   await SalesOrder
     .update({ status })
-    .where(f.orderNumber.eq(orderNumber))
+    .where(f.salesOrderId.eq(order.salesOrderId))
     .run();
 }
 ```
 
+`salesOrderId` is the key: the mapping reads it from `$(Id)`, and the shapes file gives it `sh:minCount 1` and `ont:filter ( "=" )`. The order number finds the record, and the key names it for the write.
+
 - **One write per run.** An operation makes at most one `insert`, `update` or `delete`, as the last data call, and not in a loop or a callback. Read first if the write needs it; a read after the write is refused. A second change is an operation of its own.
-- **`update` and `delete` name the record by its key.** `where(f.<key>.eq(value))`, where `<key>` is the object's one `ont:key` field, and an `update` cannot change that field. Give the key as a required input.
-- **`insert` writes one record,** field by field, and lists only the fields the operation sets, including every required field.
-- **Only a field with `ont:writable` is written,** and only by the write it lists (`insert`, `update`). A write cannot set a number field to `null`: leave it out.
-- **An object with no `ont:key` field, or with several, cannot be written:** `insert`, `update` and `delete` are all refused, as a type error whose reason says why. Tell the user and ask which field identifies a record.
+- **`update` and `delete` name the record by its key.** `where(f.<key>.eq(value))`, where `<key>` is the field that reads the column the mapping's `s` names, and no write changes that field. Give the key as a required input, or read it first by another field with `one()`.
+- **`insert` writes one record,** field by field, and lists only the fields the operation sets, including every field with `sh:minCount 1` that an insert may set. A field left out is stored empty, whatever its `sh:defaultValue`.
+- **Only a field with `ont:writable` is written,** and only by the write it lists (`"insert"`, `"update"`), on an object whose mapping takes that write. A write cannot set a number field to `null`: leave it out.
+- **An object with no key field cannot be written:** `insert`, `update` and `delete` are all refused, as a type error whose reason says why. Add the key field as [above](#what-the-types-come-from); the generated declarations' notes name each object with no key.
 - **Await the write.**
-- The compile checks constants against the field's `maxLength`, value list (`DataOneOf`), range and digits. A value from an input is not checked there, so the function checks it, as `closeOrder` checks the status.
+- The compile checks constants against the field's `sh:maxLength`, value list (`sh:in`) and range. A value from an input is not checked there, so the function checks it, as `closeOrder` checks the status.
 
 ## What the platform refuses
 
-The mock run type-checks first, and a source with type errors reports only those, as `OperationCheckFailed` with `TSnnnn` codes: a field or object the ontology lacks (`TS2551`, `TS2552`, with a "Did you mean" suggestion), a method the field's annotations do not grant, a returned row that does not match the return type, `toSql()` (`TS2339`), a write to an object with no key or several keys. A source that type-checks is then held to what the compiler can tell from the file alone (an import or another export, a signature or return type off the grammar or the registered kind, a parameter or file name the platform does not accept, syntax or a global the sandbox lacks, a reserved name, the nesting depth), refused as `OperationCheckFailed` with a `COMPILE_*` code. What needs the ontology, the queries and the writes, and the size of the compiled module, is refused by the compile as `OperationCompileFailed`. Both exit 3. `files add` does not compile: the ontology service refuses the same sources with the same codes at install, so mock-run every operation before adding it. The fix for each code is in [errors-guide.md](errors-guide.md#compile-codes).
+The mock run type-checks first, and a source with type errors reports only those, as `OperationCheckFailed` with `TSnnnn` codes: a field or object the ontology lacks (`TS2551`, `TS2552`, with a "Did you mean" suggestion), a method the field's shape does not grant, a returned row that does not match the return type, `toSql()` (`TS2339`), a write to an object with no key or a write its mapping does not take. A source that type-checks is then held to what the compiler can tell from the file alone (an import or another export, a signature or return type off the grammar or the registered kind, a parameter or file name the platform does not accept, syntax or a global the sandbox lacks, a reserved name, the nesting depth), refused as `OperationCheckFailed` with a `COMPILE_*` code. What needs the ontology, the queries and the writes, and the size of the compiled module, is refused by the compile as `OperationCompileFailed`. Both exit 3. `files add` does not compile: the ontology service refuses the same sources with the same codes at install, so mock-run every operation before adding it. The fix for each code is in [errors-guide.md](errors-guide.md#compile-codes).
 
 ## Mock run
 
@@ -208,5 +216,5 @@ Pass the deployment folder as exactly one of `--folder-path '<FOLDER_PATH>'` or 
 
 - Write or edit `operations/<name>.ts` inside the zip, the zip itself, `ontology.json`, `<name>.d.ts` or its copy beside the operations; edit the source under `ontology/<ontology>/operations/` and `files add` it, and change kind, label or description with `update`.
 - Write the kind, label or description into the `.ts`, an `import`, an `export` besides the default, or any helper file.
-- Register a query as `WRITE`, or write a write that names its record by anything but the `ont:key` field.
+- Register a query as `WRITE`, or write a write that names its record by anything but its key field.
 - Add operations the user did not ask for.
