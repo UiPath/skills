@@ -1,6 +1,6 @@
-# New Automation Build Guide — `build` on a genome that holds its steps and has no source
+# New Automation Build Guide — `build` from the genome alone
 
-The genome holds what the automation does step by step, with the user's approval, and nothing else does. "The builder" is this session, or the agent § 2 starts for larger work. This guide takes the place of [build-guide.md](build-guide.md)'s read plan; its § Start and the Critical Rules of [SKILL.md](../SKILL.md) hold.
+The genome holds what the automation does step by step, with the user's approval, and nothing else at hand does. A rebuild whose source is gone is built the same way, its screens as those of an application out of reach. "The builder" is this session, or the agent § 2 starts for larger work. This guide takes the place of [build-guide.md](build-guide.md)'s read plan; its § Start and the Critical Rules of [SKILL.md](../SKILL.md) hold.
 
 ## Read Plan
 

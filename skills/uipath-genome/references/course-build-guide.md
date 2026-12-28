@@ -32,7 +32,7 @@ A builder makes the brief's reads all at once, since one file after the other ca
 
 ### 1. Start
 
-[build-guide.md § Start](build-guide.md#start) says what has to hold; one point Conditions of the Build leaves without an answer, the stand-ins included, is asked now. Then, before the first build, the source is at its path and is the release the genome names. Missing → ask for it; a genome that holds the course only has no steps to build without it.
+[build-guide.md § Start](build-guide.md#start) says what has to hold; one point Conditions of the Build leaves without an answer, the stand-ins included, is asked now. Then, before the first build, the source is at its path and is the release the genome names. Missing → ask for it. Nobody has it: a genome with its steps in full is built by [new-automation-build-guide.md](new-automation-build-guide.md); one that holds the course only has no steps to build, so say so and stop.
 
 **`Built` carries a date:** the finished projects hold the steps, and the source is not needed. Build into them what the `Approved change` row of Status names, or, without one, the rows of Decided after the last decision `Built` names; Step 3 then covers what they touch, to the end of the run, with the copy the builder made of the projects before it changed them in the source's place. Where `Deployed` names a place the automation runs, the setup list then holds its upgrade ([open-items-guide.md](open-items-guide.md) rule 11); where nothing is deployed yet, its steps are corrected in place. The live checks gain the rows of what changed and keep every row still open.
 

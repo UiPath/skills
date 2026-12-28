@@ -6,8 +6,8 @@
 
 | The genome | Guide |
 |---|---|
-| no Source Map, its steps in full | [new-automation-build-guide.md](new-automation-build-guide.md) |
-| a Source Map, the steps in full or the course only | [course-build-guide.md](course-build-guide.md) |
+| its steps in full, and no source at hand: a new automation, or a rebuild whose export or projects nobody can give any more | [new-automation-build-guide.md](new-automation-build-guide.md) |
+| a Source Map with the source at hand, the steps in full or the course only | [course-build-guide.md](course-build-guide.md) |
 | a Source Map whose source passes two builders' measure ([course-build-guide.md § 2. Build](course-build-guide.md)) | § Verb Rules and § Read Plan below, then [execution-guide.md](execution-guide.md). A genome of such a source that holds the course only gets its steps written in first: `uipath-planner`, `edit`, "Write the steps in" |
 
 The first two guides have a read plan of their own, and nothing below § Start is read for them. A builder reads the process genome with the files of the components it builds. The third way asks the configuration questions in batches, builds in groups with ledgers to resume from, and ends with a report that others can check.
