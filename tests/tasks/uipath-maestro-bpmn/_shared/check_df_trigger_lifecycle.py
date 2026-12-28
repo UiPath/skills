@@ -181,12 +181,13 @@ def is_kind(task: ET.Element, entity: str, curated_objects: set[str], kind: str)
 
 
 def is_trigger_of(start: ET.Element, entity: str, op_re: re.Pattern) -> bool:
+    """A V3 Data Fabric event (`EntityTriggers_V3`, operation `CREATED_V3`/`UPDATED_V3`) on ``entity``."""
     if not entity_ok(start, entity):
         return False
+    if context_value(start, "objectName") != "EntityTriggers_V3":
+        return False
     op = context_value(start, "operation")
-    if op:
-        return bool(op_re.search(op))
-    return bool(op_re.search(node_blob(start)))
+    return bool(op_re.search(op)) and op.endswith("_V3")
 
 
 def sendtask_nodes(root: ET.Element) -> list[ET.Element]:

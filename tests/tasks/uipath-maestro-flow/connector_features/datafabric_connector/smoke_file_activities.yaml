@@ -35,17 +35,17 @@ initial_prompt: |
   `FlowCodeEvalEntity` entity, `file1` field. Do NOT indirect the entity name
   or field name through workflow variables. Chain four operations in order:
 
-  1. DownloadFileFromRecordFieldV2 — use a valid UUID literal of your choice
+  1. Download File from Record Field — use a valid UUID literal of your choice
      for the source recordId. Assign the download output to a workflow-level
      variable of type `file`.
-  2. CreateEntityRecord — create a new FlowCodeEvalEntity record. Populate
+  2. Create Entity Record — create a new FlowCodeEvalEntity record. Populate
      the body with plausible sample values on at least `title` (STRING),
      `description` (MULTILINE_TEXT), and `score` (DECIMAL). Deterministic
      literals are fine.
-  3. UploadFileToRecordFieldV2 — bind the multipart file input to the typed
+  3. Upload File to Record Field — bind the multipart file input to the typed
      file variable from step 1; bind recordId to the create activity's
      output Id (do NOT hard-code).
-  4. DeleteFileFromRecordFieldV2 — bind recordId to the same create activity
+  4. Delete File from Record Field — bind recordId to the same create activity
      output Id used in step 3.
 
   Use the Data Fabric Integration Service connector activities
