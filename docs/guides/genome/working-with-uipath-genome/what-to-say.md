@@ -31,7 +31,7 @@ Add to any of them: the paths of your documents, data and preferences file ([Gat
 | Rule on a source defect | "Fix this defect in the rebuild", or "keep the source's behaviour" | The ruling is written at the step |
 | Question a defect | "Is this really a defect? Check it against the source" | The finding is checked again and re-marked |
 | Give a document found later (extracted genomes) | "Here is the PDD too" | It settles what it can; it never changes what the source does |
-| Have every step in a genome that holds the course only | "Write the steps in" | They are written into the same file ([When the rebuild follows](existing-automations.md#when-the-rebuild-follows)) |
+| Have every step in a genome that holds the course only | "Write the steps in" | They are written into the genome ([When the rebuild follows](existing-automations.md#when-the-rebuild-follows)) |
 | Bring it up to date with the source | "The source changed" | The changed parts are read again ([Change it later](after-the-build.md#change-it-later)) |
 | Check a genome you were given | "Check `<name>-genome.md`" | One line per problem found; the genome is not changed. Ask for the fixes as changes |
 

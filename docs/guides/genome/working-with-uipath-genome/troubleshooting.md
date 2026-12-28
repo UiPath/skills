@@ -34,7 +34,7 @@
 
 **Cause:** the rebuild follows at once and reads the steps in the source, so the genome holds the course only and says where the rest stands.
 
-**Fix:** say "Write the steps in". They go into the same file, from the source or, once the automation is built, from the finished projects.
+**Fix:** say "Write the steps in". They go into the genome, from the source or, once the automation is built, from the finished projects.
 
 ### Someone edited the genome by hand
 

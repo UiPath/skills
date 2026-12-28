@@ -80,7 +80,7 @@ A larger change, one that adds or retires a project, an application or a product
 | A part of the design (extracted genomes) | "Retire `<component>`", "fold `<component>` into `<component>`", "rebuild `<component>` on `<product>`" | The refactor answer is recorded in the genome, for the build to apply |
 | The SDD's design sections, edited by a person | "The SDD was edited: update the genome" for an SDD written from the genome; "The SDD was revised: update the genome" when the SDD came first (you designed from a document) | Written from the genome: each change is applied to the genome, then the SDD is written again from it. Came first: the SDD is the source, and the genome is rewritten wherever the SDD changed |
 | You confirm every reading | "Remove the inferred flags" | You get the readings as one list of statements. On your yes their marks go, and each is a row of Decided |
-| Every step is wanted in a genome that holds the course only | "Write the steps in" | They are written into the same file, from the source or, once the automation is built, from the finished projects. The rules and decisions stay as they are |
+| Every step is wanted in a genome that holds the course only | "Write the steps in" | They are written into the genome, from the source or, once the automation is built, from the finished projects. The rules and decisions stay as they are |
 
 After a change to the genome that the projects do not hold yet, build again. The genome's Status names the projects built before; the build changes them in place, after taking a copy, and says what it changed.
 

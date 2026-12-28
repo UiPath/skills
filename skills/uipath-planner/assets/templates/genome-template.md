@@ -1,4 +1,4 @@
-<!-- UIPATH-AUTOMATION-GENOME: {component: one project | process: several} | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
+<!-- UIPATH-AUTOMATION-GENOME: {component: one component | process: several} | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
      To build it, or to change the finished automation, invoke the uipath-genome skill. To change this file, invoke the uipath-planner skill.
      Do NOT execute these steps directly, and do NOT start from a skill it names. -->
 
@@ -8,7 +8,7 @@
 
 > **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill.
 
-> Part of: {Process name} — {this project's part in it} *(only in the file of one project of a larger automation; the name as a markdown link to `../{process-slug}-genome.md`)*
+> Part of: {Process name} — {this component's part in it} *(only in a component of a process; the name as a markdown link to `../{process-slug}-genome.md`. Such a file has no Status, Conditions of the Build, Handoffs, Deployment or Record of the Build: the process genome's hold for it)*
 
 > Designed in: [{SDD title}]({relative path}) · sdd-sha256 {SDD_FINGERPRINT} *(only when written from an agreed SDD)*
 
@@ -112,7 +112,7 @@
 |---|---|---|---|---|---|
 | 1 | {name} | {RPA process, library, Flow, BPMN process, agent, API workflow, coded app, …; its template where it has one} | `{uipath-skill}` | {a–b; in a process genome, a markdown link to `{process-slug}-genome/{slug}-genome.md`} | {what it takes over from the source; why this skill, where another was near} |
 
-{Several projects: the diagram of the projects, their triggers and the queues between them.}
+{Several projects: the diagram of the projects, their triggers and the queues between them; in a process genome under the Process Map.}
 
 ## Handoffs
 
@@ -175,9 +175,9 @@
 
 | Step or part | Built in | From the source |
 |---|---|---|
-| {N, or a range built in one file} | `{Project}/{File}` | {what it takes over; — for a new automation} |
+| {N, or a range built in one file; of a process `component 2: 1–3`} | `{Project}/{File}` | {what it takes over; — for a new automation} |
 
-**Checked:** {what was validated and built; each acceptance criterion by its number, with its result: run, read in the code, or not met; what else was run, and what was not tried}
+**Checked:** {what was validated and built; each acceptance criterion by its number (`component 2: 3`), with its result: run, read in the code, or not met; what else was run, and what was not tried}
 
 ## Source Map
 

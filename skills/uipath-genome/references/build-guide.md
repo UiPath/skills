@@ -28,7 +28,7 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 
 **A file without the genome marker** is not a genome: say `uipath-planner` writes genomes, and stop.
 
-**A genome without the Status table** does not say whether it was approved or built, nor whether a change waits in it, and a build that guessed could rebuild a finished automation. `uipath-planner` completes it first: `edit "<GENOME_MD>"` with "Bring it to the template". Not installed → name what is missing, and stop.
+**A genome without the Status table** (of one with a `Part of:` line, its process genome) does not say whether it was approved or built, nor whether a change waits in it, and a build that guessed could rebuild a finished automation. `uipath-planner` completes it first: `edit "<GENOME_MD>"` with "Bring it to the template". Not installed → name what is missing, and stop.
 
 **A Components skill the host lacks** (found when the start row of § Read Plan invokes each named skill), other than a retired name ([genome-reading-guide.md § Components](genome-reading-guide.md)): name the skill and the components that need it, say the build needs it installed, and stop.
 

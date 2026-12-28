@@ -13,6 +13,7 @@ A **rendering** is one object's steps as text: of an export, what the pack's scr
 | this session, start | another framework's export, nothing built yet, the automation acts on screens, and no complete target catalog is on disk | the pack's source guide § UI Target Locators, whose command writes the catalog. A locator it leaves open, because the source reads it from a settings table, a constant or an argument, is looked up there and written into the catalog |
 | builder | — | what its brief names (§ 2) |
 | builder | a UiPath source, or a request that asks for a refactor | [refactor-guide.md](refactor-guide.md) § The contract, § Characterization and § Deployed State; § Run modes when Conditions of the Build asks for them. The genome's Decided and Differences from the Source are its plan, and Messages, Files and Reports its kept outputs: no other plan is written |
+| builder | several components | [process-build-guide.md](process-build-guide.md) whole: the solution, the hand-overs, a component retired or folded into another |
 | builder | it builds test cases | [test-execution-guide.md](test-execution-guide.md) whole; the test-case questions it names are answered in Conditions of the Build, or by what the owning skill recommends |
 | builder | a real application is in reach (Conditions of the Build); a stand-in is none | [live-application-guide.md](live-application-guide.md); [live-migration-guide.md](live-migration-guide.md), before the first target |
 | builder | a project is a REFramework consumer (its Type) | [reframework-build-guide.md](reframework-build-guide.md), before that project's first file |
@@ -58,6 +59,7 @@ Read in one message:
   selector-translation-<web, sap, desktop: those of the applications>-guide.md, offline-definition-workarounds-guide.md>
 - <a UiPath source, or a refactor asked for: there, refactor-guide.md § The contract, § Characterization, § Deployed State,
   <and § Run modes>; the Object Repository, data files and libraries of <SOURCE_PROJECTS> are carried over as it says>
+- <several components: there, whole, process-build-guide.md>
 - <it builds test cases: there, whole, test-execution-guide.md>
 - <an application is in reach (Conditions of the Build), a stand-in is none: there, whole, live-application-guide.md and
   live-migration-guide.md; explore <INSTANCE> before the first target, within <what the user allowed there>>

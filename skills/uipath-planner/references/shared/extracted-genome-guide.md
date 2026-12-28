@@ -36,7 +36,7 @@ The step-table row of each, and of an entry point or test case nothing in the ex
 2. **A unit that only works a technology UiPath's activities cover is not drawn**, as the Process Map draws no activity package; the Source Map row of the component whose steps call it names it.
 3. **Left out when every unit drawn becomes a component of its own and the queues and arrows are the Process Map's:** the Process Map then shows the source as it runs too.
 
-**For a genome extracted from another framework the Source Map is also the migration contract.** The build regenerates every catalog it needs — UI target locators, data rows, process inventory — from the export. The Source Map is the only place that says where the export is and which source objects each step came from. It must therefore carry, in the genome itself, a process genome's own file where projects have files of their own:
+**For a genome extracted from another framework the Source Map is also the migration contract.** The build regenerates every catalog it needs — UI target locators, data rows, process inventory — from the export. The Source Map is the only place that says where the export is and which source objects each step came from. It must therefore carry, in the genome itself, of a process in the process genome:
 
 | Row | Content |
 |---|---|

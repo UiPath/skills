@@ -40,7 +40,8 @@
 //           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map. Of the template's layout alone: its sections in its order and no other; the Status table
-//           with its five rows (in no component's file); the Workflow's `**Steps:**` line, `in full` or `the course
+//           with its five rows, Conditions of the Build, Handoffs, Deployment and Record of the Build in no component of a
+//           process, which has an Interface; the Workflow's `**Steps:**` line, `in full` or `the course
 //           only; …`; a file for every row of a process genome's Components; a flow's `Decided:` line (in a component's file
 //           `Decided: per the process genome, Flow N.`), or `Undecided (D<n>)`,
 //           an open entry, with the Split options table, or the side outside the genome, and its consumer's `Step groups:` and
@@ -150,7 +151,7 @@ export const GENOME_SECTIONS = [
 // written only where they apply
 export const OPTIONAL_SECTIONS = ["Differences from the Source", "Decided", "Conditions of the Build", "Handoffs", "Interface", "Source Map"];
 // of a process, its process genome's alone
-const WHOLE_GENOME_SECTIONS = ["Deployment", "Record of the Build"];
+const WHOLE_GENOME_SECTIONS = ["Conditions of the Build", "Handoffs", "Deployment", "Record of the Build"];
 // the Status table above the Overview; an `Approved change` row joins these while a change waits to be built
 export const STATUS_ROWS = ["Written from", "Approved", "Built", "Deployed", "Lists"];
 
@@ -626,8 +627,13 @@ function checkLayout(text, sections, part, r) {
   for (const h of headings.filter((h) => at(h) < 0)) r.strict(`section '## ${h}' is none of this genome's sections: ${sections.join("; ")}`);
   const early = known.findIndex((h, i) => i > 0 && at(h) < at(known[i - 1]));
   if (early > 0) r.strict(`section '## ${known[early]}' stands after '## ${known[early - 1]}'; the sections stand in the template's order: ${sections.join("; ")}`);
-  if (part) return;
   const status = statusRows(text);
+  if (part) {
+    for (const h of known.filter((h) => WHOLE_GENOME_SECTIONS.includes(sections[at(h)]))) r.strict(`section '## ${h}' in a component of a process: it stands in the process genome, for every component`);
+    if (status.size) r.strict("Status table in a component of a process: it stands in the process genome, for every component");
+    if (!known.some((h) => sections[at(h)] === "Interface")) r.strict("no '## Interface': a component of a process states what it takes, returns and changes, as Handoffs says");
+    return;
+  }
   const missing = STATUS_ROWS.filter((row) => !status.has(row.toLowerCase()));
   if (!status.size) r.strict(`no Status table ('| Status | |') above the Overview, with the rows ${STATUS_ROWS.join(", ")}`);
   else if (missing.length) r.strict(`Status table: no row for ${repr(missing)}`);

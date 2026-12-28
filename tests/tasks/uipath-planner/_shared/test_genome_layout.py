@@ -294,11 +294,24 @@ def test_a_section_the_template_does_not_have_fails_strict_only(check):
     fails(check, LONE + "\n## Tags\n\ninvoices\n", "section '## Tags' is none of this genome's sections")
 
 
-def test_a_component_of_a_process_needs_no_status_deployment_or_record(check):
-    part = LONE.replace("## Overview", "> Part of: [Filing](../filing-genome.md) — it files.\n\n## Overview", 1)
-    part = with_section(with_section(re.sub(r"^\| Status \|.*?\n\n", "", part, flags=re.M | re.S), "Deployment", None), "Record of the Build", None)
+PART_OF = "> Part of: [Filing](../filing-genome.md) — it files.\n\n## Overview"
+INTERFACE = "## Interface\n\n- **Inputs:** none\n- **Outputs:** none\n- **Side effects:** the filed invoices\n\n"
+
+
+def part_of(text):
+    """text, a component genome that stands alone, as a component of a process."""
+    part = re.sub(r"^\| Status \|.*?\n\n", "", text.replace("## Overview", PART_OF, 1), flags=re.M | re.S)
+    return with_section(with_section(part, "Deployment", None), "Record of the Build", None) + "\n" + INTERFACE
+
+
+def test_a_component_of_a_process_leaves_the_whole_to_its_process_genome(check):
+    part = part_of(LONE)
     rc, out = check(part)
     assert rc == 0 and "Its process genome decides" in out, out
+    fails(check, part.replace(INTERFACE, ""), "no '## Interface'")
+    fails(check, changed(part, PART_OF, PART_OF.replace("## Overview", re.search(r"^\| Status \|.*?\n\n", LONE, re.M | re.S).group(0) + "## Overview")), "Status table in a component of a process")
+    for heading in ("Conditions of the Build", "Handoffs", "Deployment", "Record of the Build"):
+        fails(check, f"{part}\n## {heading}\n\nx\n", f"section '## {heading}' in a component of a process")
 
 
 def test_the_status_table_and_its_rows_fail_strict_only(check):
@@ -556,7 +569,7 @@ def test_a_consumer_outside_the_genome_has_no_outcomes_here(check):
 
 
 def test_a_component_of_a_process_leaves_the_division_to_its_process_genome(check):
-    part = LONE.replace("## Overview", "> Part of: [Filing](../filing-genome.md) — it files.\n\n## Overview", 1).replace(" (D1)", "")
+    part = part_of(LONE).replace(" (D1)", "")
     flow = "### Flow 1 — one invoice: InvoiceDispatcher → InvoicePerformer\n\n**Role:** consumer — it files each invoice.\n{}\n"
     for line in ("**Decided:** per the process genome, Flow 1.", "Decided: per the process genome, Flow 1.", "Split options: none — the producer is outside this genome: the mail room."):
         rc, out = check(with_section(part, "Transactional Shape", flow.format(line)))

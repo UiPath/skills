@@ -21,8 +21,8 @@ the **task-list tool** creates, updates and lists tasks with blocked-by links �
 
 1. **A genome is in play** (a path given, or one this run wrote) **and the verb is `author`, `extract`, `edit`, `interview` or `check`**: read its first line and its section headings once. They answer every read-plan condition about the genome:
    - its level — the first-line marker;
-   - where its steps stand — the Workflow's `**Steps:**` line (none: in full);
-   - how far it is — Status, its `Approved` and `Built` rows;
+   - where its steps stand — the Workflow's `**Steps:**` line (none: in full), of a process genome its components';
+   - how far it is — Status, its `Approved` and `Built` rows, of a genome with a `Part of:` line its process genome's;
    - whether it is extracted — a Source Map with a step table, not a stub;
    - its source framework — the Source Map's `Source framework` row;
    - whether it is transactional — a Transactional Shape that is not the stub;
@@ -117,7 +117,7 @@ A genome holds what people decide about an automation, and whatever its next rea
 - **In full, in the genome,** when nothing else holds the steps — every new automation — or when somebody needs them written down: people will study or sign off the automation step by step, it is to be documented or mapped, whoever builds it will not have the source, or its data layer comes from a logical data model (`.ofn`). → [author-guide.md](references/author/author-guide.md); from a source, [extract-guide.md](references/extract/extract-guide.md).
 - **The course only,** when an export or finished projects hold them and the request goes on to the rebuild: a migration, a test suite, or a refactor whose genome was asked for. → [course-extraction-guide.md](references/extract/course-extraction-guide.md).
 
-It is not asked: the first message of the run says which it will be, and the user can say otherwise. A source larger than two builders hold is the exception: the user decides ([course-extraction-guide.md § 1. Read the source](references/extract/course-extraction-guide.md#1-read-the-source)). A genome whose steps stand elsewhere can have them written in later, in the same file ([course-extraction-guide.md § Steps Written In Later](references/extract/course-extraction-guide.md#steps-written-in-later)).
+It is not asked: the first message of the run says which it will be, and the user can say otherwise. A source larger than two builders hold is the exception: the user decides ([course-extraction-guide.md § 1. Read the source](references/extract/course-extraction-guide.md#1-read-the-source)). A genome whose steps stand elsewhere can have them written in later, in the same files ([course-extraction-guide.md § Steps Written In Later](references/extract/course-extraction-guide.md#steps-written-in-later)).
 
 ## Chaining
 

@@ -43,7 +43,7 @@ Beside what the placeholders say:
 - **Postponed**, a fourth outcome under rule 4's condition: the rule by step, the postpone time and limit; past the limit a business exception.
 - **Decided:** `B, one invoice — the SDD §11: Dispatcher → Performer`, `B, one invoice — the request: "retry invoices individually"`, `A, one invoice — the refactor answers`, `B, one invoice — the source: Dispatcher → Performer` (a rebuild that keeps the source's division).
 
-Where the source's producer and consumer are **two projects**, B is what it does today, A puts both roles in one process and C both in one process that keeps the queue between them: under A or C both stay components, the one whose steps move with Notes opening `Folded into <component>:`, and the decision, or while it is open each Requires cell, names what the merge needs (one schedule, one machine and account set for both; under C also the once-guard).
+Where the source's producer and consumer are **two projects**, B is what it does today, A puts both roles in one process and C both in one process that keeps the queue between them: under A or C one of the two is folded into the other ([genome-format-guide.md § Two Levels](genome-format-guide.md) rule 1), and the decision, or while it is open each Requires cell, names what the merge needs (one schedule, one machine and account set for both; under C also the once-guard).
 
 ## Rules
 
