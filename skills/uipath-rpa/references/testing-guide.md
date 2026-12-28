@@ -95,7 +95,7 @@ If the workflow has arguments, pass them as entries of `InvokeWorkflowFile.Argum
 
 ### project.json Registration
 
-Register every XAML test case in `designOptions.fileInfoCollection` — this is **Common Rule 10** in SKILL.md and applies to both XAML and coded test cases. Test cases live **only** in `fileInfoCollection`, never in `entryPoints` — `entryPoints` is for executable workflow files in Process projects (e.g. `Main.xaml`), and test cases are not workflow entry points regardless of project type.
+Register every XAML test case in `designOptions.fileInfoCollection` — this is **Common Rule 10** in SKILL.md § Common Rules and applies to both XAML and coded test cases. Test cases live **only** in `fileInfoCollection`, never in `entryPoints` — `entryPoints` is for executable workflow files in Process projects (e.g. `Main.xaml`), and test cases are not workflow entry points regardless of project type.
 
 Copy-paste JSON snippet (including `publishAsTestCase` for coded test cases and `dataVariationFilePath` for data-driven): [../assets/json-template.md](../assets/json-template.md).
 
@@ -304,10 +304,10 @@ Authoritative reference: `{projectRoot}/.local/docs/packages/UiPath.Testing.Acti
 
 Wraps exactly one UI Automation activity and asserts one of its output properties against an expected value: the read and the check are one activity.
 
-> **Requires UI automation targets.** The wrapped activity inspects live UI elements at runtime. The UIA package guide (`{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/ui-automation-guide.md`) MUST be read IN FULL first (SKILL.md Rule 7). The agent must configure the wrapped activity's target using `uia-configure-target`. The test case must run against a live application instance.
+> **Requires UI automation targets.** The wrapped activity inspects live UI elements at runtime. The UIA package guide (`{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/ui-automation-guide.md`) MUST be read IN FULL first (SKILL.md Rule 7). The agent must create the wrapped activity's target through the package's create target procedure. The test case must run against a live application instance.
 
 **Properties:**
-- `ActivityToTest` — the one UI activity whose output is asserted (`NGetText`, `NGetAttribute`, `NCheckState`), its target configured via `uia-configure-target`
+- `ActivityToTest` — the one UI activity whose output is asserted (`NGetText`, `NGetAttribute`, `NCheckState`), its target created the same way
 - `OutputArgument` — the name of that activity's output property (`TextString` for Get Text, `Exists` for Check App State), a plain name, not an expression
 - `Operator` — comparison operator from the same `Comparison` enum as `VerifyExpressionWithOperator`
 - `Expression` — expected value, a non-generic `InArgument` in element syntax with `x:TypeArguments`

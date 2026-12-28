@@ -30,7 +30,8 @@ jobs:
     name: Build and inspect every skill package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           # Two commits: HEAD^1 is the base the PR's changed paths are measured
           # from (a PR checks out its merge commit). The preview-solution sync
@@ -116,9 +117,13 @@ jobs:
           COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PREFIX: ${{ inputs.test_alert && 'Test alert, please ignore. ' || '' }}
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
         run: |
           node --input-type=module <<'EOF'
-          const { SLACK_BOT_TOKEN, COMMIT_URL, RUN_URL, PREFIX = "" } = process.env;
+          const { SLACK_BOT_TOKEN, COMMIT_URL, RUN_URL, PREFIX = "", CHECKOUT_OUTCOME } = process.env;
+          const headline = CHECKOUT_OUTCOME === "failure"
+            ? ":warning: Package validation did not run on `main`: checkout failed. Re-run the job."
+            : ":red_circle: Package validation failed on `main`";
           const response = await fetch("https://slack.com/api/chat.postMessage", {
             method: "POST",
             headers: {
@@ -127,7 +132,7 @@ jobs:
             },
             body: JSON.stringify({
               channel: "C0CPC6KAQ21",
-              text: `${PREFIX}:red_circle: Package validation failed on \`main\`\n<${COMMIT_URL}|commit> · <${RUN_URL}|run>`,
+              text: `${PREFIX}${headline}\n<${COMMIT_URL}|commit> · <${RUN_URL}|run>`,
               unfurl_links: false,
             }),
             signal: AbortSignal.timeout(15_000),

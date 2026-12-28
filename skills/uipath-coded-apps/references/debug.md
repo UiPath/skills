@@ -480,6 +480,20 @@ npm install
 
 The `--@uipath:registry` flag overrides the scoped registry for this install only, without modifying `.npmrc`.
 
+### `npm install` fails with `EALLOWREMOTE` for an `@uipath/*` package
+
+**Cause:** npm 12 behind a company npm mirror (`npm config get registry` does not print `https://registry.npmjs.org/`). npm fetches the package's `@uipath` dependencies from the mirror, sees that the flag names another registry for `@uipath`, and refuses them as remote tarballs.
+
+**Fix:** Run the same command again with the flag set to the mirror, for example:
+
+```bash
+npm install @uipath/uipath-typescript --@uipath:registry=$(npm config get registry)
+```
+
+Use this value in every other `@uipath/*` install in the project. If `npm ci` fails the same way, add the flag there too.
+
+Do not set `--registry=https://registry.npmjs.org` or `--allow-remote=all` instead. The first skips the mirror for every package, and the mirror may be there to screen packages. The second turns off an npm safety check.
+
 ---
 
 ### Action App: Form Data Not Loading
