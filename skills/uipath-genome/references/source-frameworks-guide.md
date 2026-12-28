@@ -8,7 +8,7 @@ A UiPath source (`.uipx`, `project.json`, `project.uiproj`, `.xaml`/`.cs`, `.flo
 
 ## Other frameworks — the framework migration pack
 
-**Export check, at preflight** ([execution-guide.md § 1.2](execution-guide.md) step 5): read the export path and identity the Source Map records, check the export is where it says (manifest matches the recorded identity), and record the outcome for the Source export question; derive nothing yet — that is [source-migration-guide.md § Migration preflight](source-migration-guide.md), after the questions. The pack is asked for (item 1), never searched for.
+**Export check** ([execution-guide.md § 1.1](execution-guide.md)): read the export path and identity the Source Map records, check the export is where it says (manifest matches the recorded identity), and record the outcome for the Source export question; derive nothing yet — that is [source-migration-guide.md § Migration preflight](source-migration-guide.md), after the questions. The pack is asked for (item 1), never searched for.
 
 Every other framework is read through the **framework migration pack**, which holds per framework a **source guide**, a **selectors guide** and an **inventory script**. Resolve it once per run:
 

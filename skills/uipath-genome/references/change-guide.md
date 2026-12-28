@@ -22,7 +22,7 @@ A change that waits in the genome is `build`'s. Any other is large enough to be 
 | Step 3 | the change adds or alters a UI activity | [ui-verification-guide.md](ui-verification-guide.md) and [composite-interactions-guide.md](composite-interactions-guide.md); where the application is in reach, [live-application-guide.md](live-application-guide.md), each before the first such activity |
 | Step 3 | a package doc or a tool that [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | its row, with the doc |
 | end | the changed version needs setting up, or the automation is deployed | [open-items-guide.md](open-items-guide.md) rule 11, and by sections: each headed "every file", and those of the UiPath services the change touches |
-| end | the user wants it deployed | [deploy-guide.md](deploy-guide.md) |
+| end | — | [handoff-guide.md](handoff-guide.md); [deploy-guide.md](deploy-guide.md), before the question whether to deploy |
 
 No guide about writing a genome is read here.
 
@@ -65,7 +65,7 @@ Go through the request and the answers once more, sentence by sentence, against 
 
 ### 6. Hand over
 
-The hand-off folder is brought to the changed version as [handoff-guide.md](handoff-guide.md) says: in its `README.md` the version, the last decision the projects hold, each new or moved step's file and the result of each acceptance criterion the change touches. An automation without the folder gets it, its Steps for what the change touched.
+The hand-off folder is brought to the changed version as [handoff-guide.md](handoff-guide.md) says: in its `README.md` the version, the last decision the projects hold, each new or moved step's file, the result of each acceptance criterion the change touches, the changed projects with every difference from their copy, and how they were checked. An automation without the folder gets it, its Steps for what the change touched.
 
 `<slug>-handoff/open-items.md` is written beside the projects when anything has to be done before the changed version runs, its upgrade included. Where the change touches an application that was not in reach, `live-checks.md` stands beside it: it gains a row for each target and each result of the change that only that application can show, in the columns Screen (or system) | Element or step | Check | Why | Needs (read-only, or run) | State (open), and keeps every row still open but those of what the change took out.
 

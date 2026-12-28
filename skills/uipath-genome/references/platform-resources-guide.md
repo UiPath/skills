@@ -4,7 +4,7 @@ Bare section numbers below are [execution-guide.md](execution-guide.md)'s.
 
 ## Creating the resources
 
-Read when the Platform resources answer creates them ([configuration-questions-guide.md](configuration-questions-guide.md)), once the solution or project exists ([execution-guide.md § 1.5](execution-guide.md)). The session first has that answer's folder created through `uipath-platform` when it is missing, before it creates a resource in it or hands it to a skill, and a folder that cannot be created is an open item the resources that go in it wait on. It then creates each resource the question covers that a project still reads under the configuration answers (an asset for a sender the mail answer replaced by a connection is skipped) in that folder, or at tenant level for what lives there, once the solution or project exists and before the first group that uses it: each under the genome's name, through the skill that owns it, that skill's own questions and confirmations included, which an autonomous run answers with each one's Recommended option. The solution declares each through `uipath-solution`.
+Read when the Platform resources answer creates them ([configuration-questions-guide.md](configuration-questions-guide.md)), once the solution or project exists ([execution-guide.md § 1.5](execution-guide.md)). The session first has that answer's folder created through `uipath-platform` when it is missing, before it creates a resource in it or hands it to a skill, and a folder that cannot be created is an open item the resources that go in it wait on. It then creates each resource the question covers that a project still reads under the configuration answers (an asset for a sender the mail answer replaced by a connection is skipped) in that folder, or at tenant level for what lives there, once the solution exists, where there is one, and before the first group that uses it: each under the genome's name, through the skill that owns it, that skill's own questions and confirmations included, which an autonomous run answers with each one's Recommended option. The solution declares each through `uipath-solution`.
 
 A Data Fabric entity is created before the first workflow that uses it is written, since that workflow compiles only once the entity is installed from the tenant. The folder is never the one the automation that runs today uses: a resource already there under its name is used as it stands, so a test run would work real items.
 
@@ -13,7 +13,7 @@ A Data Fabric entity is created before the first workflow that uses it is writte
 - A connection waits on the user's sign-in in the browser, and a credential or Secret asset on the user creating it in Orchestrator, its secret never passing through the session: the build names each, runs what needs it once the user says it exists, and goes on meanwhile with the groups that need neither. An autonomous run leaves both to the open items.
 - A coded app's external application takes the scopes its owning skill derives.
 
-A resource already there under its name is used as it stands, never changed. A resource the owning skill creates somewhere other than the answer's folder stays where it lands. The README's Data the runs changed lists every resource created and where it is.
+A resource already there under its name is used as it stands, never changed. A resource the owning skill creates somewhere other than the answer's folder stays where it lands. The README's In the tenant line lists every resource created and where it is.
 
 ## A coded app's local run
 
