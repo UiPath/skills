@@ -13,6 +13,7 @@ Read before the first project is created, when the genome is a process genome ([
 3. **All test components share one test project** ([genome-reading-guide.md § Two Levels](genome-reading-guide.md) rule 1). Create `<ProcessName>.Tests` once through `uipath-rpa`'s test-project creation step, with the Test project template answer, register it once, and give every test component the same `PROJECT_DIR`: its test cases and data files in a folder named after it (`<ComponentSlug>/`), or at their source objects' paths when the run keeps the source's shape ([source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md)), plus, without the template, a shared `Config/` folder for the configuration workflow.
 <!--skill-flavor:process-genome-test-project:end-->
 4. Verify each solution with `uip solution projects list --output json` after all its components exist (libraries do not appear in it).
+5. **A library is packed into a feed folder of the build,** one for all of its libraries and outside every project, before the projects that use it: publishing it to the tenant would be a deploy nobody has allowed. Its consumers install it from there by id and version: `uip rpa packages install` takes the folder from a JSON file (`[{"Url": "<FEED_DIR>"}]`), `uip rpa build` and `uip rpa pack` from a `NuGet.config`, each through `--nuget-sources-config-path`, and the solution's pack as `uipath-solution` says.
 
 If the genome's Deployment section says "independent packages", skip the solution and treat each component as a standalone project.
 

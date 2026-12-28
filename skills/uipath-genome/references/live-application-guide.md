@@ -23,7 +23,7 @@ Where the Healing pass answer allows it, once the targets are checked (a migrati
    - a read or a collection that came back empty while the screen showed something to find;
    - a pick whose verify passed on another entry than the step asked for.
 6. **A fix re-runs every workflow and test that uses what it changed**, as [execution-guide.md § 3.2](execution-guide.md) states for acceptance fixes.
-7. **Every data change the runs made** goes into the completion report's section for it ([completion-report-guide.md](completion-report-guide.md)).
+7. **Every data change the runs made** goes into the hand-off's README, under Data the runs changed ([handoff-guide.md](handoff-guide.md)), or into the completion report's section for it ([completion-report-guide.md](completion-report-guide.md)).
 
 The runs are the local runs the acceptance verdicts cite ([execution-guide.md § 3.1](execution-guide.md)), and each `run` row closes with what its run showed.
 

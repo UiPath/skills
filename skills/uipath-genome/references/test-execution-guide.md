@@ -6,6 +6,8 @@ A genome with test components adds to [execution-guide.md](execution-guide.md) t
 
 **Test components** follow the owning skill's testing guidance for shape and registration (Given-When-Then, data sources, test-case registration in the project manifest). Genome-specific rules on top: each case's data source is where § Test data keeps its data set; a source loop over data rows becomes the data source's variations with an execute-flag skip gate inside the case; constants live in the test project's configuration ([genome-reading-guide.md § Interface](genome-reading-guide.md); [configuration-questions-guide.md](configuration-questions-guide.md), Test project template); checkpoints and captures are verify activities (§ Result parity rules 2–3); the case's own checkpoints and the checks the genome's rebuild text adds are its verifies, so a case whose criterion sits in the steps it calls ends with no verify of its own; every case records a one-line result the business consumer can read.
 
+**The cases are registered as `Publishable` where the suite is handed over ready to run** ([configuration-questions-guide.md](configuration-questions-guide.md), Test case status): the owning skill leaves a new case in progress until somebody asks otherwise, a package carries only publishable cases, and one with none is refused at upload.
+
 ## Rules
 
 1. **Migrate test data from the data catalog by default.** Seed records and variation files are filled from it by a scripted, reviewable mapping from source columns to the entity's rows or test-case arguments, never by hand (§ Test data). Generated placeholder rows are a temporary state, not a deliverable.

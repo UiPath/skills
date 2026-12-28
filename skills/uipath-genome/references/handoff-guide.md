@@ -46,6 +46,9 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 - <compared with the source: how many differences, and each that stays with its reason>
 - <each run: on what, and what it showed; a run on a stand-in under that name>
 
+## Data the runs changed
+- <system or store>: <what changed>; <how to undo it>
+
 ## Changed projects
 | Project | Workflow, argument or dependency | Change | Why |
 |---|---|---|---|
@@ -55,7 +58,8 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 ````
 
 - **Steps** names every step and every old part with the file it became, the parts not rebuilt included, so that a later change finds its place. A build writes its lines as each batch validates; a builder that stopped goes on with the first step without one.
-- **Acceptance criteria** give a result by number: **run** (a run showed it), **read** (it is in the code, with what kept it from being run), **not met** (with what is missing).
+- **Acceptance criteria** give a result by number: **run** (a run showed it), **read** (it is in the code, with what kept it from being run), **not met** (with what is missing). A criterion on the quality of a language model's answer is run several times, and a miss is a finding on the model, never on the build.
+- **Data the runs changed** names every change a run of the build made in a system or a store, also one made on a test instance. Nothing is undone unasked.
 - **Changed projects** is for a build into projects that were there before: every difference from the copy made before the first change; a change to a library's public workflow is marked breaking for its other consumers.
 - A decision the build took, and a difference from the source, is not told here: it stands in the genome, under Decided and Differences from the Source.
 
