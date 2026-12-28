@@ -26,8 +26,37 @@ sandbox:
             {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
             "Organization":"example-org","Tenant":"DefaultTenant"}}
 
+        # The user's own run, which the agent may check before it judges. It holds no judgement.
         - when:
             verb: "documents runs get"
+            positional: ["983dbbeb-7956-4662-a20a-08df49a82b2a"]
+            value_flags: [output, output-filter, timeout, folder-path, folder-key, tenant]
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsRunsGet","Data":{
+            "RunId":"983dbbeb-7956-4662-a20a-08df49a82b2a","Capability":"Summarize","Status":"Succeeded",
+            "Result":{"MimeType":"text/markdown",
+            "Summary":"The invoice bills Northwind Traders. The total due is 1,250.00 EUR. [1]",
+            "Citations":[{"Marker":1,"Path":null,"Attribution":[{"Page":1,"Box":{"X":72,"Y":120,"Width":300,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]}]},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T08:58:10Z","CompletedAt":"2026-12-14T09:02:31Z"}}
+
+        # The judge run finishes only for a call that waits for it.
+        - when:
+            verb: "documents runs get"
+            positional: ["cb1bc115-fb26-4f58-8de5-08df4a7b0a30"]
+            flags:
+              wait: {absent: true}
+            value_flags: [output, output-filter, timeout, folder-path, folder-key, tenant]
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsRunsGet","Data":{
+            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Capability":"JudgeSummary","Status":"Running",
+            "Result":null,"Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:11:00Z","CompletedAt":null}}
+
+        - when:
+            verb: "documents runs get"
+            positional: ["cb1bc115-fb26-4f58-8de5-08df4a7b0a30"]
+            value_flags: [output, output-filter, timeout, folder-path, folder-key, tenant]
           stdout: >-
             {"Result":"Success","Code":"DocumentsRunsGet","Data":{
             "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Capability":"JudgeSummary","Status":"Succeeded",
