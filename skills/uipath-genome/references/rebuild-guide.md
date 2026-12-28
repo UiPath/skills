@@ -1,6 +1,6 @@
 # Rebuild Guide — `build` on a genome with its source at hand
 
-The genome says what the automation does and how it is set up on UiPath, with the user's approval; the export or the projects its Source Map names hold the same steps as they were carried out, and the build reads both: values, targets and texts are taken from the source. "The builder" is this session, or an agent § 2 starts for larger work. The build leaves the genome as the record of what was built and, in the hand-off folder, two lists for other readers: what to set up, and what to check on the real applications.
+The genome says what the automation does and how it is set up on UiPath, with the user's approval; the export or the projects its Source Map names show how each step was carried out. The build reads both, and takes values, targets and texts from the source. "The builder" is this session, or an agent § 2 starts for larger work. The build leaves the genome as the record of what was built and, in the hand-off folder, two lists for other readers: what to set up, and what to check on the real applications.
 
 A **rendering** is one object's steps as text: of an export, what the pack's script writes; of a UiPath source, the reading of it that is on disk, or the workflow file itself. This guide takes the place of [build-guide.md](build-guide.md) and its read plan; the Critical Rules of [SKILL.md](../SKILL.md) hold.
 
