@@ -206,9 +206,9 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ### Data Fabric entities
 
-<!-- Optional: keep the section only when an ontology ships; otherwise delete it. It shows how the entities the build creates cover the model's objects; the build never reads it. Keep one of two forms (sdd-data-model-guide.md rule 8).
-     This SDD's own `### Data model` has the `Ontology:` line (a single project's SDD): keep the table and delete the two lines under it. Copy the table from the created entity set, never derive it from the model: no entity, field or count the set does not give. Fields covered is `<N> of <T>`: of the object's T fields in the model, the N that at least one entity of the row carries. Until the build has created the set, write the line `Entities: written once the entity set is created.` in place of the table.
-     A project SDD of a solution, whose project reads or writes an object of the model: delete the table and keep the two lines under it. The solution overview SDD holds the table. -->
+<!-- Optional: keep the section only when an ontology ships; otherwise delete it. Keep one of two forms; sdd-data-model-guide.md rule 8 gives both and what each cell holds.
+     This SDD's own `### Data model` has the `Ontology:` line (a single project's SDD): keep the table, copied from the created entity set and never derived from the model, and delete the two lines under it. Until the build has created the set, write the line `Entities: written once the entity set is created.` in place of the table.
+     A project SDD of a solution, whose project reads or writes an object of the model: delete the table and keep the two lines under it. -->
 
 | Object | Entities | Fields covered |
 |---|---|---|

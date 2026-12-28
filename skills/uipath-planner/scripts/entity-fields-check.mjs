@@ -259,12 +259,21 @@ export function checkSddEntities(sddPath) {
     const written = got.get(row.object);
     if (!written) { fails.push(`no row for the object '${row.object}': add the row \`${print}\` prints`); continue; }
     const [wanted, held] = [row.entities.map(entityEntry), entries(written[1] ?? "", ";").map((e) => ({ text: e, ...entityEntry(e) }))];
+    // each written entry answers one entry of the set: a second entry of an entity the row already lists fails too
+    const left = [...held];
+    const take = (h) => left.splice(left.indexOf(h), 1);
     for (const [at, entry] of wanted.entries()) {
-      if (held.some((h) => h.form === entry.form)) continue;
-      const near = held.find((h) => h.name === entry.name);
+      const same = left.find((h) => h.form === entry.form);
+      if (same) { take(same); continue; }
+      const near = left.find((h) => h.name === entry.name);
+      if (near) take(near);
       fails.push(near ? `${row.object}, Entities: '${near.text}' is '${row.entities[at]}' in the entity set` : `${row.object}, Entities: '${row.entities[at]}' is missing`);
     }
-    for (const entry of held.filter((h) => !wanted.some((w) => w.name === h.name))) fails.push(`${row.object}, Entities: '${entry.text}' is no entity of ${row.object} in the created entity set: remove it`);
+    for (const entry of left) {
+      fails.push(wanted.some((w) => w.name === entry.name)
+        ? `${row.object}, Entities: '${entry.text}' lists ${entry.name} a second time: keep the one entry the entity set gives`
+        : `${row.object}, Entities: '${entry.text}' is no entity of ${row.object} in the created entity set: remove it`);
+    }
     if (key(clean(written[2] ?? "")) !== key(row.covered)) fails.push(`${row.object}, Fields covered: '${clean(written[2] ?? "")}' is '${row.covered}' in the entity set`);
   }
   return { fails, ok: `${want.rows.length} objects match ${set.resultFile}`, lines: want.lines };

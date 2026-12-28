@@ -214,6 +214,14 @@ def test_an_entity_the_build_did_not_create_fails(created):
     assert out == "FAIL: Order, Entities: 'OrderArchive (native): OrderNumber' is no entity of Order in the created entity set: remove it\n"
 
 
+@pytest.mark.parametrize("second", ["Carrier (native): Code", "Carrier (native): Bogus"])
+def test_a_second_entry_of_an_entity_the_row_lists_fails(created, second):
+    # the right entry beside it does not make a field the set does not hold, or a repeat, pass
+    rc, out = run(sdd(created, FILLED.replace(CARRIER, f"| Carrier | Carrier (native): Code; {second} | 1 of 1 |")))
+    assert rc == 1
+    assert out == f"FAIL: Carrier, Entities: '{second}' lists Carrier a second time: keep the one entry the entity set gives\n"
+
+
 def test_a_created_entity_left_out_of_its_objects_row_fails(created):
     rc, out = run(sdd(created, FILLED.replace(CARRIER, "| Carrier | — | 0 of 1 |")))
     assert rc == 1

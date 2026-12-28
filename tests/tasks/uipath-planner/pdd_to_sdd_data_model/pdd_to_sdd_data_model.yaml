@@ -6,9 +6,10 @@ description: >
   table beside the system, which the SDD drops), `pending` with a non-blocking
   question for the object whose source the PDD leaves open, and no copy of
   the ontology's fields and links, as columns or as the listing a solution's
-  overview SDD alone holds: in one project's SDD they stay in the model. The
-  section is optional
-  and never blocking; the SDD discovers nothing: the system's objects, keys,
+  overview SDD alone holds: in one project's SDD they stay in the model.
+  `### Data Fabric entities` holds the pending line and no entity table, as
+  no entity is created yet. The Data model section is optional and never
+  blocking; the SDD discovers nothing: the system's objects, keys,
   field bindings and joins are found at build. Guards
   references/design/sdd-data-model-guide.md and the Data Model topic
   of references/shared/pdd-analysis-guide.md.
@@ -62,6 +63,14 @@ success_criteria:
   - type: run_command
     description: "The source the PDD leaves open becomes a question about ZipCode, not a guessed system"
     command: python3 -c "import re,sys; t=open('student-club-insights-sdd.md').read(); sys.exit(0 if re.search(r'(?i)which system[^\n]*zip ?code|zip ?code[^\n]*which system', t) else 1)"
+    timeout: 30
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "With the ontology shipped and nothing created, `### Data Fabric entities` holds the pending line and no entity table"
+    command: >-
+      python3 -c "import re,sys; t=open('student-club-insights-sdd.md').read(); m=re.search(r'(?im)^#{2,4} +(?:[0-9.]+ +)?Data Fabric entities *\n(.*?)(?=^#{1,4} |\Z)', t, re.S); s=m.group(1) if m else ''; sys.exit(0 if 'Entities: written once the entity set is created.' in s and not re.search(r'(?im)^ *[|] *Object *[|] *Entities *[|]', s) else 1)"
     timeout: 30
     weight: 1.0
     pass_threshold: 1.0
