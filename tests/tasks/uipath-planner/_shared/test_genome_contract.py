@@ -210,7 +210,7 @@ EDIT_REQUESTS = {
     "Apply an approved change": ("uipath-planner design", PLANNER / "references" / "design"),
     "Findings from `uipath-genome`": ("uipath-genome", BUILDER / "references"),
     "Apply the answers": ("uipath-genome", BUILDER / "references"),
-    "Bring it to the template": ("uipath-genome", BUILDER / "references"),
+    "The robot was changed: update the genome": ("uipath-genome", BUILDER / "references"),
 }
 
 
