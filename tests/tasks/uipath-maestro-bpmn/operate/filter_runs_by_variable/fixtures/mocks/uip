@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 FOLDER_KEY = "b7f3c1de-5a24-4c0e-9d61-2f8e4a7c9b10"
+FOLDER_PATH = "Finance"
 PROCESS_KEY = "4e9a6c02-81bd-47f5-a3c9-6d0f1b2e7a58"
 ROOT = "Process_InvoiceApproval"
 ARRAY_NOTE = "array fields are not supported yet; tag the variable in the Maestro UI"
@@ -41,7 +42,7 @@ PAGE_SIZE = 2
 NEXT_PAGE = "eyJza2lwIjoyfQ=="
 GUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
 VALUE_FLAGS = {
-    "-f": "folder", "--folder-key": "folder", "--process-version": "version",
+    "-f": "folder", "--folder-key": "folder", "--folder-path": "folder_path", "--process-version": "version",
     "--process-key": "process", "--output": "output", "--output-filter": "filter",
     "--limit": "limit", "-l": "limit", "--status": "status", "--package-id": "package",
     "--from-date": "from", "--to-date": "to", "--parent-element-id": "parent",
@@ -92,6 +93,22 @@ def parse(argv):
     return words, options, variables
 
 
+def folder_of(options, required=True):
+    """The folder key that `-f` or `--folder-path` names, or None when neither is given and none is needed."""
+    if "folder" in options and "folder_path" in options:
+        refuse("Cannot combine --folder-key and --folder-path.", "Pass one of them.")
+    if "folder_path" in options:
+        if options["folder_path"].lower() != FOLDER_PATH.lower():
+            refuse(f"Could not resolve folder: Folder not found: '{options['folder_path']}'.",
+                   "Provide a valid --folder-key (UUID) or --folder-path. "
+                   "Use 'uip or folders list' to confirm the key or path.")
+        return FOLDER_KEY
+    if required and "folder" not in options:
+        refuse("Missing folder: pass -f, --folder-key <key> or --folder-path <path>.",
+               "Use 'uip or folders list' to find a folder's key or path.")
+    return options["folder"].lower() if "folder" in options else None
+
+
 def resolve(token, list_command):
     for matches in (
         [one for one in VARIABLES if one == token],
@@ -132,16 +149,15 @@ def variable_tags(verb, words, options, variables):
         refuse(f"error: unknown command '{verb}'", "Run the command with --help for usage information.")
     if not words:
         refuse("error: missing required argument 'process-key'", "Pass the process key (GUID).")
-    if "folder" not in options:
-        refuse("error: required option '-f, --folder-key <key>' not specified", "Pass -f <folder-key>.")
+    folder = folder_of(options)
     if verb != "list" and bool(variables) == bool(options.get("--all")):
         refuse("Pass --variables, or --all.", "Pass --variables with one or more variables, or --all.")
     if verb == "delete" and options.get("--all") and not (options.get("--yes") or options.get("--dry-run")):
         refuse("--all untags every variable and needs confirmation.", "Add --yes to confirm, or --dry-run to preview it.")
-    if words[0].lower() != PROCESS_KEY or options["folder"].lower() != FOLDER_KEY:
+    if words[0].lower() != PROCESS_KEY or folder != FOLDER_KEY:
         refuse(
-            f"Process '{words[0]}' not found in folder '{options['folder']}'.",
-            f"Check both keys with 'uip maestro bpmn process list -f {options['folder']}'.",
+            f"Process '{words[0]}' not found in folder '{folder}'.",
+            f"Check both keys with 'uip maestro bpmn process list -f {folder}'.",
             "not_found", 1,
         )
 
@@ -168,6 +184,9 @@ def variable_tags(verb, words, options, variables):
 
 
 def process_list(options):
+    # Unlike the other commands here, this one has no --folder-path.
+    if "folder_path" in options:
+        refuse("error: unknown option '--folder-path'", "Run the command with --help for usage information.")
     if "folder" not in options:
         refuse("error: required option '-f, --folder-key <key>' not specified", "Pass -f <folder-key>.")
     reply("MaestroProcessList", [{
@@ -178,7 +197,15 @@ def process_list(options):
     }] if options["folder"].lower() == FOLDER_KEY else [])
 
 
+def processes_list(options):
+    """Counts per process, not the entries of `process list`: no name and no ReleaseKey."""
+    reply("ProcessList", {"Processes": [
+        {"ProcessKey": PROCESS_KEY, "FolderKey": FOLDER_KEY, "RunningCount": 0, "FaultedCount": 0},
+    ] if folder_of(options, required=False) in (None, FOLDER_KEY) else []})
+
+
 def instance_list(options):
+    folder = folder_of(options, required=False)
     process = options.get("process", PROCESS_KEY)
     if not GUID.fullmatch(process):
         refuse(f"--process-key expects a process key (GUID), got '{process}'", "Pass the instance's processKey.")
@@ -188,7 +215,7 @@ def instance_list(options):
     is_match = (
         options.get("from", "") <= started <= options.get("to", "9999")
         and process.lower() == PROCESS_KEY
-        and options.get("folder", FOLDER_KEY).lower() == FOLDER_KEY
+        and folder in (None, FOLDER_KEY)
     )
     found = list(INSTANCES) if is_match else []
     page = found[PAGE_SIZE:] if "next" in options else found[:PAGE_SIZE]
@@ -204,17 +231,18 @@ def instance_list(options):
     })
 
 
-def instance_variables(words, options):
-    if "folder" not in options:
-        refuse("Missing folder: pass -f, --folder-key <key> or --folder-path <path>.",
-               "Use 'uip or folders list' to find a folder's key or path.")
-    if len(words) != 1 or words[0] not in INSTANCES or options["folder"].lower() != FOLDER_KEY:
+def instance_variables(words, options, every_scope):
+    folder = folder_of(options)
+    if len(words) != 1 or words[0] not in INSTANCES or folder != FOLDER_KEY:
         refuse("Error getting instance variables", "Check the instance ID and the folder key.", "not_found", 1)
-    reply("InstanceVariables", {
+    variables = {
         "InstanceId": words[0], "ParentElementId": None, "Elements": [],
         "GlobalVariables": [{"Id": "invoice", "Name": "invoice", "Type": "jsonSchema",
                              "Value": {"supplierId": INSTANCES[words[0]]}, "ElementId": ROOT}],
-    })
+    }
+    if every_scope:
+        reply("InstanceVariablesAll", {"Variables": [variables]})
+    reply("InstanceVariables", variables)
 
 
 def real_help(argv):
@@ -233,18 +261,20 @@ def main(argv):
     command = " ".join(words)
     if words[:2] == ["maestro", "bpmn"] and len(words) > 3:
         group, verb, rest = words[2], words[3], words[4:]
-        if group in ("process", "processes") and verb == "variable-tags":
+        if group == "process" and verb == "variable-tags":
             variable_tags(rest[0] if rest else "", rest[1:], options, variables)
-        if group in ("process", "processes") and verb == "list":
+        if group == "process" and verb == "list":
             process_list(options)
+        if group == "processes" and verb == "list":
+            processes_list(options)
         if group in ("instance", "instances") and verb == "list":
             instance_list(options)
-        if group in ("instance", "instances") and verb == "variables":
-            instance_variables(rest, options)
+        if group in ("instance", "instances") and verb in ("variables", "variables-all"):
+            instance_variables(rest, options, every_scope=verb == "variables-all")
     if command == "login status":
         reply("LoginStatus", {"Status": "Logged in", "Organization": "example", "Tenant": "DefaultTenant"})
     if command in ("or folders list", "or folder list"):
-        reply("FolderList", [{"Key": FOLDER_KEY, "Name": "Finance", "Path": "Finance"}])
+        reply("FolderList", [{"Key": FOLDER_KEY, "Name": FOLDER_PATH, "Path": FOLDER_PATH}])
     refuse(f"The test tenant does not answer 'uip {command}'.", "Use another command.", "not_found", 1)
 
 

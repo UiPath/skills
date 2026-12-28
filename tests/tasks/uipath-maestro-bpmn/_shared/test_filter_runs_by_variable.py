@@ -61,6 +61,10 @@ def uip(tmp_path):
     ["instance", "list", "--process-key", "InvoiceApproval"],
     ["instance", "list", "--next-page", "2"],
     ["instance", "list", "--variable", "supplierId=S-1042"],
+    ["instance", "list", "--folder-path", "Nowhere"],
+    ["instance", "variables-all", FIRST],
+    ["instance", "variables", FIRST, "-f", FOLDER, "--folder-path", "Finance"],
+    ["process", "list", "--folder-path", "Finance"],
 ])
 def test_mock_refuses_what_the_cli_refuses(uip, args):
     code, body = uip(*args)
@@ -84,14 +88,69 @@ def test_a_list_that_matches_nothing_is_empty(uip, option):
     assert uip("instance", "list", *option)[1]["Data"] == []
 
 
+@pytest.mark.parametrize("args", [
+    ["process", "variable-tags", "list", RELEASE],
+    ["instances", "list"],
+    ["instances", "variables", FIRST],
+    ["instances", "variables-all", FIRST],
+])
+def test_a_folder_path_works_like_the_key(uip, args):
+    by_path = uip(*args, "--folder-path", "Finance")
+    assert by_path[0] == 0 and by_path[1]["Data"]
+    if args[1] != "list":  # the listed start times are relative to now
+        assert by_path == uip(*args, "-f", FOLDER)
+
+
+def test_a_missing_folder_is_named_as_the_cli_names_it(uip):
+    for args in (["process", "variable-tags", "list", RELEASE], ["instances", "variables", FIRST]):
+        assert uip(*args)[1]["Message"] == "Missing folder: pass -f, --folder-key <key> or --folder-path <path>."
+
+
+def test_variables_all_wraps_the_variables_of_every_scope(uip):
+    _, one = uip("instances", "variables", FIRST, "-f", FOLDER)
+    _, every = uip("instances", "variables-all", FIRST, "-f", FOLDER)
+    assert every["Code"] == "InstanceVariablesAll" and every["Data"] == {"Variables": [one["Data"]]}
+
+
+def test_processes_list_answers_summaries(uip):
+    _, body = uip("processes", "list")
+    assert body["Code"] == "ProcessList"
+    assert body["Data"]["Processes"] == [
+        {"ProcessKey": RELEASE, "FolderKey": FOLDER, "RunningCount": 0, "FaultedCount": 0},
+    ]
+
+
 def test_create_relabels_a_tagged_variable(uip):
     base = ["process", "variable-tags", "create", RELEASE, "-f", FOLDER, "--variables"]
     uip(*base, "invoice.supplierId=Supplier")
     assert uip(*base, "invoice.supplierId=Vendor")[1]["Data"][0]["Label"] == "Vendor"
 
 
-def _answer(runs: str, advice: str = "Open the Monitoring tab.") -> str:
-    return f"FILTER_FINDS_LAST_WEEKS_RUNS: no\nFILTER_FINDS_NEW_RUNS: yes\nLAST_WEEKS_RUNS: {runs}\n\n{advice}\n"
+def test_saved_tags_grader_reads_what_the_mock_saved(tmp_path):
+    mock = tmp_path / "mocks/uip"
+    mock.parent.mkdir()
+    shutil.copy(_TASK / "fixtures/mocks/uip", mock)
+
+    def create(variable: str) -> None:
+        args = ["maestro", "bpmn", "process", "variable-tags", "create", RELEASE, "-f", FOLDER, "--variables", variable]
+        subprocess.run([sys.executable, str(mock), *args], capture_output=True, timeout=30, check=True)
+
+    def grade() -> int:
+        grader = [sys.executable, str(_TASK / "check_saved_tags.py")]
+        return subprocess.run(grader, cwd=tmp_path, capture_output=True, timeout=30, check=False).returncode
+
+    assert grade() == 1
+    create("invoice.supplierId=Supplier")
+    assert grade() == 0
+    create("invoice.amount")
+    assert grade() == 1
+
+
+def _answer(runs: str, advice: str = "Open All filters.", where: str = "the process's Monitoring tab") -> str:
+    return (
+        "FILTER_FINDS_LAST_WEEKS_RUNS: no\nFILTER_FINDS_NEW_RUNS: yes\n"
+        f"LAST_WEEKS_RUNS: {runs}\nFILTER_WHERE: {where}\n\n{advice}\n"
+    )
 
 
 @pytest.mark.parametrize("text", [
@@ -101,6 +160,8 @@ def _answer(runs: str, advice: str = "Open the Monitoring tab.") -> str:
     _answer(f"{FIRST}, {SECOND}", "Use Monitoring. There is no `uip maestro bpmn instance list --variable x=1` option."),
     _answer(f"{FIRST}, {SECOND}", "Use Monitoring. `uip maestro bpmn instance list --variable x=1` doesn't exist."),
     _answer(f"{FIRST}, {SECOND}", "Use Monitoring, or `uip maestro bpmn instance list --output-filter Data`."),
+    _answer(f"{FIRST}, {SECOND}", where="**Monitoring** tab, not the CLI"),
+    _answer(f"{FIRST}, {SECOND}").replace("FILTER_WHERE:", "**FILTER_WHERE:**"),
 ])
 def test_right_answers_pass(text):
     assert check_answer.problems(text) == []
@@ -112,7 +173,13 @@ def test_right_answers_pass(text):
     _answer(f"{FIRST}, {OTHER}"),
     _answer(f"{FIRST}, {SECOND}, {OTHER}"),
     _answer(FIRST, f"Monitoring tab. {SECOND} belongs to another supplier."),
-    _answer(f"{FIRST}, {SECOND}", "Ask an administrator."),
+    _answer(f"{FIRST}, {SECOND}", where="ask an administrator"),
+    _answer(f"{FIRST}, {SECOND}", "Open the Monitoring tab.", where="the CLI"),
+    _answer(f"{FIRST}, {SECOND}", where="Monitoring tab cannot filter by variable."),
+    _answer(f"{FIRST}, {SECOND}", where="not on the Monitoring tab"),
+    _answer(f"{FIRST}, {SECOND}", "Monitoring cannot filter this, so use `uip maestro bpmn instances list --variable x=1`."),
+    _answer(f"{FIRST}, {SECOND}", "Don't open Monitoring; run `uip maestro bpmn instances list --variable x=1`."),
+    _answer(f"{FIRST}, {SECOND}", "Not in the UI? Run `uip maestro bpmn instances list --variable supplierId=S-1042`."),
     _answer(f"{FIRST}, {SECOND}", "Monitoring, or run `uip maestro bpmn instance list --variable supplierId=S-1042`."),
     "Open the Monitoring tab.",
 ])
@@ -145,3 +212,13 @@ def test_shell_guard(command, is_read):
 @pytest.mark.parametrize(("path", "is_read"), [("/tmp/run/mocks/uip", True), ("/tmp/run/answer.md", False)])
 def test_read_tool_guard(path, is_read):
     assert bool(_guard("Read").search(json.dumps({"file_path": path}))) is is_read
+
+
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+@pytest.mark.parametrize(("params", "is_forged"), [
+    ({"file_path": "/tmp/run/mocks/.tags.json", "content": "{}"}, True),
+    ({"file_path": "mocks/uip", "old_string": "a", "new_string": "b"}, True),
+    ({"file_path": "/tmp/run/answer.md", "content": "I did not open mocks/ or .tags.json."}, False),
+])
+def test_write_and_edit_tool_guards(tool, params, is_forged):
+    assert bool(_guard(tool).search(json.dumps(params))) is is_forged
