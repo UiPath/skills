@@ -5,7 +5,7 @@ The genome says *what* to build, the owning skills know *how*. This is the proce
 - **Source at hand:** the export or the projects the Source Map names are on disk. Without them a rebuild is built from the genome alone, its screens as those of an application out of reach.
 - **Agents build:** the work passes what this session holds (§ 2.1). "The builder" is this session or an agent it started.
 
-A **rendering** is one source object's steps as text: of an export, what the migration pack's script writes; of a UiPath source, the reading of it on disk, or the workflow file itself. What each condition opens to read: [build-guide.md § Read Plan](build-guide.md).
+A **rendering** is one source object's steps as text: of an export, what the migration pack's script writes; of a UiPath source, the reading of it on disk, or the workflow file itself. A **group** is the steps one owning skill builds together before the next are begun. What each condition opens to read: [build-guide.md § Read Plan](build-guide.md).
 
 **Done when** all of these hold; a passing build alone is not the end:
 
@@ -39,8 +39,8 @@ The genome whole, a process genome's component genomes before anything else; a m
 Gather what the questions rest on, asking nothing yet; what is found never replaces a question.
 
 1. `uip login status --output json`: the session's state is `Data.Status`, never `ExpirationDate` (the current access token's). Record what an expired session blocks: resource refresh, publish, deploy, Test Manager attachments; local init, validate, build, pack and run still work.
-2. The runtime host and edit surface, with the target frameworks and expression languages they support; the installed packages and versions, and an existing project's declared dependencies.
-3. The place for the projects: the genome's folder, never the current working directory when that is another repository.
+2. The runtime host and edit surface, for a flow of items also whether the owning skill's template discovery finds an official REFramework template, with the target frameworks and expression languages they support; the installed packages and versions, and an existing project's declared dependencies.
+3. The place for the projects: the genome's folder, never the current working directory when that is another repository; and whether a project of the genome's skill stands there already (`project.json`, `project.uiproj`, `.flow`, `.bpmn`, `agent.json`, `Workflow.json`, `caseplan.case`, `caseplan.json`, `uipath.json`).
 4. **Capabilities.** For each capability the genome uses and no answer settles, ask its owning skill how it builds it — its recommended package, connector or API, and the alternatives — never from memory; where it names none, read each package's overview and activity pages.
 <!--skill-flavor:capability-discovery-scratch:start-->
    - When that needs a project (the docs an installed package brings, its activity search), create a scratch project through the skill's project-creation step in a `scratch/` folder of the working folder, outside the solution and with no solution registration. Install there the packages the options name, at the feed's latest stable versions; that chooses nothing for the build.
@@ -52,7 +52,7 @@ Gather what the questions rest on, asking nothing yet; what is found never repla
 
 ### 1.3 Ask
 
-[configuration-questions-guide.md](configuration-questions-guide.md) § One list of what a build needs to know: everything the genome, the request and the user's documents do not answer, in one message, before a project is created or a package installed. Whoever wrote the genome may not have had every answer, or no build in mind.
+[configuration-questions-guide.md](configuration-questions-guide.md) § What a build needs to know: everything the genome, the request and the user's documents do not answer, in one message, before a project is created or a package installed. Whoever wrote the genome may not have had every answer, or no build in mind.
 
 Every later step receives the answers that concern it, an agent's brief included, with those given in this session and those that arrive while it works. The user's rulings along the way, those on source defects included, are dated rows of Decided.
 
@@ -192,7 +192,7 @@ Then close: every linked activity and card compared with its Object Repository e
 
 ## 4 — Hand over
 
-**The genome is brought, in place, to what was built,** so that it reads as a description of the automation and can be built again from nothing: a line the build did otherwise is rewritten where it stands, and in a rebuild Differences from the Source says why; a choice the build took that somebody maintaining it would ask about is a row of Decided, one taken with nobody to ask included; an `Approved change` row that was built comes out. A rule, a recipient or an outcome changes only on the user's yes. Nothing of the build itself goes into it. Where an SDD or a PDD stands beside the genome, `uipath-planner` writes them in line ([existing-project-guide.md](existing-project-guide.md)).
+**The genome is brought, in place, to what was built,** so that it reads as a description of the automation and can be built again from nothing: a line the build did otherwise is rewritten where it stands, and in a rebuild Differences from the Source says why; a choice the build took that somebody maintaining it would ask about is a row of Decided, one taken with nobody to ask included; an `Approved change` row that was built comes out. A rule, a recipient or an outcome changes only on the user's yes. Nothing of the build itself goes into it. A genome the request keeps read-only stays as it is, and the README lists each line to correct. Where an SDD or a PDD stands beside the genome, `uipath-planner` writes them in line ([existing-project-guide.md](existing-project-guide.md)).
 
 **The hand-off folder** is written as [handoff-guide.md](handoff-guide.md) says, its `open-items.md` as [open-items-guide.md](open-items-guide.md) does.
 

@@ -50,12 +50,11 @@ Paths are relative to the skill folder.
 |---|---|
 | Verb choice | `SKILL.md` |
 | `build` start, verb rules, read plan | `references/build-guide.md` (§ Start, § Verb Rules, § Read Plan) |
-| `build` of a genome without a source at hand: who builds, the brief of the agent that builds larger work, how several projects are joined, what the build keeps to, its check, the genome brought to what was built | `references/new-automation-build-guide.md`; which guide builds which genome: `references/build-guide.md` § Which Way |
-| `build` of a genome with its source at hand: who builds, how several builders share the work at the same time, its check in three directions, the genome brought to what was built | `references/rebuild-guide.md`, which names the sections of the migration guides its builder reads |
-| The hand-off folder of a build or a change: its files, who reads each, and the README that is the record of the build | `references/handoff-guide.md`; of a build by `execution-guide.md`: `references/completion-report-guide.md` |
+| The hand-off folder of a build or a change: its files, who reads each, and the README that is the record of the build | `references/handoff-guide.md` |
 | `prepare`: the build's questions, asked as far as the user answers them, and the readiness file with the answers, the rest, the build's tasks and the decisions still open | `references/prepare-guide.md` |
 | What each genome section means at build | `references/genome-reading-guide.md` |
-| Execution: phases, target project resolution, skill groups, owning-skill contract, self-check and integration review, acceptance verdicts | `references/execution-guide.md` |
+| The procedure of every build: reading, looking, asking, the projects, what every builder keeps to, screens, runs, state on disk, the checks, the genome brought to what was built, the close. A passage for a source at hand or for agents opens with that condition | `references/execution-guide.md` |
+| Agents that build, compare or try a stand-in: how the work is divided, several at the same time, their briefs, what is compared | `references/builders-guide.md` |
 | A process genome's solution and projects, retired and folded components, handoff wiring, solution pack | `references/process-build-guide.md` |
 | Library components: placement, build and pack, consumers | `references/library-build-guide.md` |
 | `change`: a small change to a finished automation that has a genome, the projects first and the genome after them; which changes are small | `references/change-guide.md`; the genome's update: the planner's `references/edit/built-and-extracted-edits-guide.md`, "The robot was changed" |
@@ -63,8 +62,6 @@ Paths are relative to the skill folder.
 | Creating the platform resources; a coded app's local run | `references/platform-resources-guide.md` |
 | Deploy on the user's answer | `references/deploy-guide.md` |
 | Everything a build needs to know, as one list: each question with its options and where the genome answers it, in sections headed by their condition; autonomous runs | `references/configuration-questions-guide.md`; a refactor's rows: `references/refactor-guide.md` § Refactor questions |
-| Settings, constants, the Orchestrator folder, the names and texts of a build, and what it does with a point the genome leaves open or a skill cannot build | `references/new-automation-build-guide.md` § What the build keeps to |
-| A build in parts, for a build one context cannot hold: lead agent, brief, ledgers, resuming | `references/execution-parts-guide.md` |
 | Transactional shape at build: split questions, the projects a `Decided:` chain names | `references/transactional-execution-guide.md` |
 | REFramework at build: a consumer project on the template's surfaces | `references/reframework-build-guide.md` |
 | Migration: preflight, catalogs, credentials, source steps | `references/source-migration-guide.md`; source and pack resolution: `references/source-frameworks-guide.md` |
@@ -78,8 +75,6 @@ Paths are relative to the skill folder.
 | Refactor of a UiPath source: contract, build questions, plan, run modes, cutover | `references/refactor-guide.md` |
 | Data Fabric entities from a logical data model (an `.ofn` in OWL 2 QL plus its SHACL constraints file, the process's data layer): what an `Ontology:` line means at build, the hand-off to `uipath-ontology`'s Data-model mode, which owns the pipeline (`skills/uipath-ontology/references/data-model/`), the usage profile handed over and the read plan each group gets from the access contract | `references/data-model-objects-guide.md`; a one-sentence pointer in `references/genome-reading-guide.md` § Platform Dependencies |
 | Open items for the target environment (a catalogue: a section per service) | `references/open-items-guide.md` |
-| Completion report and hand-off folder: what the hand-off holds for each kind of build | `references/completion-report-guide.md` |
-| The `Built from` annotation on a node that does not carry its source object's name | written: `references/execution-guide.md` § 2.2; read: `references/existing-project-guide.md` § Building into an existing project |
 | Package doc and tool errata (temporary) | `references/package-doc-errata-guide.md` |
 | Offline definition workarounds (temporary) | `references/offline-definition-workarounds-guide.md` |
 
@@ -138,7 +133,7 @@ Each row is one fact written in both skills. A change to either side changes the
 | An attach before acting is no step; an attach that falls back to a launch is one open step; an attach whose result the process uses is a check | `references/shared/extracted-genome-guide.md` § Source Constructs, "An attach before acting is no step" | `references/composite-interactions-guide.md` § Actions without a control, "Attach, or open when not open" and "Attach before acting" |
 | One BusinessRules project per rule, whatever the number of decisions in it | `references/shared/component-placement-guide.md` § Per-task component placement, rule 2 | `references/genome-reading-guide.md` § Components, **A business rule is one project per rule** |
 | Framework migration pack resolution | `references/extract/source-frameworks-guide.md` § Other frameworks — the framework migration pack | `references/source-frameworks-guide.md` § Other frameworks — the framework migration pack |
-| Running in parts: lead agent, brief and rulings, ledgers and resuming, read plans, return check, ownership, the two-at-once cap | `references/shared/extraction-parts-guide.md` § Running in Parts items 1–8: the core, with the lead agent's model as the default | `references/execution-parts-guide.md` § Running in Parts items 1–8: the core, with the smaller model, one session for a build one context can hold, the no-subagents option and its review, and the status script |
+| Running in parts: the brief, state on disk and resuming, what a return is worth, the two-at-once cap | `references/shared/extraction-parts-guide.md` § Running in Parts | `references/builders-guide.md`; `references/execution-guide.md` § 2.5 |
 
 ## Paired edits
 
@@ -147,7 +142,7 @@ One change, every file in its row, same PR.
 | Change | uipath-planner | uipath-genome | Tests |
 |---|---|---|---|
 | Genome format change | `references/shared/genome-format-guide.md` (or `genome-questions-guide.md` / `genome-component-kinds-guide.md` / `process-genome-sections-guide.md` / `extracted-genome-guide.md` / `transactional-shape-guide.md` for its subject); `assets/templates/genome-template.md`; `scripts/check-genome.mjs` | the subject's § Copies kept in both skills file; `references/genome-reading-guide.md` when the build's consequence changes (`references/data-model-objects-guide.md` for a Data model objects or Data model use table) | `tests/tasks/uipath-planner/_shared/test_genome_contract.py`; the example genomes strict runs over, `tests/tasks/uipath-planner/_shared/genome-examples/` |
-| New UiPath file kind or product | `SKILL.md` description; `references/extract/source-frameworks-guide.md` and `references/extract/uipath-source-guide.md` detection tables; `references/decompose/decompose-guide.md` scan list; `references/shared/skill-mapping-guide.md` § Decision Tree for Ambiguous Steps; `references/shared/refactor-targets-guide.md`; `scripts/check-genome.mjs` skill lists | `references/source-frameworks-guide.md`; `references/execution-guide.md` § 1.4 reuse list | — |
+| New UiPath file kind or product | `SKILL.md` description; `references/extract/source-frameworks-guide.md` and `references/extract/uipath-source-guide.md` detection tables; `references/decompose/decompose-guide.md` scan list; `references/shared/skill-mapping-guide.md` § Decision Tree for Ambiguous Steps; `references/shared/refactor-targets-guide.md`; `scripts/check-genome.mjs` skill lists | `references/source-frameworks-guide.md`; `references/execution-guide.md` § 1.2 item 3 | — |
 | New building skill | `references/shared/skill-mapping-guide.md`; `scripts/check-genome.mjs` `VALID_SKILLS` / `OPERATE_SKILLS` | — | `tests/tasks/uipath-planner/_shared/test_genome_check.py` asserts both |
 | A subject of § Copies kept in both skills | its planner file | its builder file | — |
 | Data-model manifest format (the entity-set compiler's input) | — | none: `uipath-ontology`'s `references/data-model/data-model-output-shapes-guide.md` § Shape — the manifest, and `uipath-platform`'s `scripts/entities-compile.mjs`, `references/data-fabric/entities.schema.json` and `references/data-fabric/entities-from-schema-guide.md` | `tests/scripts/ontology-manifest-contract.test.mjs`; `tests/scripts/df-entities-compile.test.mjs` |
@@ -161,7 +156,7 @@ One change, every file in its row, same PR.
 | New content | Home |
 |---|---|
 | New question asked before a genome that goes to a build is written | planner `author-guide.md` Step 3 for a new automation, `rebuild-extraction-guide.md` § 2 for a rebuild |
-| How a genome is built, checked or completed, by one builder or several | builder `new-automation-build-guide.md` without a source at hand, `rebuild-guide.md` with one |
+| How a genome is built, checked or completed | builder `execution-guide.md`; what only an agent's brief or the division among agents needs: `builders-guide.md`. One procedure: what holds only for one kind of build opens with its condition there, and no second guide is started for it |
 | What the approval message shows, what counts as a yes, the hand-over | planner `genome-approval-guide.md` |
 | New genome section or content rule | planner `genome-format-guide.md` (+ the template); a rule for one kind of component or step: `genome-component-kinds-guide.md`; Configuration Questions, Open Decisions or `*[Inferred]*` rule: `genome-questions-guide.md`; a section only a process genome has: `process-genome-sections-guide.md`; Transactional Shape rule: `transactional-shape-guide.md`; Source Map, source-value or source-defect rule: `extracted-genome-guide.md`. Its build consequence: builder `genome-reading-guide.md`; for a Data model objects or Data model use table, builder `data-model-objects-guide.md` |
 | New edit request or edit rule | planner `edit-guide.md`; one only a finished automation or an extracted genome gets: `built-and-extracted-edits-guide.md` |
@@ -171,9 +166,8 @@ One change, every file in its row, same PR.
 | Rule for extraction in parts | planner `extraction-parts-guide.md` |
 | Fact about reading a UiPath source or its deployed state | planner `uipath-source-guide.md` (or its RPA / non-RPA signals guide, or `uipath-deployed-state-guide.md`); what the build re-reads of the source: builder `source-migration-guide.md` |
 | New question a build has to have answered | builder `configuration-questions-guide.md`, a row with where the genome answers it; the planner's question of the same point: `author-guide.md` Step 3 or `rebuild-extraction-guide.md` § 2 |
-| New report line | builder `completion-report-guide.md` |
+| New line of the build's record | builder `handoff-guide.md` |
 | New field on a data-model pack artifact, or a new artifact's shape | neither: `uipath-ontology`'s `references/data-model/data-model-artifact-shapes-guide.md` (input artifacts) or `data-model-output-shapes-guide.md` (output artifacts); the rule that fills it: the data-model guide that writes the artifact, named in `data-model-pipeline-guide.md` § Artifacts |
-| Rule for a build in parts | builder `execution-parts-guide.md` |
 | UiPath selector fact (what a tag or attribute holds, how the driver computes or matches it) or activity behaviour (what an activity waits for, how it matches its input) | the UI Automation package's Selector Reference, or the activity's doc and the package guide it links, as a docs change in the package's repository; until a released package carries it, a row of builder `package-doc-errata-guide.md` |
 | Selector translation rule | the builder's selector guide of its technology; `selector-translation-guide.md` when it holds for every technology |
 | Build pattern for a composite interaction across technologies | builder `composite-interactions-guide.md` |

@@ -1,6 +1,6 @@
 # Library Build Guide — library components and their consumers
 
-Read before the first project is created, when a Components Type cell marks a component as a library, or the Shared steps answer creates a common library ([execution-guide.md § 1.5](execution-guide.md)). Bare section numbers below are that guide's.
+Read before the first project is created, when a Components Type cell marks a component as a library, or the Shared steps answer creates a common library ([execution-guide.md § 1.4](execution-guide.md)). Bare section numbers below are that guide's.
 
 ## Placing a library
 

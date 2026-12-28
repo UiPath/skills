@@ -88,7 +88,7 @@ Keys sent to the window or the focused element.
 Click at pointer position or screen x/y.
 
 - **Naive mapping that fails:** Click with an offset on the page
-- **Build:** Where the source hovered a recorded element and clicks at an offset from it, keep the hover and click that element at the offset. Otherwise identify the intended element from surrounding steps (dismiss a popup, focus the page, an unmapped button) and target it; semantic description; flag `*[Inferred]*` in the report
+- **Build:** Where the source hovered a recorded element and clicks at an offset from it, keep the hover and click that element at the offset. Otherwise identify the intended element from surrounding steps (dismiss a popup, focus the page, an unmapped button) and target it; semantic description; flag `*[Inferred]*` in the README
 - **Derived elements:** the hovered element; otherwise derived element, low
 
 ### Set state

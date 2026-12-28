@@ -1,15 +1,10 @@
 # Open Items Guide — what the target environment needs before the first run
 
-Written last, for the engineer who deploys the build, often on another machine and Orchestrator connection: strictly what the target environment needs before the automation runs there, whenever it needs at least one setup step (a package to deploy, an asset, a queue, a trigger, a connection, a machine prerequisite); with none, no file. Build results, verdicts and review notes stay in the completion report ([completion-report-guide.md](completion-report-guide.md)). Templates are indented here and written without the indent.
+Written last, for the engineer who deploys the build, often on another machine and Orchestrator connection: strictly what the target environment needs before the automation runs there, whenever it needs at least one setup step (a package to deploy, an asset, a queue, a trigger, a connection, a machine prerequisite); with none, no file. How the build was checked and what is left to try stay in the README ([handoff-guide.md](handoff-guide.md)). Templates are indented here and written without the indent.
 
 ## Files and placement — every file
 
-In the hand-off folder ([handoff-guide.md](handoff-guide.md); of a build by [execution-guide.md](execution-guide.md), [completion-report-guide.md](completion-report-guide.md)), never inside a project folder (it would ship in the package) or the solution folder:
-
-| Executed genome | Files |
-|---|---|
-| A build by [new-automation-build-guide.md](new-automation-build-guide.md) or [rebuild-guide.md](rebuild-guide.md), and a `change` | `open-items.md` alone, whatever the number of projects: every project's steps in the same sections, each step naming its project where only one needs it |
-| A build by [execution-guide.md](execution-guide.md) | `open-items.md`, plus `open-items/<project-slug>.md` for every project built — per project, not per component: a split that materialises one component as several projects gives each project its own file |
+One file, `open-items.md`, in the hand-off folder, whatever the number of projects: every project's steps in the same sections, each step naming its project where only one needs it. Never inside a project folder (it would ship in the package) or the solution folder.
 
 Slugs follow [genome-reading-guide.md § File Naming and Location](genome-reading-guide.md).
 

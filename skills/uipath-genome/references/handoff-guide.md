@@ -10,6 +10,7 @@ The folder is `<slug>-handoff/`, named with the genome's slug, beside the projec
 | `open-items.md` | whoever sets up the environment, who has not read the genome | when anything has to be done before the first run: [open-items-guide.md](open-items-guide.md) |
 | `live-checks.md` | whoever tries it on the real applications | when an application the build relied on was not in reach, or a target or result only it can show: [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md) for a rebuild's rows |
 | `applications/<application-slug>.md` | whoever repairs a screen | when a reachable application was explored: [live-migration-guide.md § Exploring](live-migration-guide.md) |
+| `correspondence/<component>.md` | whoever compares the rebuild with its source node by node | when the request or the preferences file asks for it: [source-migration-guide.md § What the executor records](source-migration-guide.md) |
 | `parity/<TestCase>.md`, `checkpoints/<component>.md` | whoever compares two test runs | with each migrated test component: [test-execution-guide.md § Result parity](test-execution-guide.md) |
 
 Each is read alone by its own reader. No rule of the automation stands only here, and no step left to do stands in the README.
@@ -42,7 +43,9 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 | <n; of a process component 2: 3> | <run, read in the code, or not met> | |
 
 ## What was checked
+<!--skill-flavor:report-gate:start-->
 - <validated, analyzed, built and packed: each project, with the warnings left>
+<!--skill-flavor:report-gate:end-->
 - <compared with the source: how many differences, and each that stays with its reason>
 - <each run: on what, and what it showed; a run on a stand-in under that name>
 
@@ -59,6 +62,9 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 ## To expect on the first live run
 - <step or criterion>: <what looks like a fault and is not, or fails because the source's own data or defect does, and why>
 
+## To correct in the genome
+- <step>: <what the genome says>; <what the build does>, <why>
+
 ## Still to answer
 - <question>, <who answers it>: <what the build does until then>; <what changes with another answer>
 ````
@@ -69,6 +75,7 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 - **Changed projects** is for a build into projects that were there before: every difference from the copy made before the first change; a change to a library's public workflow is marked breaking for its other consumers.
 - **Every line is read without the genome open:** full sentences, a component and a step by the name the genome gives them beside the number, a source object by the name its author wrote, and never a finding, a question or a part of this build by its number.
 - **To expect on the first live run** and **Still to answer** keep the person who runs it from taking a kept defect for a new fault, and a question from being lost when the session ends.
+- **To correct in the genome** is written only where the build may not edit it (a request that keeps it read-only, an edit `uipath-planner` has to make and nobody has asked for yet).
 - It does not say that results match the source's: the build read the two side by side, and only a comparison of two runs shows that.
 - A decision the build took, and a difference from the source, is not told here: it stands in the genome, under Decided and Differences from the Source.
 
