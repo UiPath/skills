@@ -9,7 +9,7 @@
 // agreed), an older SDD's `Tasks file` row, the `| Object | Fields | Links |` listing of its Data model section (a
 // copy of the model, written again when the model changes), the pending line or the `| Object | Entities | Fields
 // covered |` table of its Data Fabric entities, with the blank lines of that section (a copy of the created entity
-// set) and
+// set; a section that holds neither is hashed as it stands) and
 // its `## Action Required — SME Review Items` section (the open questions, written again from the genome after every
 // write). A solution root SDD (`Project SDD role` root) is hashed followed by each child SDD it lists, each
 // normalized the same way.
@@ -65,13 +65,17 @@ function inSection(text, title, edit) {
 const withoutListing = (text) => inSection(text, 'Data model', (body) => body.replace(MODEL_LISTING, ''));
 
 /** Without what the build writes into `### Data Fabric entities`: the pending line, or the entity table, with the
- * section's blank lines, however they are indented. Every other line of the section is design and stays: a project
- * SDD's `Objects used:` line and the line that points at the solution overview. */
+ * section's blank lines, however they are indented. Every other line of the section is design and stays. A section
+ * that holds neither is read as it stands, byte for byte: a solution's project SDD (its `Objects used:` line and the
+ * line that points at the solution overview), and a section of that name an SDD written before this one held on its
+ * own, whose fingerprint must stay the one its genome recorded. */
 function withoutEntitySet(text) {
     return inSection(text, 'Data Fabric entities', (body) => {
+        const lines = body.split('\n');
+        if (!lines.some((line) => line.trim() === ENTITY_PENDING || ENTITY_HEADER.test(line.trim()))) return body;
         const kept = [];
         let inTable = false;
-        for (const line of body.split('\n')) {
+        for (const line of lines) {
             const t = line.trim();
             inTable = t.startsWith('|') && (inTable || ENTITY_HEADER.test(t));
             if (!inTable && t && t !== ENTITY_PENDING) kept.push(line);

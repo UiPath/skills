@@ -365,11 +365,20 @@ def test_an_objects_used_line_in_the_sdd_that_holds_the_data_model_fails(model):
                             "names who reads and writes each object\n")
 
 
-def test_the_section_with_no_ontology_fails(model):
-    rc, out = run(sdd(model, data_model="### Data model\n\n| Object | Fields | Source of record |\n|---|---|---|\n| Order | number | UiPath |\n\n"))
-    assert rc == 1
-    assert out.startswith("FAIL: `### Data Fabric entities` needs a model: neither this SDD's `### Data model` nor its solution overview's has an `Ontology:` line.")
-    assert run("--print", sdd(model, data_model=""))[0] == 1
+def test_a_section_in_a_design_with_no_ontology_is_not_checked(model):
+    # with no `Ontology:` line the section is not rule 8's: an SDD may hold a section of that name of its own, and the
+    # heading alone fails nothing
+    own = "The process stores its orders in one entity.\n\n| Entity | Fields |\n|---|---|\n| Order | Number, Total |"
+    no_ontology = "### Data model\n\n| Object | Fields | Source of record |\n|---|---|---|\n| Order | number | UiPath |\n\n"
+    not_checked = "`### Data Fabric entities` is not checked: no `Ontology:` line in this SDD's `### Data model` or its solution overview's\n"
+    assert run(sdd(model, own, data_model=no_ontology)) == (0, f"OK: {not_checked}")
+    assert run(sdd(model, own, data_model="")) == (0, f"OK: {not_checked}")
+    # a solution's project SDD whose overview names no ontology either
+    sdd(model, own, data_model=no_ontology, handoff=ROOT, name="orders-solution-sdd.md")
+    (model / "projects").mkdir()
+    assert run(sdd(model / "projects", own, data_model="", handoff=CHILD, name="intake-sdd.md")) == (0, f"OK: {not_checked}")
+    # there is nothing to print for it
+    assert run("--print", sdd(model, data_model="")) == (1, f"FAIL: nothing to print: {not_checked}")
 
 
 def test_a_result_without_its_manifest_or_one_that_is_no_json_fails(created):

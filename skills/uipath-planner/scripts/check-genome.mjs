@@ -69,7 +69,8 @@
 //           links listing, when it has one, is a solution overview's and matches the model its `Ontology:` line names
 //           (data-model-check.mjs), and whose `### Data Fabric entities` holds only the entities, fields and counts the
 //           created entity set holds (entity-fields-check.mjs; an SDD that still holds the pending line once the
-//           entities exist is a NOTE, not a failure); a component
+//           entities exist is a NOTE, not a failure, and so is a table with no finished result to read it against);
+//           a component
 //           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
 //           left out) and each Configuration Question under the genome's id.
 //
@@ -693,7 +694,7 @@ function buildAssumptionIds(design) {
  * a copy of the model: one the model has moved away from fails, as does one in an SDD that is no solution overview.
  * `### Data Fabric entities` is a copy of the created entity set: an entity, a field or a count the build did not produce
  * fails; a section that still holds the pending line once the entities exist is a NOTE, since recording them is the
- * user's to decline. */
+ * user's to decline, and so is a table with no finished result to read it against, which may be an earlier run's. */
 function checkSddCopies(sdd, named, r) {
   let files;
   try { files = [sdd, ...childSdds(sdd)]; } catch { return; } // an SDD that cannot be read is reported by its caller
@@ -706,7 +707,10 @@ function checkSddCopies(sdd, named, r) {
   for (const file of files) {
     for (const fail of run(file, "Data model listing", () => checkSddDataModel(file, { requireListing: false }))?.fails ?? []) r.strict(`${named(file)}, Data model listing: ${fail}`);
     const entities = run(file, "Data Fabric entities", () => checkSddEntities(file));
-    for (const fail of entities?.fails ?? []) (fail === entities.unrecorded ? r.note : r.strict).call(r, `${named(file)}, Data Fabric entities: ${fail}`);
+    for (const fail of entities?.fails ?? []) {
+      const note = fail === entities.unrecorded ? fail : fail === entities.unverified?.fail ? entities.unverified.note : undefined;
+      (note ? r.note : r.strict).call(r, `${named(file)}, Data Fabric entities: ${note ?? fail}`);
+    }
   }
 }
 

@@ -156,6 +156,24 @@ def test_a_project_sdds_objects_and_its_pointer_to_the_overview_are_part_of_the_
     assert planner(path) != before
 
 
+def test_a_section_of_that_name_the_planner_did_not_write_is_hashed_as_it_stands(tmp_path):
+    # an SDD written before `### Data Fabric entities` was the planner's may hold a section of that name of its own, with
+    # neither the pending line nor the entity table: its fingerprint stays the one its genome recorded, the sha256 of
+    # the SDD as it stands, blank lines included
+    text = ("# SDD\n\n## 5. Data\n\n### Data Fabric entities\n\nThe process stores its invoices in one entity.\n\n"
+            "| Entity | Fields |\n|---|---|\n| Invoice | Number, Total |\n\n## 6. People and Human Tasks\n\nNone.\n")
+    path = tmp_path / "x-sdd.md"
+    path.write_text(text, encoding="utf-8")
+    assert planner(path) == checker(path) == hashlib.sha256(text.encode("utf-8")).hexdigest()
+    closer = text.replace("one entity.\n\n", "one entity.\n")
+    path.write_text(closer, encoding="utf-8")
+    assert planner(path) == hashlib.sha256(closer.encode("utf-8")).hexdigest()
+    # a solution's project SDD holds neither as well: the build never writes it, and it is hashed as it stands too
+    project = "# SDD\n\n### Data Fabric entities\n\nObjects used: Order (reads)\n\nEntities: see the solution overview SDD.\n\n## 6. Decisions\n\nNone.\n"
+    path.write_text(project, encoding="utf-8")
+    assert planner(path) == hashlib.sha256(project.encode("utf-8")).hexdigest()
+
+
 def test_unreadable_sdd_is_a_usage_error(tmp_path):
     r = subprocess.run(["node", str(PLANNER), str(tmp_path / "missing.md")], capture_output=True, text=True)
     assert r.returncode == 1 and "cannot read" in r.stderr

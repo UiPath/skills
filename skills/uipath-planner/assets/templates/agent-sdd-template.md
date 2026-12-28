@@ -194,7 +194,7 @@ flowchart LR
 
 ### Data model
 
-<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md; when an ontology ships, its rule 8 adds `### Data Fabric entities` at this place, in a project SDD of a solution too. -->
 
 Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
@@ -203,20 +203,6 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 | <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
 
 Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
-
-### Data Fabric entities
-
-<!-- Optional: keep the section only when an ontology ships; otherwise delete it. Keep one of two forms; sdd-data-model-guide.md rule 8 gives both and what each cell holds.
-     This SDD's own `### Data model` has the `Ontology:` line (a single project's SDD): keep the table, copied from the created entity set and never derived from the model, and delete the two lines under it. Until the build has created the set, write the line `Entities: written once the entity set is created.` in place of the table.
-     A project SDD of a solution, whose project reads or writes an object of the model: delete the table and keep the two lines under it. -->
-
-| Object | Entities | Fields covered |
-|---|---|---|
-| <OBJECT_NAME> | <ENTITY_NAME> (<native / federated, read-only / existing>): <FIELD>, …; … | <N> of <T> |
-
-Objects used: <OBJECT_NAME> (<reads / writes / reads, writes>), …
-
-Entities: see the solution overview SDD.
 
 ---
 

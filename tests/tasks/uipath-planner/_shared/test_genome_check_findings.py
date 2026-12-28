@@ -448,14 +448,58 @@ def test_designed_in_solution_holds_the_entity_table_in_its_overview_and_none_in
     text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(root)}")
     rc, out = check(text, profile="strict")
     assert rc == 1
-    # the overview names an entity before any is created, and the project SDD holds a table that is the overview's
-    assert "Designed in: x-sdd.md, Data Fabric entities: the section holds a table, and no entity is created yet" in out
-    assert "Designed in: intake-sdd.md, Data Fabric entities: the entities are listed once for the solution, in its overview SDD (x-sdd.md)" in out
+    # the project SDD holds a table that is the overview's; the overview's own table has no result to be read against,
+    # which is a note
+    assert "FAIL: sample-genome.md: Designed in: intake-sdd.md, Data Fabric entities: the entities are listed once for the solution, in its overview SDD (x-sdd.md)" in out
+    assert "NOTE: sample-genome.md: Designed in: x-sdd.md, Data Fabric entities: the table is not checked against the entity set: no p-result.json sits beside the schema" in out
+    assert "FAIL: sample-genome.md: Designed in: x-sdd.md, Data Fabric entities" not in out
     (tmp_path / "p-result.json").write_text(ENTITY_RESULT, encoding="utf-8")
     child.write_text(project.format(entities="Entities: see the solution overview SDD."), encoding="utf-8")
     text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(root)}")
     rc, out = check(text, profile="strict")
     assert "Data Fabric entities" not in out and "sdd-sha256 does not match" not in out
+
+
+def test_designed_in_sdd_whose_table_has_no_finished_result_to_be_read_against_is_a_note(check, tmp_path):
+    # the table was recorded from an earlier run. An SDD carried without the build's files, or a rerun that stopped
+    # partway, says nothing against it: removing a table that may be right is not the genome check's to ask
+    sdd = tmp_path / "x-sdd.md"
+    filled = ENTITY_SDD.format(handoff="", section=ENTITY_SECTION.format(entities=ENTITIES_COPIED))
+    sdd.write_text(filled.format(fields="OrderNumber"), encoding="utf-8")
+    (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
+    (tmp_path / "p-entities.json").write_text(ENTITY_MANIFEST, encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    rc, out = check(text, profile="strict")
+    assert rc == 0 and "FAIL" not in out
+    assert "NOTE: sample-genome.md: Designed in: x-sdd.md, Data Fabric entities: the table is not checked against the entity set: no p-result.json sits beside the schema" in out
+    (tmp_path / "p-result.json").write_text(ENTITY_RESULT[:-1] + ', "failed": {"step": "entity Order"}}', encoding="utf-8")
+    rc, out = check(text, profile="strict")
+    assert rc == 0 and "FAIL" not in out
+    assert "NOTE: sample-genome.md: Designed in: x-sdd.md, Data Fabric entities: the table is not checked against the entity set: p-result.json records a creation that stopped partway" in out
+    # the note is strict's alone
+    assert "Data Fabric entities" not in check(text)[1]
+    # a finished result the table differs from still fails
+    (tmp_path / "p-result.json").write_text(ENTITY_RESULT, encoding="utf-8")
+    sdd.write_text(filled.format(fields="Number"), encoding="utf-8")
+    rc, out = check(text, profile="strict")
+    assert rc == 1 and "FAIL: sample-genome.md: Designed in: x-sdd.md, Data Fabric entities: Order, Entities:" in out
+
+
+def test_designed_in_sdd_with_an_entities_section_of_its_own_and_no_ontology_is_not_checked(check, tmp_path):
+    # the heading alone fails nothing: with no `Ontology:` line the section is the SDD's own
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text("# SDD\n\n| **Status** | agreed |\n| **Genome** | sample-genome.md |\n\n### Data Fabric entities\n\n"
+                   "The process stores its orders in one entity.\n\n| Entity | Fields |\n|---|---|\n| Order | Number |\n", encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    rc, out = check(text, profile="strict")
+    assert rc == 0 and "Data Fabric entities" not in out
+    # a project SDD carried without its solution overview: whether an ontology ships is not known, so it is a note
+    sdd.write_text("# SDD\n\n| **Status** | agreed |\n| **Genome** | sample-genome.md |\n| **Solution root SDD** | missing-sdd.md |\n\n"
+                   "### Data Fabric entities\n\nObjects used: Order (reads)\n\nEntities: see the solution overview SDD.\n", encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    rc, out = check(text, profile="strict")
+    assert rc == 0 and "FAIL" not in out
+    assert "NOTE: sample-genome.md: Designed in: x-sdd.md, Data Fabric entities: the section is not checked: the solution overview 'missing-sdd.md' is not found relative to the SDD" in out
 
 
 def test_designed_in_solution_whose_project_sdd_holds_a_fields_and_links_listing_fails_strict(check, tmp_path):

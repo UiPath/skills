@@ -35,7 +35,9 @@
 //                   dueDate, currency)`. `—` for an object an existing entity holds: the entity set does not hold
 //                   that entity's fields.
 //
-// The check: exit 0 and `OK` when the SDD has no `### Data Fabric entities`. With the section:
+// The check: exit 0 and `OK` when the SDD has no `### Data Fabric entities`, or has one and no `Ontology:` line, its
+// own or its solution overview's: a section of that name in a design with no ontology is the SDD's own, never rule
+// 8's. With the section and an `Ontology:` line:
 //   a solution's project SDD holds its `Objects used:` line, each entry a class of the schema with access `reads`,
 //     `writes` or `reads, writes`, and the `Entities: see…` line; a table or the pending line there fails;
 //   any other SDD holds no `Objects used:` line; while no entity exists it holds the `Entities: written once…` line
@@ -43,8 +45,12 @@
 //     and that line is gone.
 // Exit 1 with one `FAIL:` line per difference. Exit 2 on a usage error.
 // check-genome.mjs imports checkSddEntities: its strict profile runs it on the SDD a `Designed in:` line links and on
-// each child SDD that SDD lists. There, an SDD that still holds the pending line after the entities were created is a
-// NOTE, not a failure (`unrecorded`): the user may have declined the edit, and the section names nothing wrong.
+// each child SDD that SDD lists. Two findings are a NOTE there, not a failure:
+//   `unrecorded`  the SDD still holds the pending line after the entities were created: the user may have declined
+//                 the edit, and the section names nothing wrong;
+//   `unverified`  what the section is read against is not there: a table with no result file beside the schema, or
+//                 with one whose `failed` names a step (the table may be an earlier run's, and a run that stopped
+//                 partway says nothing against it), or a project SDD whose solution overview is not found.
 // sdd-fingerprint.mjs leaves the pending line and the table out of an SDD's fingerprint.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -102,8 +108,9 @@ function tablesOf(section) {
     .map((t) => ({ header: cells(t[0]).map((c) => clean(c).toLowerCase()), rows: t.slice(2).map(cells) }));
 }
 
-/** The model an SDD's entities come from: { schema, schemaPath, constraintsPath, own, root }, or { fail }. own: the
- * SDD's own `### Data model` names it, so this SDD holds the table; else `root` is the solution overview that does. */
+/** The model an SDD's entities come from: { schema, schemaPath, constraintsPath, own, root }, { none } when no
+ * `Ontology:` line names one, or { fail, unverified }. own: the SDD's own `### Data model` names it, so this SDD holds
+ * the table; else `root` is the solution overview that does. */
 function modelOf(sddPath, sdd) {
   const ontology = (text) => sectionOf(text, MODEL_HEADING)?.match(/^Ontology:\s*(.+)$/im);
   let [line, base] = [ontology(sdd), sddPath];
@@ -112,9 +119,14 @@ function modelOf(sddPath, sdd) {
     const root = sdd.match(ROOT_ROW)?.[1].replace(/^\[[^\]]*\]\(([^)\s]+)\)$/, "$1").replace(/^`|`$/g, "").trim();
     const rootPath = root && resolve(dirname(sddPath), root);
     if (rootPath && existsSync(rootPath)) [line, base] = [ontology(readText(rootPath)), rootPath];
-    else if (root) return { fail: `the \`Solution root SDD\` row names '${root}', which is not found relative to the SDD` };
+    else if (root) {
+      return {
+        fail: `the \`Solution root SDD\` row names '${root}', which is not found relative to the SDD`,
+        unverified: `the section is not checked: the solution overview '${root}' is not found relative to the SDD`,
+      };
+    }
   }
-  if (!line) return { fail: "`### Data Fabric entities` needs a model: neither this SDD's `### Data model` nor its solution overview's has an `Ontology:` line. With no ontology the Data model table holds the fields the build creates: remove the section" };
+  if (!line) return { none: true };
   const [schema, constraints] = line[1].split("·").map((f) => f.trim().replace(/^`|`$/g, ""));
   const schemaPath = resolve(dirname(base), schema);
   const constraintsPath = /\.ttl$/i.test(constraints ?? "") ? resolve(dirname(base), constraints) : undefined;
@@ -132,14 +144,14 @@ function modelName(schemaPath) {
 }
 
 /** The created entity set beside a schema: { entities: [{ name, kind, objects: [{ class, role }], carried }],
- * resultFile }, null when nothing was created yet, or { fail } when a file of the set cannot be read. carried: each
- * stored field of the entity with the model property it carries, [{ field, property }]; null for a reused tenant
- * entity, whose fields the set does not hold. */
+ * resultFile }, { entities: [], pending } when no finished result is there to read, pending saying why, or { fail }
+ * when a file of the set cannot be read. carried: each stored field of the entity with the model property it carries,
+ * [{ field, property }]; null for a reused tenant entity, whose fields the set does not hold. */
 function entitySet(schemaPath) {
   const name = modelName(schemaPath);
   if (!name) return { fail: `${basename(schemaPath)} has no \`Ontology(<IRI>\` line to name the entity set by` };
   const file = (suffix) => join(dirname(schemaPath), `${name}-${suffix}.json`);
-  if (!existsSync(file("result"))) return null;
+  if (!existsSync(file("result"))) return { entities: [], pending: `no ${basename(file("result"))} sits beside the schema` };
   const json = {};
   for (const part of ["entities", "result", "partition"]) {
     if (!existsSync(file(part))) {
@@ -149,7 +161,8 @@ function entitySet(schemaPath) {
     try { json[part] = JSON.parse(readText(file(part))); } catch { return { fail: `${basename(file(part))} is not valid JSON` }; }
     if (!isObject(json[part])) return { fail: `${basename(file(part))} does not hold a JSON object` };
   }
-  if (json.result.failed) return null; // the creation stopped partway: nothing of it is recorded until it finishes
+  // the creation stopped partway: nothing of it is recorded until it finishes
+  if (json.result.failed) return { entities: [], pending: `${basename(file("result"))} records a creation that stopped partway` };
   const [created, readBack] = [json.result.created, json.result.readBack].map((v) => (isObject(v) ? v : {}));
   const trace = Array.isArray(json.result.trace) ? json.result.trace : [];
   const entities = [];
@@ -218,28 +231,34 @@ function checkProjectSdd(section, tables, classes, model) {
 
 /** An SDD's `### Data Fabric entities` read against its model and the created entity set:
  * { fails: [text], ok: text, lines: what --print writes, unrecorded: the one fail of an SDD that is right as far as
- * it goes and still holds the pending line after the entities were created }. */
+ * it goes and still holds the pending line after the entities were created, unverified: { fail, note }, the fail
+ * raised because what the section is read against is not there, with the line check-genome.mjs notes in its place }. */
 export function checkSddEntities(sddPath) {
   const sdd = readText(sddPath);
   const section = sectionOf(sdd, HEADING);
   if (section === undefined) return { fails: [], ok: "no `### Data Fabric entities` section" };
   const model = modelOf(sddPath, sdd);
-  if (model.fail) return { fails: [model.fail] };
+  // with no ontology the section is not rule 8's: an SDD may hold a section of that name of its own
+  if (model.none) return { fails: [], ok: "`### Data Fabric entities` is not checked: no `Ontology:` line in this SDD's `### Data model` or its solution overview's" };
+  if (model.fail) return { fails: [model.fail], ...(model.unverified ? { unverified: { fail: model.fail, note: model.unverified } } : {}) };
   const objects = readModel(model.schemaPath, model.constraintsPath);
   const tables = tablesOf(section);
   if (!model.own) return checkProjectSdd(section, tables, objects.map((o) => o.name), model);
   const fails = [];
   if (OBJECTS_USED.test(section)) fails.push("`Objects used:` is the line of a solution's project SDD: remove it here; this SDD's Data model table names who reads and writes each object");
   const set = entitySet(model.schemaPath);
-  if (set?.fail) return { fails: [...fails, set.fail] };
+  if (set.fail) return { fails: [...fails, set.fail] };
   const want = renderEntities(set, objects);
   const table = tables[0];
   // the line as --print writes it: sdd-fingerprint.mjs leaves out exactly these lines
   const has = (line) => section.split("\n").some((l) => l.trim() === line);
   if (!want.rows.length) {
-    if (table) fails.push(`the section holds a table, and no entity is created yet: remove the table and write \`${PENDING_LINE}\``);
+    const early = `the section holds a table, and no entity is created yet: remove the table and write \`${PENDING_LINE}\``;
+    if (table) fails.push(early);
     else if (!has(PENDING_LINE)) fails.push(`write the line \`${PENDING_LINE}\` under the heading`);
-    return { fails, ok: "no entity is created yet", lines: want.lines };
+    // with no finished result to read it against, the table may be an earlier run's: check-genome.mjs notes it
+    const unverified = table && set.pending ? { unverified: { fail: early, note: `the table is not checked against the entity set: ${set.pending}` } } : {};
+    return { fails, ok: "no entity is created yet", lines: want.lines, ...unverified };
   }
   const print = `node entity-fields-check.mjs --print "${basename(sddPath)}"`;
   if (!table) {
@@ -291,7 +310,7 @@ if (import.meta.url === entry) {
   if (!existsSync(files[0])) { console.log(`usage: ${files[0]} not found`); process.exit(2); }
   const { fails, ok, lines } = checkSddEntities(files[0]);
   if (print) {
-    if (!lines) { for (const fail of fails.length ? fails : ["the SDD has no `### Data Fabric entities` section"]) console.log(`FAIL: ${fail}`); process.exit(1); }
+    if (!lines) { for (const fail of fails.length ? fails : [`nothing to print: ${ok}`]) console.log(`FAIL: ${fail}`); process.exit(1); }
     console.log(lines.join("\n"));
   } else {
     for (const fail of fails) console.log(`FAIL: ${fail}`);
