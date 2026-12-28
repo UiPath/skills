@@ -86,7 +86,7 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
    no tenant URLs, folder keys, connection ids, user data, payloads or local paths.
 
 **Always include folder context on the runtime commands that require it**:
-`process list`, `get` and `run` require `--folder-key`, and every
+`process list`, `get`, `run` and `variable-tags` require `--folder-key`, and every
 `instance` subcommand and `incident get` take `--folder-key` or `-f`.
 
 <!--skill-flavor:ship:start-->
@@ -313,8 +313,8 @@ and say so when the debug API returns a root output as `null`.
 ## Filter instances by a variable's value
 
 The user filters in Maestro, once the variable is tagged on the deployed
-process. Tagging needs no change to the `.bpmn.ts` and no new publish. No CLI
-command filters by value: `instances list` has no such option.
+process. Tagging a supported variable needs no change to the `.bpmn.ts` and no
+new publish. No CLI command filters by value: `instances list` has no such option.
 
 ```bash
 uip maestro bpmn process variable-tags list <RELEASE_KEY> -f <FOLDER_KEY> --output json
@@ -323,19 +323,22 @@ uip maestro bpmn process variable-tags delete <RELEASE_KEY> -f <FOLDER_KEY> --va
 ```
 
 - **Process:** pass `<RELEASE_KEY>` from `process list`, not the `<processKey>:<processVersion>` that `process run` takes.
-- **Variable:** take it from the `Id` column of `list`. Tag a field of an object (`invoice.supplierId`), never the object. When `Note` says a row is not supported, the user tags it in Maestro.
+- **Variable:** pass the `Id` as `list` shows it. Tag a field of an object (`<PROCESS_ID>.invoice.supplierId`), never the object. When `Note` says why a row cannot be tagged, act on that reason: the user tags an array field in Maestro; a missing `elementId` or a name with a dot is fixed in the source and published again.
 - **Consent:** `create` and `delete` change the deployed process for everyone who uses it, so each needs the user's decision. Tag only the variables asked for; `--dry-run` previews the result. `create` keeps the tags already there.
 - **Already tagged:** when `list` shows the variable as `Tagged`, skip `create`: a different `=<LABEL>` renames the filter for everyone. Give the user the `Label` it has.
-- **What it covers:** only instances started after the variable was tagged. Say so. Look up earlier ones as shown below.
+- **What it covers:** instances started after the variable was tagged. One that finished earlier never matches, and one still running at the time may not. Say so. Look up earlier ones as shown below.
 - **Where to filter:** on the process's **Monitoring** tab, open **All filters**, select **Variable** and set the condition. **Configure filtering** there only picks the variables, which `create` has done.
-- **In traces:** `job traces` prints an element's tagged values under `attributes.taggedVariables`.
 
 To find earlier instances by value, list them, then read each one's variables:
 
 ```bash
-uip maestro bpmn instances list --process-key <RELEASE_KEY> -f <FOLDER_KEY> --from-date <ISO_DATE> --to-date <ISO_DATE> --output json
+uip maestro bpmn instances list --process-key <RELEASE_KEY> -f <FOLDER_KEY> --from-date <FROM_TIMESTAMP> --to-date <TO_TIMESTAMP> --output json
 uip maestro bpmn instances variables <INSTANCE_ID> -f <FOLDER_KEY> --output json
 ```
+
+Give both timestamps a time (`2026-01-31T23:59:59Z`): a `--to-date` with only a
+date can drop that day's instances. For a variable that a sub-process declares,
+read `instances variables-all` instead, which includes sub-processes.
 
 The list comes in pages, and a short page is not always the last. While
 `Pagination.HasMore` is `true`, run it again with
