@@ -785,6 +785,13 @@ function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new
   }
 }
 
+/** A row of Decided whose By cell names no person: a choice the writer, the build or the design made itself. */
+const OWN_CHOICE = /^the (?:planner|build|SDD)\b/i;
+
+/** Whether the genome carries a point its SDD left open: marked, asked, withdrawn as a question, or answered by a person. */
+const carriesSddPoint = (text) => /\(SDD \[(?:SME REVIEW|DEFAULT)\]/.test(text) || /^\d+\. /m.test(decisionsBody(text))
+  || decidedRows(text).some(({ number, decision, by }) => number !== null && (WITHDRAWN_CELL.test(decision) || !OWN_CHOICE.test(by)));
+
 /** strict: the SDD a `Designed in:` line links still has the fingerprint the line records. */
 function checkDesignedIn(path, text, level, r) {
   const m = text.match(DESIGNED_IN);
@@ -801,7 +808,7 @@ function checkDesignedIn(path, text, level, r) {
   if (level !== "component") return;
   const asked = sectionBody(read(sdd), "Action Required");
   const hasItems = /\[(?:SME REVIEW|DEFAULT)\]/.test(asked) || /^\|\s*\d+\s*\|/m.test(asked) || /\*\*(?:D|CQ)\d+/.test(asked);
-  if (hasItems && !/\(SDD \[(?:SME REVIEW|DEFAULT)\]/.test(text) && !openDecisions(text).size) {
+  if (hasItems && !carriesSddPoint(text)) {
     r.strict(`${m[1]} has Action Required items and the genome carries none: write each as an Open Decisions entry and its marked line, *[Inferred: D<n>]* (SDD [SME REVIEW]: <note>); an operator setting as a Configuration Question, ${isEarlierLayout(text) ? "its entry 'withdrawn:" : "its row of Decided 'Withdrawn:"} asked as Configuration Question <n>' and its line marked *[Inferred: CQ<n>]*`);
   }
   checkActionRequiredIds(sdd, text, r);

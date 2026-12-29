@@ -180,6 +180,24 @@ def test_sdd_items_the_component_genome_drops_fail_strict_only(check, tmp_path):
     assert f"x-sdd.md {NOT_CARRIED}" in out
 
 
+DECIDED_ROW = "## Decided\n\n| # | Date | Decision | By | Why |\n|---|---|---|---|---|\n| D1 | 2026-12-29 | {} | {} | the design says so |\n\n"
+
+
+@pytest.mark.parametrize("decision, by, carried", [
+    ("One project works the queue.", "the planner", False),
+    ("One project works the queue.", "the build", False),
+    ("The robot uses the production address.", "the process owner", True),
+    ("Withdrawn: asked as Configuration Question 1", "the planner", True),
+])
+def test_only_an_answer_or_a_question_carries_an_sdd_item(check, tmp_path, decision, by, carried):
+    text = with_decisions(COMPONENT, "No open decisions.\n")
+    text = re.sub(r"(?ms)^## Decided\n.*?(?=^## )", "", text)
+    text = re.sub(r"(?ms)(^## Open Decisions\n.*?)(?=^## )", lambda m: m[1] + DECIDED_ROW.format(decision, by), text, count=1)
+    assert f"| {by} |" in text
+    out = check(asked(tmp_path, text), profile="strict")[1]
+    assert (NOT_CARRIED not in out) is carried
+
+
 def test_sdd_items_carried_as_entries_have_no_carry_finding(check, tmp_path):
     assert NOT_CARRIED not in check(asked(tmp_path, COMPONENT), profile="strict")[1]
 
