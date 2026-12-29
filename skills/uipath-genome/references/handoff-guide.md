@@ -1,6 +1,6 @@
 # Hand-off Guide — the folder beside the projects
 
-Read at the end of a build and of a `change`. The genome says what the automation is, as it was built, and can be built again from nothing; what belongs to this one build stands here: where it is, how it was checked, what is left to do.
+Read once the questions of a build are answered, since the README is written from then on, and in a `change` before it is brought up to date. The genome says what the automation is, as it was built, and can be built again from nothing; what belongs to this one build stands here: where it is, how it was checked, what is left to do.
 
 The folder is `<slug>-handoff/`, named with the genome's slug, beside the projects or the solution and never inside one, whose package would ship it.
 
@@ -26,9 +26,11 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 
 | | |
 |---|---|
+| State | <n> of <m> acceptance criteria shown by a run, <n> read in the code, <n> not met; <with screens: <n> screens, <n> elements, <n> of them not confirmed on the application, <n> live checks open>; <n> steps before the first run |
 | Genome | `<path>`, decisions up to D<n> <of a process also each component's: component 2: D<n>> |
 | Built | <YYYY-MM-DD>, version <x>: `<path>`; <each project with its type and package>; <the feed the libraries were packed to> |
 | Source | `<path>` (<what identifies it>) |
+| Working folder | `<path>`: <what a later live check or change needs of it: the target catalog, the target spec, the script that registers and links targets>; it stays with the build |
 | Deployed | <nowhere, or version, folder, since YYYY-MM-DD> |
 | In the tenant | <nothing, or each resource the build created: kind and name, folder and tenant, an entity with whether its records are loaded> |
 | Started by | <each process: what starts it, and how to run it by hand; a coded app: its local address and the data it shows> |
@@ -68,8 +70,10 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 ## To expect on the first live run
 - <step or criterion>: <what looks like a fault and is not, or fails because the source's own data or defect does, and why>
 
-## To correct in the genome
-- <step>: <what the genome says>; <what the build does>, <why>
+## Lines of the genome built otherwise
+| Step | It said | Built | Why | In the genome |
+|---|---|---|---|---|
+| <n> | | | | <corrected, or still to correct> |
 
 ## Still to answer
 - <question>, <who answers it>: <what the build does until then>; <what changes with another answer>
@@ -82,7 +86,7 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 - **Changed projects** is for a build into projects that were there before: every difference from the copy made before the first change; a change to a library's public workflow is marked breaking for its other consumers.
 - **Every line is read without the genome open:** full sentences, a component and a step by the name the genome gives them beside the number, a source object by the name its author wrote, and never a finding, a question or a part of this build by its number.
 - **To expect on the first live run** and **Still to answer** keep the person who runs it from taking a kept defect for a new fault, and a question from being lost when the session ends.
-- **To correct in the genome** is written only where the build may not edit it (a request that keeps it read-only, an edit `uipath-planner` has to make and nobody has asked for yet).
+- **Lines of the genome built otherwise** lists every line the build corrected, since the user approved the old wording, and every one it may not edit (a request that keeps the genome read-only, an edit `uipath-planner` has to make and nobody has asked for yet).
 - It does not say that results match the source's: the build read the two side by side, and only a comparison of two runs shows that.
 - A decision the build took, and a difference from the source, is not told here: it stands in the genome, under Decided and Differences from the Source.
 

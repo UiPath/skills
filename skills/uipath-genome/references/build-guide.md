@@ -8,19 +8,17 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 
 **Nothing is built until these hold:**
 
-- **Nothing in the genome is open** (below), and its Status carries the approval. A person who asks for the build of a genome they hand over has approved it, once nothing in it is open: write that date and role. Otherwise put what is open to the user with what the automation would then do, write the answers in, show what they change, and write `Approved` on the yes. Nobody there to answer → name each question with who answers it, and stop.
+- **Nothing in the genome is open** (below), and its Status carries the approval. Where it says `not yet`, asking for the build is no approval of a text whose decisions nobody has seen: put to the user in one message what the automation will do, the decisions taken without them and what is open, write the answers in, show what they change, and write `Approved` on the yes. Nobody there to answer → name each question with who answers it, and stop.
 - **Every skill Components names is installed** (below).
-- **Everything the build needs to know is answered:** what the genome does not say is asked now, from [configuration-questions-guide.md § What a build needs to know](configuration-questions-guide.md). With nobody to ask, a technical choice takes its recommendation ([configuration-questions-guide.md § Autonomous runs](configuration-questions-guide.md)), and nothing is run on a real application, sent to anybody or created in a tenant that the request does not allow.
+- **Everything the build needs to know is answered:** what the genome does not say is asked now, from [configuration-questions-guide.md § What a build needs to know](configuration-questions-guide.md). Where the user waived the questions, each takes its recommendation ([configuration-questions-guide.md § Autonomous runs](configuration-questions-guide.md)), and nothing is run on a real application, sent to anybody or created in a tenant that the request does not allow.
 
 `prepare` is [prepare-guide.md](prepare-guide.md), for every genome: its readiness file is for people who answer or review before the build.
-
-**A session with less than half its context left** when the build starts (it wrote the genome of a large source, or did other work before) hands the whole build to one agent on its own model, on a host with subagents. One with more room builds itself, also when it wrote the genome: an agent reads everything again. The brief: "Invoke `uipath-genome` with `build \"<GENOME_MD>\"`; you are the session that builds. The user's request: <verbatim>. Their answers so far: <verbatim>. The user answers through me, so the run is attended: where the skill has you ask, end your turn with the question, worded as it says and with its options. You can start no agent: where the skill has one do something, end your turn with its brief, and I start it." The session gives the user what comes back, and the agent their answers. Otherwise who builds is [execution-guide.md § 2.1](execution-guide.md).
 
 **A file without the genome marker** is not a genome: say `uipath-planner` writes genomes, and stop.
 
 **A genome without the Status table** (of one with a `Part of:` line, its process genome) is of an earlier format, and its sections serve as they are. Write the table above its Overview, headed `| Status | |`, with the rows `Written from` and `Approved` ([genome-reading-guide.md § Status](genome-reading-guide.md#status)), from what the genome and the user say: a person who hands it over to be built approves it (above), and an `Approved change` row of its Source Map is a change that waits.
 
-**A request to build builds from nothing,** also a genome that was built before: into a folder of its own, taking nothing from the earlier projects. Two things alone go into projects that are there: an `Approved change` row, whose projects the README of the hand-off folder or the Source Map names, and a request that says so. Where the folder it should go to already holds projects and neither holds, ask whether to replace them or to build beside them; with nobody to ask, beside them.
+**A request to build builds from nothing,** also a genome that was built before: into a folder of its own, taking nothing from the earlier projects. Two things alone go into projects that are there: an `Approved change` row, whose projects the README of the hand-off folder or the Source Map names, and a request that says so. A project an earlier build of this genome made, which the README of its hand-off folder names, stays as it is and the new build goes beside it, unless the user wants it replaced. Any other project that stands there is offered as a place to build into ([configuration-questions-guide.md](configuration-questions-guide.md), Location); where the questions were waived, the build goes beside it.
 
 **A Components skill the host lacks** (found when the start row of § Read Plan invokes each named skill), other than a retired name ([genome-reading-guide.md § Components](genome-reading-guide.md)): name the skill and the components that need it, say the build needs it installed, and stop.
 
@@ -61,7 +59,7 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | start | session | refactor, or the request asks for one | [refactor-guide.md](refactor-guide.md) whole |
 | start | session | change build | [existing-project-guide.md](existing-project-guide.md) and the refactor guide section it names, never the rest of that guide |
 | start | session | a Components row names a retired skill, or a skill in its Notes | [genome-reading-guide.md § Components](genome-reading-guide.md), before the skills are invoked |
-| build | session | the work passes what this session holds ([execution-guide.md § 2.1](execution-guide.md)); in a rebuild, before the comparison (§ 3.2) | [builders-guide.md](builders-guide.md) |
+| build | session | agents build ([execution-guide.md § 2.1](execution-guide.md)); in a rebuild, before the comparison (§ 3.2) | [builders-guide.md](builders-guide.md) |
 | build | builder | — | [genome-reading-guide.md](genome-reading-guide.md) § Workflow, § Interface and § Acceptance Criteria |
 | build | builder | refactor | [refactor-guide.md](refactor-guide.md) § The contract, § Characterization, before the first step's logic, and § Run modes where an answer asks for them; [source-migration-guide.md § Test Data](source-migration-guide.md) where the source holds test data |
 | build | builder | the first file of a kind: XAML workflow, coded file, UI activity, test case | the owning skill's mandatory reads for that kind, before that file |
@@ -80,7 +78,8 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | build | builder | the application is in reach | [live-application-guide.md](live-application-guide.md), before the first UI activity; with recorded targets also [live-migration-guide.md](live-migration-guide.md) |
 | build | builder | a doc or tool [package-doc-errata-guide.md](package-doc-errata-guide.md) corrects | that doc's row with the doc; the § Tools rows for the tools in use |
 | check | whoever tries it | an answer names a system to stand in for | [stand-ins-guide.md](stand-ins-guide.md) |
-| end | session | — | [handoff-guide.md](handoff-guide.md); [deploy-guide.md](deploy-guide.md) |
+| build | session | — | [handoff-guide.md](handoff-guide.md), once the questions are answered, since its README is written from then on |
+| end | session | — | [deploy-guide.md](deploy-guide.md) |
 | end | session | the target environment needs setup | [open-items-guide.md](open-items-guide.md), by sections |
 
 Each phase's reads, but those timed below, go out in at most three turns, never file by file as each names the next: turn 1, every whole read, every named section and the heading list of every file read by sections; turn 2, the sections chosen from those lists and the owning skill's discovery for the activity kinds in play; turn 3, only what turn 2 routed to.
