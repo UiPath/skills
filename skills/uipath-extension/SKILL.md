@@ -73,25 +73,25 @@ If `run` is unavailable, check `upload --help` for legacy `--run --input`. Use t
 
 ### Verify a release upload
 
-A successful upload records a package and version. The CLI can report `Data.Availability.Status` as `verified`. Use that result only when `Data.PackageId` matches the upload and `Data.Availability.Process` identifies the release GUID (`Key`), uploaded `Version`, and requested `FolderPath` or `FolderKey`. Otherwise list processes in the same folder and login scope. The `or` alias selects Orchestrator.
+A successful upload records a package and version. List processes in the same folder and login scope. An independently identified release GUID, such as one selected by the user from Studio, can be checked by key instead. A GUID echoed by the upload alone does not establish either process identity or scope. The `or` alias selects Orchestrator.
 
 ```bash
 uip or processes list --folder-path "<FOLDER_PATH>" --limit 100 --output json
 ```
 
-For a folder key, substitute `--folder-key "<FOLDER_KEY>"`. Use the single scoped response to check availability. Leave it unconfirmed if the request fails, the response is incomplete, it has 100 or more rows, or a row lacks a package identity. Confirm availability only when one process matches the package ID in `ProcessKey`, the uploaded version in `ProcessVersion`, and the selected folder in `FolderKey` or `FolderPath`. If the completed list has no match, report that the package was uploaded and no matching process was confirmed. If the complete list has multiple matches, show those rows and ask the user which release GUID (`Key`) to use. In a capped list, leave availability unconfirmed. Continue only if an independently verified GUID is already known or the user supplies the intended release GUID. Use `uip or processes get "<RELEASE_GUID>" --folder-path "<FOLDER_PATH>" --output json` (or the same `--folder-key`) to verify that selected process against the package, version, and folder. This lookup confirms only the chosen process. Record its `Key` and `Name`, including a renamed process. Verify again without repeating the upload. Creating or changing a process requires separate authorization.
+For a folder key, substitute `--folder-key "<FOLDER_KEY>"`. Use the single scoped response to check availability. Leave it unconfirmed if the request fails, the response is incomplete, it has 100 or more rows, or a row lacks a package identity. Confirm availability only when one process matches the package ID in `ProcessKey`, the uploaded version in `ProcessVersion`, and the selected folder in `FolderKey` or `FolderPath`. If the completed list has no match, report that the package was uploaded and no matching process was confirmed. If the complete list has multiple matches, show those rows and ask the user which release GUID (`Key`) to use. In a capped list, leave availability unconfirmed. Continue only if an independently verified GUID is already known or the user supplies the intended release GUID. Use `uip or processes get "<RELEASE_GUID>" --folder-path "<FOLDER_PATH>" --output json` (or the same `--folder-key`) to verify that selected process against the package, version, and folder. Compare its `Key`, `ProcessKey`, and `ProcessVersion` with the chosen GUID, uploaded package ID, and version. A keyed detail response can omit folder fields. Verify the chosen row in the scoped listing if you need separate folder evidence. A contradictory folder or uncertain scope leaves availability unconfirmed. Record the confirmed process `Key` and `Name`, including a renamed process. Verify again without repeating the upload. Creating or changing a process requires separate authorization.
 
 The community catalog has its own listings and install records. A catalog miss can coexist with a private process in the selected folder. Use the scoped process lookup to confirm private availability. If asked to add it to a Flow, select the matching published Function or Agent from the verified folder in Studio, based on the project kind. When a catalog node ID is known, use `uip extension view <NODE_ID> --output json` to check its installation and version. If the catalog has no matching entry, use the scoped process result for private availability.
 
 ### Run a selected release
 
-For an existing release, verify the intended process using the same scoped list or release GUID lookup. For an authorized run, reread the selected process in that folder and reconfirm its package and version. Pass its release GUID (`Key`, not the package ID in `ProcessKey`) to Orchestrator. Use the same folder selector and supply the input JSON if the contract requires it.
+For an existing release, verify the intended process using the same scoped list or release GUID lookup. Start a release job only when the user authorizes it and the selected process package, version, and folder were confirmed by a fresh read. Pass its release GUID (`Key`, not the package ID in `ProcessKey`) to Orchestrator. Use the same folder selector and supply the input JSON if the contract requires it.
 
 ```bash
 uip or jobs start "<RELEASE_GUID>" --folder-path "<FOLDER_PATH>" --input-arguments '<INPUT_JSON>' --wait-for-completion --output json
 ```
 
-For this Orchestrator command, record the completed job's `Data.Key`, check `Data.State` and `Data.OutputArguments`, and compare `Data.Release.Key` with the selected release GUID when the job returns it. If the job does not identify its release, report the job result separately and leave execution of the specific release unverified.
+For this Orchestrator command, record the completed job's `Data.Key`, check `Data.State` and `Data.OutputArguments`, and compare the job's recorded release GUID (`Data.Release.Key`), package ID and version with the process confirmed before the run. If the job omits this evidence or it differs, report the job result separately and leave execution of the expected release and version unverified.
 
 ## Completion criteria
 

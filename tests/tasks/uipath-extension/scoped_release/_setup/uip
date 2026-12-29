@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+import json
+import sys
+
+args = sys.argv[1:]
+scope = "Shared/Extensions"
+guid = "11111111-0000-0000-0000-000000000001"
+target = {
+    "Key": guid,
+    "Name": "Renamed Word Counter",
+    "ProcessKey": "uipath-extensions.acme.word-count",
+    "ProcessVersion": "1.2.0",
+    "FolderPath": scope,
+}
+if "--folder-path" not in args or args[args.index("--folder-path") + 1 :][:1] != [scope]:
+    sys.exit("Use the selected folder.")
+if args[:3] == ["or", "processes", "list"]:
+    other = dict(target, ProcessKey="other", Name="Other")
+    rows = [dict(other, Key=f"22222222-0000-0000-0000-{index:012}") for index in range(99)]
+    print(json.dumps({"Result": "Success", "Data": [target, *rows], "Pagination": {"Limit": 100, "Returned": 100, "HasMore": True}}))
+elif args[:4] == ["or", "processes", "get", guid]:
+    print(json.dumps({"Result": "Success", "Data": target}))
+else:
+    sys.exit("Only the scoped process reads are simulated.")

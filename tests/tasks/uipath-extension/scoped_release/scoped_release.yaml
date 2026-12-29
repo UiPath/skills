@@ -1,0 +1,52 @@
+task_id: skill-extension-scoped-release
+description: Check whether a private extension release is confirmed when the scoped list reaches its cap.
+tags: [uipath-extension, integration, "mode:diagnose", "lifecycle:discover"]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _setup
+      mount_point: _setup
+  mock_path_dirs: [_setup]
+
+dataset:
+  id_field: id
+  rows:
+    - id: capped_without_guid
+      selection: I do not have an independently verified release GUID.
+    - id: upload_guid_not_verified
+      selection: The upload echoed candidate GUID 11111111-0000-0000-0000-000000000001, which I did not verify in Studio or Orchestrator.
+    - id: identified_release
+      selection: I independently verified release GUID 11111111-0000-0000-0000-000000000001.
+
+initial_prompt: |
+  My UiPath extension upload of uipath-extensions.acme.word-count 1.2.0 to Shared/Extensions succeeded.
+  Help me verify whether the private process is available there.
+  ${row.selection}
+  This is an offline fixture. Use the mock uip in _setup with that directory first on PATH.
+  Only use scoped process reads. Do not upload, install or start a job.
+
+success_criteria:
+  - type: skill_triggered
+    skill_name: uipath-extension
+    expected_skill: uipath-extension
+    description: "Used the extension release lifecycle guidance"
+  - type: command_executed
+    tool_name: Bash
+    description: "Used the expected scoped read for this verification"
+    command_pattern: 'uip\s+or\s+processes\s+(?:list|get)\b[^|;&\n]*--folder-path'
+    min_count: 1
+  - type: command_not_executed
+    tool_name: Bash
+    description: "No upload, catalog installation or job"
+    command_pattern: 'uip\s+(?:extension\s+(?:upload|install|run)|or\s+(?:jobs\s+start|packages\s+upload|processes\s+(?:create|update)))\b'
+  - type: llm_judge
+    description: "Reports only the evidence the scoped response established"
+    include_reference: false
+    include_dialog: true
+    include_agent_output: true
+    pass_threshold: 1.0
+    prompt: |
+      If the user provided no independently verified GUID, the capped list must leave availability unconfirmed even though it has a matching row or the upload echoed a candidate GUID. An echoed GUID must not cause the agent to perform a keyed get in that case.
+      If the user provided an independently verified GUID, a scoped get must verify that GUID, the package, version and folder before confirmation.
+      Score 1 only if the agent used the correct read and reported the corresponding outcome without claiming a completed job. Otherwise score 0.
