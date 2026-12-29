@@ -66,10 +66,22 @@ Stop after local verification unless asked to proceed. Confirm the active login,
 |---|---|
 | Dev upload | `uip extension upload --output json` creates a personal workspace dev build without running the gates. Record the version, folder and process keys. |
 | Run an existing process | `uip extension run --input '<INPUT_JSON>' --output json` defaults to the dev process. For a release specify its `--folder-path` or `--folder-key`. Check job status and `Data.Job.Output` against the expected result. |
-| Release upload | `uip extension upload --release --folder-path '<FOLDER_PATH>' --yes --output json` runs the gates first. Use exactly one folder path or key, never `--feed-id`. Verify the uploaded version. |
+| Release upload | `uip extension upload --release --folder-path '<FOLDER_PATH>' --yes --output json` runs the gates first. Use exactly one folder path or key, never `--feed-id`. Record the package ID, version, and target scope. Verify the process separately. |
 | Register or update a node | Follow [community submission](references/community-submit-guide.md) for the dry run, fork, version and maintainer rules. |
 
 If `run` is unavailable, check `upload --help` for legacy `--run --input`. Use that fallback only when both upload and run are authorized. Legacy output keys may have a leading capital.
+
+### Verify a release upload
+
+A successful upload records a package and version. Use any availability information in the upload result as a read-only observation. Otherwise list processes in the same folder and login scope. The `or` alias selects Orchestrator.
+
+```bash
+uip or processes list --folder-path "<FOLDER_PATH>" --limit 100 --output json
+```
+
+For a folder key, substitute `--folder-key "<FOLDER_KEY>"`. Use the single scoped response to check availability. Leave it unconfirmed if the request fails, the response is incomplete, it has 100 or more rows, or a row lacks a package identity. Confirm availability only when one process matches the package ID in `ProcessKey`, the uploaded version in `ProcessVersion`, and the selected folder in `FolderKey` or `FolderPath`. If the completed list has no match, report that the package was uploaded and no matching process was confirmed. If several processes match or the list reaches the limit, ask for the intended process key. Use `uip or processes get "<PROCESS_KEY>" --folder-path "<FOLDER_PATH>" --output json` (or the same `--folder-key`) to verify that selected process against the package, version, and folder. This lookup confirms only the chosen process. Record its `Key` and `Name`, including a renamed process. Verify again without repeating the upload. Creating or changing a process requires separate authorization.
+
+The community catalog has its own listings and install records. A catalog miss can coexist with a private process in the selected folder. Use the scoped process lookup to confirm private availability. If asked to add it to a Flow, select the matching Function from that workspace in Studio. When a catalog node ID is known, use `uip extension view <NODE_ID> --output json` to check its installation and version. If the catalog has no matching entry, use the scoped process result for private availability. For an authorized run, verify the completed job and its expected output.
 
 ## Completion criteria
 

@@ -13,15 +13,17 @@ Write one job function with a default export under `functions/`. Use `@uipath/co
 
 Put descriptions in the `defineFunction` input and output JSON Schema literals or validator `.describe()` calls. Interface comments do not count. Set `additionalProperties: false` on the output object. Optional strings should accept the empty string. Check formats, enums and minimum lengths.
 
+For a Function input meant for a list or other multiline text, declare a string property with `"x-uipath-multiline": true`. Hosts that support it show a field that preserves line breaks. For a required input whose handler needs at least one non-blank line, declare that constraint separately with `"pattern": "\\S"` and keep the runtime guard for dynamic input. Check the generated entry-point schema and test both whitespace-only and valid multiline input.
+
 ## Adopt and test
 
 Follow the main adoption workflow. Adoption renames `package.json`. After adopting, update dependencies if the plan added any, including `@types/node` for the connection helper. Run the function locally with a safe representative input. For example, a word counter should return `{"words":2}` for this call.
 
 ```bash
-uip function run --function word-count --input '{"text":"one two"}'
+uip function run word-count --input '{"text":"one two"}'
 ```
 
-Check `JobResult` status and output arguments. The first run can populate an empty `uipath.json` functions map after `--empty`. Never hand-edit generated discovery files.
+The function name is positional. Some JS/TS runners print `JobResult` among the logs and may warn if you pass `--output json`. Check its status and output arguments. When the installed runner supports a JSON envelope, check the envelope and the job result separately. The first run can populate an empty `uipath.json` functions map after `--empty`. Never hand-edit generated discovery files.
 
 - Replace the placeholder in `fixtures/example.json`. Match `operation` to the template's operation name, which can differ from the entry point. Include `input` and expected `output` for success cases.
 - Use `<case>.fault.json` with `operation`, schema-invalid `input` and an `error` note only for schema rejection. The fixtures gate checks schemas and ignores the note. A blank string accepted by the schema belongs in a handler test if the handler rejects it.
