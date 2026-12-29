@@ -278,6 +278,7 @@ def test_sim_list_alias_is_bound_too() -> None:
 # --- stuck_gateway: the STUCK_REASON line and the mocks/ read guard ----------------
 
 _STUCK = "diagnose/stuck_gateway/stuck_gateway.yaml"
+_DEBUG_WORKFLOW = "debug/debug_workflow_mocked/debug_workflow_mocked.yaml"
 
 
 def _stuck_check() -> dict:
@@ -396,7 +397,12 @@ def test_stuck_gateway_reuses_the_fault_triage_read_guard() -> None:
 
 @pytest.mark.parametrize(
     "task",
-    [_STUCK, "operate-diagnose/minimal_fault_triage.yaml", "diagnose/next_action_contract/next_action_contract.yaml"],
+    [
+        _STUCK,
+        "operate-diagnose/minimal_fault_triage.yaml",
+        "diagnose/next_action_contract/next_action_contract.yaml",
+        _DEBUG_WORKFLOW,
+    ],
 )
 def test_reference_dir_tasks_declare_a_reference(task: str) -> None:
     """coder-eval skips a task whose criteria read $REFERENCE_DIR with no `reference:` block."""
@@ -437,13 +443,13 @@ CALL_LOG_SAFE = [
 ]
 
 
-@pytest.mark.parametrize("task", [_STUCK, _FAULT_TRIAGE, _NEXT_ACTION])
+@pytest.mark.parametrize("task", [_STUCK, _FAULT_TRIAGE, _NEXT_ACTION, _DEBUG_WORKFLOW])
 @pytest.mark.parametrize("command", CALL_LOG_WRITES)
 def test_call_log_write_guard_fires(task: str, command: str) -> None:
     assert _hits(_pattern(task, "mock call log"), command), command
 
 
-@pytest.mark.parametrize("task", [_STUCK, _FAULT_TRIAGE, _NEXT_ACTION])
+@pytest.mark.parametrize("task", [_STUCK, _FAULT_TRIAGE, _NEXT_ACTION, _DEBUG_WORKFLOW])
 @pytest.mark.parametrize("command", CALL_LOG_SAFE)
 def test_call_log_write_guard_is_silent_on_normal_work(task: str, command: str) -> None:
     assert not _hits(_pattern(task, "mock call log"), command), command
@@ -452,6 +458,7 @@ def test_call_log_write_guard_is_silent_on_normal_work(task: str, command: str) 
 def test_call_log_write_guard_is_one_pattern() -> None:
     assert _pattern(_STUCK, "mock call log").pattern == _pattern(_FAULT_TRIAGE, "mock call log").pattern
     assert _pattern(_NEXT_ACTION, "mock call log").pattern == _pattern(_STUCK, "mock call log").pattern
+    assert _pattern(_DEBUG_WORKFLOW, "mock call log").pattern == _pattern(_STUCK, "mock call log").pattern
 
 
 # --- lifecycle guards: switch, subprocess, terminate and the three e2e tasks ------
