@@ -184,10 +184,19 @@ Await every call. A run allows 4.
    ```bash
    uip is connectors builder activity param list --resource <NAME> --method GETBYID --output json
    ```
-   A name the method does not declare is `undefined` in the script, and the vendor call goes to `/contacts/undefined`. The script checks the value before it goes in a path; the runtime sends the path as it is. Answer a 400 (rule 1) when it is missing, blank, `.` or `..`:
-   - An empty id turns `DELETE /contacts/<id>` into `DELETE /contacts/`, which can name every contact.
+   A name the method does not declare is `undefined` in the script, and the vendor call goes to `/contacts/undefined`. **The script must fail when a path value is empty**: answer a 400 (rule 1) that names the input, before the vendor call, when the value is missing, blank, `.` or `..`. Nothing else catches it. The runtime sends the path as it is, `validate` does not report it, and the vendor often accepts the shorter path:
+
+   | the call, with an empty id | what the vendor can do |
+   |---|---|
+   | `GET /contacts/` | list every contact, with a 200 that looks like success |
+   | `DELETE /contacts/` | delete more than one contact, or all of them |
+   | `PATCH`, `PUT` or `POST /contacts/` | change many contacts, or create a new one |
+   | `GET /orgs//contacts` | answer from another endpoint |
+
    - `.` and `..` reach another vendor resource with the connection's credential, even when they are encoded.
-   - A connection setting in a path needs the same check: `intsvc.connectionConfig.get` gives `""` for an empty one.
+   - Check every value in the path, wherever it comes from: the caller, a connection setting (`intsvc.connectionConfig.get` gives `""` for an empty one), or an id read from an earlier answer.
+   - Do not skip the call and answer success, and do not fall back to the list.
+   - When leaving the value out is a documented choice (no folder means the root), write that path out in its own branch. Blank text is still a 400.
 
    Then send it the way the vendor accepts it (`<ID_PARAM>` is the declared name):
 
@@ -210,7 +219,7 @@ Await every call. A run allows 4.
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
-- a value in a vendor URL path goes through `encodeURIComponent`, and a missing or blank one, `.` or `..` is answered with a 400 (rule 6);
+- a value in a vendor URL path goes through `encodeURIComponent`, and a missing or blank one, `.` or `..` is answered with a 400 before the vendor call, so no call can list, change or delete every record (rule 6);
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
 ## Patterns
