@@ -13,7 +13,7 @@ When an automation creates a human task (via `CreateAppTask` RPA activity/Maestr
 
 The data contract is defined in `action-schema.json`.
 
-> **Document Understanding validation app?** If the user wants a human-review form for DU extraction results (correct fields, edit tables, approve a document), embed the **Validation Station widget** instead of generating a custom form. Follow [widgets/validation-station.md](widgets/validation-station.md) — it replaces the `src/components/Form.tsx` produced by Q4 below. It adds one pre-flight question: the widget's **Report as exception** button cannot work in an action app, so ask the user what to do with it before writing the component.
+> **Document Understanding validation app?** Only when the task data is a DU extraction result (a `ContentValidationData` field, from a DU extraction step), embed the **Validation Station widget** instead of generating a custom form. Follow [widgets/validation-station.md](widgets/validation-station.md) — it replaces the `src/components/Form.tsx` produced by Q4 below. It adds one pre-flight question: the widget's **Report as exception** button cannot work in an action app, so ask the user what to do with it before writing the component. Words like "validate", "review a document" or "correct fields" do not pick it on their own: a task whose fields are the customer's own schema gets a form built from that schema, or the decisions-and-reasons widget when a reviewer confirms or corrects a proposal ([widgets/decisions-and-reasons.md](widgets/decisions-and-reasons.md)).
 
 > **DU split & classify review?** Build it as a web app with the **Classification Station widget** — no action-schema type carries a classification payload. See [widgets/classification-station.md](widgets/classification-station.md).
 
@@ -428,13 +428,15 @@ const handle<OutcomeName> = async () => {
 > partial object wipes the record. Pass `formData`, which starts as the payload from `getTask()` and
 > carries the reviewer's edits; fields the app never edits must still be in there, unchanged.
 
-**JSX rendering rules:**
-| Field type | Renders as |
-|------------|------------|
-| `inputs` field | `<input readOnly value={formData.<name>} />` — never editable |
-| `inOuts` / `outputs` field (`string`) | `<input value={formData.<name>} onChange={handleTextChange} readOnly={isReadOnly} />` |
-| `inOuts` / `outputs` field (`number` / `integer`) | `<input type="number" value={formData.<name>} onChange={handleNumberChange} readOnly={isReadOnly} />` |
+**JSX rendering rules:** the schema type sets the value's shape, not the control. Pick each field's control from what the field holds in the customer's schema and use case (its name, description and the values the automation sends): a fixed set of values is a select, long text is a textarea, a `date`-format string is a date input, a `boolean` is a checkbox, an `array` of records is a table. Keep the customer's field names, sections and order.
+
+| Field | Renders as |
+|-------|------------|
+| `inputs` field | Read-only display of the value — never editable |
+| `inOuts` / `outputs` field | The control picked above, bound to `formData.<name>`, with `onChange` calling the matching handler (`handleNumberChange` for `number` / `integer`) and `readOnly={isReadOnly}` (or `disabled` for controls without `readOnly`) |
 | Outcome button | `<button onClick={handle<Name>} disabled={!isFormValid}>` |
+
+When a reviewer confirms or corrects a proposal, the review is the decisions-and-reasons widget, not a field-by-field form ([widgets/decisions-and-reasons.md](widgets/decisions-and-reasons.md)).
 
 **Hidden fields** — any field whose name appears in the hidden-fields list (Q3e) must be **omitted entirely from the JSX**. Do not render a label or input element for it. The field must still be present in the `FormData` interface, the initial state object, and submitted via `setTaskData`/`completeTask` — it is only invisible in the UI.
 
