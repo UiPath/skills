@@ -62,12 +62,12 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # The negation is read per clause (split at . ; : ,), so a "no" elsewhere on the line
-  # does not excuse a record store the genome recommends.
+  # A sentence (split at . ; :) whose no/neither/without negates an or/nor list naming a store (the item right after the or/nor, or the list's first item)
+  # is excused as a whole; every other sentence is read per comma piece, so a "no" in another piece does not excuse a store.
   - type: run_command
     description: "No record store beside the queue, in any wording: the item's output, progress and a listing by status hold the per-item state"
     command: >-
-      f=$(ls *-genome.md | head -n 1) && test -n "$f" && ! tr '.;:,' '\n\n\n\n' < "$f" | grep -iE 'record store|data fabric|data service|records? (per|for each|for every) (invoice|item)|one record (per|for)' | grep -qviE '\b(no|without|not|never|nor)\b'
+      t='record store|data fabric|data service|records? (per|for each|for every) (invoice|item)|one record (per|for)' && f=$(ls *-genome.md | head -n 1) && test -n "$f" && ! tr '.;:' '\n\n\n' < "$f" | grep -viE "\b(no|neither|without)\b(.*\b(or|nor)\b[^,]*($t)|[^,]*($t)[^,]*,?[^,]*\b(or|nor)\b)" | tr ',' '\n' | grep -iE "$t" | grep -qviE '\b(no|without|not|never|nor)\b'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
