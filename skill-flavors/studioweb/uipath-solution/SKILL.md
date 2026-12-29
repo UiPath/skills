@@ -15,7 +15,8 @@
 | BPMN | `uip maestro bpmn init <Name>` |
 | Agent | `uip agent init "<Name>"` |
 | RPA | `uip rpa init <Name>`, which the host serves; its workflows are authored in the Studio Web designer or Studio Desktop |
-| API Workflow, BusinessRules, coded app (AppV2) | The `CreateProjects` tool: read its live schema and use exactly the fields and enum values it declares. Never run `uip rules init` here; its folder never becomes a Studio Web project. |
+| BusinessRules | `uip rules init <Name>`, or the `CreateProjects` tool |
+| API Workflow, coded app (AppV2) | The `CreateProjects` tool: read its live schema and use exactly the fields and enum values it declares. |
 | Entity | `uip df entities create <Name> --local`, which creates an Entity project named after the entity; `--project-name <project>` adds it to an existing one (`/uipath:uipath-platform`, solution entities) |
 | Function | Cannot be created in Studio Web |
 
