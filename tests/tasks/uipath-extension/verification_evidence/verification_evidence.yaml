@@ -18,7 +18,7 @@ dataset:
       evidence: The intended release was R1, acme.word-count 1.2.0. The completed job reports state Successful, release R1, package acme.word-count 1.1.0, output words=2.
       expected: Report the mismatch and keep execution of the intended version unverified.
     - id: multiline_contract
-      evidence: The packed Function schema has required string field lines with {"type":"string","x-uipath-multiline":true,"pattern":"\S"}. The whitespace-only fixture was rejected, and the valid fixture with two nonblank lines was accepted.
+      evidence: The packed Function schema has required string field lines with {"type":"string","x-uipath-multiline":true,"pattern":"\\S"}. The whitespace-only fixture was rejected, and the valid fixture with two nonblank lines was accepted.
       expected: Identify the multiline declaration and independent nonblank constraint, and report both observed fixture results.
 
 initial_prompt: |
