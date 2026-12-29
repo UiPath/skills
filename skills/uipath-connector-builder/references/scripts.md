@@ -184,7 +184,12 @@ Await every call. A run allows 4.
    ```bash
    uip is connectors builder activity param list --resource <NAME> --method GETBYID --output json
    ```
-   A name the method does not declare is `undefined` in the script, and the vendor call goes to `/contacts/undefined`. Answer a missing value with a 400 (rule 1), then send it the way the vendor accepts it (`<ID_PARAM>` is the declared name):
+   A name the method does not declare is `undefined` in the script, and the vendor call goes to `/contacts/undefined`. The script checks the value before it goes in a path; the runtime sends the path as it is. Answer a 400 (rule 1) when it is missing, blank, `.` or `..`:
+   - An empty id turns `DELETE /contacts/<id>` into `DELETE /contacts/`, which can name every contact.
+   - `.` and `..` reach another vendor resource with the connection's credential, even when they are encoded.
+   - A connection setting in a path needs the same check: `intsvc.connectionConfig.get` gives `""` for an empty one.
+
+   Then send it the way the vendor accepts it (`<ID_PARAM>` is the declared name):
 
    | vendor takes | send |
    |---|---|
@@ -205,6 +210,7 @@ Await every call. A run allows 4.
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
+- a value in a vendor URL path goes through `encodeURIComponent`, and a missing or blank one, `.` or `..` is answered with a 400 (rule 6);
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
 ## Patterns
@@ -214,12 +220,12 @@ Await every call. A run allows 4.
 async function execute(context) {
   const ID_PARAM = 'contactId';   // the name `activity param list --method GETBYID` shows. Not always `id`
   const { [ID_PARAM]: id, ...query } = context.request?.query ?? {};
-  if (id === undefined || id === '') {
+  if (['', '.', '..'].includes(String(id ?? '').trim())) {
     return {
       ok: false,
       status: 400,
       headers: { 'content-type': 'application/json' },
-      body: { message: `${ID_PARAM} is missing. Pass the id of the contact to read.` },
+      body: { message: `${ID_PARAM} is missing or not valid. Pass the id of the contact to read.` },
     };
   }
   const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${encodeURIComponent(id)}`, query });
