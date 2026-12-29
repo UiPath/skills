@@ -59,7 +59,7 @@ pastes one, don't use it or repeat it; ask them to create the asset themselves.
 
 ## Before you compile, check the asset exists
 
-1. Run `uip or assets list --folder-path "<folder>"` (the job's folder when
+1. Run `uip or assets list --folder-path '<folder>'` (the job's folder when
    `folderPath` is omitted). It lists names and types, never values.
 2. Found: carry on.
 3. Missing `secret` or `credential`: stop and ask the user to create it in
@@ -67,8 +67,8 @@ pastes one, don't use it or repeat it; ask them to create the asset themselves.
    type. Check again once they say it is done. Headless: list it under Open
    questions as **[REQUIRED]**.
 4. Missing `string`, `integer` or `boolean`: confirm the value with the user,
-   then `uip or assets create "<name>" "<value>" --type Text|Integer|Bool
-   --folder-path "<folder>"`.
+   then `uip or assets create '<name>' '<value>' --type Text|Integer|Bool
+   --folder-path '<folder>'`.
 
 ## Deploy
 
@@ -79,7 +79,7 @@ to the existing asset instead:
 
 ```bash
 uip solution deploy config get <package> -d config.json
-uip solution deploy config link config.json "<name>" --name "<name>" --folder-path "<folder>"
+uip solution deploy config link config.json '<name>' --name '<name>' --folder-path '<folder>'
 ```
 
 Link every `secret` and `credential` asset. Never fill `secretValue` instead.

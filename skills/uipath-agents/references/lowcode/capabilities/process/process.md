@@ -42,7 +42,7 @@ uip solution resources list --solution-folder <SOLUTION_DIR> --source local --ou
 **Remote (Orchestrator / RCS):**
 
 ```bash
-uip solution resources list --source remote --kind Process --search "<NAME>" --output json
+uip solution resources list --source remote --kind Process --search '<NAME>' --output json
 ```
 
 > **`--kind` and `--search` only work with `--source remote`.** With `--source local` or `--source all` (default), both flags must be omitted — list everything and filter `.Data[]` client-side by `Kind` and `Name`.
@@ -234,7 +234,7 @@ For in-solution agents already registered with the parent solution — auto-regi
 
 # 2. Discover the process
 # Remote: --kind / --search supported server-side.
-uip solution resources list --source remote --kind Process --search "<NAME>" --output json
+uip solution resources list --source remote --kind Process --search '<NAME>' --output json
 # Local: --kind and --search NOT supported — list, then filter .Data[] client-side.
 uip solution resources list --solution-folder <SOLUTION_DIR> --source local --output json
 # Parse .Data[]. Each entry: Source, Key, Name, Kind, Type, Folder, FolderKey.
@@ -259,10 +259,10 @@ Then create the agent-level resource file at `<AGENT_NAME>/resources/<TOOL_NAME>
 # 4. Configure agent.json (system prompt, model, schemas)
 
 # 5. Refresh — regenerates entry-points.json and bindings_v2.json.
-uip agent refresh "<AGENT_NAME>" --output json
+uip agent refresh '<AGENT_NAME>' --output json
 
 # 6. Validate — read-only check.
-uip agent validate "<AGENT_NAME>" --output json
+uip agent validate '<AGENT_NAME>' --output json
 
 # 7. Refresh solution resources — resolves each Process binding and produces
 #    `resources/solution_folder/process/<type>/<Name>.json`,

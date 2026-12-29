@@ -18,9 +18,9 @@ Don't ask setup questions: work the values out, say what you chose, and start bu
 **Environment, org and tenant** — take them from `uip login status --output json`; never ask the user to type them.
 
 - **Logged in** (`Data.Status` is `Logged in`): use `Data.BaseUrl` (the portal origin, no path, as `<environment>`), `Data.Organization` and `Data.Tenant`, and nothing else from the output. A value that is missing, `N/A` or a GUID counts as not logged in.
-- **Any other status, and the app calls UiPath services:** ask the user to run `uip login` in their own terminal (`uip login --authority "<URL>"` for a host other than `cloud.uipath.com`) and to tell you when it is done. Then read the status again; if it is still not `Logged in`, stop and say so. Never run the login yourself. A client-credentials login is only for an automated (CI) run that supplies the credentials, as [SKILL.md](../SKILL.md#cli-setup) § CLI Setup shows.
+- **Any other status, and the app calls UiPath services:** ask the user to run `uip login` in their own terminal (`uip login --authority '<URL>'` for a host other than `cloud.uipath.com`) and to tell you when it is done. Then read the status again; if it is still not `Logged in`, stop and say so. Never run the login yourself. A client-credentials login is only for an automated (CI) run that supplies the credentials, as [SKILL.md](../SKILL.md#cli-setup) § CLI Setup shows.
 - **Any other status, and the app calls none:** go on. Leave the org, tenant and base URL blank in `uipath.json`, apart from any the request names; they are filled in before publishing (Critical Rule 26).
-- **The CLI is logged in, and the request (or the user later) names a different org, tenant or host:** stop and tell the user both. They switch (`uip login tenant set "<TENANT>"` for another tenant of the same org; `uip login` as above for another org or host), and you read the status again. Don't run these yourself, and never mix a named value with the session's.
+- **The CLI is logged in, and the request (or the user later) names a different org, tenant or host:** stop and tell the user both. They switch (`uip login tenant set '<TENANT>'` for another tenant of the same org; `uip login` as above for another org or host), and you read the status again. Don't run these yourself, and never mix a named value with the session's.
 - **You cannot read the session at all** (no `uip`, or the user ruled it out): use what the request names. For an app that calls none, leave the rest blank; for one that calls UiPath services, stop and say which value is missing. Say that you could not check the values against a login, and run no `uip admin external-apps` command.
 
 Never write a guessed org, tenant or host.
@@ -66,7 +66,7 @@ Then `cd` into `<app-name>`. Every subsequent step runs from this directory.
 **In a solution** (a `.uipx` in the working folder or above): the app is a solution project, and its React sources live in the project's `source/` folder. From the solution folder, register the project, which also writes the app's starter:
 
 ```bash
-uip codedapp init ./<app-name> --output json
+uip codedapp init './<app-name>' --output json
 ```
 
 Init writes the project files (`project.uiproj`, `webAppManifest.json` with `bundlePath: "source/dist"`, `.env.example`, the `.uipx` entry and the app's solution resource) and, under `source/`, a bare React + Vite + TypeScript starter: `index.html`, `vite.config.ts` (`base: './'`, the `@uipath/coded-apps-dev` plugin), the tsconfigs, `src/main.tsx`, `src/App.tsx`, `src/uipath.ts`, a `package.json` with a `build` script and a `uipath.json` with blank values. No `dist/`: the build writes it.
@@ -195,9 +195,9 @@ Show the page's `Apps` as a numbered list, each with its name and the first eigh
 **Create a new one:** after the check above, tell the user the scopes and the two redirect URIs you are registering, then create it (read [oauth-client-setup.md](oauth-client-setup.md) for the prerequisites and flags):
 
 ```bash
-uip admin external-apps create "<app name>" \
+uip admin external-apps create '<app name>' \
   --non-confidential \
-  --user-scope "<scopes>" \
+  --user-scope '<scopes>' \
   --redirect-uri "http://localhost:5173,http://localhost:5173/" \
   --output json
 ```
