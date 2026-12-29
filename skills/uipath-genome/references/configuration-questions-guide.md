@@ -134,7 +134,7 @@ What the Platform resources options give and rule out: created, the resources se
 
     The Architecture decisions, Build setup and the configuration values are the build's and stay where they are (rule 4b). Before preflight discovery and any other question ([execution-guide.md § 1.1](execution-guide.md)), name the genome edits not yet made and ask whether `uipath-planner` applies them now, since only the user starts an edit. On a yes, invoke `uipath-planner` with "Apply the answers", the genome path, and the user's request and yes quoted verbatim, then stop; its edit starts the verb the request named again. On a no, and in an autonomous run, stop and name them, since a build past them would build what the answers change. A request that asks for them to be applied is the yes. A request that keeps the genome read-only, its changes going back through the tool it came from, is neither, nor is a host without `uipath-planner`: the build follows the answers and lists each edit in the README, under Lines of the genome built otherwise ([handoff-guide.md](handoff-guide.md)), for that tool or a later edit. An item marked `Not applied:` is one that edit could not make: while its entry is open the build stops ([build-guide.md § Start](build-guide.md)), otherwise it follows the genome as written and lists the item there too.
 
-## Agents — the work passes what this session holds ([execution-guide.md § 2.1](execution-guide.md)), on a host with subagents
+## Agents — the work passes what one context holds ([execution-guide.md § 2.1](execution-guide.md)), on a host with subagents
 
 | Topic | Question | Options (first = Recommended) | The genome answers it in |
 |---|---|---|---|

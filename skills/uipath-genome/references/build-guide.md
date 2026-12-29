@@ -59,7 +59,7 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | start | session | refactor, or the request asks for one | [refactor-guide.md](refactor-guide.md) whole; [extracted-genome-questions-guide.md](extracted-genome-questions-guide.md) whole |
 | start | session | change build | [existing-project-guide.md](existing-project-guide.md) and the refactor guide section it names, never the rest of that guide |
 | start | session | a Components row names a retired skill, or a skill in its Notes | [genome-reading-guide.md § Components](genome-reading-guide.md), before the skills are invoked |
-| build | session | agents build ([execution-guide.md § 2.1](execution-guide.md)); in a rebuild, before the comparison (§ 3.2) | [builders-guide.md](builders-guide.md) |
+| build | session | agents build ([execution-guide.md § 2.1](execution-guide.md)); in a rebuild, before the review (§ 3.2) | [builders-guide.md](builders-guide.md) |
 | build | builder | — | [genome-reading-guide.md](genome-reading-guide.md) § Workflow, § Interface and § Acceptance Criteria |
 | build | builder | refactor | [refactor-guide.md](refactor-guide.md) § The contract, § Characterization, before the first step's logic, and § Run modes where an answer asks for them; [source-migration-guide.md § Test Data](source-migration-guide.md) where the source holds test data |
 | build | builder | the first file of a kind: XAML workflow, coded file, UI activity, test case | the owning skill's mandatory reads for that kind, before that file |

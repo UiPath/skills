@@ -1,4 +1,4 @@
-# Builders Guide — agents that build, compare or try a stand-in
+# Builders Guide — agents that build, review or try a stand-in
 
 Read before the first agent of a build is started ([execution-guide.md](execution-guide.md) § 2.1, § 3.2, § 3.5). Bare section numbers are that guide's.
 
@@ -11,8 +11,8 @@ Read before the first agent of a build is started ([execution-guide.md](executio
 
 ## Dividing the work
 
-- **Source at hand:** one builder for each 250 KB of renderings or so, for a context of 1M tokens, in proportion where its model has less or compacts sooner. Each takes whole source objects that call each other, so that an object is read once by whoever builds all of it. An object above that size is a part by itself, whose builder may be compacted on the way.
-- **No source:** one builder for about thirty files to write. Beyond that each takes whole projects, those of one owning skill together where that comes out even, since every further builder reads that skill, the genome and the request again. Projects that do not depend on each other are built at the same time; one that starts another is written against its Interface (§ 2.2 item 9), so it need not wait either. A single project too large for one builder is divided by whole steps.
+- **Source at hand:** the fewest builders that each stay under what a context holds (§ 2.1), taken for the model that builds, their parts about equal. Each takes whole source objects that call each other, so that an object is read once by whoever builds all of it. An object above that size is a part by itself, whose builder may be compacted on the way.
+- **No source:** the same, by the files to write. Each takes whole projects, those of one owning skill together where that comes out even, since every further builder reads that skill, the genome and the request again. Projects that do not depend on each other are built at the same time; one that starts another is written against its Interface (§ 2.2 item 9), so it need not wait either. A single project too large for one builder is divided by whole steps.
 - Never one per workflow or screen: every builder makes the same reads before its first file.
 - One that returns with work left, because its context filled, is followed by a fresh one with the same brief and what the first returned, once this session has held its lines of Steps against the disk and named what is unfinished.
 
@@ -24,7 +24,7 @@ This session first writes `shared.md` (§ 2.2 item 5), with who builds each entr
 2. **Then they work at the same time, also inside one project.** Each writes and validates only the files of its own objects, named after them. In a test project each writes its own cases with their data files. An argument another part calls is not changed: what it would have to be goes into the return, with the callers.
 3. **What touches the whole project is done by one of them at a time,** for its own files, once these are written: registering and linking targets, since a target is looked up first and created when missing, and two at once create it twice; installing a package, since every file is compiled against it; any other change of `project.json`, the solution or a file the parts share, such as the main workflow, the configuration or the list of test cases; and a restart of the authoring host. Whoever does it holds the lock: `mkdir "<WORK_DIR>/build.lock"` succeeds for one alone, another tries again until it does, and `rmdir` frees it. This session frees one that a builder left when it returned.
 4. **Nobody builds the project itself meanwhile,** since a build takes every file, the unfinished ones of the others included. For the analyzer's findings on its own files, a builder builds a copy: the project of `ground/` with its own linked files, `.objects` and `project.json` as they now stand.
-5. **The last one to finish joins the parts.** Each ends by writing `<WORK_DIR>/done-<N>.md`, what it returns, while it holds the lock. The one that then finds the file of every other part holds each call between the parts against both sides, keeps one of two helpers written alike, joins the lists `shared-<N>.md`, `steps-<N>.md` and `live-<N>.md` into `shared.md`, the README and `live-checks.md`, and analyzes, builds and packs every project.
+5. **The last one to finish joins the parts.** Each ends by writing `<WORK_DIR>/done-<N>.md`, what it returns, while it holds the lock. The one that then finds the file of every other part holds each call between the parts against both sides, keeps one of two helpers written alike, joins the lists `shared-<N>.md`, `steps-<N>.md` and `live-<N>.md` into `shared.md`, the README and `live-checks.md`, sweeps what they share ([execution-guide.md](execution-guide.md) § 3.4), and analyzes, builds and packs every project.
 
 An application in reach is explored and probed before the builders start, by one agent that does nothing else: its reads are [live-application-guide.md](live-application-guide.md) and, with recorded targets, [live-migration-guide.md](live-migration-guide.md) § Exploring and § Contract probe, and its notes go into `<WORK_DIR>`, where every builder reads them. Each derives the target spec of the elements its own objects act on.
 
@@ -74,45 +74,53 @@ it, and keep every other behaviour; the copy from before the change is <PATH>.>
 Runs: <what the answers allow, on which copies and recipients | none but workflows that only compute, parse or check>.
 What the user said: "<the request, word for word>" <every answer since>
 If your context is compacted, read execution-guide.md § 2.5 before the next file and make again the reads it names: a
-summary carries none of them. <A rebuild: Another agent compares it with the genome and its source afterwards, and cleans up. | A new automation: Then
-check it as § 3.1 of the execution guide says, clean up as its § 3.4 says, and pack again.>
-Ask nobody, and change nothing in the genome. Return: what is built, validates and packs, and what you were given and left unbuilt; <a new automation: the table of
+summary carries none of them.
+Once everything is built, <no source at hand: check it as § 3.1 of the execution guide says,> <a project you build alone: clean
+up as its § 3.4 says, and pack again>. <Source at hand: Another agent reviews it afterwards.>
+Ask nobody, and change nothing in the genome. Return: what is built, validates and packs, and what you were given and left unbuilt; <no source at hand: the table of
 § 3.1;> each activity kind used, and whether you read its default XAML and its package doc; where you had
 to differ from the genome or the source, and why; the scripts you ran, and what each wrote; each question that decides what is written, sent, paid or skipped, with
 what each answer does to one real case; what the runs showed and changed; what was not tried; what has to be set up before
 the first run that the genome does not name (a package, a folder, a screen size, the robot's logging level).
 ```
 
-## The agent that compares
+## The agent that reviews
 
-One for each part, or of what this session built one for each 250 KB of renderings or so. Several write their lists at the same time, since that only reads; where they also correct, they do it one after another, by the lock above.
+One for each 250 KB of renderings or so, each with a stretch of the genome's steps. As many as may run at once start in one message, since they only read.
 
 ```text
-You built none of <PROJECTS_DIR>. Compare <ALL OF IT | PART <N>> with its source and write <WORK_DIR>/<check.md | check-<N>.md>.
-Read in one message: <GENOME_MD> with its component files; <OBJECT_RENDERINGS>; the workflows, code files and settings in
-<PROJECTS_DIR>; <SKILL_DIR>/references/builders-guide.md § What is compared, and there source-migration-guide.md § Source
-steps that are not UI actions and genome-reading-guide.md § Source values; <another framework's export: its source guide
-§ Expression Translation and § Framework Pitfalls>. A section (§) is read from its heading to the next one's, found with one
-search for the `^##` lines, never the whole file for it. A value a rendering leaves out is read in <SOURCE> itself with <COMMAND>.
-Work with absolute paths, run no workflow, ask nobody.
-<This session built: Correct nothing and change no other file. | Agents built: Compare it with the genome too, as
-execution-guide.md § 3.1 says, and begin your file with its table. Once the list is complete, settle each difference as
-§ 3.2 there says, with <OWNING_SKILLS>, and clean up as § 3.4 says; of several, only while you hold the lock, then write
-`Settled` under your list, and close the build (§ 3.6 there) where the list of every other part has that line.>
-Return how many differences the list holds<, and what became of each>.
+Review a UiPath rebuild of <SOURCE> against its specification. Find the places where what was built would behave differently.
+Nothing can be run; read the files. Work with absolute paths, read nothing outside <ROOT> but the files named here, change no
+file and write none.
+- Specification: <GENOME_MD> and <the file of each project in your scope>. What stands there under Decided and under
+  Differences from the Source overrides any other line and the source: it is no difference.
+- Build: <PROJECTS_DIR>: <each project with its entry point, and where its settings stand>; <PACKAGE_DOCS>, for an activity
+  whose default decides a result (which rows it takes, what it counts, when it fails).
+- The source, decoded: <OBJECT_RENDERINGS, each with the steps built from it>: opened where the specification is unclear or
+  contradicts itself, and for the search of item 2. How it is read: in <SKILL_DIR>/references/
+  genome-reading-guide.md § Source values and source-migration-guide.md § Source steps that are not UI actions; <another
+  framework's export: its source guide § Expression Translation and § Framework Pitfalls>. A section is read from its heading
+  to the next one's. A value a rendering leaves out is read in the source itself with <COMMAND>.
+Your scope: steps <N to M> of <PROJECT>, <the library, whole>, with the business rules, the error handling, the settings and the
+acceptance criteria that touch them.
+Known, do not report: <what was built otherwise on purpose; what needs the application, such as an untried selector; analyzer
+warnings that were looked at>.
+
+1. Follow each step through the files, first with a normal case, then with nothing to do, an empty or missing value, a second
+   round, and a failure at each call. Report each difference and each fault at run time: a wrong condition, argument or order;
+   a missing step; a variable or a dictionary key read before anything writes it; an expression that throws; an error that ends
+   the run where the specification goes on, or is caught where it should end it; a caught error whose cause no log line holds;
+   work lost or done twice when a run stops half way.
+2. Search the source and the build for two things the specification can word more loosely: every wait, retry count and time
+   limit, and every text the source writes or compares with, log lines and spaces included.
+
+For each finding you are sure of: the file and the activity; what the specification or the source says, and where; what the
+build does; one case in which it shows; whether the source does the same; the smallest correction. The ones that stop a run,
+lose or falsify data first. Apart from them, what you could not settle and what would settle it. Then a table with one line for
+each acceptance criterion in your scope: its number; read, or not met with what is missing; the activity that meets it. One that
+states a confirmed outcome needs an assertion that fails on a mismatch. Last, the source objects you searched. All of it stands
+in your last message.
 ```
-
-### What is compared
-
-Each rendering beside what was built from it:
-
-- **Object by object:** every rule and condition, the order of the steps, every default, wait, count, computation and failure path, every value stored, handed on or put out, and whether each value really travels from one workflow to the next. An activity whose package doc says it does otherwise than the old step (which row it takes, what it counts, when it fails) is a difference too, not a row for the live checks.
-- **Text by text:** every text the objects write or compare with, log lines included, searched in the projects with one command. One that is missing, or stands at another point or level, is a difference.
-- **Screen by screen:** every locator the catalog records for a step that was built stands whole in its Object Repository element.
-
-What the genome decided is no difference. The list is numbered: each difference with both places, the object and its line, the file and its line, and what it does to one real case. When something fails, what is skipped, what one failure takes down with it, an order, a wait, an output or a log line counts as much as a rule. Under it stands which lines of which rendering were compared. A finished rebuild of a few objects holds ten to twenty such differences, most of them small: a list of two or three, or an object dismissed in a word, means that it was not compared.
-
-**Where agents built, this session holds that against the disk:** the lines of every rendering are named, and three built branches, chosen among those that carry the most values of the source, do what the rendering says. A missing line, or a branch that differs, sends the part back to the agent that compared it.
 
 ## The agent that tries a stand-in
 

@@ -55,7 +55,7 @@ Paths are relative to the skill folder.
 | `prepare`: the build's questions, asked as far as the user answers them, and the readiness file with the answers, the rest, the build's tasks and the decisions still open | `references/prepare-guide.md` |
 | What each genome section means at build | `references/genome-reading-guide.md` |
 | The procedure of every build: reading, looking, asking, the projects, what every builder keeps to, screens, runs, state on disk, the checks, the genome brought to what was built, the close. A passage for a source at hand or for agents opens with that condition | `references/execution-guide.md` |
-| Agents that build, compare or try a stand-in: how the work is divided, several at the same time, their briefs, what is compared | `references/builders-guide.md` |
+| Agents that build, review or try a stand-in: how the work is divided, several at the same time, their briefs | `references/builders-guide.md` |
 | A process genome's solution and projects, retired and folded components, handoff wiring, solution pack | `references/process-build-guide.md` |
 | Library components: placement, build and pack, consumers | `references/library-build-guide.md` |
 | `change`: a small change to a finished automation that has a genome, the projects first and the genome after them; which changes are small | `references/change-guide.md`; the genome's update: the planner's `references/edit/built-and-extracted-edits-guide.md`, "The robot was changed" |

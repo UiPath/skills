@@ -3,7 +3,7 @@
 The genome says *what* to build, the owning skills know *how*. This is the procedure of every build: a new automation, a rebuild with its source at hand, a change that waits in the genome, small or large. A passage that opens with a condition holds only there:
 
 - **Source at hand:** the export or the projects the Source Map names are on disk. Without them a rebuild is built from the genome alone, its screens as those of an application out of reach.
-- **Agents build:** the work passes what this session holds (§ 2.1). "The builder" is this session or an agent it started.
+- **Agents build:** the work passes what one context holds (§ 2.1). "The builder" is this session or an agent it started.
 
 A **rendering** is one source object's steps as text: of an export, what the migration pack's script writes; of a UiPath source, the reading of it on disk, or the workflow file itself. A **group** is the steps one owning skill builds together before the next are begun. What each condition opens to read: [build-guide.md § Read Plan](build-guide.md).
 
@@ -76,7 +76,7 @@ Only what an answer allows is created, by this session, in the tenant and folder
 
 ### 2.1 Who builds, and in which order
 
-**This session builds, also when it wrote the genome, as long as it holds the work:** source objects of about 250 KB of renderings, or a new automation of about thirty files to write (workflows, flows, screens, agents), however many projects they stand in, for a context of 1M tokens, in proportion for one that is smaller, compacts sooner or is already part full. It reads what the read plan names for the builder, but for what it has read, and works through § 2.2 to § 2.5.
+**This session builds, unless one context cannot hold the work:** a context of 1M tokens of its own holds the build of about 400 KB of renderings, or of about fifty files to write (workflows, flows, screens, agents), however many projects they stand in; one that is smaller or compacts sooner holds less, in proportion. A session that wrote the genome counts as one with a context of its own: where the two together are too much, it is compacted once on the way and goes on from the files (§ 2.5). This session reads what the read plan names for the builder, but for what it has read, and works through § 2.2 to § 2.5.
 
 **For more, agents build,** on a host with subagents: [builders-guide.md](builders-guide.md), read before the first one starts, holds how the work is divided, their brief, and how several work at the same time. Whether agents do it, on which model and how many at once is the user's to say, with the other questions ([configuration-questions-guide.md § Agents](configuration-questions-guide.md)), since it spends their money and their usage limit; a request that names it answers it. A host without subagents, or a user who wants none, has this session build one part after the other.
 
@@ -153,17 +153,19 @@ Go through the genome statement by statement against the finished files: every s
 | read | the code does it and validates; what kept it from being run is named once. One tried on a stand-in alone stays here, with "tried on a stand-in": the build wrote both sides |
 | not met | nothing does it, or only in part: what is missing |
 
+Where agents review (§ 3.2), their tables give these results; the rest of this section stays this session's.
+
 A criterion that states a confirmed outcome ("is checked", "equals", "shows", "is found") needs an assertion that fails on a mismatch, otherwise it is not met. One the source's own data or defect fails live is **read**, and stands among the failures to expect. One that only a manual act or the environment's setup can meet is named as such, and is no fault of the build.
 
 Then the other way round: every condition, message, file and default in the projects stands in the genome or the source; one that stands in neither goes out, or to the user as a question. Every activity kind the workflows use has had both its sources read (§ 2.2 item 4): a missing one is read now, and every file written without it is held against it. No file was put together by a script (§ 2.2 item 3): look through the scripts in the working folder, the commands that were run and the scripts each agent names for one that wrote a project file. A file made so is gone through activity by activity against both sources.
 
 ### 3.2 The source against the projects
 
-**Source at hand,** this comparison is made by an agent that built none of it, once everything is built, joined and packed, a library that several projects install before they are built on it: [builders-guide.md § The agent that compares](builders-guide.md). Without subagents this session makes it, each rendering opened again beside what was built from it, since what a builder remembers is its own reading. Nothing is corrected before its list is complete.
+**Source at hand,** agents that built none of it review the build, once everything is built, joined and packed, a library that several projects install before they are built on it: [builders-guide.md § The agent that reviews](builders-guide.md). They list what they find and correct nothing. In a change build they review the steps its row names. Without subagents, or where the user wants none, this session makes the review, each step opened again beside what was built from it, since what a builder remembers is its own reading.
 
-**Then each difference is settled,** by this session where it built, by the agent that compared where agents built. One that changes what somebody gets, sees or has to do, in a case that can happen, is corrected as the owning skill says; the others stay, each with its reason. A selector is corrected in its Object Repository element and the activities linked to it are linked again: a run takes the element's text, so one typed into the workflow alone validates, builds and then fails.
+**Then this session settles each finding.** Before it corrects the first, it writes all of them, with the tables of criteria, into `<WORK_DIR>/review.md`, and marks each there once it is settled. A finding is a claim: the place it names is opened first. One that changes what somebody gets, sees or has to do, in a case that can happen, is corrected as the owning skill says; the others stay, each with its reason. A fault the source has too stays and goes to the user (§ 2.2 item 14). A selector is corrected in its Object Repository element and the activities linked to it are linked again: a run takes the element's text, so one typed into the workflow alone validates, builds and then fails.
 
-Read the Object Repository back: every control recorded for a step that was built has its element, every target slot, a verification's included, is linked to one (what the guides build without a target stays without) and holds the same text, and no address of the recorded environment is left in a selector or a screen.
+Read the Object Repository back: every control recorded for a step that was built has its element, which holds each criterion of the recorded locator or says why not; every target slot, a verification's included, is linked to one (what the guides build without a target stays without) and holds the same text, and no address of the recorded environment is left in a selector or a screen.
 
 ### 3.3 Several projects against each other
 
@@ -171,7 +173,7 @@ Each Handoffs row against what both sides declare: its mechanism, the name that 
 
 ### 3.4 Clean up
 
-Each project is swept once, after its corrections: by this session where it built, by the agent that compared where agents built a rebuild, otherwise by each builder for its own projects.
+Each project is swept once: by this session where it built, after its corrections; otherwise by its builder before it returns, and one that several builders share by the last of them, once it has joined the parts. Item 4 is always this session's.
 
 What an existing project held unused before the build, and what a template ships so, stays.
 
@@ -189,7 +191,7 @@ What an existing project held unused before the build, and what a template ships
 
 ### 3.6 Correct and close
 
-Corrections are this session's where it built or where they touch several parts; it opens the files a change needs and no other. A fix that makes a met criterion worse is undone before another is tried. Every run and test that exercises a touched file is made again, since a shared fix can break what had passed.
+Corrections are this session's; it opens the files a change needs and no other. A fix that makes a met criterion worse is undone before another is tried. Every run and test that exercises a touched file is made again, since a shared fix can break what had passed.
 
 Then close: every linked activity and card compared with its Object Repository element and screen ([ui-target-migration-guide.md § UI targets](ui-target-migration-guide.md), linking rule 2); each library that changed packed under a new version, which its `project.json` names too since the next pack takes it from there, its packed surface looked at, and installed in the projects that use it; every project that changed, or installs a library that did, analyzed, built and packed; last the solution packed again. The same after every later correction, one the user asks for after the final message included, with the genome and every file of the hand-off that states what changed.
 
