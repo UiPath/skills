@@ -195,6 +195,7 @@ Await every call. A run allows 4.
 
    - `.` and `..` reach another vendor resource with the connection's credential, even when they are encoded.
    - Check every value in the path, wherever it comes from: the caller, a connection setting (`intsvc.connectionConfig.get` gives `""` for an empty one), or an id read from an earlier answer.
+   - Do not put a secret setting in a path: the script gets a reference, so it cannot see that the real value is empty.
    - Do not skip the call and answer success, and do not fall back to the list.
    - When leaving the value out is a documented choice (no folder means the root), write that path out in its own branch. Blank text is still a 400.
 
