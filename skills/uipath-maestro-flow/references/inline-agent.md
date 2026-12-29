@@ -25,6 +25,8 @@ Define an autonomous agent with optional resources.
 
 `returns` is the typed answer contract: prompts must make the requested decision explicit and describe every field ("Return a result conforming to the output schema. `<field>`: `<how to fill it>`.") and must not request JSON text, which makes the model pack its whole answer into one string field. Select a tenant-available model; run `uip agent model list`. Static checks validate wiring and output shape, not semantic quality.
 
+A `returns` field is required when written as a bare type (`category: 'string'`); write `{ type: 'string', required: false }` for an output the agent may leave out. A lone `content` output is always required: `required: false` there has no effect and `check` warns `INLINE_AGENT_OPTIONAL_CONTENT`.
+
 ## Context grounding
 
 Context signature: `{ name, id, folderPath?, folderKey?, query?, retrievalMode?, resultCount?, threshold?, fileExtension? }`.
@@ -87,7 +89,7 @@ uip maestro registry prepare --entity Ticket --folder-path Shared --output json
 - `FLOW_AGENT_ENTITIES_TOO_MANY` (more than 5) and `FLOW_AGENT_ENTITY_DUPLICATE` are refused at compile. `items: []` compiles to an empty set, which is what the canvas saves before an entity is picked.
 - `label` is the node's name on the canvas when it differs from `name`.
 
-Compile writes one resource node on the agent's `context` handle and `<source>/resources/<id>/resource.json` holding the entities. `uip maestro flow validate` and `uip maestro flow pack` read that file and refuse a broken set with `AGENT_ENTITY_SET_INVALID`.
+Compile writes one resource node on the agent's `context` handle and `<source>/resources/<id>/resource.json` holding the entities; a current SDK also writes them on the node (`entitySet`), so change them in `.flow.ts`, never in `resource.json`. `uip maestro flow validate` and `uip maestro flow pack` read that file and refuse a broken set with `AGENT_ENTITY_SET_INVALID`.
 
 Decompile writes each item with its keys (`{ name, id, folderId, ... }`) and may add `label`, `referenceKey`, `nodeId` and `source`; see [brownfield.md](brownfield.md). Keep them when editing a decompiled flow; write `{ name, folder }` in new flows.
 
@@ -99,8 +101,21 @@ Tool signatures:
 
 - `{ kind: 'builtin', tool: 'analyzefiles' | 'summarize' | 'batchtransform', ... }`
 - `{ kind: 'connector', connector, operation, connection, folder, version?, object?, name?, description? }`
-- `{ kind: 'process' | 'agent' | 'api' | 'flow' | 'maestro', key, name, folderPath, inputs?, returns? }`
+- `{ kind: 'process' | 'agent' | 'api' | 'flow' | 'maestro' | 'function', key, name, folderPath, description?, inputs?, returns? }`
 - `{ kind: 'ixp', projectId, name, description?, versionTag?, attachment? }`
+
+Each `inputs` entry of a `process` / `agent` / `api` / `flow` / `maestro` / `function` tool is a bare type, which the model fills, or names one source, as the canvas's argument menu does:
+
+```ts
+inputs: {
+  title:     'string',                                      // the model fills it
+  notes:     { type: 'string', prompt: 'Any extra notes' }, // the model fills it, guided
+  accountId: { type: 'string', value: '12345' },            // fixed; the model never sets it
+  topic:     { type: 'string', variable: input('topic') },  // bound to a flow variable
+}
+```
+
+A current SDK writes the tool's settings on its tool node too: description, schemas, and each argument's source. Studio Web and `uip maestro flow pack` and `debug` rebuild the tool's `resource.json` from that node, so change a tool in `.flow.ts`, never in its `resource.json`. Do not name an argument like a tool node input (`source`, `id`, `description`, `inputSchema`, `outputSchema`, `referenceKey`, `properties`, `folderPath`, `isEnabled`): compile leaves it off the node, the argument loses its value, and `check` warns with `FLOW_AGENT_TOOL_ARGUMENT_NODE_KEY`. Rename it.
 
 For a deployed tool, copy `folderPath` exactly from the `folderPath` binding `default` that `uip maestro flow registry get` prints, often `<parent folder>/<ToolName>`; never shorten it to the parent folder.
 
@@ -125,7 +140,7 @@ Whether and when to escalate is model judgment; completion also requires a deplo
 
 Headless local live mode calls a real model but substitutes a reachable model and remains ungrounded: it has no tenant tool loop or human escalation. Treat it as evidence that a real prompt produced the declared shape. Product debug is evidence for the configured model and cloud resources.
 
-Compile emits the node plus a stable `<source>/agent.json` sidecar. Prompt variables use `{{input.<name>}}`; `inputs` binds those names to flow references and `returns` declares what the agent hands back.
+Compile emits the node plus a stable `<source>/agent.json` sidecar. Prompt variables use `{{input.<name>}}`; `inputs` binds those names to flow references and `returns` declares what the agent hands back. A current SDK writes the node with its prompts, model and settings on it, as Studio Web does, and the runtime, pack and debug build the agent from the node: change the agent in `.flow.ts` and recompile, never in `agent.json` or `resources/`. `uip agent refresh`, `validate` and the other commands that read the folder refuse such an agent with `not_supported`.
 
 ## Guardrails
 
@@ -137,7 +152,7 @@ Guardrail behavior is runtime-side; offline rungs prove only emitted shape.
 
 ## Advanced harness
 
-`mode: 'standard' | 'advanced'` selects the harness and is written to the sidecar's `settings.mode`; it does not change the node's version. The advanced harness gives the agent a file workspace, subagents (`task`), and optional JavaScript (`eval`).
+`mode: 'standard' | 'advanced'` selects the harness and is written to the node's `mode` and the sidecar's `settings.mode`; it does not change the node's version. The advanced harness gives the agent a file workspace, subagents (`task`), and optional JavaScript (`eval`).
 
 <!--skill-flavor:advanced-harness-sdk-version:start-->
 **`mode` on `conversationalAgent` and the `FLOW_AGENT_ADVANCED_GUARDRAILS` check need an `@uipath/maestro-builder-sdk` that has them;** `mode` on `inlineAgent` needs no upgrade. Check that `grep -rlw FLOW_AGENT_ADVANCED_GUARDRAILS` on the installed SDK's `dist` finds a file; an SDK without it refuses `mode` on `conversationalAgent` at compile (`FLOW_UNKNOWN_OPTION`) and does not report guardrails on an advanced agent. If it finds nothing, upgrade the copy in use: in a workspace with its own `node_modules` copy (used before the global one), else the global one. If it still finds nothing, leave `mode` off `conversationalAgent`, and tell the user advanced mode on a conversational agent cannot be set from source with this SDK yet.
