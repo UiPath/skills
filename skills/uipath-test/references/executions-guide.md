@@ -48,14 +48,17 @@ There is **no `executions create`** — open a manual run with
 
 Waiting, `--output-file` and `--no-wait`: SKILL.md Executions export.
 
-- **Row cap.** One export holds at most 10,000 rows by default. `TotalCount` higher
-  than `Rows` means executions were left out: tell the user, narrow the filter, export
-  again.
+- **Row cap.** One export holds at most 10,000 rows by default, and a capped export
+  still exits 0. `TotalCount` higher than `Rows` means executions were left out: tell
+  the user, narrow the filter, export again.
 - **Read columns by header, never by position.** Older servers write an older layout.
 - **Download needs `TM.Attachments` or `TM.Attachments.Read` scope.** 403 saying the
   export finished means scope or `Project.Read` is missing: report it, don't export again.
 - **`--time-zone` takes an IANA name** (`Europe/Bucharest`, default `UTC`), not an offset;
   an offset is refused before the export starts.
+- **Older servers ignore `--time-zone`, `--timeout` and `--poll-interval`.** The export
+  succeeds and `Instructions` lists the ignored ones. When it lists `--time-zone`, tell
+  the user the file's times are not in the zone they asked for.
 
 ## Traps
 
