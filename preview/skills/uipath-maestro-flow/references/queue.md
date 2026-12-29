@@ -78,7 +78,8 @@ input list.
   (add many) also exist. Do not carry them with `rawNode`: each names a queue,
   and `rawNode` does not bind it. `check` and `compile` pass, but the queue is
   left unresolved. Take the list as a flow input, add items with `queueItem()`,
-  or report the gap.
+  or report the gap. Leave a `rawNode` that `decompile` wrote for one as is:
+  `merge` keeps its queue, `compile` alone drops it.
 
 ## Tenant settings
 

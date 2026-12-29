@@ -78,7 +78,8 @@ not serve it. The table is each node's complete input list.
   (add many) also exist. Do not carry them with `rawNode`: each names a queue,
   and `rawNode` cannot bind it, so `compile` refuses the step
   (`CONTRIBUTION_BINDING_UNRESOLVED`). Take the list as a flow input, add items
-  with `queueItem()`, or report the gap.
+  with `queueItem()`, or report the gap. A `rawNode` that `decompile` wrote for
+  one already carries its queue: leave it as is.
 
 ## Tenant settings
 
