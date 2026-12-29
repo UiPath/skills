@@ -4,7 +4,7 @@ The rules of a Transactional Shape for flows that need them; each section opens 
 
 ## Item state beyond the queue
 
-An Orchestrator queue item carries specific content fixed when it is added, a progress text written while it is in progress and kept while it is postponed, and output data written with its final status, a failure included. None of them changes once the item is final, and all three stay readable until the queue's retention removes the item. A listing selects by reference and status. A retry is a new item with the same reference, its progress starting as the failed attempt's. A fetch selects by reference alone, whole or by its start. What this section puts in the Requires and Changes cells of B and C is, for a decided flow, written for the chosen option in its row of Decided; a division kept from the source with no such row has it in its As-is. B and C need a **record store** beside the queue where the As-is keeps state beyond that:
+Nothing a queue item holds (rule 3) changes once the item is final, and all of it stays readable until the queue's retention removes the item. A listing selects by reference and status, a fetch by reference alone, whole or by its start. What this section puts in the Requires and Changes cells of B and C is, for a decided flow, written for the chosen option in its row of Decided; a division kept from the source with no such row has it in its As-is. B and C need a **record store** beside the queue where the As-is keeps state beyond that:
 
 - values a later run or process selects items by, other than their reference or status, when reading every item the queue retains takes that reader more requests or run time than its schedule allows;
 - a hand-out filtered on anything the reference cannot lead with;
@@ -15,8 +15,7 @@ An Orchestrator queue item carries specific content fixed when it is added, a pr
 The record store holds one record per item, keyed by the item's reference, holding that state, while the queue keeps hand-out, lock, attempts, postponement and outcome. State the queue can hold stays in it:
 
 - a value fixed at add in the specific content;
-- the values the consumer produces, in the progress while the item is held and in the output at its end;
-- a checkpoint a later attempt resumes from, in the progress the attempt starts with: a retry's, or a postponed item's taken again;
+- what rule 3 puts in its progress and its output;
 - values a later run or process reads from other items: a finished item's output or an unfinished one's progress, found by reference or status, or by reading every item the queue retains and selecting on the specific content within the reader's schedule; the queue's retention, at most 180 days, is at least the longest period read back;
 - a hand-out by item kind, one kind per item fixed at add, as one queue per kind;
 - a hand-out filtered on labels fixed at add, always in one order, as segments leading the reference (`<label>|<label>|<own reference>`, within its 128 characters), taken by the reference's start, delimiter included.
