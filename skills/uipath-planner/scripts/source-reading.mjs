@@ -113,8 +113,11 @@ const textOrNone = (file) => { try { return readSource(file); } catch { return "
 // --- XML ----------------------------------------------------------------------------
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-const decode = (s) => s.replace(/&(#x?[0-9a-fA-F]+|\w+);/g, (all, e) =>
-  e[0] === "#" ? String.fromCodePoint(e[1] === "x" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? all);
+const decode = (s) => s.replace(/&(#x?[0-9a-fA-F]+|\w+);/g, (all, e) => {
+  if (e[0] !== "#") return Object.hasOwn(ENTITIES, e) ? ENTITIES[e] : all;
+  const code = e[1] === "x" ? parseInt(e.slice(2), 16) : +e.slice(1);
+  return code <= 0x10ffff ? String.fromCodePoint(code) : all;  // no such character, NaN included: left as written
+});
 
 const breaks = (s) => s.split("\n").length - 1;
 
@@ -2248,7 +2251,7 @@ function cmdTrace(args) {
   if (document) return;
   if (!levelOf(genome)) { console.log("Notes get no CHECK file: the readers judge the genome written from them, and its trace writes the files."); return; }
   if (wanted.size || unjudged.length) {
-    const readings = names.map((file) => ({ name: path.basename(file, ".txt"), text: fs.readFileSync(path.join(work, file), "utf8").split("\n") }));
+    const readings = names.map((file) => ({ name: path.basename(file, ".txt"), text: fs.readFileSync(path.join(work, path.basename(file)), "utf8").split("\n") }));
     const changed = [...wanted].every((n) => last.seen[n]) && !(unjudged.length && !last.round);  // each was in a reader's file before
     writeChecks(work, `${slug}-${changed ? "changed" : "check"}-${round}`, readings, wanted, of, new Map([...left].filter(([n]) => !of.has(n))), changed, unjudged).forEach((f) => console.log(`${changed ? "CHANGED" : "CHECK"} ${f}`));
     console.log([wanted.size ? `${wanted.size} lines to judge: ${ranges([...wanted])}` : "", unjudged.length ? `${unjudged.length} ${unjudged.length === 1 ? "statement" : "statements"} without a source line to judge` : ""].filter(Boolean).join("; "));

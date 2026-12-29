@@ -1792,3 +1792,20 @@ def test_a_reference_that_lost_its_commas_is_named_in_a_pass_over_some_lines_too
     notes = tmp_path / "part-notes.md"
     notes.write_text("## Workflow\n\n1. **Trigger**: every morning. {@12-184060100}\n", encoding="utf-8")
     assert "No such lines 12-184060100" in run("trace", reading[0], notes, "--lines", "1", ok=False).stdout
+
+
+def test_a_reading_named_outside_the_working_folder_is_not_opened(reading, tmp_path, example):
+    work, genome = reading[0], stating(example, SAID)
+    (tmp_path / "elsewhere.txt").write_text("1 user=ann\n2 password=EXAMPLE-NotReal-77\n", encoding="utf-8")
+    index = json.loads((work / "lines.json").read_text(encoding="utf-8"))
+    (work / "lines.json").write_text(json.dumps({**index, "readings": ["../elsewhere.txt"]}), encoding="utf-8")
+    run("trace", work, genome, "--lines", "1-3", ok=False)
+    assert not [p.name for p in work.iterdir() if "NotReal" in p.read_text(encoding="utf-8")]
+
+
+@pytest.mark.parametrize("spelled", ["&#abc;", "&#99999999;", "&#x110000;", "&constructor;"])
+def test_a_character_that_does_not_exist_stops_no_reading(tmp_path, spelled):
+    make(tmp_path / "All" / "One", {"Main.xaml": xaml(f'<ui:InvokeWorkflowFile DisplayName="Call" WorkflowFileName="{spelled}" />')}, name="One")
+    make(tmp_path / "All" / "Two", {"Main.xaml": says("Still read")}, name="Two")
+    texts = read(tmp_path / "All", tmp_path / "work")[1]
+    assert spelled in texts["One"] and "Still read" in texts["Two"], texts
