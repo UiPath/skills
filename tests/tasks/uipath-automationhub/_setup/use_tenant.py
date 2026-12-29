@@ -19,6 +19,13 @@ copied, and the shared login is never modified.
 
 The CLI's login token is organization-scoped, so the same login serves any tenant
 of the organization where the identity has access.
+
+The login file is the one `uip login which` names. Since UiPath/cli#7662 the CLI
+refuses a `.uipath/.auth` above the task folder that `uip login` did not save
+there, and the eval harness copies the run's login into the container, so
+`login which` fails there. This script then reads the harness's own file (see
+HARNESS_LOGIN_FILES). The env-var auth it sets up never reads that file through
+the CLI, so the task runs the same either way.
 """
 
 from __future__ import annotations
@@ -31,6 +38,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ah_cli import (  # noqa: E402
     TENANT_MARKER,
+    _ENV_AUTH,
+    _read_login,
     describe_failure,
     items,
     precondition_failed,
@@ -40,12 +49,33 @@ from ah_cli import (  # noqa: E402
 )
 
 
+# Where the eval harness puts the run's login in a task container, most current
+# first: the read-only mounts the host keeps refreshed (/.uipath-host on GitHub
+# runs, /.uipath-seed on the Azure DevOps nightly), then the container's own copy.
+HARNESS_LOGIN_FILES = ("/.uipath-host/.auth", "/.uipath-seed/.auth", "/.uipath/.auth")
+
+
+def harness_login_file() -> str | None:
+    """The first harness login file that holds everything the env-var auth needs."""
+    for path in HARNESS_LOGIN_FILES:
+        try:
+            login = _read_login(path)
+        except (OSError, ValueError):  # missing, unreadable, or not text
+            continue
+        if all(login.get(key) for key in _ENV_AUTH.values()):
+            return path
+    return None
+
+
 def login_file() -> str:
     which = uip_json(["login", "which"])
     data = which.get("Data") or {}
-    if not succeeded(which) or not data.get("Exists") or not data.get("Path"):
+    if succeeded(which) and data.get("Exists") and data.get("Path"):
+        return str(data["Path"])
+    path = harness_login_file()
+    if path is None:
         precondition_failed(f"no login file for uip to switch tenants from: {describe_failure(which) or data}")
-    return str(data["Path"])
+    return path
 
 
 def tenant_id(name: str) -> str:
