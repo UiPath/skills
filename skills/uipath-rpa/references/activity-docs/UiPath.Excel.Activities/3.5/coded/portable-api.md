@@ -2,6 +2,16 @@
 
 Lightweight cross-platform API using `excel.UseWorkBook(...)` returning `IWorkHandle`. Works without COM interop. For general info see [excel.md](excel.md).
 
+> **Note:** The snippets below show single calls. The file that contains them needs these `using` directives, even when its class derives from `CodedWorkflow`:
+> ```csharp
+> using System.Collections.Generic;          // IEnumerable<object>
+> using System.Data;                         // DataTable
+> using System.Drawing;                      // Color
+> using UiPath.CSV;                          // DelimitatorOptions
+> using UiPath.Excel.Activities.API;         // IWorkHandle extension methods, ExcelOperations
+> using UiPath.Excel.Activities.API.Models;  // WorkbookOptions
+> ```
+
 ---
 
 ## Opening Workbooks

@@ -4,7 +4,22 @@ Reference for the `excel` service from `UiPath.Excel.Activities` package.
 
 **Required package:** `"UiPath.Excel.Activities": "[3.3.1]"`
 
-**Auto-imported namespaces:** `System`, `System.Collections.Generic`, `System.Data`, `UiPath.Excel`, `UiPath.Excel.Activities`, `UiPath.Excel.Activities.API`, `UiPath.Excel.Activities.API.Models`
+**Required namespaces:** each `.cs` file needs `using` directives for the namespaces it uses, including files whose class derives from `CodedWorkflow`. Add the ones you need from this list:
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Data;                         // DataTable
+using UiPath.CodedWorkflows;               // CodedWorkflow, [Workflow]
+using UiPath.Excel;                        // core types: ExcelValue, WorksheetQuickHandle, ConflictBehavior, etc.
+using UiPath.Excel.Activities;             // activity-level types
+using UiPath.Excel.Activities.API;         // IWorkHandle and IWorkbookQuickHandle extension methods, ExcelOperations static methods
+using UiPath.Excel.Activities.API.Models;  // WorkbookOptions, UseOptions, etc. (ConflictBehavior is in UiPath.Excel)
+```
+
+> **Note:** An ordinary `using` directive applies only to the file that contains it. Only a `global using` covers the whole project, and coded projects have no implicit ones. Studio adds these namespaces only to a new coded file that it creates while this package is installed. In a file created any other way (by hand, by a coding agent, or before the package was installed), add them yourself.
+>
+> Without `using UiPath.Excel.Activities.API;`, calls such as `wb.ReadRange(...)` fail with `CS1061`.
 
 **Service accessor:** `excel` (type `IExcelService`)
 

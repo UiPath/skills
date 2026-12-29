@@ -8,19 +8,32 @@ Provides system-level automation capabilities for coded workflows: file and fold
 
 **Required package:** `"UiPath.System.Activities": "*"` in project.json dependencies
 
-## Auto-Imported Namespaces
+## Required Namespaces
 
-These namespaces are automatically available in coded workflows when this package is installed:
+Each `.cs` file needs `using` directives for the namespaces it uses. This includes files whose class derives from `CodedWorkflow`, not only helper classes and test files. Add the ones you need from this list:
 
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Data;                              // DataTable
+using UiPath.CodedWorkflows;                    // CodedWorkflow, [Workflow]
+using UiPath.Core;                              // QueueItem, ProcessingStatus
+using UiPath.Core.Activities.Storage;           // StorageFileInfo
+using UiPath.Orchestrator.Client.Models;        // Orchestrator client models
+using UiPath.Activities.System.Jobs.Coded;      // RunJobOptionalParameters
 ```
-System
-System.Collections.Generic
-System.Data
-UiPath.Core
-UiPath.Core.Activities.Storage
-UiPath.Orchestrator.Client.Models
-UiPath.Activities.System.Jobs.Coded
-```
+
+> **Note:** An ordinary `using` directive applies only to the file that contains it. Only a `global using` covers the whole project, and coded projects have no implicit ones. Studio adds these namespaces only to a new coded file that it creates while this package is installed. In a file created any other way (by hand, by a coding agent, or before the package was installed), add them yourself.
+>
+> `UiPath.Core.Activities.API` is the namespace of `ISystemService`. A coded workflow does not need it to call `system.*`, because `system` is a member inherited from `CodedWorkflow`. Add `using UiPath.Core.Activities.API;` when you name the `ISystemService` type yourself, for example as a parameter of a helper class.
+>
+> Some parameter and return types — and common operators over the values these methods return — live in other namespaces. Add these as needed:
+> - `using System.Linq;` — for LINQ operators such as `.Count()` / `.Where()` over the `IEnumerable<T>` returned by `ExtractTextOccurrences`, `ExtractEmails`, `ExtractUrls`, etc.
+> - `using System.Security;` — for `SecureString` (credential methods)
+> - `using System.Text.RegularExpressions;` — for `RegexOptions` (the `Replace` overload that takes match options)
+> - `using UiPath.Activities.System.Jobs;` — for `JobFilterSettings` (used by `GetJobs`), `JobExecutionMode` and `JobPriorityV2`
+> - `using UiPath.Core.Activities;` — for `PathType` (used by `GetResourceForLocalPath`), `LogLevel`, `ErrorType` (used by `SetTransactionStatus`), `OrchestratorJob` (returned by `RunJob`), and `LogEntryType` and `InvokeProcessTargetSession` (used by `InvokeProcessAsync`)
+> - `using UiPath.Platform.ResourceHandling;` — for `IResource`, `ILocalResource` (file operation return types)
 
 ## Service Overview
 
@@ -1104,7 +1117,7 @@ Raises an alert in Orchestrator.
 
 ### `RunJobOptionalParameters`
 
-Additional optional parameters for `RunJob` and `RunJobAsync`. Namespace: `UiPath.Activities.System.Jobs.Coded` (auto-imported).
+Additional optional parameters for `RunJob` and `RunJobAsync`. Namespace: `UiPath.Activities.System.Jobs.Coded`.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -1148,6 +1161,8 @@ Additional optional parameters for `RunJob` and `RunJobAsync`. Namespace: `UiPat
 
 ## Common Patterns
 
+Snippets that contain a `[Workflow]` method show only that method. Put it in a class that derives from `CodedWorkflow`, in a file that has the `using` directives it needs from [Required Namespaces](#required-namespaces). When a snippet starts with extra `using` lines, add those at the top of the file too.
+
 ### Run an Orchestrator Job and Process Output
 
 ```csharp
@@ -1167,7 +1182,7 @@ public void Execute()
         runJobOptionalParameters: opts
     );
 
-    Log($"Job {jobData.Id} completed. Output: {outputJson}");
+    Log($"Job {jobData.Key} completed. Output: {outputJson}");
 }
 ```
 
@@ -1176,6 +1191,8 @@ public void Execute()
 ### Queue-Based Transaction Processing
 
 ```csharp
+using UiPath.Core.Activities;   // ErrorType
+
 [Workflow]
 public void Execute()
 {
@@ -1203,7 +1220,8 @@ public void Execute()
             output: null,
             details: ex.Message,
             errorType: ErrorType.Application,
-            reason: "Invoice processing error"
+            reason: "Invoice processing error",
+            timeoutMS: 30000
         );
     }
 }
@@ -1214,6 +1232,9 @@ public void Execute()
 ### File Operations: Read, Process, and Write
 
 ```csharp
+using System.Linq;              // .Count()
+using UiPath.Core.Activities;   // PathType
+
 [Workflow]
 public void Execute()
 {
@@ -1244,6 +1265,8 @@ public void Execute()
 ### Storage Bucket Workflow
 
 ```csharp
+using System.IO;   // Path
+
 [Workflow]
 public void Execute()
 {

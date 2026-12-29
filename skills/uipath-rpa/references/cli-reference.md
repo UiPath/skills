@@ -63,7 +63,7 @@ Installed activity docs are under `{PROJECT_DIR}/.local/docs/packages/{PackageId
 | Action | How |
 |---|---|
 | Read an activity doc | `Read` `…/{PackageId}/activities/{ActivityName}.md` |
-| Read coded API doc | `Read` `…/{PackageId}/coded/coded-api.md` |
+| Read coded API doc | `Read` `…/{PackageId}/[coded/]coded-api.md` |
 | Read package overview | `Read` `…/{PackageId}/overview.md` |
 | List packages/activities | `Bash`: `ls …/.local/docs/packages/`, then `ls …/{PackageId}/activities/` |
 | Search activity docs | Use Bash `ls` on `…/.local/docs/packages/<PackageId>/activities/`, then `Read` the matching path. Do NOT use `Glob` or `Grep`; both skip gitignored `.local/`, and a miss proves nothing. |

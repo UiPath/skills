@@ -7,19 +7,26 @@ Provides coded workflow operations for creating, reading, and manipulating Word 
 **Service accessor:** `word` (type `IWordService`)
 **Required package:** `"UiPath.Word.Activities": "*"` in project.json dependencies
 
-## Auto-Imported Namespaces
+## Required Namespaces
 
-These namespaces are automatically available in coded workflows when this package is installed:
+Each `.cs` file needs `using` directives for the namespaces it uses. This includes files whose class derives from `CodedWorkflow`, not only helper classes and test files. Add the ones you need from this list:
 
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Data;                        // DataTable
+using UiPath.CodedWorkflows;              // CodedWorkflow, [Workflow]
+using UiPath.Word;                        // core types: Position, Occurrence, etc.
+using UiPath.Word.Activities;             // activity-level types: ConflictBehavior, etc.
+using UiPath.Word.Activities.API;         // IWordDocumentHandle/IWordDocument extension methods, WordOperations static methods
+using UiPath.Word.Activities.API.Models;  // DocumentOptions, WordUseOptions, etc. (ConflictBehavior is in UiPath.Word.Activities)
 ```
-System
-System.Collections.Generic
-System.Data
-UiPath.Word
-UiPath.Word.Activities
-UiPath.Word.Activities.API
-UiPath.Word.Activities.API.Models
-```
+
+> **Note:** An ordinary `using` directive applies only to the file that contains it. Only a `global using` covers the whole project, and coded projects have no implicit ones. Studio adds these namespaces only to a new coded file that it creates while this package is installed. In a file created any other way (by hand, by a coding agent, or before the package was installed), add them yourself.
+>
+> Without `using UiPath.Word.Activities.API;`, calls such as `doc.ReadText()`, `doc.AppendText(...)`, and `doc.ReplaceText(...)` fail with `CS1061`.
+>
+> **Name clash across Office packages — `ConflictBehavior`.** The Excel, Word, and PowerPoint coded APIs each declare their **own** `ConflictBehavior` enum — `UiPath.Excel.ConflictBehavior`, `UiPath.Word.Activities.ConflictBehavior`, and `UiPath.Presentations.Activities.ConflictBehavior` (the Excel and PowerPoint packages also each declare a `UseOptions` class; Word avoids that clash by naming its type `WordUseOptions`). If a single coded workflow references more than one of these packages, an unqualified `ConflictBehavior` becomes **ambiguous** and the compiler reports `CS0104: 'ConflictBehavior' is an ambiguous reference`. Resolve it by preferring the type from the **same package** as the options object you are configuring, written fully-qualified. For example, to replace an already-existing file via `DocumentOptions.ConflictBehavior`, use `UiPath.Word.Activities.ConflictBehavior.Replace` (or add an alias such as `using WordConflict = UiPath.Word.Activities.ConflictBehavior;`). The samples below use the fully-qualified form for this reason.
 
 ## Service Overview
 
@@ -228,9 +235,13 @@ Represents a sensitivity label to apply to a document.
 
 ## Common Patterns
 
+Snippets that contain a `[Workflow]` method show only that method. Put it in a class that derives from `CodedWorkflow`, in a file that has the `using` directives it needs from [Required Namespaces](#required-namespaces). When a snippet starts with extra `using` lines, add those at the top of the file too.
+
 ### Read text from an existing document (portable)
 
 ```csharp
+using System.IO;   // Path
+
 [Workflow]
 public void Execute()
 {
@@ -244,6 +255,8 @@ public void Execute()
 ### Create a new document and append text (portable)
 
 ```csharp
+using System.IO;   // Path
+
 [Workflow]
 public void Execute()
 {
@@ -251,7 +264,7 @@ public void Execute()
     {
         Path = Path.Combine("Output", "report.docx"),
         CreateNew = true,
-        ConflictBehavior = ConflictBehavior.Replace
+        ConflictBehavior = UiPath.Word.Activities.ConflictBehavior.Replace
     });
 
     doc.AppendText("Quarterly Report", newLine: false);
@@ -263,6 +276,8 @@ public void Execute()
 ### Replace text and insert a picture (portable)
 
 ```csharp
+using System.IO;   // Path
+
 [Workflow]
 public void Execute()
 {
@@ -298,6 +313,8 @@ public void Execute()
 ### Insert a DataTable from data (portable)
 
 ```csharp
+using System.IO;   // Path
+
 [Workflow]
 public void Execute()
 {

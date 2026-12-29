@@ -7,21 +7,55 @@ Perform Excel operations — read, write, format, chart, filter, sort, and manag
 **Service accessor:** `excel` (type `IExcelService`)
 **Required package:** `"UiPath.Excel.Activities": "*"` in project.json dependencies
 
-## Auto-Imported Namespaces
+## Required Namespaces
 
-These namespaces are automatically available in coded workflows when this package is installed:
+Each `.cs` file needs `using` directives for the namespaces it uses. This includes files whose class derives from `CodedWorkflow`, not only helper classes and test files. Add the ones you need from this list:
 
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Data;                         // DataTable
+using UiPath.CodedWorkflows;               // CodedWorkflow, [Workflow]
+using UiPath.Excel;                        // core types: ExcelValue, WorksheetQuickHandle, ConflictBehavior, etc.
+using UiPath.Excel.Activities;             // activity-level types
+using UiPath.Excel.Activities.API;         // IWorkHandle and IWorkbookQuickHandle extension methods, ExcelOperations static methods
+using UiPath.Excel.Activities.API.Models;  // WorkbookOptions, UseOptions, etc. (ConflictBehavior is in UiPath.Excel)
 ```
-System
-System.Collections.Generic
-System.Data
-UiPath.Excel
-UiPath.Excel.Activities
-UiPath.Excel.Activities.API
-UiPath.Excel.Activities.API.Models
-```
 
-> **Note:** Some types used in CSV, formatting, protection, and window-resize operations live outside these namespaces. Add `using UiPath.CSV;` for `DelimitatorOptions`, `using System.Drawing;` for `Color`, `using System.Security;` for `SecureString`, `using UiPath.Excel.Model;` for `ResizeWindowOptions`, and `using UiPath.Excel.Activities.Business;` for formatting types such as `ICellFormat`, `GeneralFormat`, and `ExcelFormatParameters` as needed.
+> **Note:** An ordinary `using` directive applies only to the file that contains it. Only a `global using` covers the whole project, and coded projects have no implicit ones. Studio adds these namespaces only to a new coded file that it creates while this package is installed. In a file created any other way (by hand, by a coding agent, or before the package was installed), add them yourself.
+>
+> Without `using UiPath.Excel.Activities.API;`, calls such as `workbook.ReadRange(...)`, `workbook.GetSheets(...)`, and `handle.Filter(...)` fail with `CS1061`. `ExcelOperations.ReadRange(workbook, ...)` fails with `CS0103`.
+>
+> Some types used in CSV, formatting, protection, and window-resize operations live outside these namespaces. Add `using UiPath.CSV;` for `DelimitatorOptions`, `using System.Drawing;` for `Color`, `using System.Security;` for `SecureString`, `using UiPath.Excel.Model;` for `ResizeWindowOptions`, and `using UiPath.Excel.Activities.Business;` for formatting types such as `ICellFormat`, `GeneralFormat`, and `ExcelFormatParameters` as needed.
+
+### Minimal coded workflow
+
+A complete file. Replace `MyProject` with your project's namespace:
+
+```csharp
+using System.Data;                         // DataTable
+using UiPath.CodedWorkflows;               // CodedWorkflow, [Workflow]
+using UiPath.Excel.Activities.API;         // extension methods on the workbook handle
+
+namespace MyProject   // Studio generates the CodedWorkflow base class in the project's namespace
+{
+    public class ReadReport : CodedWorkflow
+    {
+        [Workflow]
+        public void Execute()
+        {
+            // `excel` is inherited from CodedWorkflow, so it needs no `using`
+            using var workbook = excel.UseWorkBook("report.xlsx", createNew: false);
+
+            foreach (string sheetName in workbook.GetSheets())
+            {
+                DataTable data = workbook.ReadRange(sheetName, "", addHeaders: true, preserveFormat: false);
+                Log($"{sheetName}: {data.Rows.Count} rows");
+            }
+        }
+    }
+}
+```
 
 ## Service Overview
 
@@ -752,6 +786,8 @@ Sensitivity label to apply to or retrieve from a workbook.
 
 ## Common Patterns
 
+Snippets that contain a `[Workflow]` method show only that method. Put it in a class that derives from `CodedWorkflow`, in a file that has the `using` directives it needs from [Required Namespaces](#required-namespaces). When a snippet starts with extra `using` lines, add those at the top of the file too.
+
 ### Read and process Excel data (Portable)
 
 ```csharp
@@ -824,7 +860,7 @@ public void Execute()
     {
         Path = "C:\\Output\\new_report.xlsx",
         CreateNew = true,
-        ConflictBehavior = ConflictBehavior.Replace
+        ConflictBehavior = UiPath.Excel.ConflictBehavior.Replace
     };
 
     using var workbook = excel.UseWorkBook(options);
@@ -850,7 +886,7 @@ public void Execute()
         MacroSetting = MacroSetting.DisableAll
     });
 
-    var useOptions = new UseOptions
+    var useOptions = new UiPath.Excel.Activities.API.Models.UseOptions
     {
         Path = "C:\\Data\\large_dataset.xlsx",
         ExcelProcess = process,
