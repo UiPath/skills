@@ -66,6 +66,13 @@ def test_repeating_the_models_fields_and_links_costs_the_short_component():
     assert any("repeats the model" in n for n in notes)
 
 
+def test_the_overviews_fields_and_links_listing_in_a_project_sdd_costs_the_short_component():
+    listing = "\nFields and links, copied from the model; the build reads the model:\n\n| Object | Fields | Links |\n|---|---|---|\n| Event | event_id: xsd:string | — |\n"
+    total, notes = score(sdd().replace("\n## Next\n", listing + "\n## Next\n"), GOLDEN)
+    assert total == pytest.approx(0.85)
+    assert any("repeats the model" in n for n in notes)
+
+
 def test_a_writer_on_a_federated_row_costs_nothing():
     assert score(sdd(written=lambda o: "Insights flow"), GOLDEN)[0] == 1.0
 
