@@ -193,6 +193,10 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 `--page-size-param`, `--offset-param`, `--filter-param`, `--resource-path`, `--next-resource`,
 `--no-body`, `--resource-type`, `--skip-sr`, `--no-curate`, `--has-events`, `--has-bulk`.
 
+## Translations
+
+A community or custom connector has none, and needs none: its activity names, field labels and script messages show in every language exactly as you wrote them. Write them in the language its users read, and do not add files under `app/locale/`.
+
 ## Commands
 
 | Task | Command |
