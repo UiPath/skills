@@ -9,7 +9,7 @@
 5. **Write the readiness file**, `<slug>-readiness.md` beside the genome (the genome's file name with `-readiness.md` in place of `-genome.md`). A process genome has one, covering its components. It holds the sections of § The readiness file, in their order, each with its "Usually answered by" line; a section with no item reads "None.".
 6. **Every question is rendered as an item**, worded and optioned as the build would ask it (rules 2–2b), in the item form:
    - its id and the question in bold, `R<n>.`, numbered through the file and kept on a re-run, a new item taking the next number;
-   - at most one `Context:` line, with the facts rule 2a names;
+   - at most one `Context:` line, with the facts rule 2a of [extracted-genome-questions-guide.md](extracted-genome-questions-guide.md) names;
    - `See:` the genome sections they rest on;
    - `Options:` lettered, one per line, each with what it gives, the Recommended one marked `(recommended)`;
    - `Answer:`, which takes an option's letter or the person's own words.

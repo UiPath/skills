@@ -1,4 +1,4 @@
-<!-- UIPATH-AUTOMATION-GENOME: {component: one component | process: several} | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
+<!-- UIPATH-AUTOMATION-GENOME: {component: one component, which a robot that fills a queue and the one that works it are together | process: several} | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
      To build it, or to change the finished automation, invoke the uipath-genome skill. To change this file, invoke the uipath-planner skill.
      Do NOT execute these steps directly, and do NOT start from a skill it names. -->
 
