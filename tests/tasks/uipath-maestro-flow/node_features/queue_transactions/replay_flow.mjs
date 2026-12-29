@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 
 const MAX_STEPS = 100;
 const ACTION = 'core.action.queue.';
+const TRANSFORMS = ['core.action.transform', 'core.action.transform.filter'];
 
 function evaluate(value, $vars) {
   if (typeof value === 'string') {
@@ -25,6 +26,33 @@ function evaluate(value, $vars) {
 
 const run = (body, $vars) => new Function('$vars', body)(structuredClone($vars));
 const test = (expression, $vars) => run(`return (${String(expression).replace(/^=(js:)?/, '')});`, $vars);
+
+const read = (value, path) => path.split('.').reduce((at, key) => at?.[key], value);
+
+// As the platform does it: a rule's value is literal, and a field the item lacks equals nothing.
+function matches(item, { field, condition, value }) {
+  if (!['equals', 'not_equals'].includes(condition)) throw new Error(`cannot follow '${condition}' on ${field}`);
+  if (value === undefined || value === null) throw new Error(`the rule on ${field} has no value`);
+  const actual = read(item, field.trim());
+  if (actual !== undefined && actual !== null && typeof actual !== typeof value) {
+    throw new Error(`the rule on ${field} compares a ${typeof actual} with a ${typeof value}`);
+  }
+  return (actual === value) === (condition === 'equals');
+}
+
+function transform({ collection, operations }, $vars) {
+  // The platform looks the collection up as a path. It does not evaluate it.
+  if (!/^\$vars(\.\w+)+$/.test(collection)) throw new Error(`collection is not a plain path: ${collection}`);
+  return operations.reduce((items, { type, config }) => {
+    if (type !== 'filter') throw new Error(`cannot follow a ${type} operation`);
+    if (!config.filters?.length) throw new Error('the filter has no rules');
+    const every = config.operation !== 'or';
+    return items.filter((item) => {
+      const results = config.filters.map((rule) => matches(item, rule));
+      return every ? results.every(Boolean) : results.some(Boolean);
+    });
+  }, read({ $vars }, collection) ?? []);
+}
 
 function follow(flow, node, port) {
   const edges = flow.edges.filter(
@@ -58,6 +86,8 @@ function replay(flow, { inputs, outputs }) {
       $vars[node.id] = { output: outputs[node.type] };
     } else if (node.type === 'core.action.script') {
       $vars[node.id] = { output: run(given.script, $vars) };
+    } else if (TRANSFORMS.includes(node.type)) {
+      $vars[node.id] = { output: transform(given, $vars) };
     } else if (node.type === 'core.logic.switch') {
       const match = (given.cases ?? []).find((c) => test(c.expression, $vars));
       port = match ? `case-${match.id}` : 'default';

@@ -139,6 +139,46 @@ def _script(code: str) -> Edit:
     )
 
 
+FILTER = "core.action.transform.filter"
+
+
+# How the SDK compiles `transform({ collection: input('staleItems'), operations: [{ type: 'filter', ... }] })`.
+def _delete_filtered(
+    *rules: dict[str, Any],
+    node_type: str = FILTER,
+    operation: str = "and",
+    collection: str = INPUT + "staleItems",
+    op_type: str = "filter",
+) -> Edit:
+    config = {"operation": operation, "filters": list(rules)}
+    inputs = {"collection": collection, "operations": [{"id": "op1", "type": op_type, "config": config}]}
+    return _all(
+        _add({"id": "fresh", "type": node_type, "inputs": inputs}),
+        *(_lead(d, "success", "fresh") for d in ("approve", "reject", "later")),
+        _lead("fresh", "output", "cleanup"),
+        _set("cleanup", "items", _js("$vars.fresh.output")),
+    )
+
+
+def _rule(field: str, condition: str, value: Any) -> dict[str, Any]:
+    return {"id": "f1", "field": field, "condition": condition, "value": value}
+
+
+NEW = _rule("Status", "equals", "New")
+
+
+def _guard_filtered_delete(flow: Flow) -> None:
+    guard = {"id": "anyFresh", "type": "core.logic.decision", "inputs": {"expression": "$vars.fresh.output.length > 0"}}
+    _all(
+        _delete_filtered(NEW),
+        _add(guard),
+        _add(_end("skipped", "0")),
+        _lead("fresh", "output", "anyFresh"),
+        _lead("anyFresh", "true", "cleanup"),
+        _lead("anyFresh", "false", "skipped"),
+    )(flow)
+
+
 # How the SDK compiles `.var('deleted', types.number, 0)` with `{ updates: { deleted: out('cleanup') } }`.
 def _count_in_variable(flow: Flow) -> None:
     flow["variables"] = {
@@ -176,6 +216,16 @@ HANDLERS = [
         pytest.param(
             _set("cleanup", "items", _js(INPUT + "staleItems.filter((i) => i.Status === 'New')")),
             id="only New items deleted",
+        ),
+        pytest.param(_delete_filtered(NEW), id="Filter step keeps New items"),
+        pytest.param(_delete_filtered(NEW, node_type="core.action.transform"), id="Transform step keeps New items"),
+        pytest.param(_guard_filtered_delete, id="Filter step, then the empty delete skipped"),
+        pytest.param(
+            _delete_filtered(NEW, _rule("Status", "not_equals", "InProgress")), id="Filter step where every rule holds"
+        ),
+        pytest.param(
+            _delete_filtered(_rule("Status", "equals", "Abandoned"), NEW, operation="or"),
+            id="Filter step where one rule holds",
         ),
         pytest.param(
             _all(
@@ -223,6 +273,11 @@ def test_accepts_a_correct_flow(tmp_path: Path, edit: Edit) -> None:
             _set("cleanup", "items", _js(f"{NO_STALE} ? [{INPUT}transaction] : {INPUT}staleItems")),
             "is not staleItems",
         ),
+        (_delete_filtered(_rule("Status", "equals", "InProgress")), "is not staleItems"),
+        (_delete_filtered(_rule("Status", "not_equals", "New")), "is not staleItems"),
+        (_delete_filtered(_rule("status", "equals", "New")), "is not staleItems"),
+        (_delete_filtered(NEW, _rule("Id", "equals", 4201)), "is not staleItems"),
+        (_delete_filtered(NEW, collection=INPUT + "stale"), "is not staleItems"),
         (_return_count("$vars.cleanup.output.deletedCount"), "deletedCount"),
         (_return_count(INPUT + "staleItems.length"), "deletedCount"),
     ],
@@ -303,6 +358,22 @@ def test_rejects_the_right_steps_in_the_wrong_places(tmp_path: Path, edit: Edit,
         ),
         pytest.param(_lead("cleanup", "success", "progress"), "loops", id="endless loop"),
         pytest.param(_script("return missing.value;"), "missing is not defined", id="expression that throws"),
+        pytest.param(
+            _delete_filtered(NEW, node_type="core.action.transform", op_type="map"),
+            "cannot follow a map operation",
+            id="Transform operation other than a filter",
+        ),
+        pytest.param(
+            _delete_filtered(_rule("Status", "contains", "New")), "cannot follow 'contains'", id="unknown condition"
+        ),
+        pytest.param(_delete_filtered(_rule("Status", "equals", None)), "has no value", id="rule without a value"),
+        pytest.param(_delete_filtered(), "has no rules", id="filter without rules"),
+        pytest.param(
+            _delete_filtered(_rule("Id", "equals", "4201")), "compares a number with a string", id="mixed types"
+        ),
+        pytest.param(
+            _delete_filtered(NEW, collection=f"=js:{INPUT}staleItems"), "not a plain path", id="collection expression"
+        ),
     ],
 )
 def test_fails_on_what_it_cannot_follow(tmp_path: Path, edit: Edit, message: str) -> None:
