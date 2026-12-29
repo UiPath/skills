@@ -137,11 +137,18 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "Rename landed and Surcharge was field-deleted: Adjustments/Penalty Fee present, Charges/Late Fee/Surcharge gone"
+    description: "Rename landed: Adjustments/Penalty Fee present"
     path: "taxonomy_before_delete.json"
     includes: ["Adjustments", "Penalty Fee"]
-    excludes: ["Charges", "Late Fee", "Surcharge"]
-    weight: 2.0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: file_matches_regex
+    description: "No group or field name still contains Charges, Late Fee or Surcharge (group instructions may mention them)"
+    path: "taxonomy_before_delete.json"
+    pattern: '"name"\s*:\s*"[^"]*(Charges|Late Fee|Surcharge)[^"]*"'
+    must_match: false
+    weight: 1.0
     pass_threshold: 1.0
 
   - type: json_check
