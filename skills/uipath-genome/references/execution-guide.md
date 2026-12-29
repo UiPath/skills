@@ -70,7 +70,7 @@ Every later step receives the answers that concern it, an agent's brief included
 
 ### 1.5 What the tenant has to hold
 
-Only what an answer allows is created, by this session, in the tenant and folder that answer names: [platform-resources-guide.md § Creating the resources](platform-resources-guide.md). Each stands before the first workflow that uses it is written, since an entity's type exists only once it is installed. Where agents build, this session creates the solution and these resources before it starts the first one, which installs the entities into the projects it creates. In a refactor nothing is created or used in the folder the running automation uses, where a test run would take its work. The owning skill's own questions about a resource (a schema to confirm) are the user's too, or in an unattended run take its recommendation.
+Only what an answer allows is created, by this session, in the tenant and folder that answer names: [platform-resources-guide.md § Creating the resources](platform-resources-guide.md). Each stands before the first workflow that uses it is written, since an entity's type exists only once it is installed. Where agents build, this session creates the solution and these resources before it starts the first one; whoever creates the projects installs the entities into them. In a refactor nothing is created or used in the folder the running automation uses, where a test run would take its work. The owning skill's own questions about a resource (a schema to confirm) are the user's too, or in an unattended run take its recommendation.
 
 ## 2 — Build
 

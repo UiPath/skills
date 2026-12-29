@@ -18,22 +18,22 @@ Read before the first agent of a build is started ([execution-guide.md](executio
 
 ## Several builders
 
-This session first writes `shared.md` (§ 2.2 item 5) from the genome, with who builds each entry, the parts, and every file one part calls in another with its argument names, directions and types. Each builder adds what it finds in its own part to a list of its own, `shared-<N>.md`, and keeps its lines of Steps in `steps-<N>.md`; both are joined at the end. **Start them in one message,** as many as run at once: while this session waits for one it can start no other. A further part starts when one returns.
+This session first writes `shared.md` (§ 2.2 item 5) from the genome, with who builds each entry, the parts, and every file one part calls in another with its argument names, directions and types. Each builder adds what it finds in its own part to a list of its own, `shared-<N>.md`, and keeps its lines of Steps in `steps-<N>.md`; both are joined at the end. **Start them in one message,** once the ground stands (item 1), as many as run at once: while this session waits for one it can start no other. A further part starts when one returns.
 
-1. **The first lays the ground.** It creates the projects in the solution this session made, with one version of each package for all; the workflows, libraries and configuration the others use; and of every file one part calls in another a stub with its arguments and nothing else. It validates and builds that, packs the libraries, copies the projects to `<WORK_DIR>/ground/`, writes `<WORK_DIR>/ready.md`, which names what stands, and goes on with its own part. What only its own part uses comes after that. The others make their reads meanwhile, but those for screens, wait for `ready.md` in commands of at most four minutes each, and write their first file once it is there.
+1. **This session lays the ground,** so that no builder waits for another and each finds the package docs, which an install brings. It creates every project ([execution-guide.md](execution-guide.md) § 1.4) with one version of each package for all, and installs the packages the parts need. Of every file one part calls in another it writes a stub with its arguments and nothing else; the part that owns the file fills it. It validates and builds that, copies the projects to `<WORK_DIR>/ground/`, and adds to `shared.md` what stands: the projects, the packages with their versions, the feeds. A library whose activities more than one part calls is built first, by a builder of its own, and installed before the others start; any other is its part's work. This session writes no more than that: the workflows, the configuration and the framework's surfaces are the builders'.
 2. **Then they work at the same time, also inside one project.** Each writes and validates only the files of its own objects, named after them. In a test project each writes its own cases with their data files. An argument another part calls is not changed: what it would have to be goes into the return, with the callers.
 3. **What touches the whole project is done by one of them at a time,** for its own files, once these are written: registering and linking targets, since a target is looked up first and created when missing, and two at once create it twice; installing a package, since every file is compiled against it; any other change of `project.json`, the solution or a file the parts share, such as the main workflow, the configuration or the list of test cases; and a restart of the authoring host. Whoever does it holds the lock: `mkdir "<WORK_DIR>/build.lock"` succeeds for one alone, another tries again until it does, and `rmdir` frees it. This session frees one that a builder left when it returned.
 4. **Nobody builds the project itself meanwhile,** since a build takes every file, the unfinished ones of the others included. For the analyzer's findings on its own files, a builder builds a copy: the project of `ground/` with its own linked files, `.objects` and `project.json` as they now stand.
 5. **The last one to finish joins the parts.** Each ends by writing `<WORK_DIR>/done-<N>.md`, what it returns, while it holds the lock. The one that then finds the file of every other part holds each call between the parts against both sides, keeps one of two helpers written alike, joins the lists `shared-<N>.md` and `steps-<N>.md` into `shared.md` and the README, and analyzes, builds and packs every project.
 
-Of several builders only the first explores and probes an application, before it writes `ready.md`; the others read its notes. Each derives the target spec of the elements its own objects act on.
+An application in reach is explored and probed before the builders start, by one agent that does nothing else: its reads are [live-application-guide.md](live-application-guide.md) and, with recorded targets, [live-migration-guide.md](live-migration-guide.md) § Exploring and § Contract probe, and its notes go into `<WORK_DIR>`, where every builder reads them. Each derives the target spec of the elements its own objects act on.
 
 ## The brief of an agent that builds
 
 A line whose condition does not hold is left out. The reads are complete: add none, and name no file of an owning skill.
 
 ```text
-You build <ALL | PART <N>, the first | PART <N>> of <a new automation | a migration | a refactor | a test suite | an approved change>
+You build <ALL | PART <N>> of <a new automation | a migration | a refactor | a test suite | an approved change>
 in <ROOT>. Work with absolute paths, write nothing outside <ROOT>, and delete nothing but what you made yourself, one
 file or empty folder at a time, by its name.
 
@@ -41,8 +41,8 @@ Read in two messages: first each file named whole, with one search for the `^##`
 those sections, each from its heading to the next one's. Do not open such a file whole: the rest of it is not for you.
 - <GENOME_MD>, <the file of each project you build>, <the preferences file and the SDD beside it>, <each file of the request
   the automation works with>
-- in <SKILL_DIR>/references/: execution-guide.md, the lines above its § 1, and § 2.2 to § 2.5, which is what you keep to; <a
-  project you create: § 1.4>
+- in <SKILL_DIR>/references/: execution-guide.md, the lines above its § 1, and § 2.2 to § 2.5, which is what you keep to; <no
+  project stands yet: § 1.4>
 - <several builders: there, builders-guide.md § Several builders; <WORK_DIR>/shared.md and each shared-<N>.md>
 - <source at hand: <OBJECT_RENDERINGS, one per object you take over>; there, source-migration-guide.md § Credentials and
   § Source steps that are not UI actions, and genome-reading-guide.md § Source values and § Source Defects>
@@ -53,7 +53,7 @@ those sections, each from its heading to the next one's. Do not open such a file
 - <each other guide build-guide.md § Read Plan names for the builder under a condition that holds here,
   with the sections it names, but those for screens: <LIST>>
 <Screens: Write the files without one first, as far as the calls between them allow. When the first file with a UI activity
-is the next to write, and not while you wait for something, read in the same way the guides § Read Plan names for screens,
+is the next to write, read in the same way the guides § Read Plan names for screens,
 with the sections it names: <LIST>; <source at hand: <TARGET_CATALOG, the elements
 your objects act on>>; <another framework's export: of <PACK_DIR>/<FRAMEWORK>/selectors-guide.md its rules and the sections of
 <TECHNOLOGIES>>.>
