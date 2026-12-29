@@ -20,7 +20,7 @@ Read before the first agent of a build is started ([execution-guide.md](executio
 
 This session first writes `shared.md` (§ 2.2 item 5) from the genome, with who builds each entry, the parts, and every file one part calls in another with its argument names, directions and types. Each builder adds what it finds in its own part to a list of its own, `shared-<N>.md`, and keeps its lines of Steps in `steps-<N>.md`; both are joined at the end. **Start them in one message,** as many as run at once: while this session waits for one it can start no other. A further part starts when one returns.
 
-1. **The first lays the ground.** It creates the projects in the solution this session made, with one version of each package for all; the workflows, libraries and configuration the others use; and of every file one part calls in another a stub with its arguments and nothing else. It validates and builds that, packs the libraries, copies the projects to `<WORK_DIR>/ground/`, writes `<WORK_DIR>/ready.md`, which names what stands, and goes on with its own part. What only its own part uses comes after that. The others make their reads meanwhile, wait for `ready.md` in commands of at most four minutes each, and write their first file once it is there.
+1. **The first lays the ground.** It creates the projects in the solution this session made, with one version of each package for all; the workflows, libraries and configuration the others use; and of every file one part calls in another a stub with its arguments and nothing else. It validates and builds that, packs the libraries, copies the projects to `<WORK_DIR>/ground/`, writes `<WORK_DIR>/ready.md`, which names what stands, and goes on with its own part. What only its own part uses comes after that. The others make their reads meanwhile, but those for screens, wait for `ready.md` in commands of at most four minutes each, and write their first file once it is there.
 2. **Then they work at the same time, also inside one project.** Each writes and validates only the files of its own objects, named after them. In a test project each writes its own cases with their data files. An argument another part calls is not changed: what it would have to be goes into the return, with the callers.
 3. **What touches the whole project is done by one of them at a time,** for its own files, once these are written: registering and linking targets, since a target is looked up first and created when missing, and two at once create it twice; installing a package, since every file is compiled against it; any other change of `project.json`, the solution or a file the parts share, such as the main workflow, the configuration or the list of test cases; and a restart of the authoring host. Whoever does it holds the lock: `mkdir "<WORK_DIR>/build.lock"` succeeds for one alone, another tries again until it does, and `rmdir` frees it. This session frees one that a builder left when it returned.
 4. **Nobody builds the project itself meanwhile,** since a build takes every file, the unfinished ones of the others included. For the analyzer's findings on its own files, a builder builds a copy: the project of `ground/` with its own linked files, `.objects` and `project.json` as they now stand.
@@ -37,10 +37,12 @@ You build <ALL | PART <N>, the first | PART <N>> of <a new automation | a migrat
 in <ROOT>. Work with absolute paths, write nothing outside <ROOT>, and delete nothing but what you made yourself, one
 file or empty folder at a time, by its name.
 
-Read in one message:
+Read in two messages: first each file named whole, with one search for the `^##` lines of those named by section (§); then
+those sections, each from its heading to the next one's. Do not open such a file whole: the rest of it is not for you.
 - <GENOME_MD>, <the file of each project you build>, <the preferences file and the SDD beside it>, <each file of the request
   the automation works with>
-- in <SKILL_DIR>/references/, whole: execution-guide.md; what it says of building, from § 2.2 to § 2.5, is what you keep to, and § 1.4 for a project you create
+- in <SKILL_DIR>/references/: execution-guide.md, the lines above its § 1, and § 2.2 to § 2.5, which is what you keep to; <a
+  project you create: § 1.4>
 - <several builders: there, builders-guide.md § Several builders; <WORK_DIR>/shared.md and each shared-<N>.md>
 - <source at hand: <OBJECT_RENDERINGS, one per object you take over>; there, source-migration-guide.md § Credentials and
   § Source steps that are not UI actions, and genome-reading-guide.md § Source values and § Source Defects>
@@ -48,9 +50,11 @@ Read in one message:
   § Expression Translation, § Framework Pitfalls, <tests: § Evidence and § Test Data>: a function, a loop or an empty value
   is not always what the same word is in .NET>
 - <source at hand: <SOURCE_FACTS>, the table of waits, counts and settings the preflight derived>
-- <each other guide build-guide.md § Read Plan names for the builder under a condition that holds here, but those for screens: <LIST>>
-<Screens: Write the files without one first, as far as the calls between them allow. Before the first file with a UI
-activity, read in one message: the guides § Read Plan names for screens: <LIST>; <source at hand: <TARGET_CATALOG, the elements
+- <each other guide build-guide.md § Read Plan names for the builder under a condition that holds here,
+  with the sections it names, but those for screens: <LIST>>
+<Screens: Write the files without one first, as far as the calls between them allow. When the first file with a UI activity
+is the next to write, and not while you wait for something, read in the same way the guides § Read Plan names for screens,
+with the sections it names: <LIST>; <source at hand: <TARGET_CATALOG, the elements
 your objects act on>>; <another framework's export: of <PACK_DIR>/<FRAMEWORK>/selectors-guide.md its rules and the sections of
 <TECHNOLOGIES>>.>
 Where a guide names a table of source facts, read the object's rendering; where it names a configuration answer, the genome
@@ -88,7 +92,8 @@ You built none of <PROJECTS_DIR>. Compare <ALL OF IT | PART <N>> with its source
 Read in one message: <GENOME_MD> with its component files; <OBJECT_RENDERINGS>; the workflows, code files and settings in
 <PROJECTS_DIR>; <SKILL_DIR>/references/builders-guide.md § What is compared, and there source-migration-guide.md § Source
 steps that are not UI actions and genome-reading-guide.md § Source values; <another framework's export: its source guide
-§ Expression Translation and § Framework Pitfalls>. A value a rendering leaves out is read in <SOURCE> itself with <COMMAND>.
+§ Expression Translation and § Framework Pitfalls>. A section (§) is read from its heading to the next one's, found with one
+search for the `^##` lines, never the whole file for it. A value a rendering leaves out is read in <SOURCE> itself with <COMMAND>.
 Work with absolute paths, run no workflow, ask nobody.
 <This session built: Correct nothing and change no other file. | Agents built: Compare it with the genome too, as
 execution-guide.md § 3.1 says, and begin your file with its table. Once the list is complete, settle each difference as
