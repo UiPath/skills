@@ -61,13 +61,15 @@ def _file_nodes(create_node: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _write(tmp_path: Path, nodes: list[dict[str, Any]]) -> None:
+def _write(tmp_path: Path, nodes: list[dict[str, Any]], bindings: list[dict[str, Any]] | None = None) -> None:
     doc = {
         "id": "t", "version": "1.0.0", "name": "T", "nodes": nodes, "edges": [],
         "variables": {"globals": [{"id": "downloadedFile", "name": "downloadedFile",
                                    "direction": "inout", "type": "file"}],
                       "variableUpdates": {}},
     }
+    if bindings is not None:
+        doc["bindings"] = bindings
     (tmp_path / "TransferFile.flow").write_text(json.dumps(doc))
 
 
@@ -130,3 +132,27 @@ def test_v3_tenant_entity_in_query_and_field_in_body_passes(tmp_path: Path, suff
     _write(tmp_path, nodes)
     r = _run(tmp_path)
     assert r.returncode == (1 if suffix == "-unknown-" else 0), r.stderr
+
+
+@pytest.mark.parametrize(("default", "code"), [(ENTITY, 0), ("ContractRegistry", 1)], ids=["bound", "other-entity"])
+def test_v3_folder_entity_binding(tmp_path: Path, default: str, code: int) -> None:
+    # SDK V3 folder entity: `folderEntityName` reads a root `resource: entity` name binding.
+    folder = {"entityScope": "folder", "folderEntityName": "=bindings.bEntityName"}
+    binding = {"id": "bEntityName", "name": "bEntityName", "type": "string", "resource": "entity",
+               "resourceKey": "Shared.FlowCodeEvalEntity", "propertyAttribute": "name", "default": default}
+    nodes = [
+        {"id": "start", "type": "core.trigger.manual"},
+        _configured("downloadFile", "download-file-from-record-field", path={},
+                    query={**folder, "recordId": "11111111-1111-4111-8111-111111111111"}, body={"_fieldName": "file1"}),
+        _configured("createRecord", "create-entity-record", path={},
+                    query=folder, body={"title": "t", "description": "d", "score": 42.5}),
+        _configured("uploadFile", "upload-file-to-record-field", path={},
+                    query={**folder, "recordId": "=js:$vars.createRecord.output.Id"}, body={"_fieldName": "file1"},
+                    multipart=[{"name": "file", "dataType": "file", "value": "=js:$vars.downloadedFile"}]),
+        _configured("deleteFile", "delete-file-from-record-field", path={},
+                    query={**folder, "recordId": "=js:$vars.createRecord.output.Id"}, body={"_fieldName": "file1"}),
+        {"id": "end", "type": "core.control.end"},
+    ]
+    _write(tmp_path, nodes, [binding])
+    r = _run(tmp_path)
+    assert r.returncode == code, r.stderr

@@ -31,6 +31,18 @@ def test_entity_name(detail: dict, expected: str | None) -> None:
     assert entity_name(detail) == expected
 
 
+B = {"id": "e", "resource": "entity", "propertyAttribute": "name", "default": ENTITY}
+
+
+@pytest.mark.parametrize(("ref", "bindings", "expected"), [
+    ("=bindings.e", [B], ENTITY), ("=bindings.e", [{**B, "resource": "Entity", "propertyAttribute": "Name"}], ENTITY),
+    ("e", [B], None), ("=bindings.e", [{**B, "id": "x", "name": "e"}], None),
+    ("=bindings.e", [{**B, "resource": "connection"}], None), ("=bindings.e", [{**B, "propertyAttribute": "folderKey"}], None),
+], ids=["bound", "upper-case", "bare-id", "name-not-id", "wrong-resource", "folder-key"])
+def test_folder_entity_name(ref: str, bindings: list, expected: str | None) -> None:
+    assert entity_name({"queryParameters": {"entityScope": "folder", "folderEntityName": ref}}, bindings) == expected
+
+
 DS = "uipath.connector.uipath-uipath-dataservice."
 CHECKER_DIR = Path(__file__).resolve().parent
 
