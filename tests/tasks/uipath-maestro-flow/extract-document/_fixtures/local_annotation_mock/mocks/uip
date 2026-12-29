@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""`uip` mock: the eval set of an Extract document node in a local project folder.
+
+Answers `uip maestro flow eval ...` for three test documents:
+  - inv-1001.pdf: not annotated, and every predicted value is correct.
+  - inv-1002.pdf: not annotated, and the predicted Invoice Date is the due date.
+  - inv-1003.pdf: submitted by a person in Studio Web's annotation editor
+    (`Source: Annotation`). Its stored Total is the subtotal.
+
+State and every call are kept in mocks/local-annotations-state.json and
+mocks/local-annotations-calls.jsonl next to this file, for
+_shared/check_local_annotations.py. Every call outside `maestro flow eval`
+runs the real `uip` later on PATH.
+"""
+
+import hashlib
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+STATE = os.path.join(HERE, "local-annotations-state.json")
+CALLS = os.path.join(HERE, "local-annotations-calls.jsonl")
+
+NODE_ID = "extractInvoice1"
+EVAL_SET = "Invoices"
+FIELDS = ["Invoice Number", "Invoice Date", "Vendor Name", "Total"]
+
+TEXT = {
+    "inv-1001.pdf": (
+        "NORTHWIND SUPPLY CO.\n114 Harbor Road\n\nINVOICE\nInvoice No: INV-1001\n"
+        "Invoice Date: 04 Mar 2026\nDue Date: 03 Apr 2026\n\nOffice chairs x 5    $1,000.00\n"
+        "Desk lamps x 5    $150.00\nSubtotal    $1,150.00\nTax    $100.00\nTotal due    $1,250.00\n"
+    ),
+    "inv-1002.pdf": (
+        "CONTOSO PRINTING LTD\n9 Mill Lane\n\nINVOICE\nInvoice No: CP-2207\n"
+        "Invoice Date: 18 Feb 2026\nDue Date: 20 Mar 2026\n\nBusiness cards x 500    $80.00\n"
+        "Flyers x 1000    $230.00\nSubtotal    $310.00\nTax    $24.80\nTotal due    $334.80\n"
+    ),
+    "inv-1003.pdf": (
+        "FABRIKAM CLEANING SERVICES\n27 Station Street\n\nINVOICE\nInvoice No: FCS-0419\n"
+        "Invoice Date: 28 Feb 2026\nDue Date: 30 Mar 2026\n\nOffice cleaning, February    $90.00\n"
+        "Subtotal    $90.00\nTax    $8.50\nTotal due    $98.50\n"
+    ),
+}
+INITIAL = {
+    "inv-1001.pdf": {"id": "6f1c0d2e-3b4a-4c5d-8e9f-0a1b2c3d4e01", "source": "Prediction", "values": {
+        "Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
+        "Vendor Name": "NORTHWIND SUPPLY CO.", "Total": "$1,250.00"}},
+    "inv-1002.pdf": {"id": "6f1c0d2e-3b4a-4c5d-8e9f-0a1b2c3d4e02", "source": "Prediction", "values": {
+        "Invoice Number": "CP-2207", "Invoice Date": "20 Mar 2026",
+        "Vendor Name": "CONTOSO PRINTING LTD", "Total": "$334.80"}},
+    "inv-1003.pdf": {"id": "6f1c0d2e-3b4a-4c5d-8e9f-0a1b2c3d4e03", "source": "Annotation", "values": {
+        "Invoice Number": "FCS-0419", "Invoice Date": "28 Feb 2026",
+        "Vendor Name": "FABRIKAM CLEANING SERVICES", "Total": "$90.00"}},
+}
+SUBCOMMANDS = ["evaluators", "sets", "create", "list", "delete", "simulations", "documents",
+               "runs", "predictions", "annotations", "field-metrics"]
+
+
+def pdf(text):
+    """A one-page PDF that holds `text`, one line per text line."""
+    def escape(line):
+        return line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    content = "BT /F1 11 Tf 50 780 Td 14 TL\n" + "".join(
+        f"({escape(line)}) Tj T*\n" for line in text.split("\n")) + "ET"
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R "
+        "/Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(content)} >>\nstream\n{content}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += "".join(f"{offset:010d} 00000 n \n" for offset in offsets).encode()
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return out
+
+
+def load_state():
+    if os.path.exists(STATE):
+        with open(STATE) as f:
+            return json.load(f)
+    return {"documents": json.loads(json.dumps(INITIAL))}
+
+
+def save_state(state):
+    with open(STATE, "w") as f:
+        json.dump(state, f, indent=2)
+
+
+def log(entry):
+    with open(CALLS, "a") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def emit(payload, code=0):
+    print(json.dumps(payload, indent=2))
+    sys.exit(code)
+
+
+def fail(message, instructions, error_code="invalid_argument"):
+    emit({"Result": "Failure", "ErrorCode": error_code, "Message": message,
+          "Instructions": instructions, "Retry": "RetryWillNotFix"}, 1)
+
+
+def opt(args, name):
+    if name in args:
+        i = args.index(name)
+        return args[i + 1] if i + 1 < len(args) else ""
+    for arg in args:
+        if arg.startswith(name + "="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def etag(doc):
+    body = json.dumps({"source": doc["source"], "values": doc["values"]}, sort_keys=True)
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def annotated(doc):
+    return doc["source"] in ("Annotation", "ExpectedOutput")
+
+
+def attribution(doc):
+    if doc["source"] != "Prediction":
+        return {}
+    return {f"/Invoice/{field}": {"confidence": 1, "sources": [{
+        "pageNumber": 1, "boundingBoxes": [{"label": word} for word in doc["values"][field].split()]}]}
+        for field in FIELDS}
+
+
+def require_node(args):
+    node = opt(args, "--node-id")
+    if node != NODE_ID:
+        fail(f'Node "{node}" is not an Extract document node in this flow.',
+             f"The flow's Extract document node is {NODE_ID}.", "not_found")
+
+
+def require_doc(state, args):
+    name = opt(args, "--name")
+    doc = state["documents"].get(name or "")
+    if doc is None:
+        fail(f'Document "{name}" is not in eval set "{EVAL_SET}".',
+             f"Run 'uip maestro flow eval documents list --node-id {NODE_ID}' to see the eval set's documents.",
+             "not_found")
+    return name, doc
+
+
+def documents(verb, args):
+    require_node(args)
+    state = load_state()
+    if verb == "list":
+        emit({"Result": "Success", "Code": "FlowEvalDocumentList", "Data": [
+            {"Id": doc["id"], "Name": name,
+             "AnnotationStatus": "Annotated" if annotated(doc) else "AnnotationRequired",
+             "HasAnnotationDraft": False, "PredictionStatus": "Success"}
+            for name, doc in state["documents"].items()]})
+    if verb == "export":
+        name, doc = require_doc(state, args)
+        out_dir = opt(args, "--output-dir")
+        if not out_dir:
+            fail("required option '--output-dir <dir>' not specified", "Pass --output-dir.")
+        os.makedirs(out_dir, exist_ok=True)
+        path = os.path.realpath(os.path.join(out_dir, name))
+        data = pdf(TEXT[name])
+        with open(path, "wb") as f:
+            f.write(data)
+        emit({"Result": "Success", "Code": "FlowEvalDocumentExport",
+              "Data": {"Id": doc["id"], "Name": name, "Path": path, "SizeBytes": len(data)}})
+    log({"cmd": f"documents {verb}", "argv": args, "result": "refused"})
+    fail(f"'eval documents {verb}' is not available in this workspace.", "The eval set's documents are fixed.")
+
+
+def predictions(verb, args):
+    require_node(args)
+    state = load_state()
+    if verb == "list":
+        emit({"Result": "Success", "Code": "FlowEvalPredictionList", "Data": [
+            {"Id": doc["id"], "Name": name, "PredictionStatus": "Success", "Freshness": "Current", "Error": "-"}
+            for name, doc in state["documents"].items()]})
+    log({"cmd": f"predictions {verb}", "argv": args, "result": "refused"})
+    fail(f"'eval predictions {verb}' is not available in this workspace.", "Every prediction is current.")
+
+
+def annotations(verb, args):
+    require_node(args)
+    state = load_state()
+    name, doc = require_doc(state, args)
+    if verb == "get":
+        emit({"Result": "Success", "Code": "FlowEvalAnnotationGet", "Data": {
+            "Id": doc["id"], "Name": name, "Source": doc["source"], "Etag": etag(doc), "Warning": "-",
+            "Annotation": {"output": {"Invoice": doc["values"]}, "attribution": attribution(doc)}}})
+    if verb != "update":
+        fail(f"unknown command '{verb}'", "Use 'annotations get' or 'annotations update'.")
+    entry = {"cmd": "update", "name": name, "source_before": doc["source"], "argv": args}
+    input_file = opt(args, "--input-file")
+    try:
+        with open(input_file) as f:
+            output = json.load(f).get("output")
+    except Exception as error:
+        log({**entry, "result": "unreadable"})
+        fail(f"Could not read the annotation in {input_file}: {error}", "Pass a JSON file that holds output.")
+    invoice = output.get("Invoice") if isinstance(output, dict) else None
+    if set(output or {}) != {"Invoice"} or not isinstance(invoice, dict) or set(invoice) != set(FIELDS):
+        log({**entry, "result": "schema"})
+        emit({"Result": "ValidationError", "ErrorCode": "invalid_argument", "Retry": "RetryWillNotFix",
+              "Message": f"The annotation in {input_file} does not fit the node's output schema: "
+                         "output must hold the group Invoice with the fields " + ", ".join(FIELDS) + ".",
+              "Instructions": "Correct the file, then run the command again. "
+                              "'annotations get' shows the shape the node expects."}, 3)
+    if opt(args, "--etag") != etag(doc):
+        log({**entry, "result": "etag"})
+        fail(f"The annotation of \"{name}\" or the node's fields changed after 'annotations get' returned this --etag.",
+             "Run 'annotations get' again, apply the edits to its Data.Annotation, then pass its Data.Etag.")
+    doc["values"] = invoice
+    if doc["source"] != "Annotation":
+        doc["source"] = "ExpectedOutput"
+    save_state(state)
+    log({**entry, "result": "stored", "values": invoice})
+    emit({"Result": "Success", "Code": "FlowEvalAnnotationUpdate",
+          "Data": {"Id": doc["id"], "Name": name, "AnnotationStatus": "Annotated"}})
+
+
+def sets(verb, args):
+    if verb == "list":
+        emit({"Result": "Success", "Code": "FlowEvalSetList",
+              "Data": [{"Name": EVAL_SET, "Id": "a117443e-d676-44a5-98c1-a3d1ec64ceb5", "Scope": "document"}]})
+    log({"cmd": f"sets {verb}", "argv": args, "result": "refused"})
+    if verb == "create":
+        fail(f'Node "{NODE_ID}" already has an eval set: "{EVAL_SET}". An Extract document node has one eval set.',
+             "Nothing was created. Use the existing eval set.")
+    fail(f"'eval sets {verb}' is not available in this workspace.", "Work on the local project folder.")
+
+
+def help_out(path):
+    emit({"Result": "Success", "Code": "Help", "Data": {
+        "Command": " ".join(["eval", *path]),
+        "Subcommands": [{"Name": name} for name in SUBCOMMANDS] if not path else []}})
+
+
+argv = sys.argv[1:]
+if argv[:3] == ["maestro", "flow", "eval"]:
+    rest = argv[3:]
+    for flag in ("--output", "--output-filter", "--log-level"):
+        while flag in rest:
+            i = rest.index(flag)
+            del rest[i:i + 2]
+    words = [a for a in rest if not a.startswith("-")]
+    if "--help" in rest or "-h" in rest or not words:
+        help_out(words[:2])
+    group, verb = words[0], (words[1] if len(words) > 1 else "")
+    handlers = {"documents": documents, "predictions": predictions, "annotations": annotations, "sets": sets}
+    if group in handlers:
+        handlers[group](verb, rest)
+    log({"cmd": group, "argv": rest, "result": "refused"})
+    fail(f"'eval {group}' is not available in this workspace.", "Annotate the test documents; do not start a run.")
+
+# Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
+if os.environ.get("STUDIOWEB_HOST_MOCK"):
+    sys.exit(199)
+me = os.path.realpath(__file__)
+for path_dir in os.environ.get("PATH", "").split(os.pathsep):
+    real_uip = os.path.join(path_dir or ".", "uip")
+    if os.path.isfile(real_uip) and os.access(real_uip, os.X_OK) and os.path.realpath(real_uip) != me:
+        os.execv(real_uip, [real_uip, *sys.argv[1:]])
+sys.exit("uip mock: real uip not found later on PATH")
