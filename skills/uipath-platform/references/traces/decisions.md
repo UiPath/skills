@@ -23,7 +23,7 @@ Output keeps the API's camelCase keys, so `get` output is valid `create --input`
 3. `decisionId` is 16 lowercase hex characters (an OTEL span ID). Omit `--id` to get a generated one. Any other format returns HTTP 400.
 4. Pass `--input <file>` for batches or decisions with `sourceAsset`, `implicitSignals`, or dispositions that differ per field. Use flags only for one decision whose fields share a disposition and proposer. The two forms cannot be mixed.
 5. Reuse a `decisionId` only to replace that decision. A second write with the same ID overwrites the first.
-6. Read the `create` result: it returns one `{ decisionId, feedbackId }` per decision. Confirm with `get` or `list` before reporting success.
+6. Read the `create` result: it returns one `{ decisionId, feedbackId }` per decision (`feedbackId` is the ledger record ID, not trace feedback). Confirm with `get` or `list` before reporting success.
 7. On HTTP 500 repeat the identical command once. A write is idempotent per `decisionId`, so a repeat does not duplicate.
 8. Use only the logged-in session. Never ask for, paste, or echo a token.
 
@@ -66,7 +66,7 @@ uip traces decisions create \
 | `--proposed-by` | No | Who proposed the `--field` values. Default: the actor |
 | `--proposed-by-kind` | No | `Automation`, `Person`, `Agent`, `Team`. Default `Person` |
 | `--rejected-outcome` | No | Repeatable |
-| `--evidence` | No | Repeatable explicit evidence line |
+| `--evidence` | No | Repeatable reasoning line (stored as `explicitEvidences`, shown as Reasoning) |
 | `--timestamp` | No | ISO 8601. Default: now |
 | `--process-key` / `--process-version` / `--instance-id` / `--element-id` | No | Process context |
 | `--profile <name>` | No | Named login profile |
@@ -115,7 +115,7 @@ Field names under `data` are the caller's; the CLI never changes their casing.
 uip traces decisions get <DECISION_ID> --folder-key <FOLDER_KEY> --output json
 ```
 
-`--include-spans` adds the span that carries the decision. An unknown ID exits 1 with `Decision <id> not found.`.
+`--include-spans` adds the span that carries the decision. An unknown ID exits 1 with `HTTP 404: Not Found`; a malformed ID exits 3 with `decisionId must be 16 hex characters`.
 
 ## list
 
@@ -134,7 +134,7 @@ uip traces decisions list \
 | `--actor` / `--actor-kind` | No | Identity and kind (`Automation`, `Human`, `Rule`, `Agent`) |
 | `--outcome` | No | Accepted outcome |
 | `--origin` | No | Origin value |
-| `--from` / `--to` | No | ISO 8601 time bounds |
+| `--after` / `--before` | No | ISO 8601 bounds on the update time |
 | `--include-spans` | No | Include the carrying span |
 | `--limit` | No | Default 20 |
 | `--offset` | No | Row offset, default 0 |
