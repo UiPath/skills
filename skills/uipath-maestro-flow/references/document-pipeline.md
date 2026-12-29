@@ -112,7 +112,23 @@ with a worked example, is in
 Classification lands at `out('classify', ...)` as a processed document: the
 document type is at `result.output.segments[<n>].documentTypeName`, with one
 segment for a classification and one per document for a split. `check` does not
-verify reads of it. What the Extract document node emits at run time
+verify reads of it. The value is the class name spelled as the class is
+defined, so branch on it with an exact comparison:
+
+```ts
+.branch('isInvoice',
+  js`${out('classify', 'result.output.segments[0].documentTypeName')} === "Invoice"`,
+  (yes) => yes.step(…), (no) => no.step(…))
+```
+
+That compiles to
+`$vars.classify.output.result.output.segments[0].documentTypeName === "Invoice"`.
+For more than two classes, pass the same `out(…)` read to `.switch()`
+([switch.md](switch.md)). Never match the class by searching the whole output
+as text. Each segment's confidence is under `result.attribution`, at the key
+`/segments/<n>/documentTypeName`.
+
+What the Extract document node emits at run time
 is a processed document, with the extracted values at `result.output`, one
 property per field group holding its fields, and their page provenance under
 `result.attribution` ([Reading what it extracts](extract-document-node.md#reading-what-it-extracts)).
