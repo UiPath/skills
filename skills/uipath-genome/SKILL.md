@@ -21,7 +21,7 @@ Three verbs: `build`; `change`, which alters a finished automation and then has 
    - **Test components** — a Components Type cell reading "Test-case group…", or `Test case:` steps.
    - **Packaging** — the process genome's Deployment "Packaging and route" line.
    - **Answers beside it** — the SDD and the readiness file beside the genome, read as answers whether or not the genome carries a `Designed in:` line, an SDD for its Action Required section alone ([configuration-questions-guide.md](references/configuration-questions-guide.md) rule 4a).
-2. **Open the verb's guide** and read it whole. The § Read Plan of the guide in hand names every other file and when it is read. Never work from memory of a guide, nor from what a compaction's summary keeps of one: a guide the summary calls read is no longer in the session. The reads are made again before the next file is written ([execution-guide.md § 2.5](references/execution-guide.md)).
+2. **Open the verb's guide** and read it whole. The § Read Plan of the guide in hand names every other file and when it is read. Never work from memory of a guide, nor from what a compaction's summary keeps of one: a guide the summary calls read is no longer in the session. Those the remaining work rests on are read again before the next file is written ([execution-guide.md § 2.5](references/execution-guide.md)).
 
 ## Verbs
 

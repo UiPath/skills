@@ -11,7 +11,7 @@ Read before the first agent of a build is started ([execution-guide.md](executio
 
 ## Dividing the work
 
-- **Source at hand:** one builder for each 250 KB of renderings or so, for a context of 1M tokens, in proportion for the one its model has. Each takes whole source objects that call each other, so that an object is read once by whoever builds all of it. An object above that size is a part by itself, whose builder may be compacted on the way.
+- **Source at hand:** one builder for each 250 KB of renderings or so, for a context of 1M tokens, in proportion where its model has less or compacts sooner. Each takes whole source objects that call each other, so that an object is read once by whoever builds all of it. An object above that size is a part by itself, whose builder may be compacted on the way.
 - **No source:** one builder for all projects, since a second one reads the genome, the request and the tools again and knows the first one's projects only from their files. Where the projects need more than three owning skills besides `uipath-solution`, two build one after the other: the first the solution, what the projects share and the projects others start, the second the projects that start them. An automation whose own files pass what one builder holds is divided by whole steps.
 - Never one per workflow or screen: every builder makes the same reads before its first file.
 - One that returns with work left, because its context filled, is followed by a fresh one with the same brief and what the first returned, once this session has held its lines of Steps against the disk and named what is unfinished.
@@ -20,7 +20,7 @@ Read before the first agent of a build is started ([execution-guide.md](executio
 
 This session first writes `shared.md` (§ 2.2 item 5) from the genome, with who builds each entry, the parts, and every file one part calls in another with its argument names, directions and types. Each builder adds what it finds in its own part to a list of its own, `shared-<N>.md`, and keeps its lines of Steps in `steps-<N>.md`; both are joined at the end. **Start them in one message,** as many as run at once: while this session waits for one it can start no other. A further part starts when one returns.
 
-1. **The first lays the ground.** It creates the projects in the solution this session made, with one version of each package for all; the workflows, libraries and configuration the others use; and of every file one part calls in another a stub with its arguments and nothing else. It validates and builds that, packs the libraries, copies the projects to `<WORK_DIR>/ground/`, writes `<WORK_DIR>/ready.md`, which names what stands, and goes on with its own part. The others make their reads meanwhile, wait for `ready.md` in commands of at most four minutes each, and write their first file once it is there.
+1. **The first lays the ground.** It creates the projects in the solution this session made, with one version of each package for all; the workflows, libraries and configuration the others use; and of every file one part calls in another a stub with its arguments and nothing else. It validates and builds that, packs the libraries, copies the projects to `<WORK_DIR>/ground/`, writes `<WORK_DIR>/ready.md`, which names what stands, and goes on with its own part. What only its own part uses comes after that. The others make their reads meanwhile, wait for `ready.md` in commands of at most four minutes each, and write their first file once it is there.
 2. **Then they work at the same time, also inside one project.** Each writes and validates only the files of its own objects, named after them. In a test project each writes its own cases with their data files. An argument another part calls is not changed: what it would have to be goes into the return, with the callers.
 3. **What touches the whole project is done by one of them at a time,** for its own files, once these are written: registering and linking targets, since a target is looked up first and created when missing, and two at once create it twice; installing a package, since every file is compiled against it; any other change of `project.json`, the solution or a file the parts share, such as the main workflow, the configuration or the list of test cases; and a restart of the authoring host. Whoever does it holds the lock: `mkdir "<WORK_DIR>/build.lock"` succeeds for one alone, another tries again until it does, and `rmdir` frees it. This session frees one that a builder left when it returned.
 4. **Nobody builds the project itself meanwhile,** since a build takes every file, the unfinished ones of the others included. For the analyzer's findings on its own files, a builder builds a copy: the project of `ground/` with its own linked files, `.objects` and `project.json` as they now stand.
@@ -42,15 +42,17 @@ Read in one message:
   the automation works with>
 - in <SKILL_DIR>/references/, whole: execution-guide.md; what it says of building, from § 2.2 to § 2.5, is what you keep to, and § 1.4 for a project you create
 - <several builders: there, builders-guide.md § Several builders; <WORK_DIR>/shared.md and each shared-<N>.md>
-- <source at hand: <OBJECT_RENDERINGS, one per object you take over>, <TARGET_CATALOG, the elements those objects act on>;
-  there, source-migration-guide.md § Credentials and § Source steps that are not UI actions, and genome-reading-guide.md
-  § Source values and § Source Defects>
-- <another framework's export: <PACK_DIR>/<FRAMEWORK>/selectors-guide.md, its rules and the sections of <TECHNOLOGIES>, and
-  of its source-guide.md § Component Detection, § Composite actions, § Expression Translation, § Framework
-  Pitfalls, <tests: § Evidence and § Test Data>: a function, a loop or an empty value is not always what the same word is
-  in .NET>
+- <source at hand: <OBJECT_RENDERINGS, one per object you take over>; there, source-migration-guide.md § Credentials and
+  § Source steps that are not UI actions, and genome-reading-guide.md § Source values and § Source Defects>
+- <another framework's export: of <PACK_DIR>/<FRAMEWORK>/source-guide.md § Component Detection, § Composite actions,
+  § Expression Translation, § Framework Pitfalls, <tests: § Evidence and § Test Data>: a function, a loop or an empty value
+  is not always what the same word is in .NET>
 - <source at hand: <SOURCE_FACTS>, the table of waits, counts and settings the preflight derived>
-- <each other guide build-guide.md § Read Plan names for the builder under a condition that holds here: <LIST>>
+- <each other guide build-guide.md § Read Plan names for the builder under a condition that holds here, but those for screens: <LIST>>
+<Screens: Write the files without one first, as far as the calls between them allow. Before the first file with a UI
+activity, read in one message: the guides § Read Plan names for screens: <LIST>; <source at hand: <TARGET_CATALOG, the elements
+your objects act on>>; <another framework's export: of <PACK_DIR>/<FRAMEWORK>/selectors-guide.md its rules and the sections of
+<TECHNOLOGIES>>.>
 Where a guide names a table of source facts, read the object's rendering; where it names a configuration answer, the genome
 and the answers below hold it. A guide a rule above sends you to is open to you; no other file of the pack is, but the
 section of its source guide for a line of a rendering that stays unclear.
@@ -67,8 +69,8 @@ it, and keep every other behaviour; the copy from before the change is <PATH>.>
 <A builder before you left: <…>>
 Runs: <what the answers allow, on which copies and recipients | none but workflows that only compute, parse or check>.
 What the user said: "<the request, word for word>" <every answer since>
-If your context is compacted, make the reads above and the skills' again before the next file: a summary carries none of
-them. <A rebuild: Another agent compares it with the genome and its source afterwards, and cleans up. | A new automation: Then
+If your context is compacted, read execution-guide.md § 2.5 before the next file and make again the reads it names: a
+summary carries none of them. <A rebuild: Another agent compares it with the genome and its source afterwards, and cleans up. | A new automation: Then
 check it as § 3.1 of the execution guide says, clean up as its § 3.4 says, and pack again.>
 Ask nobody, and change nothing in the genome. Return: what is built, validates and packs, and what you were given and left unbuilt; <a new automation: the table of
 § 3.1;> each activity kind used whose default XAML or package doc you did not read; where you had

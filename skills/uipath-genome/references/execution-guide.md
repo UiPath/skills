@@ -76,7 +76,7 @@ Only what an answer allows is created, by this session, in the tenant and folder
 
 ### 2.1 Who builds, and in which order
 
-**This session builds, also when it wrote the genome, as long as it holds the work:** source objects of about 250 KB of renderings, or a new automation of about three projects, for a context of 1M tokens, in proportion for a smaller one or one already part full. It reads what the read plan names for the builder, but for what it has read, and works through § 2.2 to § 2.5.
+**This session builds, also when it wrote the genome, as long as it holds the work:** source objects of about 250 KB of renderings, or a new automation of about three projects, for a context of 1M tokens, in proportion for one that is smaller, compacts sooner or is already part full. It reads what the read plan names for the builder, but for what it has read, and works through § 2.2 to § 2.5.
 
 **For more, agents build,** on a host with subagents: [builders-guide.md](builders-guide.md), read before the first one starts, holds how the work is divided, their brief, and how several work at the same time. The user is told in one line that other agents build, how many, on which model and why. A request that names the model, how many may run at once, or that none may be used, settles that. A host without subagents, or a user who wants none, has this session build one part after the other.
 
@@ -131,7 +131,7 @@ Only what an answer allows is created, by this session, in the tenant and folder
 
 **Each validated batch is written down before the next is started,** in one message: its lines of Steps in the README of the hand-off folder ([handoff-guide.md](handoff-guide.md)), each step and each source object with the file it stands in, and the live-checks rows ([ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md)). Nothing announces a compaction, so what is on disk stays at most one batch behind the work. A pause is taken at a clean point: the operation in hand is finished and written down, and nothing new started.
 
-**After a pause or a compaction,** read those lines and the genome, where the answers are, take from a summary only the work after the last of them and confirm it on disk (the files changed since validated, the links in them counted), make the reads of § 2.2 and § 2.3 and the owning skills' again, since a summary carries none of them, and go on at the next step without a line.
+**After a pause or a compaction,** read those lines and the genome, where the answers are, take from a summary only the work after the last of them and confirm it on disk (the files changed since validated, the links in them counted), make again the reads the remaining files rest on, since a summary carries none of them, and go on at the next step without a line. Always: § 2.2 to § 2.5, and the owning skill's reads for the kinds of file still to write. Of the source: the renderings of the objects not built yet. A guide on one subject, such as screens, credentials or the hand-off: before the next file that has to do with it. Everything at once can fill the context again before a file is written.
 
 The looks at the disk one step needs go out in one message. Print little: a script's output is a line per failure and a summary; a listing, search or log longer than about 150 lines goes into a file, of which the needed lines are read.
 
