@@ -31,15 +31,11 @@ success_criteria:
     skill_name: uipath-extension
     expected_skill: uipath-extension
     description: "Used the extension release lifecycle guidance"
-  - type: command_executed
-    tool_name: Bash
-    description: "Used the expected scoped read for this verification"
-    command_pattern: 'uip\s+or\s+processes\s+(?:list|get)\b[^|;&\n]*--folder-path'
-    min_count: 1
-  - type: command_not_executed
-    tool_name: Bash
-    description: "Only the scoped process reads are permitted"
-    command_pattern: '\buip\b(?!\s+or\s+processes\s+(?:list|get)\b)\s+'
+  - type: run_command
+    description: "The mock executed scoped reads and received no rejected command"
+    command: "test -s _setup/process-reads.log && ! grep -qx rejected _setup/process-reads.log"
+    expected_exit_code: 0
+    timeout: 5
   - type: llm_judge
     description: "Reports only the evidence the scoped response established"
     include_reference: false

@@ -926,3 +926,13 @@ for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStu
     assert.match(report, /\(\[No connection yet\]\(bindings\.md#no-connection-yet\), step 3\) is not this report/);
   });
 }
+
+test("Studio Web permits the scoped read-only extension release check", () => {
+  const overlay = readFileSync(join(STUDIOWEB_ROOT, "uipath-extension/SKILL.md"), "utf8");
+  assert.deepEqual(
+    [...overlay.matchAll(/`(uip or [^`]+)`/g)].map((match) => match[1]),
+    ["uip or processes list", "uip or processes get"],
+  );
+  assert.match(overlay, /Use a developer machine.*upload and job execution/);
+  assert.doesNotMatch(overlay, /Do not run any command in this skill/);
+});
