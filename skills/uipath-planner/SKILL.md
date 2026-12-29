@@ -34,7 +34,7 @@ the **task-list tool** creates, updates and lists tasks with blocked-by links �
    - a pointer that names a section (`guide.md § Section`) is a read of that whole section, by its name and without a heading list first, whatever its level: `awk -v s="Section" '/^ *```/{f=!f}!f&&/^##+ /{n=index($0," ");h=substr($0,n+1);if(on&&n<=l)exit;if(!on&&index(h,s)==1&&substr(h,length(s)+1,1)!~/[0-9A-Za-z]/){on=1;l=n}}on;END{if(!on)print "NO SECTION: " s}' "<FILE>"`. The name may be the heading's opening words (`Step 9`); `NO SECTION` → read the file's heading list and take the section meant;
    - a catalog file (a framework selectors guide) is read by its heading list, then by the sections in play.
 
-   Never work from memory of a guide.
+   Never work from memory of a guide, nor from what a compaction's summary keeps of one: a guide the summary calls read is no longer in the session. Those the work in hand rests on are read again before the next line is written.
 
 ## Critical Rules
 
