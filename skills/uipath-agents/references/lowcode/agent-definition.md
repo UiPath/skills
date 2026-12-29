@@ -185,7 +185,7 @@ No other keys. Never plain-string prompts: [critical-rules/conversational-critic
 `"mode": "advanced"` runs the agent on the advanced harness: a file workspace, sub-agents, and optional JavaScript execution. Advanced agents are in preview.
 
 1. **Set `mode` to `"advanced"` only when the user asks for an advanced agent.** On a tenant without advanced agents, the run fails at startup with "Advanced Mode is not enabled". If you see that error, set `mode` back to `"standard"` and tell the user.
-2. **Do not add guardrails to an advanced agent.** The run fails if the root `guardrails` array is not empty.
+2. **Guardrails only on autonomous advanced agents.** Write them as for a standard agent; see [capabilities/guardrails/guardrails.md](capabilities/guardrails/guardrails.md) § Advanced Agents. A conversational advanced agent with a non-empty root `guardrails` array fails at startup.
 3. **A conversational advanced agent needs conversational advanced mode on the tenant.** Without it, the run fails with "Conversational agents are not enabled in Advanced Mode".
 4. **Memory spaces do not apply to an advanced agent.** It ignores `features/` memory added with `uip agent memory`. Its workspace (`/memory/`) lasts one job, or one conversation for a conversational agent, so it is not memory across runs. Do not add a memory space to an advanced agent.
 5. **An inline agent in a flow can be advanced too.** Same `settings` in the inline agent's `agent.json`; see [capabilities/inline-in-flow/inline-in-flow.md](capabilities/inline-in-flow/inline-in-flow.md) § Advanced Inline Agent.

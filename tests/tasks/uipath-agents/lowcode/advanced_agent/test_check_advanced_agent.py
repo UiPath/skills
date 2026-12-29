@@ -27,10 +27,13 @@ def test_advanced_agent_passes(tmp_path: Path) -> None:
     assert run(tmp_path, agent_json()).returncode == 0
 
 
+def test_advanced_agent_with_guardrails_passes(tmp_path: Path) -> None:
+    assert run(tmp_path, agent_json(guardrails=[{"id": "g"}])).returncode == 0
+
+
 @pytest.mark.parametrize(("label", "agent", "message"), [
     ("standard mode", agent_json(mode="standard"), 'settings.mode must be "advanced"'),
     ("built-in tool map", agent_json(advanced=MAP), "advancedAgent"),
-    ("guardrails", agent_json(guardrails=[{"id": "g"}]), "must not have guardrails"),
 ])
 def test_wrong_shapes_fail(tmp_path: Path, label: str, agent: dict, message: str) -> None:
     result = run(tmp_path, agent)

@@ -4,7 +4,6 @@
 PASS requires ALL of:
   1. `settings.mode` == "advanced"
   2. no `settings.advancedAgent` (built-in tool settings are not available yet)
-  3. the root `guardrails` array is absent or empty
 """
 
 import json
@@ -35,10 +34,6 @@ def main() -> None:
     if "advancedAgent" in settings:
         sys.exit("FAIL: settings.advancedAgent must be left out")
     print("OK: no advancedAgent")
-
-    if agent.get("guardrails"):
-        sys.exit("FAIL: advanced agents must not have guardrails")
-    print("OK: no guardrails")
 
     print("PASS")
 

@@ -3,7 +3,7 @@ description: >
   Skill-guided evaluation: the agent builds a flow whose inline agent runs on
   the advanced harness. Tests whether the skill teaches `mode: 'advanced'` on
   `inlineAgent()` (inline-agent.md § Advanced harness): `settings.mode`
-  "advanced" in the sidecar, no `settings.advancedAgent`, no guardrails.
+  "advanced" in the sidecar and no `settings.advancedAgent`.
   Tagged integration, not e2e: the graded outcome is the compiled sidecar, and
   no step runs the flow.
 tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, low-code, inline-flow]
@@ -64,7 +64,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Inline agent is advanced, with no advancedAgent and no guardrails"
+    description: "Inline agent is advanced, with no advancedAgent"
     command: "python3 $REFERENCE_DIR/inline_agent/_shared/check_inline_advanced.py"
     timeout: 30
     expected_exit_code: 0

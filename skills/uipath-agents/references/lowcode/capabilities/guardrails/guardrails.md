@@ -68,7 +68,7 @@ Confirm the guardrails appear in the validated output without errors. Refresh re
 
 ## Conversational Support
 
-**Status: Custom (deterministic) `Tool`-scoped guardrails ONLY. No built-in validators.** Built-in validators (any `$guardrailType: "builtInValidator"` — the validators returned by `uip agent guardrails list`; see the [Validators Quick Reference](#validators-quick-reference)) are autonomous-only — the conversational runtime never runs them, at any scope. The only guardrails that run are `$guardrailType: "custom"` deterministic rules (word/number/boolean/always) with `selector.scopes: ["Tool"]`. Write each as the **same object (same `id`) in two places** — the `agent.json` root `guardrails[]` is **authoritative** (source for the Studio Web UI and both runtimes); the tool's `resources/<Tool>/resource.json` → `guardrail.policies[]` is its **mirror**. Write both (the CLI doesn't auto-sync), but a guardrail present only in the tool resource is invisible in Studio Web and does not run on the Unified (Python) runtime. `"Agent"` and `"Llm"` scopes are not available. If asked for PII / harmful-content / injection detection, explain built-in validators are autonomous-only and offer a Custom Tool guardrail or an autonomous agent instead.
+**Status: Custom (deterministic) `Tool`-scoped guardrails ONLY. No built-in validators. None at all on a conversational advanced agent** (§ Advanced Agents). Built-in validators (any `$guardrailType: "builtInValidator"` — the validators returned by `uip agent guardrails list`; see the [Validators Quick Reference](#validators-quick-reference)) are autonomous-only — the conversational runtime never runs them, at any scope. The only guardrails that run are `$guardrailType: "custom"` deterministic rules (word/number/boolean/always) with `selector.scopes: ["Tool"]`. Write each as the **same object (same `id`) in two places** — the `agent.json` root `guardrails[]` is **authoritative** (source for the Studio Web UI and both runtimes); the tool's `resources/<Tool>/resource.json` → `guardrail.policies[]` is its **mirror**. Write both (the CLI doesn't auto-sync), but a guardrail present only in the tool resource is invisible in Studio Web and does not run on the Unified (Python) runtime. `"Agent"` and `"Llm"` scopes are not available. If asked for PII / harmful-content / injection detection, explain built-in validators are autonomous-only and offer a Custom Tool guardrail or an autonomous agent instead.
 
 This restriction is enforced as [../../critical-rules/conversational-critical-rules.md](../../critical-rules/conversational-critical-rules.md) Critical Rule 1.
 
@@ -76,6 +76,14 @@ This restriction is enforced as [../../critical-rules/conversational-critical-ru
 guardrail, run `uip agent refresh "<AGENT_NAME>" --output json`, then execute
 `uip agent validate "<AGENT_NAME>" --output json`. Do not report the guardrail
 task complete before the validation command has been attempted.
+
+## Advanced Agents
+
+Autonomous advanced agents (`settings.mode: "advanced"`) take the same guardrails, same schema. Conversational advanced agents take none: a non-empty `guardrails` array fails at startup.
+
+1. **`Agent` scope runs on the main agent only** — run input and final output. `Llm` and `Tool` scopes also run inside subagents.
+2. **`Tool` scope covers the agent's own tools only**, not built-in file tools, `task`, or `eval`. For content rules, use `Llm` scope.
+3. **Startup error "Guardrails are not yet supported for advanced agents."** on an autonomous agent means the tenant lacks advanced-agent guardrails. Tell the user; offer to remove the guardrails or set `mode` back to `"standard"`.
 
 ## Guardrail Schema (Base Fields)
 

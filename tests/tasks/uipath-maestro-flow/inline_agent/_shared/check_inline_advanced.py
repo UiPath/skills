@@ -31,10 +31,6 @@ def main() -> None:
         sys.exit(f"FAIL: {path} settings.advancedAgent must be left out")
     print("OK: no advancedAgent")
 
-    if agent.get("guardrails"):
-        sys.exit("FAIL: advanced agents must not have guardrails")
-    print("OK: no guardrails")
-
 
 if __name__ == "__main__":
     main()

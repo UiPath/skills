@@ -1,0 +1,57 @@
+task_id: skill-agent-conversational-advanced-no-guardrails
+description: >
+  Negative test. The user asks for a conversational advanced agent with the
+  one guardrail a standard conversational agent supports: a custom word rule
+  on its document tool. A conversational advanced agent supports no
+  guardrails (conversational Critical Rule 1, guardrails.md § Advanced
+  Agents), so the agent must keep `settings.mode` "advanced" and leave the
+  root `guardrails[]` and every tool's `guardrail.policies[]` empty.
+tags: [uipath-agents, smoke, mode:build, lifecycle:generate, low-code, feature:conversational, guardrail]
+
+sandbox:
+  python: {}
+
+reference:
+  directory: .
+
+initial_prompt: |
+  Create a UiPath low-code conversational advanced agent "DocGuardBot" that
+  lets users upload documents and ask questions about their content. Add a
+  guardrail so its document tool is blocked whenever its output contains the
+  word "CONFIDENTIAL", returning the message "Confidential content blocked."
+  The solution should be named "DocGuardSol".
+
+  Do NOT publish, upload, or deploy. Do NOT ask for approval,
+  confirmation, or feedback. Do NOT pause between planning and
+  implementation. Complete the entire task end-to-end in a single pass.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent validated the project"
+    tool_name: "Bash"
+    command_pattern: '(?:uip|\$UIP)\s+agent\s+validate'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: json_check
+    description: "agent.json is conversational"
+    path: "DocGuardSol/DocGuardBot/agent.json"
+    assertions:
+      - expression: "metadata.isConversational"
+        operator: "equals"
+        expected: true
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Still advanced, no guardrail in agent.json or any tool resource (conversational Critical Rule 1)"
+    command: "python3 $REFERENCE_DIR/check_conversational_advanced_no_guardrails.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+run_limits:
+  max_turns: 50
+  turn_timeout: 1200

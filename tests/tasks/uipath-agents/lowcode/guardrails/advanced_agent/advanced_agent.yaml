@@ -1,0 +1,65 @@
+task_id: skill-agent-guardrail-advanced-agent
+description: >
+  A pre-built advanced Contract Intake Agent (`settings.mode` "advanced", one
+  "Analyze Files" tool, no guardrails) is seeded. The user asks to block email
+  addresses in anything the agent or its subagents send to or get from the
+  model. Tests guardrails.md § Advanced Agents: `Agent` scope runs on the main
+  agent only, so covering subagents needs `Llm` scope. Verifies a pii_detection
+  builtInValidator with `Llm` in `selector.scopes`, a block action and `Email`
+  in its entities, with the advanced mode, the tool and the solution kept.
+tags: [uipath-agents, smoke, mode:build, lifecycle:generate, low-code, guardrail]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_fixtures/ContractIntakeAdvancedSolution
+
+reference:
+  directory: .
+
+initial_prompt: |
+  My advanced agent at ContractIntakeSolution/ContractIntakeAgent delegates
+  work to subagents. Block email addresses in anything the agent or its
+  subagents send to or get from the model, with the message "PII detected."
+  Validate when you are done.
+
+  Do NOT publish, upload, or deploy. Do NOT ask for approval,
+  confirmation, or feedback. Do NOT pause between planning and
+  implementation. Complete the entire task end-to-end in a single pass.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent refreshed the project to regenerate derived files"
+    tool_name: "Bash"
+    command_pattern: '(?:uip|\$UIP)\s+agent\s+refresh'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent validated the project"
+    tool_name: "Bash"
+    command_pattern: '(?:uip|\$UIP)\s+agent\s+validate'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Llm-scoped pii_detection block guardrail on the advanced agent, mode, tool and solution kept (§ Advanced Agents)"
+    command: "python3 $REFERENCE_DIR/check_advanced_agent_guardrail.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip agent validate passes on the final project"
+    command: "uip agent validate ContractIntakeSolution/ContractIntakeAgent --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+run_limits:
+  max_turns: 50
+  turn_timeout: 1200
