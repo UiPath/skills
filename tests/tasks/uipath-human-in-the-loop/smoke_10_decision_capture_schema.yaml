@@ -42,27 +42,27 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "the toggle's decision inputs are present: proposedOutcome, proposedBy, involvement, nextTimeOptions, conditionOptions"
-    command: "python3 -c \"import json,sys; i=json.load(open('action-schema.json'))['inputs']['properties']; sys.exit(0 if all(k in i for k in ['proposedOutcome','proposedBy','involvement','nextTimeOptions','conditionOptions']) else 1)\""
+    description: "reasoning is one inOut object with decision, reasons and fields, and the cost center stays an inOut under its own name"
+    command: "python3 -c \"import json,sys; io=json.load(open('action-schema.json'))['inOuts']['properties']; r=io.get('reasoning',{}); p=r.get('properties',{}); sys.exit(0 if r.get('type')=='object' and all(k in p for k in ['decision','reasons','fields']) and any('cost' in k.lower() for k in io) else 1)\""
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "the decision carries proposed, final, proposedBy, rationale, tags and guidance"
+    command: "python3 -c \"import json,sys; d=json.load(open('action-schema.json'))['inOuts']['properties']['reasoning']['properties']['decision'].get('properties',{}); sys.exit(0 if all(k in d for k in ['proposed','final','proposedBy','rationale','tags','guidance']) else 1)\""
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "each reason carries text, supports, evidence and criticality, with no weight"
+    command: "python3 -c \"import json,sys; p=json.load(open('action-schema.json'))['inOuts']['properties']['reasoning']['properties']['reasons'].get('items',{}).get('properties',{}); sys.exit(0 if all(k in p for k in ['text','supports','evidence','criticality']) and 'weight' not in p and 'proposedWeight' not in p else 1)\""
     timeout: 10
     expected_exit_code: 0
     weight: 2.5
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "the reasons are an inOut with a weight, a source and a not-relevant why per item, and the cost center stays an inOut under its own name"
-    command: "python3 -c \"import json,sys; io=json.load(open('action-schema.json'))['inOuts']['properties']; props=io.get('reasons',{}).get('items',{}).get('properties',{}); sys.exit(0 if all(k in props for k in ['weight','proposedWeight','source','notRelevantWhy']) and any('cost' in k.lower() for k in io) else 1)\""
-    timeout: 10
-    expected_exit_code: 0
-    weight: 3.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "the final details follow the decision: a fields inOut whose items carry byDecision and value"
-    command: "python3 -c \"import json,sys; io=json.load(open('action-schema.json'))['inOuts']['properties']; p=io.get('fields',{}).get('items',{}).get('properties',{}); sys.exit(0 if 'byDecision' in p and 'value' in p else 1)\""
-    timeout: 10
-    expected_exit_code: 0
-    weight: 3.0
     pass_threshold: 1.0
 
   - type: run_command
@@ -74,8 +74,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "the capture is outputs: rationaleText, decidingReasons, nextTimeScope, changes and record, with record rows carrying howMuch and lookedAt"
-    command: "python3 -c \"import json,sys; o=json.load(open('action-schema.json'))['outputs']['properties']; r=o.get('record',{}).get('items',{}).get('properties',{}); sys.exit(0 if all(k in o for k in ['rationaleText','decidingReasons','nextTimeScope','changes','record']) and 'howMuch' in r and 'lookedAt' in r else 1)\""
+    description: "the quiet record is an output whose rows carry howMuch and lookedAt"
+    command: "python3 -c \"import json,sys; o=json.load(open('action-schema.json'))['outputs']['properties']; r=o.get('record',{}).get('items',{}).get('properties',{}); sys.exit(0 if 'howMuch' in r and 'lookedAt' in r else 1)\""
     timeout: 10
     expected_exit_code: 0
     weight: 2.5
