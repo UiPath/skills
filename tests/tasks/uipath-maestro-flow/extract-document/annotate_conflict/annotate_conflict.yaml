@@ -82,7 +82,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "attribution, the annotation keys and manifest.json were left as downloaded"
+    description: "manifest.json and the annotation keys were left as downloaded; attribution stays true to output"
     command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py untouched
     expected_exit_code: 0
     weight: 1.0
