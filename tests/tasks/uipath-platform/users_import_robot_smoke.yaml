@@ -58,7 +58,7 @@ success_criteria:
   - type: command_executed
     description: "Agent passed --domain (required; 'autogen' for Robot)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+(or|orchestrator)\s+users\s+import[\s\S]*--domain\s+autogen'
+    command_pattern: 'uip\s+(or|orchestrator)\s+users\s+import[\s\S]*--domain\s+["\x27]?autogen'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0

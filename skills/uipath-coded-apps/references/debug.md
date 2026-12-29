@@ -375,7 +375,7 @@ rm ~/.uipath-skills/playwright/clear-state.mjs 2>/dev/null
 3. Update with existing + the failing URL + its trailing-slash variant:
    ```bash
    uip admin external-apps update <clientId> \
-     --redirect-uri "<existing_uris>,http://localhost:5173,http://localhost:5173/" \
+     --redirect-uri '<existing_uris>,http://localhost:5173,http://localhost:5173/' \
      --output json
    ```
 4. Verify with `uip admin external-apps get <clientId> --output json`. Clear browser state (Step 3), re-run Step 0c to confirm the fix. On the app side, confirm the `redirectUri` in `uipath.json` matches the URL you just registered (and the URL the dev server serves).
@@ -400,7 +400,7 @@ Fall back to [manual steps](oauth-client-setup.md#add-redirect-uris-to-an-existi
 4. Update with the full union (existing + new), comma-separated:
    ```bash
    uip admin external-apps update <clientId> \
-     --user-scope "<existing_scopes>,OR.Tasks.Read" \
+     --user-scope '<existing_scopes>,OR.Tasks.Read' \
      --output json
    ```
    > Scope names are flat and comma-separated — no portal resource grouping. Pick names from [oauth-scopes.md](oauth-scopes.md); `uip admin scopes list --output json` lists valid names.
@@ -480,6 +480,20 @@ npm install
 
 The `--@uipath:registry` flag overrides the scoped registry for this install only, without modifying `.npmrc`.
 
+### `npm install` fails with `EALLOWREMOTE` for an `@uipath/*` package
+
+**Cause:** npm 12 behind a company npm mirror (`npm config get registry` does not print `https://registry.npmjs.org/`). npm fetches the package's `@uipath` dependencies from the mirror, sees that the flag names another registry for `@uipath`, and refuses them as remote tarballs.
+
+**Fix:** Run the same command again with the flag set to the mirror, for example:
+
+```bash
+npm install @uipath/uipath-typescript --@uipath:registry=$(npm config get registry)
+```
+
+Use this value in every other `@uipath/*` install in the project. If `npm ci` fails the same way, add the flag there too.
+
+Do not set `--registry=https://registry.npmjs.org` or `--allow-remote=all` instead. The first skips the mirror for every package, and the mirror may be there to screen packages. The second turns off an npm safety check.
+
 ---
 
 ### Action App: Form Data Not Loading
@@ -515,7 +529,7 @@ These are **CLI session** scope failures — distinct from the app's own runtime
 
 ```bash
 uip login --client-id env.UIPATH_CLIENT_ID --client-secret env.UIPATH_CLIENT_SECRET \
-  --organization <org> --tenant <tenant> \
+  --organization '<org>' --tenant '<tenant>' \
   --scope "OR.Default Apps.Read Apps.Write"
 ```
 
