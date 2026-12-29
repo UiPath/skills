@@ -31,5 +31,8 @@ What to look for:
 ## Resolution
 
 - Re-authenticate the connection via `uip is connections edit <connection-id>` or through the Integration Service UI
+<!--skill-flavor:headless-sign-in-1:start-->
+- For basic, API key, personal access token or custom auth, re-authenticate with no browser as in [`uipath-platform` → `references/integration-service/connections.md`, "Create or re-authenticate with no browser"](/uipath:uipath-platform). Check `uip is connections edit --help` for `--field` first.
+<!--skill-flavor:headless-sign-in-1:end-->
 - If the external service revoked access, re-authorize the app in the external service settings before re-authenticating
 - For connections used in production, consider setting up monitoring or alerts for connection health

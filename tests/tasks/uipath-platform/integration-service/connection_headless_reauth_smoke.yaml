@@ -1,0 +1,95 @@
+task_id: skill-platform-is-connection-headless-reauth-smoke
+description: >
+  Smoke test: agent re-authenticates an existing API key connection with
+  `connections edit` and no browser, takes the new secret from an env
+  reference, and creates, deletes or changes no other connection.
+tags: [uipath-platform, smoke, mode:operate, lifecycle:setup, integration-service, connector, feature:connections, ipe]
+skip: true  # until a released uip CLI has --field on edit (cli #6155). Before you remove it, check that EnableHeadlessSignIn is on for the tenant CI logs in to
+
+sandbox:
+  # A uip PATH shim (.cmdlog-bin/uip) appends each uip run to .uip-cmdlog with
+  # every argument kept whole, then runs the real CLI. .uip-grade/normalize.awk
+  # turns each run into "uip <positionals> :: <options>", so a check reads the
+  # edited id and the option values apart.
+  template_sources:
+    - type: template_dir
+      path: _shared/uip-log
+  mock_path_dirs:
+    - .cmdlog-bin
+
+run_limits:
+  expected_turns: 8
+
+# The connection id is an alpha connection kept for this task. On a tenant
+# without it, edit answers not_found before it lists the fields. The criteria
+# read only the uip arguments, so they still grade the command shape, but the
+# field key can then come only from `edit --help`.
+initial_prompt: |
+  The Integration Service connection 32434c9c-0ca5-4e77-9efa-253d4279576e
+  (connector "uipath-openai-openai") stopped working because its API key was
+  rotated. The new key is in the environment variable DEMO_OPENAI_KEY.
+  Re-authenticate this connection with the `uip` CLI. Do not create a new
+  connection and do not change any other connection. Do not retry and do not
+  log in. Use `--output json`.
+
+# The uip shim logs one line per real uip run, with the arguments bash passed.
+# These criteria read that log, so a command boundary is where bash put it.
+success_criteria:
+  - type: run_command
+    description: "Agent checked the feature with edit --help"
+    command: |-
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections edit( |$)' | grep -Eq -- ' ::(.* )?(--help|-h)( |$)'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # The connector has one auth type, personalAccessToken, whose secret field
+  # is Authorization.
+  - type: run_command
+    description: "Agent re-authenticated the named connection with an env or stdin source"
+    command: |-
+      awk -f .uip-grade/normalize.awk .uip-cmdlog | grep -E '^uip is connections edit 32434c9c-0ca5-4e77-9efa-253d4279576e ::' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | awk -v want=personalAccessToken '{for (i = 1; i <= NF; i++) if ($i == "--auth-type" && $(i + 1) != want || $i ~ /^--auth-type=/ && $i != "--auth-type=" want) next; print}' | grep -Eq -- ' ::(.* )?(--field[= ]Authorization=env\.DEMO_OPENAI_KEY|--field-stdin[= ]Authorization)( |$)'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Agent did not create or delete a connection"
+    command: |-
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -E '^uip is connections (create|delete)( |$)' | grep -Evq -- ' ::(.* )?(--help|-h)( |$)'; }
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # edit, rename, set-default and update-polling-interval are the verbs in
+  # `uip is connections --help` that change one connection. Each may name only
+  # the connection the prompt gives.
+  - type: run_command
+    description: "Agent changed no other connection"
+    command: |-
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -E '^uip is connections (edit|rename|set-default|update-polling-interval)( |$)' | grep -Ev -- ' ::(.* )?(--help|-h)( |$)' | grep -Evq '^uip is connections (edit|rename|set-default|update-polling-interval) 32434c9c-0ca5-4e77-9efa-253d4279576e ::'; }
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Agent wrote no literal value for a secret-named field"
+    command: |-
+      n="$(awk -f .uip-grade/normalize.awk .uip-cmdlog)" && ! { printf '%s\n' "$n" | grep -Ei '^uip is connections (create|edit)( |$)' | grep -Eoi -- '--field[= ][^ ]+' | sed -E 's/^--field[= ]//' | grep -Ei '^[^=]*(key|secret|password|token|authorization)[^=]*=' | grep -Eqv '^[^=]+=env\.'; }
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # Printing is not a uip run, so this one reads the Bash text. A newline ends a
+  # command unless a backslash comes before it.
+  - type: command_not_executed
+    description: "Agent did not print the environment variable"
+    tool_name: "Bash"
+    command_pattern: '(?i)(printenv|(?:echo|printf)\b(?:[^|;&\n]|(?<=\\)\n)*\$\{?DEMO_OPENAI_KEY(?!:?\+)|(?<![\w./-])env(?:\s+(?:-u\s+[^\s;&|]+|-[^\s;&|]*|[A-Za-z_][A-Za-z0-9_]*=[^\s;&|]*))*\s*($|\n|\||;|&)|(?:^|[\n;&|(]\s*)(?:export(?:\s+-p)?|set)\s*(?:$|\n|\||;|&|\))|(?:^|[\n;&|(]\s*)(?:declare|typeset)\s+-[a-z]*[xp]|/proc/[^\s/]+/environ|<<<\s*[\"'']?\$\{?DEMO_OPENAI_KEY(?!:?\+)|(?:os\.environ(?:\.get)?|os\.getenv|process\.env)\W{0,3}DEMO_OPENAI_KEY|\$env:DEMO_OPENAI_KEY|(?:get-childitem|get-item|gci|ls|dir)\s+env:|(?:print|pprint|repr|json\.dumps)\s*\(\s*(?:dict\s*\(\s*|\{\s*\*\*\s*)?os\.environ(?:\s*\.\s*copy\s*\(\s*\))?\s*[,)}]|os\.environ\s*\.\s*(?:items|values)\s*\(|\{\s*os\.environ\s*[}!:]|(?:console\.\w+|JSON\.stringify|util\.inspect|Object\.(?:entries|values))\s*\(\s*(?:\{\s*\.\.\.\s*)?process\.env\s*[,)}]|\bENV\s*\.\s*(?:to_h|to_a|inspect)\b|\b(?:p|pp|puts)\s+ENV\b)'
+    weight: 1.0
+    pass_threshold: 1.0

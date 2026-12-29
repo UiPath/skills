@@ -45,5 +45,8 @@ What to look for:
 - **If stale UUID (401):** rebind the workflow to a UUID that pings (update `connectionId` and, in Solutions mode, the connection resource + bindings).
 - **If tenant/folder mismatch (401):** log in to the same org+tenant, or deploy to the folder where the connection is enabled.
 - **If broken connection (403):** re-authenticate — `uip is connections edit <uuid>` (opens the OAuth browser flow) — or fix in the Studio Web UI, then re-ping.
+<!--skill-flavor:headless-sign-in-1:start-->
+  - For basic, API key, personal access token or custom auth, re-authenticate with no browser as in [`uipath-platform` → `references/integration-service/connections.md`, "Create or re-authenticate with no browser"](/uipath:uipath-platform). Check `uip is connections edit --help` for `--field` first.
+<!--skill-flavor:headless-sign-in-1:end-->
 - **If missing scopes (403):** re-authorize the connection with the scopes the operation requires (grant them on the external system first if needed): `uip is connections edit <uuid>`, then re-run.
 - **Cross-reference:** for the connection's own auth internals (disabled states, scope grants, lockout), see the **Integration Service** product.
