@@ -20,6 +20,21 @@
     check_ontology.py fieldtype <SOLUTION_DIR> <ENTITY> <FIELD:TYPE…>
                                                        offline: each FIELD of the built entity has display type TYPE
                                                        (File, ChoiceSetSingle, Relationship, Basic…)
+    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND|TERM@Class.field=VALUE|key@Class…>
+                                                       offline: `uip ont operations list` shows each OPERATION with
+                                                       KIND (READ, WRITE) and state current, the ontology's zip holds
+                                                       <NAME>.d.ts and operations/<OPERATION>.ts, no source has an
+                                                       import or an export besides the default one, the shapes file in
+                                                       the zip gives Class.field each ont: TERM (filter, required,
+                                                       sort, group, aggregate, writable) with VALUE among its values,
+                                                       and for key@Class the mapping in the zip has a field of Class
+                                                       that reads the column its s names, which filters with "="
+    check_ontology.py oprun <SOLUTION_DIR> <NAME> <OPERATION> <INPUT_JSON> <RECORDS_FILE> <FIELD> <KEY_FIELD> <KEY…>
+                                                       offline: a mock run of the READ OPERATION over the records in
+                                                       RECORDS_FILE (in a copy of the solution, each record given a
+                                                       value for its object's key field) issues a statement
+                                                       whose WHERE tests FIELD and returns exactly the rows whose
+                                                       KEY_FIELD is one of the KEYs
 
 Exit 0 on pass; exit 1 prints the reason. UIP_CLI overrides the `uip` binary (a JS entry point runs with node).
 """
@@ -27,8 +42,11 @@ Exit 0 on pass; exit 1 prints the reason. UIP_CLI overrides the `uip` binary (a 
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 
 GUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -78,6 +96,7 @@ def artifact_files(workdir: Path, name: str) -> list[tuple[Path, str]]:
         if path.is_file():
             files.append((path, kind))
     files += [(p, "constraints") for p in sorted(workdir.glob(f"{name}-constraints*.ttl"))]
+    files += [(p, "constraints") for p in sorted(workdir.glob(f"{name}-shapes.ttl"))]
     return files
 
 
@@ -229,7 +248,148 @@ def check_choiceset(solution: Path, choice_set: str, expected: list[str]):
     print(f"OK: {choice_set} holds {', '.join(expected)}")
 
 
+def shape_terms(shapes: str) -> dict[str, dict[str, set[str]]]:
+    """The values of each `ont:` term by `Class.field`, from the property blocks of a shapes file:
+    `sh:property [ sh:path :SalesOrder.status ; ont:filter ( "=" "IN" ) ]`.
+
+    `ont:` is the platform namespace `https://ontology.uipath.com/ont#`, written with the prefix or in full."""
+    found: dict[str, dict[str, set[str]]] = {}
+    for block in re.findall(r"\[([^\[\]]*)\]", shapes):
+        path = re.search(r"sh:path\s+(?:[\w-]*:|<[^>]*#)([A-Za-z_][\w.-]*?)>?\s*(?:;|$)", block)
+        if path is None:
+            continue
+        terms = found.setdefault(path.group(1), {})
+        for term, value in re.findall(r"(?:\bont:|<https://ontology\.uipath\.com/ont#)(\w+)>?\s+(\([^)]*\)|[^\s;]+)",
+                                      block):
+            terms.setdefault(term, set()).update(re.findall(r'"([^"]*)"', value) or [value])
+    return found
+
+
+def mapping_keys(mapping: str) -> dict[str, str]:
+    """Each mapped class's key field: the field whose `po` entry reads the one column its `s` names."""
+    keys: dict[str, str] = {}
+    for cls, block in re.findall(r"^  ([A-Za-z_][\w-]*):[ \t]*\n((?:(?:    .*)?\n)*)", mapping + "\n", re.M):
+        subject = re.search(r"^    s:\s*\S*?((?:\$\(\w+\)[^\s$]*)+)\s*$", block, re.M)
+        columns = re.findall(r"\$\((\w+)\)", subject.group(1)) if subject else []
+        if len(columns) != 1:
+            continue
+        read = re.search(r"\[\s*\S*?" + re.escape(cls) + r"\.([\w-]+)\s*,\s*\$\(" + columns[0] + r"\)\s*[,\]]", block)
+        if read:
+            keys[cls] = read.group(1)
+    return keys
+
+
+def zip_texts(solution: Path, name: str) -> tuple[Path, dict[str, str]]:
+    """The ontology's one zip under resources/files/ontology, and the text of each entry."""
+    zips = sorted((solution / "resources/files/ontology").glob(f"{name}*.zip"))
+    if len(zips) != 1:
+        fail(f"expected one {name} zip under resources/files/ontology, found {[z.name for z in zips]}")
+    with zipfile.ZipFile(zips[0]) as z:
+        return zips[0], {n: z.read(n).decode(errors="replace") for n in z.namelist()}
+
+
+def check_operations(solution: Path, name: str, wanted: list[str]):
+    listed = uip("ont", "operations", "list", "--ontology", name, "--local", "--solution-folder", str(solution))
+    rows = {field(r, "name"): r for r in listed.get("Data") or [] if isinstance(r, dict)}
+    if listed.get("Result") != "Success":
+        fail(f"operations list: {json.dumps(listed)[:2000]}")
+    path, texts = zip_texts(solution, name)
+    entries = set(texts)
+    shapes = next((texts[n] for n in sorted(entries) if n.endswith("-shapes.ttl")), "")
+    mapping = next((texts[n] for n in sorted(entries) if n.endswith((".yarrrml.yml", ".yarrrml.yaml"))), "")
+    if f"{name}.d.ts" not in entries:
+        fail(f"{path.name} has no {name}.d.ts: {sorted(entries)}")
+    annotations = [w for w in wanted if "@" in w]
+    wanted = [w for w in wanted if "@" not in w]
+    for item in wanted:
+        operation, _, kind = item.partition(":")
+        row = rows.get(operation)
+        if row is None or field(row, "kind") != kind or field(row, "state") != "current":
+            fail(f"{operation}: expected {kind} and state current, got {row}")
+        if f"operations/{operation}.ts" not in entries:
+            fail(f"{path.name} has no operations/{operation}.ts: {sorted(entries)}")
+    for source in sorted((solution / "ontology" / name / "operations").glob("*.ts")):
+        text = source.read_text()
+        for line in re.findall(r"^\s*import\b.*$", text, re.M):
+            fail(f"{source.name} has an import, which an operation refuses: {line.strip()}")
+        for line in re.findall(r"^\s*export\s+(?!default\b).*$", text, re.M):
+            fail(f"{source.name} exports more than the default operation: {line.strip()}")
+    terms = shape_terms(shapes)
+    keys = mapping_keys(mapping)
+    for item in annotations:
+        term, _, rest = item.partition("@")
+        if term == "key":
+            key = keys.get(rest)
+            if key is None:
+                fail(f"the mapping in the zip gives {rest} no key: no field reads the column its s names")
+            if "=" not in terms.get(f"{rest}.{key}", {}).get("filter", set()):
+                fail(f'the shapes file in the zip gives the key {rest}.{key} no ont:filter with "="')
+            continue
+        target, _, value = rest.partition("=")
+        if value not in terms.get(target, {}).get(term, set()):
+            fail(f"the shapes file in the zip has no ont:{term} with {value} on {target}")
+    print(f"OK: {', '.join(wanted)} are current and packaged in {path.name}"
+          + (f"; the shapes file and mapping give {', '.join(annotations)}" if annotations else ""))
+
+
+def where_clause(sql: str) -> str:
+    """The text of a statement's WHERE, up to its ORDER BY, GROUP BY or LIMIT; empty when it has none."""
+    found = re.search(r"\bwhere\b(.*?)(?=\border\s+by\b|\bgroup\s+by\b|\blimit\b|$)", sql, re.I | re.S)
+    return found.group(1) if found else ""
+
+
+def check_oprun(solution: Path, name: str, operation: str, input_json: str, records: Path, column: str,
+                key_field: str, expected: list[str]):
+    try:
+        json.loads(input_json)
+        json.loads(records.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        fail(f"input or records are not valid JSON: {error}")
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / solution.name
+        shutil.copytree(solution, copy)
+        workspace = copy / "ontology" / name
+        if not workspace.is_dir():
+            fail(f"{workspace} does not exist")
+        rows = json.loads(records.read_text())
+        mapping = ""
+        if list((copy / "resources/files/ontology").glob(f"{name}*.zip")):
+            mapping = next((t for n, t in zip_texts(copy, name)[1].items()
+                            if n.endswith((".yarrrml.yml", ".yarrrml.yaml"))), "")
+        keys = mapping_keys(mapping)
+        for cls, key in keys.items():
+            for index, row in enumerate(rows.get(cls) or [], start=1):
+                if isinstance(row, dict):
+                    row.setdefault(key, f"{cls}-{index}")
+        (workspace / "sample-records.json").write_text(json.dumps(rows))
+        run = uip("ont", "operations", "run", operation, "--ontology", name, "--local", "--solution-folder", str(copy),
+                  "--input", input_json)
+    data = run.get("Data") or {}
+    if run.get("Result") != "Success":
+        fail(f"operations run {operation}: {json.dumps(run)[:2000]}")
+    statements = [s for s in field(data, "statements") or [] if isinstance(s, dict)]
+    if not any(re.search(rf"\b{re.escape(column)}\b", where_clause(str(field(s, "sql") or ""))) for s in statements):
+        fail(f"no statement of {operation} filters on {column} in its WHERE: {json.dumps(statements)[:2000]}")
+    result = field(data, "result")
+    if not isinstance(result, list):
+        fail(f"{operation} did not return rows: {json.dumps(result)[:1000]}")
+    got = sorted(str(field(r, key_field)) for r in result if isinstance(r, dict))
+    if got != sorted(expected):
+        fail(f"{operation} {input_json} returned {key_field} {got}, expected {sorted(expected)}")
+    print(f"OK: {operation} {input_json} filters on {column} and returns {key_field} {', '.join(got)}")
+
+
 def main():
+    if sys.argv[1:2] == ["oprun"]:
+        if len(sys.argv) < 10:
+            fail(__doc__)
+        solution, name, operation, input_json, records, column, key_field = sys.argv[2:9]
+        check_oprun(Path(solution).resolve(), name, operation, input_json, Path(records).resolve(), column,
+                    key_field, sys.argv[9:])
+        return
+    if len(sys.argv) >= 5 and sys.argv[1] == "operations":
+        check_operations(Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4:])
+        return
     if len(sys.argv) >= 4 and sys.argv[1] == "classes":
         folder, name, rest = Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4:]
         count = None

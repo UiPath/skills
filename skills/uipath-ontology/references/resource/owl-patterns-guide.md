@@ -57,15 +57,21 @@ A syntax check alone does not catch these — forbidden constructs parse cleanly
 - `ObjectOneOf` / `DataOneOf`
 - `ObjectUnionOf` / `DataUnionOf`
 - `ObjectHasSelf`
-- `FunctionalObjectProperty` / `FunctionalDataProperty` / `InverseFunctionalObjectProperty`
+- `FunctionalDataProperty`
 - `TransitiveObjectProperty`
 - `HasKey`
 - Negative assertions
 
-**Express cardinality constraints in annotation text instead:**
+A required field, a value list, a length or a range for operations goes in the shapes file ([below](#field-metadata-for-operations)). Everything else that is not QL-expressible goes in annotation text:
 ```text
 AnnotationAssertion(rdfs:comment :placedBy "Each sales order is placed by exactly one customer. 'Exactly one' is QL-inexpressible as an axiom; recorded here.")
 ```
+
+---
+
+## Field metadata for operations
+
+The schema states no field metadata for operations. `uip ont files add` generates `<name>.d.ts` from the schema, the shapes file and the mapping: the shapes file says what each field holds and allows ([shacl-patterns-guide.md](shacl-patterns-guide.md#the-shapes-file)), and the mapping gives each object its key and writes ([mapping-yarrrml-guide.md](mapping-yarrrml-guide.md#keys-and-writes)). The schema declares every field an operation uses, the key field included, with its `DataPropertyRange`, label and comment. Never write `ont:` annotations (`ont:key`, `ont:filter`, `ont:writable` and the others), `DatatypeRestriction`, `DataOneOf` or `DataMinCardinality` into the schema: the type generator reads past them with a note.
 
 ---
 
@@ -79,7 +85,7 @@ Follow the structure of the real artifact files:
 4. **`#### Object Properties ####`** section — for each: `AnnotationAssertion(rdfs:label)`, `AnnotationAssertion(rdfs:comment)`, domain, range, then `InverseObjectProperties` / `SubObjectPropertyOf` if applicable
 5. **`#### Data Properties ####`** section — for each: `AnnotationAssertion(rdfs:label)`, `AnnotationAssertion(rdfs:comment)`, domain, range
 6. **`#### Classes ####`** section — per class: `AnnotationAssertion(:domain)`, `AnnotationAssertion(rdfs:label)`, `AnnotationAssertion(rdfs:comment)` (grain first), then `skos:altLabel` synonyms if any
-7. `SubClassOf(...)` restriction axioms last (existential and inheritance only)
+7. `SubClassOf(...)` axioms last (existential, inheritance and required-field axioms)
 
 ---
 
@@ -192,6 +198,8 @@ AnnotationAssertion(rdfs:comment :SalesOrder.orderDate "The date and time the or
 ```text
 AnnotationAssertion(rdfs:comment :SalesOrder.status "Values of choice set OrderStatus: 'Open' | 'Shipped' | 'Cancelled' (case-sensitive; copy exactly).")
 ```
+
+When an operation sets or filters the field with a constant, also list the values with `sh:in` in the field's shape ([shacl-patterns-guide.md](shacl-patterns-guide.md#the-shapes-file)); the range stays `xsd:string`.
 
 **Code list** — cryptic codes with meanings + phrase-to-code bridge:
 ```text

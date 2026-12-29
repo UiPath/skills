@@ -73,6 +73,31 @@ The viewer shows each class with the icon of the system its values come from. It
 - A federated entity over a **connector source** is keyed by the connector object's primary-key field, not by `$(Id)`: `ont:Invoice/$(invoiceId)`. Use the same column its joins target as `str2`. A federated entity over local native sources only keeps `$(Id)`.
 - Field names are case-sensitive.
 
+### Keys and writes
+
+Operations take each object's key and writes from the mapping. Write these only when the user asks for an operation that writes the object.
+
+- **The key** is the field whose `po` entry reads the column `s` names. For a Data Fabric entity that column is `Id`, so the key is a field the schema declares for it, mapped `[ont:<ClassName>.<keyProp>, $(Id)]`, such as `[ont:SalesOrder.salesOrderId, $(Id)]`. Its shape gives it `sh:minCount 1` and `ont:filter ( "=" )`, and never `ont:writable`: Data Fabric sets it ([shacl-patterns-guide.md](shacl-patterns-guide.md#the-shapes-file)). For a connector source, the field that already reads the primary-key column is the key.
+- **The writes** are the source's `operations`: any of `select`, `insert`, `update`, `delete`. Without `operations`, an insert and an update follow from the fields the shapes file makes writable, and the object takes no delete. List them when the object takes a delete, or to take fewer writes than its fields allow:
+
+```yaml
+  SalesOrder:
+    sources:
+      - access: datafabric
+        table: SalesOrder
+        referenceFormulation: rr:SQL2008
+        operations: [select, update]
+    s: ont:SalesOrder/$(Id)
+    po:
+      - [a, ont:SalesOrder]
+      - [ont:SalesOrder.salesOrderId, $(Id)]
+      - [ont:SalesOrder.orderNumber, $(orderNumber)]
+      - [ont:SalesOrder.status, $(status), xsd:string]
+```
+
+- An object with no field reading the `s` column, or whose `s` names several columns, takes no write; the generated declarations' notes name it. Never change `s` to make a write fit.
+- `Id` is otherwise not modelled ([artifacts-guide.md](artifacts-guide.md#entity-backed-facts)); the key field is the one place it appears, as a read-only field.
+
 ### Property-object pairs (`po:`)
 
 **Type** (required in every mapping block):

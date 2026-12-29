@@ -1,0 +1,17 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.10.0",
+  "SolutionId": "1f03093d-95ea-428b-a727-54b3a0eaa774",
+  "Projects": [
+    {
+      "Type": "Entity",
+      "ProjectRelativePath": "Customer/project.uiproj",
+      "Id": "774bbb27-e515-446a-a3cc-a0eb6bc96ed0"
+    },
+    {
+      "Type": "Entity",
+      "ProjectRelativePath": "SalesOrder/project.uiproj",
+      "Id": "fb72657a-60d8-452e-b23f-824221441834"
+    }
+  ]
+}
