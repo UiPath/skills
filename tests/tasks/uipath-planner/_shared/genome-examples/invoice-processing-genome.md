@@ -86,10 +86,10 @@ Legend: ⏰ time trigger · 🔔 queue trigger · no mark: invoked by another co
 
 ## Open Decisions
 
-1. What makes an invoice unique in the intake queue? (reading; answered by: whoever knows the process; reading: the mail ID, since every item carries `MailId` and a failed item cites it, and no other reference is given) — Platform Dependencies, Queues, and the `AP_InvoiceIntake` rows of components 1 and 2
-2. How many times does Orchestrator retry a failed intake queue item? (run behaviour; answered by: the process owner; recommended: retries every failed item twice, as Handoffs row 1 states; builds now: two retries) — Platform Dependencies, Queues, and the `AP_InvoiceIntake` rows of components 1 and 2
-3. What are the two intake triggers called, and does intake run on a schedule as well as a queue trigger? (reading; answered by: whoever knows the process; reading: a 15-minute schedule named AP intake schedule and a queue trigger named AP intake queue trigger, since the description names neither) — Platform Dependencies, Triggers
-4. How many runners do the two intake triggers use? (reading; answered by: whoever knows the process; reading: one runner for the schedule and the platform default for the queue trigger, since none is stated) — Platform Dependencies, Triggers
+- **D1.** What makes an invoice unique in the intake queue? (reading; answered by: whoever knows the process; reading: the mail ID, since every item carries `MailId` and a failed item cites it, and no other reference is given) — Platform Dependencies, Queues, and the `AP_InvoiceIntake` rows of components 1 and 2
+- **D2.** How many times does Orchestrator retry a failed intake queue item? (run behaviour; answered by: the process owner; recommended: retries every failed item twice, as Handoffs row 1 states; builds now: two retries) — Platform Dependencies, Queues, and the `AP_InvoiceIntake` rows of components 1 and 2
+- **D3.** What are the two intake triggers called, and does intake run on a schedule as well as a queue trigger? (reading; answered by: whoever knows the process; reading: a 15-minute schedule named AP intake schedule and a queue trigger named AP intake queue trigger, since the description names neither) — Platform Dependencies, Triggers
+- **D4.** How many runners do the two intake triggers use? (reading; answered by: whoever knows the process; reading: one runner for the schedule and the platform default for the queue trigger, since none is stated) — Platform Dependencies, Triggers
 
 ## Components
 

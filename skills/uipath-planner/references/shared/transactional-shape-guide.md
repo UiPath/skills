@@ -18,7 +18,7 @@ The division is a decision like any other (rule 8): the writer proposes the one 
 
 One `### Flow N` block per flow, numbered in the order the items first arise, even when there is only one, preceded by the `**Flows:**` line where there are several (`**Flows:** Flow 1 — {unit}: component {p} → component {c} (Handoffs row {n}); Flow 2 — …; chains: component {c} consumes Flow 1 and produces Flow 2; independent: {Flow k}.`). **A decided flow is the five lines of the [template](../../assets/templates/genome-template.md)**: unit of work, `Decided:`, step groups, outcomes, traceability. What Error Handling and Business Rules state is named there, never repeated.
 
-Two tables join them only where they are needed. **As-is**, in an extracted genome whose source holds what the four lines leave out (coordination between runs, state kept per item, several item kinds):
+Two tables join them only where they are needed. **As-is**, in an extracted genome whose source holds what the five lines leave out (coordination between runs, state kept per item, several item kinds):
 
 | Aspect | As-is |
 |---|---|

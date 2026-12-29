@@ -472,7 +472,7 @@ def test_an_entry_in_no_form_is_told_where_a_settled_one_stands(check):
 def test_a_component_s_mark_may_not_name_a_decision_its_process_has_taken(tmp_path):
     process = linked_tree(tmp_path)
     text = process.read_text(encoding="utf-8")
-    entry = re.search(r"^1\. .*\n", section_of(text, "Open Decisions"), re.M).group(0)
+    entry = re.search(r"^- \*\*D1\.\*\* .*\n", section_of(text, "Open Decisions"), re.M).group(0)
     decided = "## Decided\n\n| # | Date | Decision | By | Why |\n|---|---|---|---|---|\n| D1 | 2026-12-02 | The mail ID makes an invoice unique. | the process owner | |\n\n"
     process.write_text(text.replace(entry, "", 1).replace("*[Inferred: D1]*", "the mail ID (D1)").replace("## Components", decided + "## Components", 1), encoding="utf-8")
     out = run_process(process)[1]

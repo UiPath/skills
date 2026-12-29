@@ -386,6 +386,10 @@ export function sectionBody(text, heading) {
   return m ? m[1] : "";
 }
 
+/** The body of Open Decisions, each entry as `3. …` whether the genome writes it so or as `- **D3.** …`, which keeps its
+ * number in a Markdown viewer once entries before it have left the list. */
+const decisionsBody = (text) => sectionBody(text, "Open Decisions").replace(/^- \*\*D(\d+)\.\*\* /gm, "$1. ");
+
 function complexityOf(text) {
   const m = sectionBody(text, "Complexity").match(/\b(simple|medium|complex)\b/i);
   return m ? m[1].toLowerCase() : null;
@@ -641,7 +645,7 @@ const requiredSections = (sections, part) => sections.filter((s) => !OPTIONAL_SE
  * and the rows of its Decided. */
 export function openDecisions(text) {
   const entries = new Map();
-  for (const [, num, entry] of sectionBody(text, "Open Decisions").matchAll(/^(\d+)\. (.*)$/gm)) {
+  for (const [, num, entry] of decisionsBody(text).matchAll(/^(\d+)\. (.*)$/gm)) {
     const status = DECIDED_ENTRY.test(entry) ? "decided" : WITHDRAWN_ENTRY.test(entry) ? "withdrawn" : OPEN_ENTRY.test(entry) ? "open" : "malformed";
     entries.set(Number(num), status);
   }
@@ -652,7 +656,7 @@ export function openDecisions(text) {
 }
 
 /** [number, entry] of the Open Decisions entries nobody has answered, the SDD Build Assumptions left out. */
-const unanswered = (text) => [...sectionBody(text, "Open Decisions").matchAll(/^(\d+)\. (.*)$/gm)].map(([, n, entry]) => [n, entry])
+const unanswered = (text) => [...decisionsBody(text).matchAll(/^(\d+)\. (.*)$/gm)].map(([, n, entry]) => [n, entry])
   .filter(([, entry]) => !DECIDED_ENTRY.test(entry) && !WITHDRAWN_ENTRY.test(entry) && OPEN_ENTRY.test(entry) && !BUILD_ASSUMPTION.test(entry));
 
 /** An open entry's tier. */
@@ -715,7 +719,7 @@ function checkDecided(text, r) {
  * `process D<n>` mark is checked only when the process genome's entries are known (the component is checked through its
  * process genome). */
 function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new Set(), component = true) {
-  const section = sectionBody(text, "Open Decisions");
+  const section = decisionsBody(text);
   const entries = openDecisions(text);
   const numbers = [...section.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
   if (section.trim() && !numbers.length && !section.includes(NO_DECISIONS)) r.strict("Open Decisions: neither numbered entries nor the stub line");
@@ -834,7 +838,7 @@ export function misplacedItems(sddText, genomeText) {
   }
   if (!items.size) return [];
   const wanted = [];
-  for (const [, n, question, tier] of sectionBody(genomeText, "Open Decisions").matchAll(OPEN_QUESTION)) {
+  for (const [, n, question, tier] of decisionsBody(genomeText).matchAll(OPEN_QUESTION)) {
     if (tier !== "reading") wanted.push([`D${n}`, question]);
   }
   for (const [, n, question] of sectionBody(genomeText, "Configuration Questions").matchAll(CONFIGURATION_QUESTION)) wanted.push([`CQ${n}`, question]);

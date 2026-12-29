@@ -115,7 +115,7 @@ Criterion 8 tests what the genome describes until Open Decisions entry 1 is answ
 **Open Decisions** are the choices nobody has made yet. This is the section to read most carefully:
 
 ```text
-1. When one of the kept currencies is absent from the published file (the ECB has suspended a currency before), what is sent? (business outcome; answered by: the process owner; builds now: the rates e-mail with the currencies found, plus a line naming each absent currency; instead: the missing-rates notice, as if the day's rates were not published; instead: the rates e-mail with the absent currency's row reading "not published") — step 4, Keep the four currencies
+- **D1.** When one of the kept currencies is absent from the published file (the ECB has suspended a currency before), what is sent? (business outcome; answered by: the process owner; builds now: the rates e-mail with the currencies found, plus a line naming each absent currency; instead: the missing-rates notice, as if the day's rates were not published; instead: the rates e-mail with the absent currency's row reading "not published") — step 4, Keep the four currencies
 ```
 
 Read an entry in four pieces:

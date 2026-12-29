@@ -94,7 +94,7 @@ The automation maintains a lightweight state file tracking the last known missio
 
 ## Open Decisions
 
-1. How many runners does the 3-minute schedule use? (reading; answered by: whoever knows the process; reading: one runner, since each run is one poll and one decision; the description does not state it) — Platform Dependencies, Triggers
+- **D1.** How many runners does the 3-minute schedule use? (reading; answered by: whoever knows the process; reading: one runner, since each run is one poll and one decision; the description does not state it) — Platform Dependencies, Triggers
 
 ## Components
 

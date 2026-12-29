@@ -102,12 +102,12 @@ No business rules beyond the Workflow substeps.
 
 ## Open Decisions
 
-1. Who is this automation for? (reading; answered by: whoever knows the process; reading: a Trailhead learner or a demonstration of browser automation on Lightning, since the source project does not say) — Overview
-2. Does the contact form opened from the account's page link the contact to Get Cloudy, and does Save & New keep that link? (reading; answered by: the Salesforce org's owner; reading: yes to both, since the run never enters the account in the form and Salesforce behaviour is not in the project) — step 4, substeps a and c
-3. Which Log a Call button does the run click on Leung Chan's page, given that the tab still holds a hidden one from the account page? (reading; answered by: the Salesforce org's owner; reading: the visible button on the contact's page, since the hidden copy would fail the step or log the call on the account; the project cannot show this offline) — step 6, substep b; Error Handling, step 6; Source Map
-4. What happens when the browser is not signed in to the org? (reading; answered by: the environment's owners; reading: the first action of step 3 finds no tab and the job ends faulted after its 30-second search, since the sign-in page lies outside the org's Lightning address) — Error Handling, step 2
-5. What happens when a failed run is rerun, given the org's duplicate rules? (reading; answered by: the Salesforce org's owner; reading: the rerun creates another Get Cloudy account and new contacts, and the org's duplicate rules may warn or block, since the project holds no duplicate handling) — Error Handling
-6. How does a target that is not found self-heal? (reading; answered by: the environment's owners; reading: it follows the job's Healing Agent setting in Orchestrator, since the project sets none) — Error Handling
+- **D1.** Who is this automation for? (reading; answered by: whoever knows the process; reading: a Trailhead learner or a demonstration of browser automation on Lightning, since the source project does not say) — Overview
+- **D2.** Does the contact form opened from the account's page link the contact to Get Cloudy, and does Save & New keep that link? (reading; answered by: the Salesforce org's owner; reading: yes to both, since the run never enters the account in the form and Salesforce behaviour is not in the project) — step 4, substeps a and c
+- **D3.** Which Log a Call button does the run click on Leung Chan's page, given that the tab still holds a hidden one from the account page? (reading; answered by: the Salesforce org's owner; reading: the visible button on the contact's page, since the hidden copy would fail the step or log the call on the account; the project cannot show this offline) — step 6, substep b; Error Handling, step 6; Source Map
+- **D4.** What happens when the browser is not signed in to the org? (reading; answered by: the environment's owners; reading: the first action of step 3 finds no tab and the job ends faulted after its 30-second search, since the sign-in page lies outside the org's Lightning address) — Error Handling, step 2
+- **D5.** What happens when a failed run is rerun, given the org's duplicate rules? (reading; answered by: the Salesforce org's owner; reading: the rerun creates another Get Cloudy account and new contacts, and the org's duplicate rules may warn or block, since the project holds no duplicate handling) — Error Handling
+- **D6.** How does a target that is not found self-heal? (reading; answered by: the environment's owners; reading: it follows the job's Healing Agent setting in Orchestrator, since the project sets none) — Error Handling
 
 ## Decided
 

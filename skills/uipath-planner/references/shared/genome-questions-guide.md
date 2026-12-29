@@ -60,7 +60,7 @@ A value a Configuration Question asks is that question, never an entry. Points o
 
 Every open entry is named where the genome states its point: a marked line (`*[Inferred: D3]*`), a defect's `(ruling open: D3)`, a defect index row or a Source Map row (`(D3)`), or, for a process genome's entry, a component's `process D3`. An entry nothing in the genome names is no question about it, and is not written.
 
-A number is given once, across both sections, and never reused, so it stays the one every SDD and answer cites (`D3`); a new point takes the next free one. An entry that is settled leaves Open Decisions and becomes a row of Decided.
+A number is given once, across both sections, and never reused, so it stays the one every SDD and answer cites (`D3`); a new point takes the next free one. An open entry carries it in its own line, `- **D3.** {question}? (…)`, since a plain list is counted anew by whatever displays it once an entry before has left. An entry that is settled leaves Open Decisions and becomes a row of Decided.
 
 ### Decided
 

@@ -72,7 +72,7 @@ A question keeps its number for as long as the genome lives: one the genome no l
 
 ## Open Decisions
 
-Every point the genome leaves to a person, one numbered entry each: a component's points in its genome, those spanning components in the process genome. Open Decisions holds the open ones, `({tier}; answered by: {role}; …)`; an answered one is a row of Decided under the same number (`D3`), beside the choices the writer and earlier builds took. The tiers:
+Every point the genome leaves to a person, one entry each, by its number (`- **D3.** …` or `3. …`): a component's points in its genome, those spanning components in the process genome. Open Decisions holds the open ones, `({tier}; answered by: {role}; …)`; an answered one is a row of Decided under the same number (`D3`), beside the choices the writer and earlier builds took. The tiers:
 - **business outcome:** what is written to a system of record, sent and to whom, which item is worked, skipped, charged or paid, the amount an outcome rests on;
 - **run behaviour:** how a run counts, retries, recovers, stops, logs or reports;
 - **reading:** an inferred point with no outcome of its own;
@@ -182,7 +182,7 @@ Where the genome and the source disagree, the build follows the source, with the
 
 ## Source Defects
 
-An extracted genome states a source's defect at the step, rule or handler where the behaviour lives, as `**Source defect:** {what the source does} … Evident intent: {what it was meant to do}`. A process genome indexes every component's defects under its Error Handling (`Defect | Component step | Rebuild follows`), and the defect's Source Map row names the objects and lines that prove it.
+An extracted genome states a source's defect at the step, rule or handler where the behaviour lives, as `**Source defect:** {what the source does} … Evident intent: {what it was meant to do}`. A process genome indexes every component's defects under Differences from the Source (`Defect | Component step | Rebuild follows`), and the defect's Source Map row names the objects and lines that prove it.
 
 - The index row's Rebuild follows cell, or the step, decides which behaviour the rebuild follows. Where neither says, the rebuild follows the evident intent when the source states that intent. When only the step's purpose shows it (the intent marked `*[Inferred]*`), the genome describes the source's behaviour, and its entry holds the build until the user rules; a `User ruling ({date}): …` at the step, cited by the index row's Rebuild follows cell, decides.
 - A defect whose result only the source runtime's internals reproduce cannot be carried: the rebuild follows the evident intent.

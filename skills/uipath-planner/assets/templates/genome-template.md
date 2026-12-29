@@ -84,12 +84,18 @@
 - **Different:** {what the new automation does otherwise} (D{n})
 - **Not rebuilt:** {what is left out} (D{n})
 
+{A process genome, a row for each known mistake of the source, in place of a line above:}
+
+| Defect | Component step | Rebuild follows |
+|---|---|---|
+| {the mistake in a few words} | {component #} Step {N} | {what the source evidently meant / what it does / the user's ruling}: {what the rebuild does} (D{n}) |
+
 ## Open Decisions
 
-1. {The decision as a question}? ({business outcome}; answered by: {the process owner}; builds now: {what the genome describes}; instead: {the other option}) — step {N}, {step name}
-2. {The point as a question}? ({run behaviour}; answered by: {the process owner}; recommended: {the evident intent, in words}; builds now: {the source's behaviour}) — step {N}, {step name}
-3. {The reading as a question}? ({reading}; answered by: {whoever knows the process}; reading: {what the genome takes it to be, and why it is inferred}) — step {N}, {step name}
-4. {What to supply}? ({material}; answered by: {whoever holds the source}; until answered: {a placeholder, a stop}) — step {N}, {step name}
+- **D{n}.** {The decision as a question}? ({business outcome}; answered by: {the process owner}; builds now: {what the genome describes}; instead: {the other option}) — step {N}, {step name}
+- **D{n}.** {The point as a question}? ({run behaviour}; answered by: {the process owner}; recommended: {the evident intent, in words}; builds now: {the source's behaviour}) — step {N}, {step name}
+- **D{n}.** {The reading as a question}? ({reading}; answered by: {whoever knows the process}; reading: {what the genome takes it to be, and why it is inferred}) — step {N}, {step name}
+- **D{n}.** {What to supply}? ({material}; answered by: {whoever holds the source}; until answered: {a placeholder, a stop}) — step {N}, {step name}
 
 *Stub: "No open decisions."*
 

@@ -82,7 +82,7 @@ When the classification confidence falls below a configurable threshold, the aut
 
 ## Open Decisions
 
-1. How is the main workflow started? (reading; answered by: whoever knows the process; reading: another automation or a person calls it with a document path, since it has no trigger of its own and none is described) — Interface
+- **D1.** How is the main workflow started? (reading; answered by: whoever knows the process; reading: another automation or a person calls it with a document path, since it has no trigger of its own and none is described) — Interface
 
 ## Components
 
