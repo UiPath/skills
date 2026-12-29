@@ -182,42 +182,55 @@ flowchart TD
 
 ## 4. Business Rules
 
-<!-- Extraction, classification, homes and the coverage check: [Business Rules Guide](../../references/design/business-rules-guide.md). This table holds validation rules only; decision and reasoning rules fill the two subsections below.
-     - Every §5 output field has at least one validation row: the PDD's rule, or the format its example values imply marked `[DEFAULT]` — never an unmarked pattern the source does not support.
+<!-- Extraction, classification, homes and the coverage check: [Business Rules Guide](../../references/design/business-rules-guide.md). Two subsections: Deterministic Decisions (the validation table and the rule blocks) and Rules That Need Reasoning. A behaviour rule — what the process does when a condition holds — is written on the §3 step or §8 exception row that applies it, opening `BR-12: <the rule>`, and has no table here. -->
+
+### Deterministic Decisions
+
+<!-- Every deterministic rule with a fixed answer lives here: the Validation Rules table, then one block per rule project. Classification and homes: business-rules-guide.md § 1. Empty: keep both subsections with their `None.` lines. -->
+
+#### Validation Rules
+
+<!-- - Every §5 output field has at least one validation row: the PDD's rule, or the format its example values imply marked `[DEFAULT]` — never an unmarked pattern the source does not support.
      - Validation is the tightest shape the PDD supports: regex, length range, type, or allowed values.
-     - Every validation rule with a value in §10 Canonical Test Case becomes a test assertion, with the extracted values, never invented ones. -->
+     - Every validation rule with a value in §10 Canonical Test Case becomes a test assertion, with the extracted values, never invented ones.
+     - Empty: `None. No rule checks a value's form.` -->
 
 | ID | Rule Name | Description | Trigger Condition | Validation (regex / range / type / allowed values) | Affected Steps |
 |---|---|---|---|---|---|
 | <BR_ID> | <RULE_NAME> | <DESCRIPTION> | <WHEN_DOES_IT_APPLY> | <REGEX_OR_RANGE_OR_TYPE_OR_ENUM> | <STEP_NUMBERS> |
 
-### Decisions
-
-<!-- references/design/business-rules-guide.md → § 2. Runs in: the Business Rules project and the step that calls it; coded logic or a lookup only when Business Rules is ruled out. Empty: `None. No rule decides an outcome.` -->
-
 #### Rule: <RULE_NAME>
+
+<!-- references/design/business-rules-guide.md → § 2. Runs in: the Business Rules project and the step that calls it; coded logic or a lookup only when Business Rules is ruled out. Empty: `None. No rule decides an outcome.`
+     One block per rule project — one project per rule, whatever the number of decisions in it. This heading is the anchor §7's `Source` cell links to, so it is the rule project's name (business-rules-guide.md § 2b).
+     Ids run `DD1`, `DD2`, `DD3`, … in ONE sequence across the whole document: they never restart in this block, and a formula decision takes the next id of the same sequence rather than a series of its own. `D<n>` is an Action Required SME item and is never a decision's id.
+     The entry point `/<file>.dmn#decision_<id>` and the reader path `=result.<decisionName>.<columnName>` are NOT written here: they live once, in §7's rule-bindings comment (business-rules-guide.md § 2d). -->
 
 | Id | Decision | Reads | Output |
 |---|---|---|---|
-| <DT1_OR_F1> | <DECISION_NAME> | <INPUTS_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+| <DD_ID> | <DECISION_NAME> | <INPUTS_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
 
-##### DT1 — <DECISION_NAME>
-**Hit policy:** <UNIQUE / FIRST / COLLECT>
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
-**Runs in:** <STEP_NUMBER_AND_LOGIC>
-**Authority:** <POLICY_AND_WHAT_IT_GOVERNS, or omit>
+##### DD1 — <DECISION_NAME>
+- **Hit policy:** <UNIQUE / FIRST / COLLECT>
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
+- **Runs in:** <STEP_NUMBER_AND_LOGIC>
+- **Authority:** <POLICY_AND_WHAT_IT_GOVERNS, or omit>
+
+<details><summary>Decision table — <ROW_COUNT> rows</summary>
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
 | 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
 
-##### F1 — <DECISION_NAME>
-**Formula:** `<FEEL_EXPRESSION>`
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE>)
-**Runs in:** <STEP_NUMBER_AND_LOGIC>
-**Rule:** <BR_ID>: <THE_RULE>
+</details>
+
+##### DD2 — <DECISION_NAME>
+- **Formula:** `<FEEL_EXPRESSION>`
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE>)
+- **Runs in:** <STEP_NUMBER_AND_LOGIC>
+- **Rule:** <BR_ID>: <THE_RULE>
 
 ### Rules That Need Reasoning
 
@@ -336,6 +349,19 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 | Model / Project | Document Class | Field | Type | Read By | Review Below |
 |---|---|---|---|---|---|
 | `<IXP_PROJECT_NAME>` | <CLASS> | <FIELD> | <TYPE> | `<STEP>` | <CUT_OFF> |
+
+### Business Rules Projects
+
+<!-- One row per BusinessRules project of §4, listing the decisions the steps call. One project per rule, whatever the number of decisions in it; it is built by uipath-rules and deployed BEFORE this process, and is also a row of §11 Solution / Project Breakdown with Product `BusinessRules`. OPTIONAL subsection — omit entirely when §4 has no decision (exempt from the template-superset check).
+     GENERATED — `scripts/rule-reuse-block.mjs` writes everything between the markers from each project's `project.uiproj` and `entry-points.json`; never type it. `Project` is the project folder's name character for character: a caller binds by that exact string, and a case difference resolves to no resource. `Decisions` are the ids and names of §4. `Source` links into THIS document, at §4's `#### Rule: <name>` heading — never a filesystem path.
+     The binding facts a caller needs are the `rule-bindings` JSON comment inside the markers, not columns: the project on disk, the `/<file>.dmn#decision_<id>` entry point, the decision-keyed reader path `=result.<decisionName>.<columnName>` and the check verdict. None of them is visible to the build — a wrong name or a wrapper-object read passes validation and fails only at run time — so `scripts/rule-binding-check.mjs` verifies them against the projects, fills `check`, and gates the ready flip. An empty `rule-bindings` list means the build creates the projects. business-rules-guide.md § 2d. -->
+
+<!-- rule-reuse:start -->
+| Project | Decisions | Called from | Source |
+|---|---|---|---|
+| `<PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | <STEP_NUMBERS> | [Rule: <RULE_NAME>](#rule-rule_name) |
+<!-- rule-bindings: [] -->
+<!-- rule-reuse:end -->
 
 ---
 
@@ -719,9 +745,11 @@ flowchart LR
 <!-- Every buildable project in the solution: its product, source repo and Orchestrator folder; RPA run mode: §11 Project Mode Decision. Solution-wide — fill once. One row per project (single row for a single-project solution).
      A rule §4 routes to a BusinessRules project is a row here, Product `BusinessRules` — the planner reads the rule project from this table, so a rule missing here never becomes a `uipath-rules` component. One row per rule, not per decision. -->
 
-| Project | Product (RPA / API / Agent / BusinessRules / …) | GitHub Repository | Folder |
-|---|---|---|---|
-| <PROJECT_NAME> | <PRODUCT> | <GIT_URL_OR_REPO> | <FOLDER_PATH> |
+| Project | Product (RPA / API / Agent / BusinessRules / …) | Source | GitHub Repository | Folder |
+|---|---|---|---|---|
+| <PROJECT_NAME> | <PRODUCT> | <PATH_TO_EXISTING_PROJECT_OR_EMPTY> | <GIT_URL_OR_REPO> | <FOLDER_PATH> |
+
+<!-- Source empty: the build creates the project. Source a path: the project exists and the build copies it in and preserves it, authoring no content; `Project` is that folder's name character for character, because a caller binds by the exact string and a case difference resolves to no resource. For a `BusinessRules` row, the entry point `/<file>.dmn#decision_<id>` and the decision-keyed reader path `=result.<decisionName>.<columnName>` are in §7 Business Rules Projects' `rule-bindings` comment, never in §4. `scripts/rule-binding-check.mjs` verifies both. -->
 
 ### Reusable Components
 

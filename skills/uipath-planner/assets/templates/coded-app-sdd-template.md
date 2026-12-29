@@ -152,7 +152,11 @@ flowchart LR
      - Every subsection but Rules Not Carried stays: an empty one holds its `None.` line.
      - Before the ready flip, `br-coverage.mjs` prints `OK` against the source (business-rules-guide.md § 4. Coverage). -->
 
-### Validation Rules
+### Deterministic Decisions
+
+<!-- Every deterministic rule with a fixed answer lives here: the Validation Rules table, then one block per rule project. Classification and homes: business-rules-guide.md § 1. Empty: keep both subsections with their `None.` lines. -->
+
+#### Validation Rules
 
 <!-- A rule that checks a value's form. Empty: `None. No rule checks a value's form.` -->
 
@@ -160,19 +164,38 @@ flowchart LR
 |---|---|---|---|---|
 | <BR_ID> | <RULE> | <FIELD> | <CHECK> | <PAGE_OR_COMPONENT> |
 
-### Decision Tables
+#### Rule: <RULE_NAME>
 
-<!-- business-rules-guide.md → Decision tables. Runs in: the page, component or backend call that evaluates it. Empty: `None. No rule decides an outcome.` -->
+<!-- business-rules-guide.md → Decision tables. Runs in: the page, component or backend call that evaluates it. Empty: `None. No rule decides an outcome.`
+     One block per rule project — one project per rule, whatever the number of decisions in it. This heading is the anchor §7's `Source` cell links to, so it is the rule project's name (business-rules-guide.md § 2b).
+     Ids run `DD1`, `DD2`, `DD3`, … in ONE sequence across the whole document: they never restart in this block, and a formula decision takes the next id of the same sequence rather than a series of its own. `D<n>` is an Action Required SME item and is never a decision's id.
+     The entry point `/<file>.dmn#decision_<id>` and the reader path `=result.<decisionName>.<columnName>` are NOT written here: they live once, in §7's rule-bindings comment (business-rules-guide.md § 2d). -->
 
-#### DT1 — <DECISION_NAME>
-**Hit policy:** <UNIQUE / FIRST / COLLECT>
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
-**Runs in:** <RUNS_IN>
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| <DD_ID> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+
+##### DD1 — <DECISION_NAME>
+- **Hit policy:** <UNIQUE / FIRST / COLLECT>
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
+- **Runs in:** <RUNS_IN>
+- **Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
+
+<details><summary>Decision table — <ROW_COUNT> rows</summary>
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
 | 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
+
+</details>
+
+##### DD2 — <DECISION_NAME>
+- **Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE>)
+- **Runs in:** <RUNS_IN>
+- **Rule:** <BR_ID>: <THE_RULE_IN_THE_SOURCE'S_WORDS>
 
 ### Rules Applied in the App
 

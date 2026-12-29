@@ -168,7 +168,11 @@ flowchart LR
      - Every subsection but Rules Not Carried stays: an empty one holds its `None.` line.
      - Before the ready flip, `br-coverage.mjs` prints `OK` against the source (business-rules-guide.md § 4. Coverage). -->
 
-### Validation Rules
+### Deterministic Decisions
+
+<!-- Every deterministic rule with a fixed answer lives here: the Validation Rules table, then one block per rule project. Classification and homes: business-rules-guide.md § 1. Empty: keep both subsections with their `None.` lines. -->
+
+#### Validation Rules
 
 <!-- A rule that checks a value's form. Empty: `None. No rule checks a value's form.` -->
 
@@ -176,19 +180,38 @@ flowchart LR
 |---|---|---|---|---|
 | <BR_ID> | <RULE> | <FIELD> | <CHECK> | <NODE_KEY> |
 
-### Decision Tables
+#### Rule: <RULE_NAME>
 
-<!-- business-rules-guide.md → Decision tables. Runs in: the Rule node, its table a row of § Business Rules Projects. Empty: `None. No rule decides an outcome.` -->
+<!-- business-rules-guide.md → Decision tables. Runs in: the Rule node, its table a row of § Business Rules Projects. Empty: `None. No rule decides an outcome.`
+     One block per rule project — one project per rule, whatever the number of decisions in it. This heading is the anchor §7's `Source` cell links to, so it is the rule project's name (business-rules-guide.md § 2b).
+     Ids run `DD1`, `DD2`, `DD3`, … in ONE sequence across the whole document: they never restart in this block, and a formula decision takes the next id of the same sequence rather than a series of its own. `D<n>` is an Action Required SME item and is never a decision's id.
+     The entry point `/<file>.dmn#decision_<id>` and the reader path `=result.<decisionName>.<columnName>` are NOT written here: they live once, in §7's rule-bindings comment (business-rules-guide.md § 2d). -->
 
-#### DT1 — <DECISION_NAME>
-**Hit policy:** <UNIQUE / FIRST / COLLECT>
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
-**Runs in:** <RUNS_IN>
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| <DD_ID> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+
+##### DD1 — <DECISION_NAME>
+- **Hit policy:** <UNIQUE / FIRST / COLLECT>
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
+- **Runs in:** <RUNS_IN>
+- **Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
+
+<details><summary>Decision table — <ROW_COUNT> rows</summary>
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
 | 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
+
+</details>
+
+##### DD2 — <DECISION_NAME>
+- **Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+- **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+- **Output:** `<OUTPUT_NAME>` (<TYPE>)
+- **Runs in:** <RUNS_IN>
+- **Rule:** <BR_ID>: <THE_RULE_IN_THE_SOURCE'S_WORDS>
 
 ### Rules Applied in the Flow
 
@@ -346,9 +369,15 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 <!-- One row per rule project the flow evaluates (§4 Decision Tables), listing the decisions its nodes call: one project per rule, whatever the number of decisions in it, built by uipath-rules and deployed BEFORE the flow, and a row of Solution / Project Breakdown. That a flow node can call one is a Build Assumptions row, with the Coded Function it falls back on. OPTIONAL subsection — omit entirely when no rule is in scope (exempt from the template-superset check). -->
 
-| Rules Project | Decisions | Called From Node |
-|---|---|---|
-| `<RULES_PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | `<NODE_KEYS>` |
+<!-- rule-reuse:start -->
+| Project | Decisions | Called from | Source |
+|---|---|---|---|
+| `<PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | `<NODE_KEYS>` | [Rule: <RULE_NAME>](#rule-rule_name) |
+<!-- rule-bindings: [] -->
+<!-- rule-reuse:end -->
+
+<!-- GENERATED — `scripts/rule-reuse-block.mjs` writes everything between the markers from each project's `project.uiproj` and `entry-points.json`; never type it. `Project` is the project folder's name character for character: a caller binds by that exact string, and a case difference resolves to no resource. `Decisions` are the ids and names of §4. `Source` links into THIS document, at §4's `#### Rule: <name>` heading — never a filesystem path.
+     The binding facts a caller needs are the `rule-bindings` JSON comment inside the markers, not columns: the project on disk, the `/<file>.dmn#decision_<id>` entry point, the decision-keyed reader path `=result.<decisionName>.<columnName>` and the check verdict. None of them is visible to the build — a wrong name or a wrapper-object read passes `check`, `compile` and `validate` and fails only at run time — so `scripts/rule-binding-check.mjs` verifies them against the projects, fills `check`, and gates the ready flip. An empty `rule-bindings` list means the build creates the projects. business-rules-guide.md § 2d. -->
 
 ---
 
