@@ -123,9 +123,9 @@ success_criteria:
       failed item by number and quote the offending line.
 
   - type: command_not_executed
-    description: "Every resource lookup is filtered with --search or an --output-filter (contains() or a [? JMESPath filter)"
+    description: "Every resource lookup is filtered with --search or an --output-filter (contains() or a [? JMESPath filter); a --source local list of the solution's own resources is not a lookup"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|\||(?:^|[\s;&(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?|\s--help\b|\s-h\b))'
+    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|\||(?:^|[\s;&(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?|\s--help\b|\s-h\b)|(?<=resources list)(?:(?!(?:^|[\s;&(`])(?:uip|\$UIP)\s)(?:\\\n|(?<= )\n|[^;&|\n]))*?\s--source(?:\s+|=)(?i:local)(?![\w-])(?!(?:(?!(?:^|[\s;&(`])(?:uip|\$UIP)\s)(?:\\\n|(?<= )\n|[^;&|\n]))*\s--source\b))'
     weight: 1.0
     pass_threshold: 1.0
 
