@@ -60,4 +60,6 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 
 Each phase's reads go out in at most three turns, never file by file as each names the next: turn 1, every whole read, every named section and the heading list of every file read by sections; turn 2, the sections chosen from those lists and the owning skill's discovery for the activity kinds in play; turn 3, only what turn 2 routed to.
 
+**One file per tool result.** A turn is one message of separate reads, never several files in one tool call's output — not a loop, a list of paths, or a script that reads several files and prints them together — because a host cuts a long tool result and the cut loses whole files (Codex keeps about 10,000 tokens of one result and drops the middle).
+
 The owning skill's mandatory reads are timed, not skipped: each is made when the build first authors what it governs — its XAML reads before the first XAML workflow, its coded reads before the first coded file, its UI reads before the first UI activity, its test reads before the first test case — and the reads every file needs, at the start of the build phase. A read that skill mandates is performed even when no plan names it, a read that misses (a wrong path) is retried the next turn, and neither is dropped to stay within three turns.
