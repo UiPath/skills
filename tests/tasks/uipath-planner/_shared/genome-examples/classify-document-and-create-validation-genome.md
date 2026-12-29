@@ -19,9 +19,9 @@ This automation classifies documents using Document Understanding's generative c
 
 When the classification confidence falls below a configurable threshold, the automation creates a validation task in Action Center, suspends execution, and waits for a human reviewer to confirm or correct the classification. High-confidence classifications are accepted automatically. Orchestrator persistence keeps the process state while suspended, and execution resumes when the reviewer completes the task. A document is done when its type is accepted, confirmed or corrected; when the classifier stays unavailable, its job fails.
 
-| Before | During | After |
-|---|---|---|
-| the caller passes the path of one document *[Inferred: D1]* | a reviewer confirms or corrects the type of each low-confidence document in Action Center | the caller takes the type, the confidence and whether a person validated it |
+- **Before:** the caller passes the path of one document *[Inferred: D1]*
+- **During:** a reviewer confirms or corrects the type of each low-confidence document in Action Center
+- **After:** the caller takes the type, the confidence and whether a person validated it
 
 ## Workflow
 

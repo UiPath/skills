@@ -8,7 +8,7 @@ Content rules for the kinds of component and step most automations do not have, 
 
 **The Type column of every test component** reads "Test-case group in project `<ProcessName>.Tests`", and the diagram nests the test components inside a subgraph for the test project.
 
-**Test components** list one numbered step per test case — `N. **Test case: <title>**` — with the case's steps as lettered substeps and its assertions named in them; where the steps stay in the source, one line that says what the case proves. The Source Map's step table then has one row per case.
+**Test components** list one numbered step per test case — `N. **Test case: <title>**` — with the case's steps as lettered substeps and its assertions named in them. The Source Map's step table then has one row per case.
 
 ## Libraries
 

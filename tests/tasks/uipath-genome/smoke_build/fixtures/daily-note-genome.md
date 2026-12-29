@@ -17,9 +17,9 @@
 
 Each weekday morning this automation writes a one-line text note, `Daily note for <business date>`, into a notes folder on the robot, replacing the note of the same date if one is there. It runs unattended, needs no application with a user interface, and succeeds or fails as one run.
 
-| Before | During | After |
-|---|---|---|
-| The weekday time trigger starts the run; no input is supplied | Nobody: the run is unattended | The note file is in the notes folder; no follow-up is named |
+- **Before:** The weekday time trigger starts the run; no input is supplied
+- **During:** Nobody: the run is unattended
+- **After:** The note file is in the notes folder; no follow-up is named
 
 ## Workflow
 

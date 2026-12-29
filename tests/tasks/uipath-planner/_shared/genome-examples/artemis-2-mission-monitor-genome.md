@@ -19,9 +19,9 @@ This automation monitors the live Artemis 2 mission by polling NASA's public API
 
 The automation maintains a lightweight state file tracking the last known mission phase and timestamp so it can distinguish new events from already-reported ones. It runs unattended on an Orchestrator time trigger every 3-5 minutes for the duration of the active mission. A run is done when each new change is either emailed or, when the mail server refuses the email, kept as an unsent file.
 
-| Before | During | After |
-|---|---|---|
-| NASA publishes events, news articles and the mission's phase | nobody: each run is one poll and one decision | the recipients read the alert |
+- **Before:** NASA publishes events, news articles and the mission's phase
+- **During:** nobody: each run is one poll and one decision
+- **After:** the recipients read the alert
 
 ## Workflow
 

@@ -14,9 +14,9 @@
 
 One RPA project, three entry points. The intake entry point runs every 15 minutes, saves new PDF attachments from the AP mailbox to the invoice bucket, and creates one queue item each. The matching entry point, started by the orchestration process, extracts the invoice fields with Document Understanding, reads the PO from SAP, and evaluates the three-way match. The poster, also started by the orchestration process, enters the invoice in SAP and returns the document number.
 
-| Before | During | After |
-|---|---|---|
-| suppliers mail their invoices to the AP mailbox | nobody | a sender whose mail held no PDF reads that no invoice was attached; component 1 takes every result |
+- **Before:** suppliers mail their invoices to the AP mailbox
+- **During:** nobody
+- **After:** a sender whose mail held no PDF reads that no invoice was attached; component 1 takes every result
 
 ## Workflow
 

@@ -114,7 +114,7 @@ State the plan in one message and go on without waiting, unless the reading runs
 | Steps and actions; arguments, schemas, data objects | Workflow with its data annotations; Interface |
 | Conditions, switches, loops, gateways, expressions | Business Rules, Workflow substeps |
 | Try/catch, retry, error ports, boundary events, SLAs, escalations | Error Handling |
-| Applications, connectors, URLs, connection references; human lanes, recipients, assignees | Target Applications, each resolved by the source guide's § Target Resolution; Overview, Before, During, After |
+| Applications, connectors, URLs, connection references; human lanes, recipients, assignees | Target Applications, each resolved by the source guide's § Target Resolution; Overview, Before, During, After, and a row for each person |
 | Calls inside a component; calls, queues, tasks and events across components | Step order; Handoffs |
 | Triggers, schedules, entry points | Workflow step 1; Platform Dependencies' Triggers table; Deployment's Entry points |
 | Queues with their item fields and settings, assets, credentials, buckets, connections, entities | Platform Dependencies, one table per kind; one credential asset per login account a scenario uses |
@@ -216,6 +216,7 @@ The answers are the genome's target design: each kept component's Components row
 **It goes on to the build,** read by one session: once every file is written and before the approval message, an agent that wrote none of it compares the genome with the source: the user approves what stands here, and its writer does not see its own misreading by looking again. It runs on a smaller model of this session's family, but never its smallest; with none between, on this session's own. One agent for each 250 KB or so of renderings, each with whole objects, at most two at once; without subagents, this session does it. The brief names <GENOME_FILES>, <RENDERINGS> with what made them, the pack's source guide, its signal tables, § Expression Translation and § Framework Pitfalls, <WORK_DIR>, and says: "You wrote none of it. What Decided holds is no difference, and neither is how a control is recognised. Correct nothing, ask nobody." Then what it compares, word for word:
 
 - **Source to genome, object by object:** each condition with its boundary, each text, file, setting, failure path and value it stores or hands on has its statement, and the statement says what the source does. What follows is traced to its end: a flag, a message or a status that is set is followed to where it is read, replaced or cleared, also in the objects that called this one, since what an object reports is often not what the run ends with.
+- **Text by text:** every text the objects write, send or compare with, log lines included, searched in the genome with one command. One that is missing is a difference.
 - **Genome to source, statement by statement:** each rests on a rendering or on an answer.
 
 It writes `genome-check.md` in the working folder, a numbered list: each difference with the statement and its file, the object and its line, and what the source does on one real case. What it does with an input it was not written for counts as much as the plain case.

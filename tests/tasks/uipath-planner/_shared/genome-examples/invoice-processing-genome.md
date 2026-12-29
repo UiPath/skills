@@ -19,9 +19,14 @@ Accounts Payable receives roughly 400 supplier invoices a day as PDF attachments
 
 The automated process runs as one long-running BPMN process per invoice. An RPA robot extracts the invoice fields and performs the three-way match. Clean invoices post straight to the ERP. Invoices that fail a rule go to an AI agent that classifies the exception and proposes a resolution; the agent's proposal is confirmed or overridden by an AP clerk in Action Center before posting or rejection. The process is complete when the invoice is either posted with an ERP document number or rejected with a reason sent to the supplier.
 
-| Before | During | After |
+- **Before:** suppliers mail their invoices as PDF attachments to the shared AP mailbox
+- **During:** an AP clerk confirms or overrides the agent's proposal on each exception invoice in Action Center, within 1 business day per task; the AP team lead takes over a task that is late
+- **After:** the supplier of a rejected invoice reads the reason; the AP team lead reads the daily failure digest
+
+| Person | Part | Where they work |
 |---|---|---|
-| suppliers mail their invoices as PDF attachments to the shared AP mailbox | an AP clerk confirms or overrides the agent's proposal on each exception invoice in Action Center, within 1 business day per task; the AP team lead takes over a task that is late | the supplier of a rejected invoice reads the reason; the AP team lead reads the daily failure digest |
+| AP clerk | confirms or overrides the agent's proposal on each exception invoice, within 1 business day per task | Action Center |
+| AP team lead | takes over a task that is late; receives the daily failure digest | Action Center; mail |
 
 ## Process Map
 
@@ -88,11 +93,11 @@ Legend: ⏰ time trigger · 🔔 queue trigger · no mark: invoked by another co
 
 ## Components
 
-| # | Component | Type | Skill | Steps | Notes |
-|---|---|---|---|---|---|
-| 1 | Invoice Orchestration | BPMN process | `uipath-maestro-bpmn` | 1–8: [its genome](invoice-processing-genome/invoice-orchestration-genome.md) | One instance per invoice; sequences extraction, matching, triage, human review, posting. BPMN, not Flow: long-running, with multi-day waits on people |
-| 2 | Invoice Extraction and Matching | RPA process | `uipath-rpa` | 1–9: [its genome](invoice-processing-genome/invoice-extraction-genome.md) | Reads the mailbox, extracts fields with Document Understanding, three-way matches against SAP, posts approved invoices |
-| 3 | Exception Triage Agent | Agent | `uipath-agents` | 1–5: [its genome](invoice-processing-genome/exception-triage-agent-genome.md) | Classifies match failures and proposes a resolution with a confidence score. Advisory only: every proposal is confirmed by an AP clerk |
+| # | Component | Type | Skill | Genome | Summary | Notes |
+|---|---|---|---|---|---|---|
+| 1 | Invoice Orchestration | BPMN process | `uipath-maestro-bpmn` | [invoice-orchestration-genome.md](invoice-processing-genome/invoice-orchestration-genome.md) | One instance per invoice; sequences extraction, matching, triage, human review, posting | BPMN, not Flow: long-running, with multi-day waits on people |
+| 2 | Invoice Extraction and Matching | RPA process | `uipath-rpa` | [invoice-extraction-genome.md](invoice-processing-genome/invoice-extraction-genome.md) | Reads the mailbox, extracts fields with Document Understanding, three-way matches against SAP, posts approved invoices | |
+| 3 | Exception Triage Agent | Agent | `uipath-agents` | [exception-triage-agent-genome.md](invoice-processing-genome/exception-triage-agent-genome.md) | Classifies match failures and proposes a resolution with a confidence score | Advisory only: every proposal is confirmed by an AP clerk |
 
 The BPMN process references the robot's entry point and the agent by name (Handoffs row 1), so the robot and the agent are built first, then the process, then the wiring.
 

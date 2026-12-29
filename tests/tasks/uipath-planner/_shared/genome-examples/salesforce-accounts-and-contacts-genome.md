@@ -19,9 +19,9 @@ Completes the hands-on steps of the Trailhead module "Accounts and Contacts for 
 
 The run starts as a job with no input and works in a browser already signed in to the org. It attaches to the open Salesforce tab, or opens the org's home page when no such tab is open, and never signs in itself. Nothing on screen is confirmed beyond finding the next element. The run writes one log line at its start and one after the last record is saved.
 
-| Before | During | After |
-|---|---|---|
-| someone signs the browser in to the org | nobody | the learner, or the audience of a demonstration, finds the account, its contacts and the call in Salesforce |
+- **Before:** someone signs the browser in to the org
+- **During:** nobody
+- **After:** the learner, or the audience of a demonstration, finds the account, its contacts and the call in Salesforce
 
 ## Workflow
 

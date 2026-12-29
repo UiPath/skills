@@ -14,9 +14,9 @@
 
 Given an invoice record, its discrepancies, and the PO summary, the agent decides whether the mismatch is a correctable data error (wrong PO line, transposed digits, rounding), a commercial dispute that needs a supplier credit note, or a reason to reject. It explains its reasoning in two or three sentences aimed at an AP clerk and reports how confident it is. It never posts, rejects, or contacts anyone.
 
-| Before | During | After |
-|---|---|---|
-| component 1 passes an invoice that failed its match | nobody | an AP clerk reads the proposal and its rationale, and decides |
+- **Before:** component 1 passes an invoice that failed its match
+- **During:** nobody
+- **After:** an AP clerk reads the proposal and its rationale, and decides
 
 ## Workflow
 

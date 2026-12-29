@@ -21,9 +21,9 @@ An invoice ends in one of these ways: filed (approval file and register row), re
 
 It runs unattended on Orchestrator triggers and needs no application with a user interface.
 
-| Before | During | After |
-|---|---|---|
-| Finance drops one CSV export of the day's supplier invoices into the input folder each morning | nobody; it runs unattended | finance reads each invoice's status in the register; the approvers pick up the approval files; finance follows up a rejected or failed invoice |
+- **Before:** Finance drops one CSV export of the day's supplier invoices into the input folder each morning
+- **During:** nobody; it runs unattended
+- **After:** finance reads each invoice's status in the register; the approvers pick up the approval files; finance follows up a rejected or failed invoice
 
 ## Workflow
 
@@ -170,6 +170,7 @@ flowchart TB
 **Decided:** B, one invoice — the SDD §10: InvoiceDispatcher → InvoicePerformer → InvoiceReporter (D1)
 **Step groups:** per item: steps 3–6; per register item: step 7
 **Outcomes:** success: the approval file is written and the invoice handed to the register, the item recorded as done, register row Filed; business exception: the step 4 rule BR-02, no retry, the item recorded with the reason, register row Rejected, the run continues; system exception: every other failure (steps 5 and 7 included), retried 2× (CQ5), then recorded as failed with the reason, the run stops after 3 consecutive (CQ6). Each invoice is traced by the status and history of its queue items under its number, and by its register row.
+**Traceability:** each queue item's status and history per invoice number; one register row per invoice.
 
 ## Deployment
 

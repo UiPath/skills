@@ -24,9 +24,13 @@
 
 {What it is for, who owns it and whom it serves, how often it runs and on how much, what "done" means: every end an item can reach, failures included.}
 
-| Before | During | After |
+- **Before:** {who or what makes each input, and when}
+- **During:** {who is involved while it runs}
+- **After:** {what people do with each result, and with each item it skips, refuses or fails}
+
+| Person | Part | Where they work |
 |---|---|---|
-| {who or what makes each input, and when} | {who is involved while it runs} | {what people do with each result, and with each item it skips, refuses or fails} |
+| {role; a row for each, in a process genome and wherever somebody acts while it runs} | {what they decide, check, supply or receive} | {Action Center, mail, the application} |
 
 ## Workflow
 
@@ -70,7 +74,7 @@
 
 ## Acceptance Criteria
 
-1. Given {a case from the user's files, the source's tests or a rule}, {what the run leaves, exact}
+1. Given {a case from the user's files, the source's tests or a rule}, {what the run leaves, exact} {the rules it rests on, by ID}
 
 ## Differences from the Source
 
@@ -99,7 +103,13 @@
 
 | # | Component | Type | Skill | Steps | Notes |
 |---|---|---|---|---|---|
-| 1 | {name} | {RPA process, library, Flow, BPMN process, agent, API workflow, coded app, …; its template where it has one} | `{uipath-skill}` | {a–b; in a process genome, a markdown link to `{process-slug}-genome/{slug}-genome.md`} | {what it takes over from the source; why this skill, where another was near} |
+| 1 | {name} | {RPA process, library, Flow, BPMN process, agent, API workflow, coded app, …; its template where it has one} | `{uipath-skill}` | {a–b} | {what it takes over from the source; why this skill, where another was near} |
+
+{A process genome, whose steps stand in its components' files:}
+
+| # | Component | Type | Skill | Genome | Summary | Notes |
+|---|---|---|---|---|---|---|
+| 1 | {name} | {as above} | `{uipath-skill}` | {a markdown link to `{process-slug}-genome/{slug}-genome.md`} | {what it does, in one line} | {as above} |
 
 {Several projects: the diagram of the projects, their triggers and the queues between them; in a process genome under the Process Map.}
 
@@ -116,7 +126,7 @@
 
 | Application | Reached by | Notes |
 |---|---|---|
-| {the system's own name, never the service that connects to it} | {screens, a connection, an API} | {read, written or both; UI targets: the environment its pages or targets were seen in} |
+| {the system's own name, never the service that connects to it} | {screens, a connection, an API} | {version and module; read, written or both; UI targets: the environment its pages or targets were seen in} |
 
 ## Platform Dependencies
 
@@ -125,6 +135,8 @@
 *Stub: "No Orchestrator or Integration Service resources required."*
 
 ## Configuration Questions
+
+{A value of the environment (a path, an address, a recipient, the name of a queue or an account) is always asked, and so is a limit, an amount or a count the business sets, with the value given as the default. A new automation that works items one by one asks one constant more: how often a failed item is tried again, and after how many failures in a row the run stops.}
 
 1. {Question}? ({setting | constant}; default: {value})
 
@@ -140,6 +152,7 @@
 **Decided:** {option}, {unit} — {who decided}: {Project} → {Project} (D{n})
 **Step groups:** once per run: steps {n}; per item: steps {p–q}; at the end: steps {r}
 **Outcomes:** success: {what is recorded}; business exception: {the rules by ID}, {effect}; system exception: retried {n}×, the run stops after {m} consecutive
+**Traceability:** {what is recorded per item and where: reference, outcome and reason; the screenshot on a system exception; the summary at the end of a run}
 
 {The option: `A (one robot, no queue)`, `B (one fills a queue, another works it)` or `C (one robot fills and works its own queue)`; only B names its projects. Still undecided, the source's own shape is documented, or the source holds more than these lines (coordination between runs such as a lock, state kept per item, several kinds of item): the tables of the transactional shape guide § Layout.}
 

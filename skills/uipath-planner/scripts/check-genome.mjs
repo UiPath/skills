@@ -250,6 +250,7 @@ export const TEMPLATE_PLACEHOLDERS = [
   ", {effect}",
   "retried {n}",
   "after {m}",
+  "{what is recorded per item and where: reference, outcome and reason; the screenshot on a system exception; the summary at the end of a run}",
   "{steps that read the source and create the items; how often; one source or several; how a second population is prevented — lock, ledger, \"once per date\" — or not}",
   "{steps that work the items; one robot or several; how a robot picks its items — any, by parent, by kind — and in which order}",
   "{where items live today: framework work queue, Orchestrator queue, database table, in-memory list, folder}",

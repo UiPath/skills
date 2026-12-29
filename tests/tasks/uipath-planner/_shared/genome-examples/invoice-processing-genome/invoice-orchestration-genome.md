@@ -14,9 +14,9 @@
 
 Each queue item on the intake queue starts one instance of this process. The instance calls the extraction robot, decides between straight posting and exception handling, involves the triage agent and an AP clerk for exceptions, and ends with a posted ERP document number or a rejection sent to the supplier. Instances live for minutes on the happy path and up to five business days when waiting on humans.
 
-| Before | During | After |
-|---|---|---|
-| component 2 queues the invoice | an AP clerk decides each exception, the team lead a late one | the supplier of a rejected invoice reads the reason |
+- **Before:** component 2 queues the invoice
+- **During:** an AP clerk decides each exception, the team lead a late one
+- **After:** the supplier of a rejected invoice reads the reason
 
 ## Workflow
 

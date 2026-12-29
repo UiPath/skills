@@ -19,9 +19,9 @@ The sales offices drop one CSV export per region into a shared input folder duri
 
 It runs unattended on an Orchestrator time trigger, needs no application with a user interface, and succeeds or fails as one run: either the whole summary is written and every file archived, or the run stops with nothing archived.
 
-| Before | During | After |
-|---|---|---|
-| The sales offices drop one CSV export per region into the input folder during the day | Nobody: the run is unattended | The summary is in the output folder and the files read are in the archive folder. After a stopped run the exports stay in the input folder for the next run. Who reads the summary or follows up a stopped run is not named |
+- **Before:** The sales offices drop one CSV export per region into the input folder during the day
+- **During:** Nobody: the run is unattended
+- **After:** The summary is in the output folder and the files read are in the archive folder. After a stopped run the exports stay in the input folder for the next run. Who reads the summary or follows up a stopped run is not named
 
 ## Workflow
 
