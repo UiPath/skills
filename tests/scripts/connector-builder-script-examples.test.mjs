@@ -14,13 +14,17 @@ const example = (title) => {
 };
 
 const byId = example('By id');
-const helper = byId.slice(byId.indexOf('function pathSegment'));
-// The Download example takes `pathSegment` from the "By id" example.
-const download = `${example('Download')}\n${helper}`;
+const download = example('Download');
+
+// As the runtime has it: an empty segment is kept, so the example has to refuse it.
+const path = (...segments) => {
+  const isSegment = (s) => Number.isFinite(s) || (typeof s === 'string' && s.isWellFormed() && s !== '.' && s !== '..');
+  return segments.every(isSegment) ? segments.map((s) => `/${encodeURIComponent(s)}`).join('') : undefined;
+};
 
 const run = async (code, param, value) => {
   const urls = [];
-  const intsvc = { http: async ({ url }) => (urls.push(url), { ok: true, status: 200 }) };
+  const intsvc = { url: { path }, http: async ({ url }) => (urls.push(url), { ok: true, status: 200 }) };
   const execute = new Function('intsvc', `${code}\nreturn execute;`)(intsvc);
   const { ok, status } = await execute({ request: { query: { [param]: value } } });
   return { ok, status, urls };

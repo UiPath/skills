@@ -85,6 +85,7 @@ Use only what is listed here. Nothing else is available.
 |---|---|
 | `intsvc.http({ method, url, query?, headers?, body?, form? })` | one vendor call, credential injected. Returns `{ ok, status, headers, body }` |
 | `intsvc.connectionConfig.get(key)` | a connection setting. A non-secret key (`base.url`) gives its value; a secret key gives an opaque reference you can send in a call but not read; a key the connection does not have gives `undefined`. Throws only for a key Connection Service owns, or when the proxy could not load the connection's details (`unavailable`). Costs no call |
+| `intsvc.url.path(...segments)` | the vendor path made of these segments, each encoded: `path('contacts', 'a/b')` is `/contacts/a%2Fb`. `undefined` when a segment is missing, `.`, `..`, or not text or a number. An empty segment is **kept**, so check for it first (rule 6). Costs no call |
 | `intsvc.decodePageToken(text)` | reads the `nextPage` token → `{ next, pageSize }`, or `null` |
 | `intsvc.setPaginationHeaders(result, { current, next, pageSize, hasMore })` | writes the paging headers onto `result` |
 
@@ -184,7 +185,7 @@ Await every call. A run allows 4.
    ```bash
    uip is connectors builder activity param list --resource <NAME> --method GETBYID --output json
    ```
-   A name the method does not declare is `undefined` in the script, and the vendor call goes to `/contacts/undefined`. **The script must fail when a path value is empty**: answer a 400 (rule 1) that names the input, before the vendor call, when the value is missing, blank, `.` or `..`. Nothing else catches it. The runtime sends the path as it is, `validate` does not report it, and the vendor often accepts the shorter path:
+   A name the method does not declare is `undefined` in the script, so the script cannot build the path. **Build every path that holds a value with `intsvc.url.path`**, never by hand with a template or `encodeURIComponent`. **The script must fail when a path value is empty**: answer a 400 (rule 1) that names the input, before the vendor call, when the value is missing, blank, `.` or `..`. Nothing else catches an empty one: `intsvc.url.path` keeps it, `validate` does not report it, and the vendor often accepts the shorter path:
 
    | the call, with an empty id | what the vendor can do |
    |---|---|
@@ -193,7 +194,7 @@ Await every call. A run allows 4.
    | `PATCH`, `PUT` or `POST /contacts/` | change many contacts, or create a new one |
    | `GET /orgs//contacts` | answer from another endpoint |
 
-   - `.` and `..` reach another vendor resource with the connection's credential, even when they are encoded.
+   - `intsvc.url.path` refuses a missing value, `.` and `..` (it gives `undefined`), but keeps an empty one. Check for a blank value yourself, before you call it.
    - Check every value in the path, wherever it comes from: the caller, a connection setting (`intsvc.connectionConfig.get` gives `""` for an empty one), or an id read from an earlier answer.
    - Do not put a secret setting in a path: the script gets a reference, so it cannot see that the real value is empty.
    - Do not skip the call and answer success, and do not fall back to the list.
@@ -203,7 +204,7 @@ Await every call. A run allows 4.
 
    | vendor takes | send |
    |---|---|
-   | `/contacts/{id}` | in `url`: `` `/contacts/${pathSegment(query.<ID_PARAM>)}` ``, checked first (`pathSegment` is in "By id" below) |
+   | `/contacts/{id}` | in `url`: `intsvc.url.path('contacts', query.<ID_PARAM>)`, with the checks of "By id" below |
    | `/contacts.info?id=…` | in `query`: `{ id: query.<ID_PARAM> }` |
 7. **Map names in the script.** Read our names, send the vendor's.
 8. **A URL the caller supplies on a second host needs that host declared, and checked.** The proxy confines a script to the connection's origin plus `runtimeMetadata.allowedHosts` in `element.json`, and every allowed host receives the connection's credential. When a script calls an absolute URL the caller supplies (v3 did this with `request_vendor_path: <absolute url>` in a pre-hook; Slack's `response_url` is on `hooks.slack.com`), declare that host in `allowedHosts` and check the URL is `https://<that host>/…` before calling it, answering a 400 otherwise: `/^https:\/\/hooks\.slack\.com\//.test(response_url)`. Do not use `includes` or `endsWith`: `https://evil.com/?hooks.slack.com` and `https://evil.com/hooks.slack.com` pass them.
@@ -220,7 +221,7 @@ Await every call. A run allows 4.
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
-- a value in a vendor URL path goes through `encodeURIComponent`, and a missing or blank one, `.` or `..` is answered with a 400 before the vendor call, so no call can list, change or delete every record (rule 6);
+- a vendor URL path that holds a value is built with `intsvc.url.path`, and a missing or blank one, `.` or `..` is answered with a 400 before the vendor call, so no call can list, change or delete every record (rule 6);
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
 ## Patterns
@@ -230,8 +231,9 @@ Await every call. A run allows 4.
 async function execute(context) {
   const ID_PARAM = 'contactId';   // the name `activity param list --method GETBYID` shows. Not always `id`
   const { [ID_PARAM]: value, ...query } = context.request?.query ?? {};
-  const id = pathSegment(value);
-  if (!id) {
+  const isBlank = typeof value === 'string' && value.trim() === '';
+  const url = isBlank ? undefined : intsvc.url.path('v1', 'contacts', value);
+  if (!url) {
     return {
       ok: false,
       status: 400,
@@ -239,19 +241,8 @@ async function execute(context) {
       body: { message: `${ID_PARAM} is missing or not valid. Pass the id of the contact to read.` },
     };
   }
-  const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${id}`, query });
+  const res = await intsvc.http({ method: 'GET', url, query });
   return res;
-}
-
-// The value encoded for a URL path, or undefined when it cannot be one.
-function pathSegment(value) {
-  const text = typeof value === 'object' ? '' : String(value ?? '');
-  if (['', '.', '..'].includes(text.trim())) return undefined;
-  try {
-    return encodeURIComponent(text);
-  } catch {
-    return undefined;   // text cut in the middle of an emoji cannot be encoded
-  }
 }
 ```
 
@@ -338,8 +329,10 @@ async function execute(context) {
 **Download**
 ```javascript
 async function execute(context) {
-  const id = pathSegment(context.request?.query?.id);   // `id`: this method's declared name (rule 6). Copy `pathSegment` from "By id"
-  if (!id) {
+  const { id } = context.request?.query ?? {};   // `id`: this method's declared name (rule 6)
+  const isBlank = typeof id === 'string' && id.trim() === '';
+  const url = isBlank ? undefined : intsvc.url.path('v1', 'files', id, 'content');
+  if (!url) {
     return {
       ok: false,
       status: 400,
@@ -347,7 +340,7 @@ async function execute(context) {
       body: { message: 'id is missing or not valid. Pass the id of the file to download.' },
     };
   }
-  return await intsvc.http({ method: 'GET', url: `/v1/files/${id}/content` });
+  return await intsvc.http({ method: 'GET', url });
 }
 ```
 - Create the method with `--response-type file` ([v4-flow.md](v4-flow.md) Rule 8), or the output is not a file.
