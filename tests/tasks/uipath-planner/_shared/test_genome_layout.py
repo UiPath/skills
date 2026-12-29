@@ -368,11 +368,11 @@ def test_a_process_genome_has_a_process_map_and_a_file_for_each_component(tmp_pa
     process.write_text(text.replace("## Process Map", "## Workflow", 1), encoding="utf-8")
     assert "missing section '## Process Map'" in run_process(process, "core")[1]
     assert "section '## Workflow' is none of this genome's sections" in run_process(process)[1]
-    process.write_text(re.sub(r"\[its genome\]\([^)]*exception-triage[^)]*\)", "the agent's prompt", text), encoding="utf-8")
+    process.write_text(re.sub(r"\[[^\]]*\]\([^)]*exception-triage[^)]*\)", "the agent's prompt", text), encoding="utf-8")
     assert run_process(process, "core")[0] == 0
     rc, out = run_process(process)
     assert rc == 1 and "Components: 'Exception Triage Agent' links no genome" in out
-    process.write_text(re.sub(r"\[its genome\]\([^)]*\)", "—", text), encoding="utf-8")
+    process.write_text(re.sub(r"\[[^\]]*\]\([^)]*-genome\.md\)", "—", text), encoding="utf-8")
     assert "Components table links no component genome" in run_process(process, "core")[1]
 
 
