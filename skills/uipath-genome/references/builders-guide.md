@@ -38,7 +38,8 @@ in <ROOT>. Work with absolute paths, write nothing outside <ROOT>, and delete no
 file or empty folder at a time, by its name.
 
 Read in two messages: first each file named whole, with one search for the `^##` lines of those named by section (§); then
-those sections, each from its heading to the next one's. Do not open such a file whole: the rest of it is not for you.
+those sections, each from its heading to the next one's. Do not open such a file whole: the rest of it is not for you. Each
+file and section is a read of its own; what comes back with its middle cut out is read again there.
 - <GENOME_MD>, <the file of each project you build>, <the preferences file and the SDD beside it>, <each file of the request
   the automation works with>
 - in <SKILL_DIR>/references/: execution-guide.md, the lines above its § 1, and § 2.2 to § 2.5, which is what you keep to; <no
