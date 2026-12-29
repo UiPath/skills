@@ -40,6 +40,10 @@ Each row of `Data` has `Type`, `Total`, `Connected` and `Available`. Read the ro
 | `Connected` > `0`, `Available` is `0` | **Will queue** | Robots are connected but busy. Jobs start when one frees up. |
 | `Available` > `0` | **Ready** | — |
 
+**Serverless and Automation Cloud rows: read only `Total`.** For a `Serverless`, `ServerlessTestAutomation`, `AutomationCloud` or `AutomationCloudTestAutomation` row, `Total` > `0` means **Ready**. Orchestrator's own Start Job dialog shows only that number for these rows. A serverless machine starts for each job, so Orchestrator never counts its connections. The CLI shows `Connected` and `Available` as `null` on all four rows. Older CLI versions show the raw numbers, which for serverless are `0` however many jobs run. Don't read them as "no robot connected" or "busy". For a serverless row, `Total` is the number of serverless machines in the folder (each counts 1, unless the machine is licensed by slots), not how many jobs can run at once.
+
+**Some jobs need no runtime in the folder.** A folder where every row has `Total` `0` blocks Process jobs. Api and Function jobs still start there: Orchestrator runs them on a serverless machine it picks, unless the job asks for another runtime type. `uip or folders runtimes "<folder>" --process-type Api` (or `Function`) says so on stderr when every row is `0`. ProcessOrchestration jobs and low-code agents need no folder runtime either: Orchestrator picks a machine for ProcessOrchestration jobs, and low-code agents run on the tenant's Agent Service. A coded agent needs a serverless machine in the folder unless the tenant has Orchestrator provision one for agents automatically. An MCP server always needs one.
+
 `uip or sessions unattended list --folder-path "<folder>" --runtime-type <type> --output json` names the machines behind those numbers when the user asks which robot will run it. For a job that stays `Pending`, `uip or jobs get <job-key> --output json` includes the reasons (robot availability, capacity).
 
 ## Offer the Plan
