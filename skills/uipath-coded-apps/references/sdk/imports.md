@@ -43,7 +43,7 @@ Name the exact `since` when the file has it; never silently build a lesser versi
 ## When the SDK has no method
 
 1. Tell the user which capability is missing. Offer what fits: another SDK method, another skill, a process or function the app starts, or a raw call.
-2. Write a raw call only after the user agrees. Use a documented endpoint that is not deprecated, and get the token from `sdk.getValidToken()` before each request.
+2. Write a raw call only after the user agrees. Use a documented endpoint that is not deprecated, and get the token from `sdk.getValidToken()` (SDK 1.8.6 or later) before each request.
 
 Never offer a raw call in a dashboard or a public (no sign-in) app: each supports only its listed SDK calls.
 
