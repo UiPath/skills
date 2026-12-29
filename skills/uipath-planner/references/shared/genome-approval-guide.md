@@ -11,6 +11,7 @@ One message the user can decide from without opening the file:
 - what people do before and after it;
 - a new automation: what it will do on each case the user did not think of; a rebuild: what will differ from today, what is dropped and what stays although it looks wrong;
 - the decisions you took yourself, each with its reason;
+- what the checks left: a `FAIL` that stays, a check that did not run; of another framework's export also what the pack's rendering got wrong or nobody could settle about the old platform, for the pack's owners;
 - each `*[Inferred]*` line: as a question where it decides an outcome or how a run behaves, otherwise as a statement the yes confirms (a purpose, a name, a format).
 
 A build planned for later gets the same message now, while the people who know are at hand. Nothing is built before the yes, and the yes is a reply to this message. A correction is written in and its lines shown again. On the yes, and never before it, write `Approved` in Status, dated and by role, remove the marks the answers settled and move their entries to Decided.

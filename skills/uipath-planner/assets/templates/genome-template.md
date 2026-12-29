@@ -22,7 +22,7 @@
 
 ## Overview
 
-{What it is for, whom it serves, what "done" means: every end an item can reach, failures included.}
+{What it is for, who owns it and whom it serves, how often it runs and on how much, what "done" means: every end an item can reach, failures included.}
 
 | Before | During | After |
 |---|---|---|
@@ -122,7 +122,7 @@
 
 | Application | Reached by | Notes |
 |---|---|---|
-| {name} | {screens, a connection, an API} | {UI targets: the environment its pages or targets were seen in} |
+| {the system's own name, never the service that connects to it} | {screens, a connection, an API} | {read, written or both; UI targets: the environment its pages or targets were seen in} |
 
 ## Platform Dependencies
 
@@ -147,7 +147,7 @@
 **Step groups:** once per run: steps {n}; per item: steps {p–q}; at the end: steps {r}
 **Outcomes:** success: {what is recorded}; business exception: {the rules by ID}, {effect}; system exception: retried {n}×, the run stops after {m} consecutive
 
-{The option: `A (one robot, no queue)`, `B (one fills a queue, another works it)` or `C (one robot fills and works its own queue)`; only B names its projects. Still undecided, or the source's own shape is documented: the tables of the transactional shape guide § Layout.}
+{The option: `A (one robot, no queue)`, `B (one fills a queue, another works it)` or `C (one robot fills and works its own queue)`; only B names its projects. Still undecided, the source's own shape is documented, or the source holds more than these lines (coordination between runs such as a lock, state kept per item, several kinds of item): the tables of the transactional shape guide § Layout.}
 
 ## Interface
 

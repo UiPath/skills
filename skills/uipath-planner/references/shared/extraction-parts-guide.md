@@ -35,10 +35,10 @@ Runs when the extraction guide's sizing (its Step 3) plans parts. Extraction's o
 5. **The ledger** (§ Running in Parts item 3), in the working folder, lists every assigned object with its state (read, steps written or noted, findings verified), and its `Resume` block names the next object. A part that ends before reading all its objects returns the unread ones. The lead agent writes them into the Source Map as a `Not read (run cut short)` row with each object's id and flags the steps they feed `*[Inferred]*`; [partial-re-extraction-guide.md](../extract/partial-re-extraction-guide.md) completes them.
 6. **A part's read plan** (§ Running in Parts item 4).
    - Turn 1:
-     - the brief, the extraction guide, this guide;
+     - the brief, the extraction guide, [source-lines-guide.md](../extract/source-lines-guide.md), this guide, and the preferences file when there is one;
      - the format guide and the genome questions guide (a part writes a component genome, so never the process genome sections guide);
      - the extracted genome guide, the genome template, the [interface guide](genome-interface-guide.md), the source guide as the extraction guide's § Source Guides requires, and for a UiPath source its signals guide of the part's artifact types;
-     - the transactional shape guide when the part's objects show per-item work, and the defect verification guide at the first suspected defect, as [extract-guide.md § Read Plan](../extract/extract-guide.md) opens them.
+     - the transactional shape guide when the part's objects show per-item work, and the defect verification guide at the first suspected defect, and every other guide whose condition the part's objects meet, as [extract-guide.md § Read Plan](../extract/extract-guide.md) opens them.
    - Turn 2: the readings of all the part's objects, in one message.
    - Turn 3: only the direct reads its findings need and the sections a turn-2 read routes to.
 7. **A part verifies its own suspected defects.** It runs the passes of [defect-verification-guide.md § Two passes](defect-verification-guide.md) itself, since it holds the rendering and the direct read is a targeted lookup, and returns the verdicts. A finding on an object another part owns goes to the lead agent as a new finding with its line.
@@ -74,7 +74,7 @@ Before the extraction guide's Step 9 Source Map check and before edits are offer
 
 7. **Rule IDs.** Parts write rules without IDs, unless the source numbers its own. The lead numbers each component's other rules as [genome-format-guide.md § Business Rules](genome-format-guide.md) states: from `BR-01` in Workflow order in a new genome, as rules added later in a partial re-extraction.
 
-Then the extraction guide's Step 9 runs over every file and, in an attended run, its Step 10 questions are asked and the answers edited in. `trace` runs once over the process genome with all its components: what it leaves open belongs to the part that owns those lines, and its `CHECK` file, for a reader, or its `CHANGED` file, for you, holds the lines the process genome's statements rest on and the component lines that changed since the parts' readers judged them. Step 12 closes.
+Then the extraction guide's Step 9 runs over every file and, in an attended run that goes on to the build, its one list of questions is asked (Step 7) and the answers edited in. `trace` runs once over the process genome with all its components: what it leaves open belongs to the part that owns those lines, and its `CHECK` file, for a reader, or its `CHANGED` file, for you, holds the lines the process genome's statements rest on and the component lines that changed since the parts' readers judged them. Step 12 closes.
 
 ## Anti-patterns
 

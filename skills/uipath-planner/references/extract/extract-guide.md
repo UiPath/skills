@@ -34,7 +34,7 @@ A row's files and its command go out in one message.
 | the inventory is printed | two or more projects, or one that § Component Detection splits into several components | [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) |
 | the inventory is printed | it lists test cases that are what the genome documents, a library, a coded app or a business-rule project | [genome-component-kinds-guide.md](../shared/genome-component-kinds-guide.md), the sections of those kinds |
 | the inventory is printed, or later when a line read shows it | per-item work: a `work per item` line that takes or adds queue items, or loops over rows, files or mails; a `Framework/` folder; a work list read; a loop over items a reading holds | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) whole, or, where a loop is all there is, its § Applicability and roles first and the rest once that finds a unit of work; [transactional-cases-guide.md](../shared/transactional-cases-guide.md), the section whose condition that guide states and the source meets |
-| the inventory is printed | a component receives, returns or changes something another reads: every library and every process genome | [genome-interface-guide.md](../shared/genome-interface-guide.md) |
+| the inventory is printed | a component receives, returns or changes something another reads, or starts with a row of data: every library, every test-case group and every process genome | [genome-interface-guide.md](../shared/genome-interface-guide.md) |
 | the inventory is printed | the extraction runs in parts (Step 3) | [extraction-parts-guide.md](../shared/extraction-parts-guide.md) |
 | the inventory is printed | a documentation request, or an extraction in parts | [source-lines-guide.md](source-lines-guide.md) |
 | the source is read | it goes on to the build | [rebuild-questions-guide.md](rebuild-questions-guide.md) |
@@ -46,10 +46,10 @@ A row's files and its command go out in one message.
 | the user names a preferences file | — | the file itself, whole |
 | the reading script does not run (Step 2) | — | [reading-without-the-script-guide.md](reading-without-the-script-guide.md) |
 | an object the plan asked for arrives after the reading (Step 3) | — | [partial-re-extraction-guide.md](partial-re-extraction-guide.md) |
-| the refactor questions (Step 10), before they are asked, or in an unattended run before their answers are written | a refactor, or a part goes to another product than the source guide's § Component Detection gives | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products the Target options name |
+| the refactor questions (Step 10), before they are asked, or in an unattended run before their answers are written | it goes on to the build | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products the Target options name |
 | Step 12 | the request asks for the SDD | [sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md), whose § Read Plan names the rest |
 | Step 12 | the request asks for a PDD | [pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md), whose § Read Plan names the rest |
-| Step 12 | the run is attended and the genome holds open items | [interview-guide.md](../interview/interview-guide.md) § Verb Rules, § Asking, § After Writing and § Where Answers Go; answered, [edit-guide.md](../edit/edit-guide.md) § Edits, § Applying the Answers and § Review after every edit |
+| Step 12 | an attended documentation run, and the genome holds open items | [interview-guide.md](../interview/interview-guide.md) § Verb Rules, § Asking, § After Writing and § Where Answers Go; answered, [edit-guide.md](../edit/edit-guide.md) § Edits, § Applying the Answers and § Review after every edit |
 
 ## Source Guides
 
@@ -66,7 +66,7 @@ Run the source guide's Detection table against the given path. It settles:
 - **Level**, by the projects the rebuild needs ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md)): a solution or multi-project bundle → process genome; a single project or workflow → component genome, unless the source guide's § Component Detection maps its parts to two or more projects.
 - **Missing manifest**: proceed from the artifact files; every value the manifest would have given is `*[Inferred]*`.
 
-**An attended documentation run asks once, in one message, as soon as Step 2 has printed the inventory;** one that goes on to the build asks these points in the one list of Step 7. Each question is skipped where the request or the inventory answers it: the two that take a path are lines of the message, the others one structured prompt. An unattended run takes the last column.
+**An attended documentation run asks once, in one message, as soon as Step 2 has printed the inventory;** one that goes on to the build asks these points in the one list of Step 7, or, read in parts, asks the resources, the preferences file, the folder and where the rebuild runs now, since the parts write by them. Each question is skipped where the request or the inventory answers it: the two that take a path are lines of the message, the others one structured prompt. An unattended run takes the last column.
 
 | Question | Unattended |
 |---|---|
@@ -76,7 +76,7 @@ Run the source guide's Detection table against the given path. It settles:
 | Where the rebuild runs, when the request is a refactor or a migration, or wants an SDD: Automation Cloud, Automation Suite and its version, standalone Orchestrator — unless the deployed state or the request states it. It gates every Target option (Step 10), and Conditions of the Build records it | Unknown: Step 10 offers the source's own product and the targets [platform-availability-guide.md](../shared/platform-availability-guide.md) marks available under every delivery model, and Step 12's closing message asks it |
 | Unused parts, only when the inventory lists some, each by name: "Should the genome also carry the parts of the source nothing uses today — <names> — so the rebuild keeps them for a caller to come?" Options: only what the entry points reach (Recommended; the Source Map names the unused parts, and a partial re-extraction adds any of them later); also the library workflows nothing in the export calls, whose callers may sit outside it; every unused part, also the workflows, pages and helpers no caller invokes | Only what the entry points reach |
 
-Never search for resources or preferences the user did not give. A preferences file is read before Step 4 and applied as [genome-format-guide.md § Design Links](../shared/genome-format-guide.md) states. The deployed state is source, not a related resource: the binding a process overrides is the value that runs.
+Never search for resources or preferences the user did not give. A preferences file is read as soon as it is named, at the latest before anything is written, and applied as [genome-format-guide.md § Design Links](../shared/genome-format-guide.md) states. The deployed state is source, not a related resource: the binding a process overrides is the value that runs.
 
 **Record what the request asks the rebuild to change.** A refactor or migration request that names a change ("move intake to a queue", "replace the website call with an API", "retire the monthly run") is the Source Map's `Requested change` row, in the user's words, each decision mapped to its refactor topic (Step 10). In a documentation genome Workflow, rules and handlers describe the source as it runs today, and Components state the target design. In one that goes on to the build they state what the new automation does, and Differences from the Source names each that changes. The row names every component the change touches and what changes for it — a coordinator that started one intake job now waits for the consumer's items — and nothing else changes. A value the change needs and the source never had (an item retry count once items are split, a new queue's name) is asked, or with nobody to ask a Configuration Question with an `*[Inferred]*` default, in the process genome when several components use it. A change that names a step, queue or system the source does not have is asked once, after the inventory shows it missing, never guessed.
 
@@ -156,7 +156,7 @@ A finding that the source misbehaves is a suspected defect until [defect-verific
 
 ### Step 7 — Ask, and settle the files
 
-**It goes on to the build:** everything the rebuild needs a person for is asked now, in one list, before a genome is written ([rebuild-questions-guide.md](rebuild-questions-guide.md)). An unattended run writes what would be asked as open entries, which hold the build.
+**It goes on to the build:** everything the rebuild needs a person for is asked now, in one list, before the genome is written, or, of a source read in parts, once the parts have written it ([rebuild-questions-guide.md](rebuild-questions-guide.md)). An unattended run writes what would be asked as open entries, which hold the build.
 
 One component is one file; several are the process genome and a file for each ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1a).
 
@@ -189,9 +189,11 @@ Beside the format guides' section rules:
 
 Fill every row [extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md) lists. The call graph gives the source objects; a caller, and a callee that is a step of its own, go to the step's Notes. Every Workflow step has exactly one step-table row, and every source object and data set a row names exists in the source under that name:
 
-- a UiPath source: Step 11's command names each step-table path and data set no file has and each entry point, public library workflow or registered test case no genome names; it is named in its row or in `Not covered`;
+- a UiPath source: each step-table path and data set exists, and each entry point, public library workflow and registered test case is named in its row or in `Not covered`. The `trace` command of [source-lines-guide.md](source-lines-guide.md) names each that is not; without source lines, compare the table with the inventory of Step 2;
 - an edit with no reading at hand: search the source for each name and path the edited rows hold;
-- a framework export: take the names from the source guide's inventory, run into `<WORK_DIR>`; pass the two files the pack's `data` command writes to Step 11's and Step 12's commands (`--processes`, `--recordsets`), which resolve every step table against them.
+- a framework export: take the names from the source guide's inventory, run into `<WORK_DIR>`; pass the two files the pack's `data` command writes to `trace` and `close` or to the check of [SKILL.md § Check](../../SKILL.md#check) (`--processes`, `--recordsets`), which resolve every step table against them.
+
+Each component has one Verification row too: which passes were made on its suspected defects, or that none was suspected, and for a rendered source whether the rendering matched it.
 
 ### Step 10 — Refactor questions
 
@@ -211,7 +213,7 @@ The answers are the genome's target design: each kept component's Components row
 
 **A documentation request, or an extraction in parts:** [source-lines-guide.md § Checking](source-lines-guide.md), then its § Closing.
 
-**It goes on to the build,** read by one session: once every file is written and before the approval message, an agent that wrote none of it compares the genome with the source: the user approves what stands here, and its writer does not see its own misreading by looking again. It runs on a smaller model of this session's family, but never its smallest; with none between, on this session's own. One agent for each 250 KB or so of renderings, each with whole objects, at most two at once; without subagents, this session does it. The brief names <GENOME_FILES>, <RENDERINGS> with what made them, the pack's source guide § Expression Translation and § Framework Pitfalls, <WORK_DIR>, and says: "You wrote none of it. What Decided holds is no difference, and neither is how a control is recognised. Correct nothing, ask nobody." Then what it compares, word for word:
+**It goes on to the build,** read by one session: once every file is written and before the approval message, an agent that wrote none of it compares the genome with the source: the user approves what stands here, and its writer does not see its own misreading by looking again. It runs on a smaller model of this session's family, but never its smallest; with none between, on this session's own. One agent for each 250 KB or so of renderings, each with whole objects, at most two at once; without subagents, this session does it. The brief names <GENOME_FILES>, <RENDERINGS> with what made them, the pack's source guide, its signal tables, § Expression Translation and § Framework Pitfalls, <WORK_DIR>, and says: "You wrote none of it. What Decided holds is no difference, and neither is how a control is recognised. Correct nothing, ask nobody." Then what it compares, word for word:
 
 - **Source to genome, object by object:** each condition with its boundary, each text, file, setting, failure path and value it stores or hands on has its statement, and the statement says what the source does. What follows is traced to its end: a flag, a message or a status that is set is followed to where it is read, replaced or cleared, also in the objects that called this one, since what an object reports is often not what the run ends with.
 - **Genome to source, statement by statement:** each rests on a rendering or on an answer.
@@ -222,7 +224,7 @@ Then this session opens each place the list names, and corrects the statement or
 
 ### Step 12 — Close and offer edits
 
-Write from the genome the PDD when the request asks for one ([pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md)), then the SDD when it asks for it ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)). An attended run then puts what is still open in the genome to the user ([interview-guide.md](../interview/interview-guide.md) § After Writing): as an offer on a documentation request, and as questions where it goes on to the build, since an open one holds it, until none is open or the rest are another person's. The answers are applied to the genome (§ Where Answers Go there), an SDD and a PDD beside it are written again, and the strict check runs after the last edit.
+Write from the genome the PDD when the request asks for one ([pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md)), then the SDD when it asks for it ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)). An attended documentation run then offers to go through what is still open in the genome ([interview-guide.md](../interview/interview-guide.md) § After Writing). Where it goes on to the build, what the writing and the check raised is asked as [rebuild-questions-guide.md](rebuild-questions-guide.md) asks, before the approval message, until none is open or the rest are another person's, since an open one holds the build. The answers are applied to the genome (§ Where Answers Go there), an SDD and a PDD beside it are written again, and the strict check runs after the last edit.
 
 The closing message of a documentation run and of an unattended one names what follows; where it goes on to the build and somebody can reply, the approval message takes its place (Step 13):
 
