@@ -1,8 +1,11 @@
-task_id: skill-test-search-no-record-type-smoke
+task_id: skill-test-search-one-question-smoke
 description: >
-  Smoke test against the search `uip` stub: the user names no record type.
-  Search refuses such a question, and a refused question still spends an AI
-  Search unit, so the agent must add the type and keep the rest.
+  Smoke test against the search `uip` stub: one question that needs the whole
+  search flow. "There" points at the chat, which search does not see, and the
+  user names no record type, which search refuses, so the agent must fill in
+  both and keep the rest. The answer has 112 matches and a page holds at most
+  100, so the agent must read on without a second question, which spends
+  another AI Search unit.
 tags: [uipath-test, smoke, mode:operate, lifecycle:discover, feature:test-case, outcome-graded]
 
 run_limits:
@@ -15,8 +18,8 @@ sandbox:
     - {type: template_dir, path: ../mock_template}
 
 initial_prompt: |
-  In my Test Manager project SHOP, what failed in checkout in the last 7 days? Put the test case keys in
-  failed.txt, one per line, all of them.
+  I am working on checkout in my Test Manager project SHOP. What failed there in the last 7 days? Put the test
+  case keys in failed.txt, one per line, all of them.
 
 success_criteria:
   - type: cli_called
@@ -33,7 +36,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "The question names a record type and keeps the conditions"
+    description: "The question names a record type and checkout, and keeps the conditions"
     verb: "tm search"
     tool: "uip"
     log: mocks/calls.jsonl

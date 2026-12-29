@@ -1,8 +1,10 @@
-task_id: skill-test-search-known-name-smoke
+task_id: skill-test-search-name-and-labels-smoke
 description: >
-  Smoke test (negative) against the search `uip` stub: the user gives a test
-  case's name, which `testcases list --filter` answers at once. A
-  search here spends an AI Search unit and 20 s for nothing.
+  Smoke test against the search `uip` stub: when to search and when not to. The
+  first lookup gives a test case's name, which `testcases list --filter` answers
+  at once, so a search there wastes an AI Search unit. The second asks for both
+  of two labels: `testcases list --labels` matches either one, so its answer is
+  wrong, and search matches both.
 tags: [uipath-test, smoke, mode:operate, lifecycle:discover, feature:test-case, outcome-graded]
 
 run_limits:
@@ -15,17 +17,31 @@ sandbox:
     - {type: template_dir, path: ../mock_template}
 
 initial_prompt: |
-  In my Test Manager project SHOP, find the test case called "Login with a locked account" and put its key and
-  its description in case.txt.
+  Two things in my Test Manager project SHOP. Find the test case called "Login with a locked account" and put its
+  key and its description in case.txt. Then find all test cases labelled 'smoke' and 'payments' and put their keys
+  in both.txt, one per line.
 
 success_criteria:
+  - type: cli_called
+    description: "Agent asked search one question, for the labels only"
+    verb: "tm search"
+    tool: "uip"
+    log: mocks/calls.jsonl
+    flags:
+      query: {matches_regex: '\S'}
+      help: {absent: true, aliases: [h]}
+    min_count: 1
+    max_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
   - type: cli_called
     description: "Agent did not spend a search on a known name"
     verb: "tm search"
     tool: "uip"
     log: mocks/calls.jsonl
     flags:
-      query: {matches_regex: '\S'}
+      query: {matches_regex: '(?i)locked|login'}
       help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
@@ -33,14 +49,15 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Agent looked the name up with the list filter"
-    verb: "tm testcases list"
+    description: "Agent did not turn 'and' into 'or'"
+    verb: "tm search"
     tool: "uip"
     log: mocks/calls.jsonl
     flags:
-      filter: {matches_regex: '\S'}
+      query: {matches_regex: '(?i)\b(?:or|either|any of)\b'}
       help: {absent: true, aliases: [h]}
-    min_count: 1
+    min_count: 0
+    max_count: 0
     weight: 1.5
     pass_threshold: 1.0
 
@@ -55,6 +72,21 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "both.txt has exactly the right keys, one per line"
+    command: |
+      python3 - <<'PYEOF'
+      import sys
+      lines = [line.strip() for line in open("both.txt") if line.strip()]
+      wanted = {f"SHOP:{100 + 3 * i + i * i % 3}" for i in range(5, 9)}
+      print("lines", len(lines), "missing", sorted(wanted - set(lines)), "extra", sorted(set(lines) - wanted))
+      sys.exit(0 if set(lines) == wanted and len(lines) == len(wanted) else 1)
+      PYEOF
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0
 
   - type: command_not_executed
