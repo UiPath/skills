@@ -15,8 +15,8 @@ const example = (title) => {
 
 const byId = example('By id');
 const helper = byId.slice(byId.indexOf('function pathSegment'));
-// The Download example leaves its answer and `pathSegment` to the "By id" example.
-const download = `${example('Download').replace(/\{ \/\* the same 400.*?\*\/ \}/, 'return { ok: false, status: 400 };')}\n${helper}`;
+// The Download example takes `pathSegment` from the "By id" example.
+const download = `${example('Download')}\n${helper}`;
 
 const run = async (code, param, value) => {
   const urls = [];
@@ -31,7 +31,7 @@ for (const [title, code, param, urlOf] of [
   ['Download', download, 'id', (id) => `/v1/files/${id}/content`],
 ]) {
   test(`${title}: a value that cannot be one path segment gets a 400 and no vendor call`, async () => {
-    for (const value of [undefined, null, '', '  ', '.', '..', '\ud800'])
+    for (const value of [undefined, null, '', '  ', '.', '..', '\ud800', {}, { toString: null }])
       assert.deepEqual(await run(code, param, value), { ok: false, status: 400, urls: [] }, JSON.stringify(value));
   });
 

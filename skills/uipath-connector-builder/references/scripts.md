@@ -244,7 +244,7 @@ async function execute(context) {
 
 // The value encoded for a URL path, or undefined when it cannot be one.
 function pathSegment(value) {
-  const text = String(value ?? '');
+  const text = typeof value === 'object' ? '' : String(value ?? '');
   if (['', '.', '..'].includes(text.trim())) return undefined;
   try {
     return encodeURIComponent(text);
@@ -338,7 +338,14 @@ async function execute(context) {
 ```javascript
 async function execute(context) {
   const id = pathSegment(context.request?.query?.id);   // `id`: this method's declared name (rule 6). Copy `pathSegment` from "By id"
-  if (!id) { /* the same 400 as in "By id" */ }
+  if (!id) {
+    return {
+      ok: false,
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+      body: { message: 'id is missing or not valid. Pass the id of the file to download.' },
+    };
+  }
   return await intsvc.http({ method: 'GET', url: `/v1/files/${id}/content` });
 }
 ```
