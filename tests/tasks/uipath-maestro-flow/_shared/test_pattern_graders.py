@@ -4,8 +4,9 @@ Fixtures in `testdata/patterns/` are SDK 6.41.1 emits, stripped to nodes, edges,
 subflows and variable updates: the pattern shapes as `compile` writes them, plus
 the alternative authoring choices a grader must accept (a subflow in the loop
 body, a recorded rejection, a var accumulator, an agent before the fan-out, a
-do-while turn loop, routing on a transcript classifier). Broken cases are
-mutations of a correct fixture, or an emit of the broken shape.
+do-while turn loop, routing on a transcript classifier). Other accepted shapes
+and the broken cases are mutations of a correct fixture, or an emit of the
+broken shape.
 """
 
 from __future__ import annotations
@@ -206,6 +207,38 @@ def review_check_script_in_subflow() -> dict:
     return edge(flow, "processBatch", "end", "success")
 
 
+def review_status_gate(gate: str = "$vars.status === 'ready'", reject: str = "'skipped'", approve: str = "'ready'",
+                       ready_id: str = "markReady", lit: bool = False, ready: str = "'ready'", note: str = "") -> dict:
+    """Each route only records a status, and one decision on it leads to the shared apply."""
+    flow = fixture("batch_review")
+    flow["variables"] = {"variableUpdates": {}}
+    for step, literal in ((ready_id, ready), ("markReviewed", approve), ("markSkipped", reject)):
+        add(flow, step, "core.action.script", parent="processBatch", inputs={"script": f"return {literal};{note}"})
+        flow["variables"]["variableUpdates"][step] = [
+            {"variableId": "status", "expression": {"type": "jsExpression", "expression": literal if lit else f"$vars.{step}.output"}}]
+        edge(flow, step, "applyIfReady", "success")
+    add(flow, "applyIfReady", "core.logic.decision", parent="processBatch", inputs={"expression": gate})
+    retarget(flow, "lowConfidence", "false", ready_id)
+    retarget(flow, "reviewDecision", "outcome-approve", "markReviewed")
+    retarget(flow, "reviewDecision", "outcome-reject", "markSkipped")
+    edge(flow, "applyIfReady", "applyDecision", "true")
+    return edge(flow, "applyIfReady", "processBatch", "false", "continue")
+
+
+def review_status_unread() -> dict:
+    flow = review_status_gate()
+    flow["variables"]["variableUpdates"]["markSkipped"][0]["expression"]["expression"] = "$vars.markReviewed.output"
+    return flow
+
+
+def review_status_no_apply() -> dict:
+    """The status gate leads to one more status script instead of the apply step."""
+    flow = review_status_gate()
+    add(flow, "recordDone", "core.action.script", parent="processBatch", inputs={"script": "return 'done';"})
+    retarget(flow, "applyIfReady", "true", "recordDone")
+    return edge(flow, "recordDone", "processBatch", "success", "continue")
+
+
 CHECK_SCRIPT = (
     "const p = $vars.analyzeItem.output; if (!p.decision) throw new Error('no decision'); "
     "return { decision: p.decision, confidence: p.confidence };"
@@ -284,6 +317,33 @@ CASES = [
     ("composition/check_batch_review.py", "End in the body", review_end_in_body, 1),
     ("composition/check_batch_review.py", "apply per route", review_two_applies, 1),
     ("composition/check_batch_review.py", "apply per route, then joined", review_two_applies_joined, 1),
+    ("composition/check_batch_review.py", "status scripts, one status gate", review_status_gate, 0),
+    ("composition/check_batch_review.py", "status gate, operands reversed", lambda: review_status_gate("'ready' == $vars.status"), 0),
+    ("composition/check_batch_review.py", "status gate skips on !==", lambda: review_status_gate("$vars.status !== 'skipped'"), 0),
+    ("composition/check_batch_review.py", "status gate skips on !=", lambda: review_status_gate("$vars.status != 'skipped'"), 0),
+    ("composition/check_batch_review.py", "status script with a comment", lambda: review_status_gate(note=" // note"), 0),
+    ("composition/check_batch_review.py", "status double-quoted", lambda: review_status_gate(ready='"ready"', approve='"ready"'), 0),
+    ("composition/check_batch_review.py", "status is a boolean",
+     lambda: review_status_gate("$vars.status === true", ready="true", approve="true", reject="false"), 0),
+    ("composition/check_batch_review.py", "status is a number",
+     lambda: review_status_gate("$vars.status == 1", ready="1", approve="1", reject="0"), 0),
+    ("composition/check_batch_review.py", "boolean status, string gate",
+     lambda: review_status_gate("$vars.status === 'true'", ready="true", approve="true", reject="false"), 1),
+    ("composition/check_batch_review.py", "status script named as a TODO", lambda: review_status_gate(ready_id="todoReady"), 1),
+    ("composition/check_batch_review.py", "status script named as a placeholder",
+     lambda: review_status_gate(ready_id="placeholderReady"), 1),
+    ("composition/check_batch_review.py", "status literal says applied",
+     lambda: review_status_gate("$vars.status === 'applied'", ready="'applied'", approve="'applied'"), 1),
+    ("composition/check_batch_review.py", "status written as literal updates", lambda: review_status_gate(lit=True), 0),
+    ("composition/check_batch_review.py", "literal update: rejection sets ready", lambda: review_status_gate(reject="'ready'", lit=True), 1),
+    ("composition/check_batch_review.py", "status gate inverted", lambda: review_status_gate("$vars.status !== 'ready'"), 1),
+    ("composition/check_batch_review.py", "status gate always true", lambda: review_status_gate("true"), 1),
+    ("composition/check_batch_review.py", "status gate reads another variable", lambda: review_status_gate("$vars.other === 'ready'"), 1),
+    ("composition/check_batch_review.py", "rejection records the ready status", lambda: review_status_gate(reject="'ready'"), 1),
+    ("composition/check_batch_review.py", "approval records the skipped status", lambda: review_status_gate(approve="'skipped'"), 1),
+    ("composition/check_batch_review.py", "status script named as an apply", lambda: review_status_gate(ready_id="applyConfident"), 1),
+    ("composition/check_batch_review.py", "rejection's status not read from its output", review_status_unread, 1),
+    ("composition/check_batch_review.py", "shared step is only a status script", review_status_no_apply, 1),
     ("composition/check_batch_review.py", "gate reads a check script",
      lambda: review_check_step("core.action.script", {"script": CHECK_SCRIPT}), 0),
     ("composition/check_batch_review.py", "check script in a subflow", review_check_script_in_subflow, 0),
