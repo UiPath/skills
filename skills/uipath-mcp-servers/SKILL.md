@@ -1,6 +1,6 @@
 ---
 name: uipath-mcp-servers
-description: "UiPath Agent Gateway MCP servers (`uip agenthub mcp` / `uip agenthub mcp-tools`). Register, update, refresh tools, check connections, list, get, delete MCP servers: uipath (Orchestrator processes, agents, agentic processes, API workflows as tools), coded (published uipath-mcp Python server package), command (npx/uvx), remote (HTTP MCP URL, Relay), swagger (OpenAPI spec), platform (UiPath service operations, e.g. Test Manager); per-user connections on remote servers; add/change/remove guardrails (PII, prompt injection, harmful content, LLM as judge); MCP URL for clients. Agent calling MCP tools→uipath-agents. `uip mcp serve` (uip CLI as MCP server)→uipath-platform. Remote A2A agents→uipath-a2a-agents."
+description: "UiPath Agent Gateway MCP servers (`uip agenthub mcp` / `uip agenthub mcp-tools`). Register, update, refresh tools, check connections, list, get, delete MCP servers: uipath (Orchestrator processes, agents, agentic processes, API workflows as tools, tool annotations like readOnlyHint), coded (published uipath-mcp Python server package), command (npx/uvx), remote (HTTP MCP URL, Relay), swagger (OpenAPI spec), platform (UiPath service operations, e.g. Test Manager); per-user connections on remote servers; add/change/remove guardrails (PII, prompt injection, harmful content, LLM as judge); MCP URL for clients. Agent calling MCP tools→uipath-agents. `uip mcp serve` (uip CLI as MCP server)→uipath-platform. Remote A2A agents→uipath-a2a-agents."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -22,6 +22,7 @@ Agent Gateway is Orchestrator's hub for MCP servers and A2A agents: [about](http
 **Tools — `uip agenthub mcp-tools`:**
 
 - Bind Orchestrator processes, agents, agentic processes or API workflows as tools on a `uipath` server; edit or remove those tools.
+- Set, inspect or clear [tool annotations](references/tools-guide.md#tool-annotations) on a `uipath` server.
 - Add or remove tools on a `platform` server.
 - List or get the tools of any server.
 
@@ -161,7 +162,9 @@ Writes accept `--dry-run`; create/update return the stored rule; delete returns 
 | `get <TOOL_ID>` | every type except `platform` (tools are not stored; 404) |
 | `template`, `candidates` | no server required |
 
-For binding, choose a row from `mcp-tools candidates --category <CATEGORY> --name <SUBSTR> --output json` (default one-page limit 50; narrow with `--name`), show `Folder.Name` beside `Name`, then run `uip agenthub mcp-tools create-resource --mcp <SLUG> --name <NAME> --description "<DESCRIPTION>" --category <CATEGORY> --target-identifier <RESOURCE_ID> --target-folder-key <RESOURCE_FOLDER_KEY> --folder-path <FOLDER_PATH> --output json`, with the row's `Id` and `Folder.Key`. Always pass `--description` and `--category`; if no candidate description exists, write one from the request. Substring matches may return variants (`EchoAgent` also finds `Coded copy of EchoAgent`): take the row whose `Name` matches exactly; when none or several do, show each `Name` with its `Folder.Name` and ask. Verify `TargetIdentifier` equals candidate `Id`.
+For binding, choose a row from `mcp-tools candidates --category <CATEGORY> --name <SUBSTR> --output json` (default one-page limit 50; narrow with `--name`), show `Folder.Name` beside `Name`, then run `uip agenthub mcp-tools create-resource --mcp <SLUG> --name <NAME> --description "<DESCRIPTION>" --category <CATEGORY> --target-identifier <RESOURCE_ID> --target-folder-key <RESOURCE_FOLDER_KEY> --folder-path <FOLDER_PATH> --output json`, with the row's `Id` and `Folder.Key`. With scalar flags, always pass `--description` and `--category`; if no candidate description exists, write one from the request. Substring matches may return variants (`EchoAgent` also finds `Coded copy of EchoAgent`): take the row whose `Name` matches exactly; when none or several do, show each `Name` with its `Folder.Name` and ask. Verify `TargetIdentifier` equals candidate `Id`.
+
+For a `uipath` tool's display title or behavior hints, use [`annotations`](references/tools-guide.md#tool-annotations) in `--file` / `--body`. Use only hints the publisher declares. To edit one hint, read the tool first and include every annotation to keep in `mcp-tools update`. Sending `tools` through `mcp update` can delete tool guardrails.
 
 Platform `enable`/`disable` are `uip agenthub mcp-tools enable` / `disable --mcp <SLUG> --name <TOOL_NAME> --folder-path <FOLDER_PATH> --output json`, repeating `--name`; they add/remove while retaining other selections. On All tools, enable changes nothing and disable is refused: first run `uip agenthub mcp update <SLUG> --no-use-all-tools --folder-path <FOLDER_PATH> --output json`, which keeps every selected tool. Disable refuses undefined names (`Tools not found in the <SERVICE_NAME> service: …`), but one the service defines and the server does not select succeeds and changes nothing: list the tools first, and when the name is not among them, tell the user instead of running it.
 
