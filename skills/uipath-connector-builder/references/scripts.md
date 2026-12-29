@@ -193,7 +193,7 @@ Await every call. A run allows 4.
 
    | vendor takes | send |
    |---|---|
-   | `/contacts/{id}` | in `url`: `` `/contacts/${encodeURIComponent(query.<ID_PARAM>)}` `` |
+   | `/contacts/{id}` | in `url`: `` `/contacts/${pathSegment(query.<ID_PARAM>)}` ``, checked first (`pathSegment` is in "By id" below) |
    | `/contacts.info?id=…` | in `query`: `{ id: query.<ID_PARAM> }` |
 7. **Map names in the script.** Read our names, send the vendor's.
 8. **A URL the caller supplies on a second host needs that host declared, and checked.** The proxy confines a script to the connection's origin plus `runtimeMetadata.allowedHosts` in `element.json`, and every allowed host receives the connection's credential. When a script calls an absolute URL the caller supplies (v3 did this with `request_vendor_path: <absolute url>` in a pre-hook; Slack's `response_url` is on `hooks.slack.com`), declare that host in `allowedHosts` and check the URL is `https://<that host>/…` before calling it, answering a 400 otherwise: `/^https:\/\/hooks\.slack\.com\//.test(response_url)`. Do not use `includes` or `endsWith`: `https://evil.com/?hooks.slack.com` and `https://evil.com/hooks.slack.com` pass them.
@@ -219,8 +219,9 @@ Await every call. A run allows 4.
 ```javascript
 async function execute(context) {
   const ID_PARAM = 'contactId';   // the name `activity param list --method GETBYID` shows. Not always `id`
-  const { [ID_PARAM]: id, ...query } = context.request?.query ?? {};
-  if (['', '.', '..'].includes(String(id ?? '').trim())) {
+  const { [ID_PARAM]: value, ...query } = context.request?.query ?? {};
+  const id = pathSegment(value);
+  if (!id) {
     return {
       ok: false,
       status: 400,
@@ -228,8 +229,19 @@ async function execute(context) {
       body: { message: `${ID_PARAM} is missing or not valid. Pass the id of the contact to read.` },
     };
   }
-  const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${encodeURIComponent(id)}`, query });
+  const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${id}`, query });
   return res;
+}
+
+// The value encoded for a URL path, or undefined when it cannot be one.
+function pathSegment(value) {
+  const text = String(value ?? '');
+  if (['', '.', '..'].includes(text.trim())) return undefined;
+  try {
+    return encodeURIComponent(text);
+  } catch {
+    return undefined;   // text cut in the middle of an emoji cannot be encoded
+  }
 }
 ```
 
@@ -316,8 +328,9 @@ async function execute(context) {
 **Download**
 ```javascript
 async function execute(context) {
-  const { id } = context.request?.query ?? {};   // `id`: this method's declared name (rule 6). Guard it as in "By id"
-  return await intsvc.http({ method: 'GET', url: `/v1/files/${encodeURIComponent(id)}/content` });
+  const id = pathSegment(context.request?.query?.id);   // `id`: this method's declared name (rule 6). Copy `pathSegment` from "By id"
+  if (!id) { /* the same 400 as in "By id" */ }
+  return await intsvc.http({ method: 'GET', url: `/v1/files/${id}/content` });
 }
 ```
 - Create the method with `--response-type file` ([v4-flow.md](v4-flow.md) Rule 8), or the output is not a file.
