@@ -119,6 +119,14 @@ def run_checker(tmp_path: Path, source: str) -> subprocess.CompletedProcess[str]
             "decorator",
             id="decorator-top-level-names-and-stage-value",
         ),
+        pytest.param(
+            graph(
+                module="def judge_scopes():\n    return [GuardrailScope.TOOL]\n\n\ndef judged_tools():\n    return [review_contract]",
+                judge=JUDGE.replace("[GuardrailScope.TOOL]", "judge_scopes()").replace("[review_contract]", "judged_tools()"),
+            ),
+            "middleware",
+            id="middleware-helper-calls",
+        ),
     ],
 )
 def test_accepts_every_spelling_of_the_file_judge(tmp_path: Path, source: str, flavor: str) -> None:
@@ -155,6 +163,22 @@ def test_accepts_every_spelling_of_the_file_judge(tmp_path: Path, source: str, f
             graph(module="import config", decorator=DECORATOR.replace(f"LLMAsJudgeValidator({RULE}, {MODEL})", "config.JUDGE")),
             "no LLM-as-judge guardrail targets review_contract",
             id="validator-not-a-call",
+        ),
+        pytest.param(
+            graph(
+                module="def judge_scopes():\n    return [GuardrailScope.TOOL]\n\n\ndef judged_tools():\n    return [search_contracts]",
+                judge=JUDGE.replace("[GuardrailScope.TOOL]", "judge_scopes()").replace("[review_contract]", "judged_tools()"),
+            ),
+            "no LLM-as-judge guardrail targets review_contract",
+            id="helper-lists-another-tool",
+        ),
+        pytest.param(
+            graph(
+                module="def judge_scopes():\n    return [GuardrailScope.AGENT]\n\n\ndef judged_tools():\n    return [review_contract]",
+                judge=JUDGE.replace("[GuardrailScope.TOOL]", "judge_scopes()").replace("[review_contract]", "judged_tools()"),
+            ),
+            "no LLM-as-judge guardrail targets review_contract",
+            id="helper-scopes-agent-only",
         ),
     ],
 )

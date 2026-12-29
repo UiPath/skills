@@ -158,6 +158,7 @@ PHONE = f"PIIDetectionEntity({PHONE_TYPE})"
             graph(module="def entity(kind):\n    return PIIDetectionEntity(kind, 0.5)", entities=f"[entity({EMAIL_TYPE}), entity({PHONE_TYPE})]"),
             id="helper-call",
         ),
+        pytest.param(graph(module=f"def pii_entities():\n    return {EMAIL_AND_PHONE}", entities="pii_entities()"), id="helper-returns-list"),
     ],
 )
 def test_accepts_every_spelling_that_sends_email_and_phone(tmp_path: Path, source: str) -> None:
@@ -235,6 +236,37 @@ def test_accepts_every_spelling_that_sends_email_and_phone(tmp_path: Path, sourc
             ),
             "runs at POST only",
             id="alias-reused-in-another-scope",
+        ),
+        pytest.param(
+            graph(module=f"def pii_entities():\n    return [{EMAIL}]", entities="pii_entities()"),
+            "PIIDetectionEntityType.PHONE_NUMBER is not in the middleware entities (found: ['Email'])",
+            id="helper-without-phone",
+        ),
+        pytest.param(
+            graph(module=f"def pii_entities():\n    return [{PHONE}]\n    return {EMAIL_AND_PHONE}", entities="pii_entities()"),
+            "PIIDetectionEntityType.EMAIL is not in the middleware entities (found: ['PhoneNumber'])",
+            id="helper-unreachable-return",
+        ),
+        pytest.param(
+            graph(
+                module=f"def pii_entities():\n    return {EMAIL_AND_PHONE}\n\n\ndef pii_entities():\n    return [{PHONE}]",
+                entities="pii_entities()",
+            ),
+            "PIIDetectionEntityType.EMAIL is not in the middleware entities (found: ['PhoneNumber'])",
+            id="helper-redefined",
+        ),
+        pytest.param(
+            graph(
+                module=f"def phone_only(f):\n    return lambda: [{PHONE}]\n\n\n@phone_only\ndef pii_entities():\n    return {EMAIL_AND_PHONE}",
+                entities="pii_entities()",
+            ),
+            "PIIDetectionEntityType.EMAIL is not in the middleware entities (found: [])",
+            id="helper-decorated",
+        ),
+        pytest.param(
+            graph(module=f"def pii_entities():\n    return {EMAIL_AND_PHONE}", entities="pii_entities"),
+            "PIIDetectionEntityType.EMAIL is not in the middleware entities (found: [])",
+            id="helper-uncalled",
         ),
     ],
 )
