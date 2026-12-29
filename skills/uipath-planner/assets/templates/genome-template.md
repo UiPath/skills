@@ -8,7 +8,7 @@
 
 > **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill.
 
-> Part of: {Process name} — {this component's part in it} *(only in a component of a process; the name as a markdown link to `../{process-slug}-genome.md`. Such a file has no Status, Conditions of the Build, Handoffs or Deployment: the process genome's hold for it)*
+> Part of: {Process name} — {this component's part in it} *(only in a component of a process; the name as a markdown link to `../{process-slug}-genome.md`. Such a file has no Status, Handoffs or Deployment: the process genome's hold for it)*
 
 > Designed in: [{SDD title}]({relative path}) · sdd-sha256 {SDD_FINGERPRINT} *(only when written from an agreed SDD)*
 
@@ -95,15 +95,6 @@
 |---|---|---|---|---|
 | D{n} | {YYYY-MM-DD} | {a statement; one that replaces another names it} | {role; "the planner" for a technical choice} | {the reason; the change request it came with} |
 
-## Conditions of the Build
-
-{Only when a build follows. What the user said and allowed about it:}
-
-- {Where the robot runs, and its Robot version; the folder for the projects; package versions; of a test suite, whether its cases are handed over ready to run}
-- {The applications in reach, with which data the robot may run on them; who may receive what a test run sends; for each of the others, whether a stand-in may take its place, for runs or for the selectors alone}
-- {The services and connections the tenant has; what may be created in it, and run there for a test}
-- {A rebuild: when the old automation stops, and what keeps the two apart while both run; the migration pack read}
-
 ## Components
 
 | # | Component | Type | Skill | Steps | Notes |
@@ -164,7 +155,7 @@
 
 - **Packaging and route:** {one package | one solution, its projects | several, and their order; each library and its feed}
 - **Entry points:** {what each process starts with, and who or what starts it}
-- **Runtime:** {Windows | cross-platform | serverless; attended or unattended}
+- **Runtime:** {Windows | cross-platform | serverless; attended or unattended; Automation Cloud, or Automation Suite with its version, or a standalone Orchestrator, which the products were chosen for}
 - **Kept out of the logs:** {data, or none}
 
 ## Source Map

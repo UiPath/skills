@@ -12,7 +12,7 @@ The build reads the genome as written ([SKILL.md](../SKILL.md) Critical Rule 2).
 Rules:
 
 1. **One component genome is one buildable project**, except where its `Decided:` line divides a flow between several ([transactional-execution-guide.md § Projects from the split answers](transactional-execution-guide.md#projects-from-the-split-answers)), and except test components: every test component of a process (a group of test cases over data rows for one business area) is built into a *single* test project, `<ProcessName>.Tests`, with one configuration for constants. Each group keeps its own component genome and its own folder in that project; never build one test project per business area. A process genome whose components are the groups of one UiPath test project, plus one shared component for its execution template and helpers, rebuilds that one project.
-2. **A component genome's `Part of:` line links its process genome**: the build reads Status, Conditions of the Build and the Source Map rows that describe the whole source — Source framework, Source export, Requested change, Inventory, Not covered, Unused and Related resources — from that process genome, and a standalone component genome carries them itself. A component reached through a process genome's links is inside it, with or without the line.
+2. **A component genome's `Part of:` line links its process genome**: the build reads Status and the Source Map rows that describe the whole source — Source framework, Source export, Requested change, Inventory, Not covered, Unused and Related resources — from that process genome, and a standalone component genome carries them itself. A component reached through a process genome's links is inside it, with or without the line.
 3. **Detail lives at the lowest level that owns it.** The build reads a component's steps, rules, error handling and criteria in its component genome, and what spans components (process map, handoffs, shared platform dependencies, the transactional shape, cross-cutting rules, end-to-end criteria, deployment) in the process genome.
 4. **A section that is missing says nothing**: what the build needs of it is asked, or is an edit for `uipath-planner` ([execution-guide.md § 1.1](execution-guide.md)), never inferred.
 5. **Shared behaviour is one library component**: a project of its own, published to a feed and installed in its consumers as a package — or, where its Components Notes names a route without a feed (its modules copied into each consumer's project or into the package it packs, or imported by a path the consumer's build resolves), a folder of modules the build delivers that way — never a project of the solution (§ Deployment). The build packs a package library before its consumers, and each consumer's steps call it as they call any library; only the Library layout answer of execution's configuration questions folds it into a consumer. What one or a few activities do (close an application, append a line to the run's log, send one mail) stays a step of each consumer.
@@ -34,9 +34,9 @@ One skill per row names the build skill that owns each component. **The build fi
 - **A retired skill name** — `uipath-rpa-workflows`, `uipath-coded-workflows`, `uipath-coded-agents` — builds through `uipath-rpa`, and the README names the row for a `uipath-planner` edit.
 - **A skill the host lacks**: [build-guide.md § Start](build-guide.md) (name it and stop).
 
-## Status and Conditions
+## Status
 
-Of a process, both stand in the process genome, for every project. **Status** says what the genome was written from, when and by whom it was approved, and whether an approved change waits to be built. **Conditions of the Build** is the user's answer to what a build would ask: where the robot runs, the folder, package versions, which applications may be touched and with which data, what may be created in the tenant, stand-ins, the cutover.
+Of a process, it stands in the process genome, for every project: what the genome was written from, when and by whom it was approved, and whether an approved change waits to be built. What a build may run, touch and create it does not say: that is asked for each build.
 
 ## Platform Dependencies
 
@@ -66,7 +66,7 @@ Each question names its kind, `setting` or `constant`, before its default; the S
 
 Every other value is a fact, built where the genome writes it (the Workflow substep, Business Rule, Error Handling entry, Transactional Shape outcome, Interface or Target Applications that uses it); changing a fact is a genome edit, not a configuration answer.
 
-A grouped question names every key it holds, and execution maps each key. A question saying "required: empty ends the run" marks a value whose emptiness changes the flow instead of failing, and execution guards it. Execution asks what neither these questions nor Conditions of the Build, Components and Decided answer: scaffolding, and the split questions when the Transactional Shape is not the stub.
+A grouped question names every key it holds, and execution maps each key. A question saying "required: empty ends the run" marks a value whose emptiness changes the flow instead of failing, and execution guards it. Execution asks what neither these questions nor Components and Decided answer: the build's own questions, scaffolding, and the split questions when the Transactional Shape is not the stub.
 
 A question keeps its number for as long as the genome lives: one the genome no longer needs reads `N. Withdrawn: {why}.` and is not asked.
 

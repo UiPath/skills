@@ -33,6 +33,11 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 | In the tenant | <nothing, or each resource the build created: kind and name, folder and tenant, an entity with whether its records are loaded> |
 | Started by | <each process: what starts it, and how to run it by hand; a coded app: its local address and the data it shows> |
 
+## Configuration answers
+| Question | Answer |
+|---|---|
+| <the question in plain words> | <the answer>, <where the user did not give it in this session: its source> |
+
 ## Steps
 | Step | Built in | From the source |
 |---|---|---|
@@ -70,6 +75,7 @@ As long as the build needs: a section with nothing to hold is left out, so that 
 - <question>, <who answers it>: <what the build does until then>; <what changes with another answer>
 ````
 
+- **Configuration answers** hold what was answered for this build alone: where it goes, what it may run, touch and create, the package versions, and each default taken with nobody to ask. The next build of the genome asks again.
 - **Steps** names every step and every old part with the file it became, the parts not rebuilt included, so that a later change finds its place. A build writes its lines as each batch validates; a builder that stopped goes on with the first step without one.
 - **Acceptance criteria** give a result by number: **run** (a run showed it), **read** (it is in the code, with what kept it from being run), **not met** (with what is missing). A criterion on the quality of a language model's answer is run several times, and a miss is a finding on the model, never on the build.
 - **Data the runs changed** names every change a run of the build made in a system or a store, also one made on a test instance. Nothing is undone unasked.

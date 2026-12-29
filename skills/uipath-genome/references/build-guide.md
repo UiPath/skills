@@ -18,7 +18,7 @@ The genome facts of [SKILL.md § Setup](../SKILL.md) decide the rows of § Read 
 
 **A file without the genome marker** is not a genome: say `uipath-planner` writes genomes, and stop.
 
-**A genome without the Status table** (of one with a `Part of:` line, its process genome) is of an earlier format, and its sections serve as they are. Write the table above its Overview, headed `| Status | |`, with the rows `Written from` and `Approved` ([genome-reading-guide.md § Status and Conditions](genome-reading-guide.md#status-and-conditions)), from what the genome and the user say: a person who hands it over to be built approves it (above), and an `Approved change` row of its Source Map is a change that waits.
+**A genome without the Status table** (of one with a `Part of:` line, its process genome) is of an earlier format, and its sections serve as they are. Write the table above its Overview, headed `| Status | |`, with the rows `Written from` and `Approved` ([genome-reading-guide.md § Status](genome-reading-guide.md#status)), from what the genome and the user say: a person who hands it over to be built approves it (above), and an `Approved change` row of its Source Map is a change that waits.
 
 **A request to build builds from nothing,** also a genome that was built before: into a folder of its own, taking nothing from the earlier projects. Two things alone go into projects that are there: an `Approved change` row, whose projects the README of the hand-off folder or the Source Map names, and a request that says so. Where the folder it should go to already holds projects and neither holds, ask whether to replace them or to build beside them; with nobody to ask, beside them.
 

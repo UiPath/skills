@@ -85,12 +85,6 @@ No open decisions.
 | # | Date | Decision | By | Why |
 |---|---|---|---|---|
 
-## Conditions of the Build
-
-- The robot runs in Automation Cloud; the projects go into the folder of this genome, with the latest stable packages.
-- No application is in reach, and no robot may be run on one.
-- Nothing may be created in the tenant.
-
 ## Components
 
 | # | Component | Type | Skill | Steps | Notes |

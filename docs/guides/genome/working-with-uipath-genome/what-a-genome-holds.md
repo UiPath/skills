@@ -24,7 +24,7 @@ A genome is a PDD (process definition document) and an SDD (solution design docu
 | What it does | Overview, Workflow, Business Rules, Messages, Files and Reports, Error Handling | Builds each step, rule, message and failure |
 | When it is done | Acceptance Criteria | Tries each numbered case or reads it in the code, and writes down which |
 | What was decided | Differences from the Source (a rebuild only), Open Decisions, Decided | Builds nothing while a decision is open, and adds the decisions it took itself |
-| How it is built | Conditions of the Build, Components, Handoffs (several projects only), Target Applications | Gives each project to its UiPath skill, and uses only the applications and resources you allowed |
+| How it is built | Components, Handoffs (several projects only), Target Applications | Gives each project to its UiPath skill |
 | How it is set up | Platform Dependencies, Configuration Questions, Transactional Shape, Interface (when something else calls it), Deployment | Declares the queues, assets, credentials, triggers and connections, one table per kind, and lists what the target environment still needs |
 | Where it came from (extracted genomes only) | Source Map | Finds each step in the source, and carries its UI targets and test data over |
 
@@ -132,8 +132,6 @@ Read an entry in four pieces:
 ```text
 | D2 | <date> | The 07:00 run sends the rates of the previous ECB working day. | the process owner | the ECB publishes at about 16:00 CET, so the day's own rates are never there at 07:00 |
 ```
-
-**Conditions of the Build** is present when a build follows. It holds what you allowed: where the robot runs, which applications the build may use and with which data, who may receive a test mail, and what may be created in the tenant.
 
 **Components** lists each project with the UiPath skill that builds it, the steps it holds, and why that skill. Check the reason, since it is where the product choice is made:
 

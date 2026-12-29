@@ -64,7 +64,7 @@ What holds wherever the automation is deployed, in these bullets, each present, 
 
 - **Packaging and route:** one solution; several, each named with its projects and its place in the deploy order, when the automation ships as several (a main solution and one per system it connects to); or independent packages, always when the delivery model blocks Solutions ([platform-availability-guide.md](platform-availability-guide.md)). The buildable projects are named. A library with the feed it is published to and before its consumers, or with its consumers and the route that delivers it to them, apart from the solution's projects, since it is never one of them. With test components, exactly one test project and one Test Manager test set per test component.
 - **Entry points:** each process's entry point, in words ("the main workflow", never its file name), and who or what starts it; how each starts is the Triggers table.
-- **Runtime:** Windows, cross-platform or serverless, and unattended or attended, as each component's steps need.
+- **Runtime:** Windows, cross-platform or serverless, and unattended or attended, as each component's steps need; and the platform the products were chosen for (Automation Cloud, Automation Suite and its version, a standalone Orchestrator).
 - **Kept out of the logs:** the data a run must not log (a source's private activities and the name keywords that mark them), or none.
 
-The environments themselves — tenants and folders, robot accounts, machines, log retention — are not Deployment's: each deployment sets them. What this build has to know of them is in Conditions of the Build, and the platform its products were chosen for with it.
+The environments themselves — tenants and folders, robot accounts, machines, log retention — are not Deployment's: each deployment sets them. What a build has to know of them it asks.

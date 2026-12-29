@@ -6,7 +6,7 @@ Who writes it:
 - `design` writes it from its own gaps, before a genome exists ([sdd-writing-guide.md](../design/sdd-writing-guide.md) Step 3).
 - Once the genome exists, it is written from the genome: in the agreed SDD, by `author` on the design path; in an SDD written from the genome, when there is one ([sdd-from-genome-guide.md](sdd-from-genome-guide.md)). A genome with no SDD holds its questions in its Open Decisions and Configuration Questions alone.
 
-The build's own questions (the split, the libraries, the technology for each capability, scaffolding and the build environment) are `uipath-genome`'s, as far as the genome's Decided and Conditions of the Build leave them open. Its `prepare` writes them into a readiness file beside the genome, with this section's items that are still open.
+The build's own questions (the split, the libraries, the technology for each capability, scaffolding and the build environment) are `uipath-genome`'s, as far as the genome's Decided and the answers handed over leave them open. Its `prepare` writes them into a readiness file beside the genome, with this section's items that are still open.
 
 ## Writing Rules
 

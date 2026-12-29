@@ -98,13 +98,6 @@ No open decisions.
 | D5 | 2026-12-03 | The second-approver amount is compared with Amount as it stands, whatever the Currency. | the process owner | nearly every invoice is in one currency |
 | D6 | 2026-12-03 | The three projects are Windows projects in one solution, and each runs one job at a time. | the planner | the folders are on the finance share; one robot covers the day's volume; the register takes one writer at a time |
 
-## Conditions of the Build
-
-- The robot runs in Automation Cloud; its Robot version has not been said.
-- The projects go into the folder that holds this genome, with the latest stable package versions.
-- No application is in reach, and no robot may be run on one. Whether stand-in files may take the place of the shares and the workbook has not been said.
-- Nothing may be created in the tenant.
-
 ## Components
 
 | # | Component | Type | Skill | Steps | Notes |

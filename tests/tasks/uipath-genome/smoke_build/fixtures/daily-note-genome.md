@@ -51,14 +51,6 @@ Each weekday morning this automation writes a one-line text note, `Daily note fo
 
 No open decisions.
 
-## Conditions of the Build
-
-- The robot runs in Automation Cloud.
-- The projects go into the folder of this genome, with the latest stable packages.
-- No application is in reach, and no robot may be run on one.
-- Nothing may be created in the tenant.
-- Nobody can answer more than this.
-
 ## Components
 
 | # | Component | Type | Skill | Steps | Notes |

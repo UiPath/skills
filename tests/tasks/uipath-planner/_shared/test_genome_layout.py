@@ -257,7 +257,7 @@ def test_every_core_section_is_required(check, heading):
 
 
 def test_a_section_written_only_when_it_applies_may_be_left_out(check):
-    for heading in ("Differences from the Source", "Conditions of the Build", "Interface"):
+    for heading in ("Differences from the Source", "Interface"):
         assert f"## {heading}\n" not in LONE
     assert "missing section" not in check(with_section(LONE.replace(" (D1)", ""), "Decided", None))[1]
 
@@ -287,7 +287,7 @@ def test_a_component_of_a_process_leaves_the_whole_to_its_process_genome(check):
     assert rc == 0 and "Its process genome decides" in out, out
     fails(check, part.replace(INTERFACE, ""), "no '## Interface'")
     fails(check, changed(part, PART_OF, PART_OF.replace("## Overview", re.search(r"^\| Status \|.*?\n\n", LONE, re.M | re.S).group(0) + "## Overview")), "Status table in a component of a process")
-    for heading in ("Conditions of the Build", "Handoffs", "Deployment"):
+    for heading in ("Handoffs", "Deployment"):
         fails(check, f"{part}\n## {heading}\n\nx\n", f"section '## {heading}' in a component of a process")
 
 

@@ -40,7 +40,7 @@
 //           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map. Of the template's layout alone: its sections in its order and no other; the Status table
-//           with its two rows, Conditions of the Build, Handoffs and Deployment in no component of a
+//           with its two rows, Handoffs and Deployment in no component of a
 //           process, which has an Interface; a file for every row of a process genome's Components; a flow's `Decided:` line (in a component's file
 //           `Decided: per the process genome, Flow N.`), or `Undecided (D<n>)`,
 //           an open entry, with the Split options table, or the side outside the genome, and its consumer's `Step groups:` and
@@ -142,14 +142,14 @@ const routesToBuilder = (s) => /\buipath-genome(?![\w-])/.test(s);
 // Workflow.
 export const GENOME_SECTIONS = [
   "Overview", "Workflow", "Business Rules", "Messages, Files and Reports", "Error Handling", "Acceptance Criteria",
-  "Differences from the Source", "Open Decisions", "Decided", "Conditions of the Build", "Components", "Handoffs",
+  "Differences from the Source", "Open Decisions", "Decided", "Components", "Handoffs",
   "Target Applications", "Platform Dependencies", "Configuration Questions", "Transactional Shape", "Interface",
   "Deployment", "Source Map",
 ];
 // written only where they apply
-export const OPTIONAL_SECTIONS = ["Differences from the Source", "Decided", "Conditions of the Build", "Handoffs", "Interface", "Source Map"];
+export const OPTIONAL_SECTIONS = ["Differences from the Source", "Decided", "Handoffs", "Interface", "Source Map"];
 // of a process, its process genome's alone
-const WHOLE_GENOME_SECTIONS = ["Conditions of the Build", "Handoffs", "Deployment"];
+const WHOLE_GENOME_SECTIONS = ["Handoffs", "Deployment"];
 // the Status table above the Overview; an `Approved change` row joins these while a change waits to be built
 export const STATUS_ROWS = ["Written from", "Approved"];
 

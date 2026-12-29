@@ -78,7 +78,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    - **Planner Handoff:**
      - `Status: ready`: the genome exists, and its open entries are Action Required items: they hold the build, not the SDD;
      - `Execution autonomy`: `interactive` when someone answers the run's questions, otherwise `autonomous`;
-     - `Delivery model`: the one Conditions of the Build, the request or the run's own answer names, otherwise `unspecified`;
+     - `Delivery model`: the one Deployment (Runtime), the request or the run's own answer names, otherwise `unspecified`;
      - `SDD scope`, and the solution rows for a process genome;
      - `Template validation`, as the template check sets it;
      - last, `| **Genome** | <relative path to the genome> · genome-sha256 <fingerprint> |` (item 4). This row tells every reader that the genome is the source.
