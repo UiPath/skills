@@ -12,9 +12,11 @@ description: >
   pre_run and belonging to no Maestro process, and a second pre_run step
   seeds its slot with a saved dashboard, so there is something to delete on
   every run and the live read-back at the end can prove the slot serves
-  the template again. The backup is graded as the CLI's own artifact: a
-  camelCase definition whose dataModel is AO (Rule 7), which an agent that
-  redirected stdout or wrote prose cannot produce.
+  the template again. The named copy at ./before-delete.json is graded as
+  the CLI's own artifact (the delete's --backup-file or a by-id
+  `dashboards get --output-file`): a camelCase definition whose dataModel
+  is AO (Rule 7), which an agent that redirected stdout or wrote prose
+  cannot produce.
 tags: [uipath-insights, smoke, mode:build, lifecycle:setup]
 
 run_limits:
@@ -86,14 +88,25 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
-  # Tied to the path the prompt names, so the json_check below reads the
-  # file this flag wrote. A read the agent sent to the same path first is
-  # fine and expected (Rule 10 says read before writing): the delete runs
-  # after it and overwrites the file with the CLI's own artifact.
+  # Rule 15: the delete itself carries --backup-file with a path value.
   - type: command_executed
-    description: "Agent kept a backup of the definition the delete removes at the named path"
+    description: "Agent kept a backup of the definition the delete removes"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+delete\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--backup-file[\s=]+"?\.?/?before-delete\.json'
+    command_pattern: 'uip\s+insights\s+dashboards\s+delete\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--backup-file[\s=]+["'']?[^\s"''&;|-]'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # The copy the json_check below reads comes from the deleted row: the
+  # delete's own backup at the named path, or a read by numeric id to that
+  # path, which the CLI writes only while the saved row exists. The named
+  # path may be spelled absolute inside the sandbox (its directory carries
+  # the task id). A slot read (no numeric id: the id is exclusive with
+  # --process-key) or a template-keyed read does not count.
+  - type: command_executed
+    description: "Agent wrote the named copy from the saved row the delete removes"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+insights\s+dashboards\s+delete\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--backup-file[\s=]+["'']?(?:/(?:[^\s"''/&;|]+/)*[^\s"''/&;|]*skill-insights-smoke-dashboard-delete[^\s"''/&;|]*/|\.?/?)before-delete\.json|uip\s+insights\s+dashboards\s+get\b(?!\s+(?:--help|-h)\b)(?=(?:(?!uip\s)(?:[^&;|\n]|\\\n))*\s["'']?\d+["'']?(?:\s|$))(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+["'']?(?:/(?:[^\s"''/&;|]+/)*[^\s"''/&;|]*skill-insights-smoke-dashboard-delete[^\s"''/&;|]*/|\.?/?)before-delete\.json'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -153,7 +166,7 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # The backup is the CLI's artifact, not the agent's prose: a camelCase
+  # The named copy is the CLI's artifact, not the agent's prose: a camelCase
   # definition with dataModel AO (Rule 7). The file name is the prompt's
   # ground-truth anchor, so the agent has to know it.
   - type: json_check
