@@ -29,8 +29,34 @@ Checks:
                          --only, every field is claimed.
     has-instructions     the overall prompt, every group and every field have
                          instructions (a non-empty prompt or description)
-    defs                 the six built-in field types are still in $defs; with
-                         --only, $defs holds nothing else
+    prompt TEXT          the overall prompt equals TEXT exactly
+    group JSON           each entry of the JSON array names a group by its
+                         key and what it must be:
+                         '[{"key": "Invoice", "description": "One invoice.", "repeats": false}]'
+                         "description" must equal the group's description;
+                         "repeats" (true or false) says whether it is a table.
+    order JSON           names come in the order the JSON object lists them:
+                         '{"groups": ["Invoice", "Invoice > Lines"],
+                         "fields": {"Invoice": ["Number", "Date", "Total"]}}'
+                         "groups" lists group keys; "fields" lists, for a
+                         group key, field names in that group. Each listed
+                         name must be there, in that order; names a list
+                         leaves out may sit anywhere.
+    defs [KEY ...]       the six built-in field types, and each KEY, are in
+                         $defs; with --only, $defs holds nothing else. Each
+                         built-in keeps the "type" (in any order) and
+                         "format" extract-document-taxonomy.md gives it,
+                         and has no "enum"
+    choice JSON          each entry of the JSON array names a field and the
+                         Choice that types it:
+                         '[{"name": "Tariff", "enum": ["Home", "Shop", null]}]'
+                         "name", and "group" when given, pick one field by
+                         its name and its group's key. Its $ref must lead to
+                         a $defs entry that is not a built-in field type,
+                         whose "enum" equals "enum" exactly: the same values
+                         in the same order, the closing null included.
+                         "title" and "key", when given, must equal the
+                         entry's title and its $defs key.
     unchanged ORIGINAL [OLD=NEW ...]
                          the taxonomy equals the one in the ORIGINAL .flow,
                          with each OLD field renamed to NEW (same id, type and
@@ -48,10 +74,13 @@ Checks:
                          instructions and $defs. Ids are not compared, and
                          neither is config, the copy of the node's own model
                          settings.
-    file-ref             the node's inputs.fileRef reads a declared
+    file-ref [NAME]      the node's inputs.fileRef reads a declared
                          ``direction: in``, ``type: file`` global
                          (``flow validate`` passes a fileRef to an input that
-                         was never declared)
+                         was never declared), with id NAME when given
+    output NAME          an End node returns the node's result
+                         (``$vars.<node id>.output.result.output``) as the
+                         flow output NAME
     edge in|out PORT     an edge enters or leaves the node on PORT
     no-other-ixp         no other uipath.ixp.* node: no published model, no
                          processor, no second Extract document node
@@ -80,17 +109,25 @@ from flow_check import find_flow_files, flow_file_is_named  # noqa: E402
 
 EXTRACT_NODE_TYPE = "uipath.ixp.extract-document-builder"
 IXP_NODE_PREFIX = "uipath.ixp."
-BUILT_IN_TYPES = (
-    "ft-exact-text",
-    "ft-inferred-text",
-    "ft-date",
-    "ft-number",
-    "ft-monetary-quantity",
-    "ft-boolean",
-)
+# The six field types the node provides, with the "type" and "format" that
+# references/extract-document-taxonomy.md (The document) gives them; None: no format.
+BUILT_IN_SHAPES = {
+    "ft-exact-text": (("string", "null"), "verbatim"),
+    "ft-inferred-text": (("string", "null"), None),
+    "ft-date": (("string", "null"), "date"),
+    "ft-number": (("string", "null"), "decimal"),
+    "ft-monetary-quantity": (("string", "null"), "monetary"),
+    "ft-boolean": (("boolean", "null"), None),
+}
+BUILT_IN_TYPES = tuple(BUILT_IN_SHAPES)
 EXACT_KEYS = ("name", "group", "type", "instructions", "id")
 PATTERN_KEYS = ("name_matches", "group_matches", "instructions_matches")
 FIELD_KEYS = {*EXACT_KEYS, *PATTERN_KEYS, "repeats"}
+CHOICE_KEYS = {"name", "group", "enum", "title", "key"}
+GROUP_KEYS = {"key", "description", "repeats"}
+ORDER_KEYS = {"groups", "fields"}
+END_NODE_TYPE = "core.control.end"
+DEFS_REF = "#/$defs/"
 ID_KEYS = ("x-uipath-field-group-id", "x-uipath-field-id", "x-uipath-parent-field-group-id")
 MAX_DIFFERENCES = 10
 ONLY_CHECKS = ("fields", "defs")
@@ -213,12 +250,219 @@ def check_has_instructions(_: dict, node: dict, __: argparse.Namespace) -> str |
     return "; ".join(problems) or None
 
 
+def _format_name(value: object) -> str:
+    return "none" if value is None else json.dumps(value)
+
+
+def _find_built_in_changes(key: str, entry: object) -> list[str]:
+    """How a built-in $defs entry differs from the node's own: its type (in any order), its format, an enum."""
+    if not isinstance(entry, dict):
+        return [f"$defs {key} is {json.dumps(entry)}, not an object"]
+    want_type, want_format = BUILT_IN_SHAPES[key]
+    found_type = entry.get("type")
+    problems = []
+    if sorted(map(str, found_type if isinstance(found_type, list) else [found_type])) != sorted(want_type):
+        problems.append(f"$defs {key} has type {json.dumps(found_type)}, not {json.dumps(list(want_type))}")
+    if entry.get("format") != want_format:
+        problems.append(
+            f"$defs {key} has format {_format_name(entry.get('format'))}, not {_format_name(want_format)}"
+        )
+    if "enum" in entry:
+        problems.append(f"$defs {key} has an enum {json.dumps(entry['enum'])}; a built-in field type has none")
+    return problems
+
+
 def check_defs(_: dict, node: dict, args: argparse.Namespace) -> str | None:
     defs = _read_output_schema(node).get("$defs") or {}
-    problems = [f"$defs is missing {t} (has: {', '.join(defs) or 'none'})" for t in BUILT_IN_TYPES if t not in defs]
+    wanted = [*BUILT_IN_TYPES, *(k for k in args.values if k not in BUILT_IN_TYPES)]
+    problems = [f"$defs is missing {t} (has: {', '.join(defs) or 'none'})" for t in wanted if t not in defs]
+    problems += [p for t in BUILT_IN_TYPES if t in defs for p in _find_built_in_changes(t, defs[t])]
     if args.only:
-        problems += [f"$defs also has {k}, which is not a built-in field type" for k in defs if k not in BUILT_IN_TYPES]
+        listed = " or a listed key" if args.values else ""
+        problems += [f"$defs also has {k}, which is not a built-in field type{listed}" for k in defs if k not in wanted]
     return "; ".join(problems) or None
+
+
+def parse_choices(values: list[str]) -> list[dict]:
+    """Read the ``choice`` value; raise ValueError when it is malformed."""
+    if len(values) != 1:
+        raise ValueError("choice takes one JSON array; quote it")
+    try:
+        wanted = json.loads(values[0])
+    except ValueError as exc:
+        raise ValueError(f"choice takes a JSON array ({exc})") from None
+    if not isinstance(wanted, list) or not wanted:
+        raise ValueError("choice takes a non-empty JSON array")
+    for want in wanted:
+        if (
+            not isinstance(want, dict)
+            or set(want) - CHOICE_KEYS
+            or not isinstance(want.get("name"), str)
+            or not isinstance(want.get("enum"), list)
+            or not want["enum"]
+            or not all(v is None or isinstance(v, str) for v in want["enum"])
+            or not all(isinstance(want[k], str) for k in ("group", "title", "key") if k in want)
+        ):
+            raise ValueError(
+                'each entry has a string "name", a non-empty "enum" array of strings and null,'
+                f' and optional string "group", "title" and "key" keys, not {json.dumps(want)}'
+            )
+    return wanted
+
+
+def check_choice(_: dict, node: dict, args: argparse.Namespace) -> str | None:
+    defs = _read_output_schema(node).get("$defs") or {}
+    fields = _list_fields(node)
+    problems = []
+    for want in args.wanted_choices:
+        found = [(g, n, f) for g, n, f in fields if n == want["name"] and want.get("group", g) == g]
+        asked = f"'{want['group']} > {want['name']}'" if "group" in want else repr(want["name"])
+        if len(found) != 1:
+            where = "no field" if not found else f"{len(found)} fields; give its group"
+            problems.append(f"{asked} names {where}")
+            continue
+        group, name, field = found[0]
+        ref = field.get("$ref") or ""
+        key = ref[len(DEFS_REF):] if ref.startswith(DEFS_REF) else None
+        if key not in defs:
+            problems.append(f"'{group} > {name}' has $ref {json.dumps(ref or None)}, which names no $defs entry")
+            continue
+        if key in BUILT_IN_TYPES:
+            problems.append(f"'{group} > {name}' is typed {key}, a built-in field type, not a Choice")
+            continue
+        entry = defs[key]
+        if "key" in want and key != want["key"]:
+            problems.append(f"'{group} > {name}' uses $defs key {key}, not {want['key']}")
+        if "title" in want and entry.get("title") != want["title"]:
+            problems.append(f"$defs {key} has title {json.dumps(entry.get('title'))}, not {json.dumps(want['title'])}")
+        if entry.get("enum") != want["enum"]:
+            problems.append(
+                f"$defs {key} has enum {json.dumps(entry.get('enum'))}, not {json.dumps(want['enum'])}"
+            )
+    return "; ".join(problems) or None
+
+
+def check_prompt(_: dict, node: dict, args: argparse.Namespace) -> str | None:
+    found = _read_schema_document(node).get("prompt")
+    return None if found == args.values[0] else f"the prompt is {json.dumps(found)}, not {json.dumps(args.values[0])}"
+
+
+def parse_groups(values: list[str]) -> list[dict]:
+    """Read the ``group`` value; raise ValueError when it is malformed."""
+    if len(values) != 1:
+        raise ValueError("group takes one JSON array; quote it")
+    try:
+        wanted = json.loads(values[0])
+    except ValueError as exc:
+        raise ValueError(f"group takes a JSON array ({exc})") from None
+    if not isinstance(wanted, list) or not wanted:
+        raise ValueError("group takes a non-empty JSON array")
+    for want in wanted:
+        if (
+            not isinstance(want, dict)
+            or set(want) - GROUP_KEYS
+            or not isinstance(want.get("key"), str)
+            or len(want) < 2
+            or ("description" in want and not isinstance(want["description"], str))
+            or ("repeats" in want and not isinstance(want["repeats"], bool))
+        ):
+            raise ValueError(
+                'each entry has a string "key" and a string "description" or a true/false "repeats",'
+                f" not {json.dumps(want)}"
+            )
+    return wanted
+
+
+def check_group(_: dict, node: dict, args: argparse.Namespace) -> str | None:
+    groups = _list_groups(node)
+    problems = []
+    for want in args.wanted_groups:
+        group = groups.get(want["key"])
+        if group is None:
+            problems.append(f"no group {json.dumps(want['key'])} (groups: {json.dumps(list(groups))})")
+            continue
+        if "description" in want and group.get("description") != want["description"]:
+            problems.append(
+                f"group {json.dumps(want['key'])} has description {json.dumps(group.get('description'))},"
+                f" not {json.dumps(want['description'])}"
+            )
+        if "repeats" in want and _is_repeating(group) != want["repeats"]:
+            kind = "is" if _is_repeating(group) else "is not"
+            problems.append(f"group {json.dumps(want['key'])} {kind} a table")
+    return "; ".join(problems) or None
+
+
+def _is_string_list(value: object) -> bool:
+    return isinstance(value, list) and bool(value) and all(isinstance(v, str) for v in value)
+
+
+def parse_order(values: list[str]) -> dict:
+    """Read the ``order`` value; raise ValueError when it is malformed."""
+    if len(values) != 1:
+        raise ValueError("order takes one JSON object; quote it")
+    try:
+        wanted = json.loads(values[0])
+    except ValueError as exc:
+        raise ValueError(f"order takes a JSON object ({exc})") from None
+    if (
+        not isinstance(wanted, dict)
+        or not wanted
+        or set(wanted) - ORDER_KEYS
+        or ("groups" in wanted and not _is_string_list(wanted["groups"]))
+        or (
+            "fields" in wanted
+            and not (
+                isinstance(wanted["fields"], dict)
+                and wanted["fields"]
+                and all(_is_string_list(v) for v in wanted["fields"].values())
+            )
+        )
+    ):
+        raise ValueError(
+            'order takes an object with a "groups" array of group keys and/or a "fields" object'
+            f" mapping a group key to an array of field names, not {json.dumps(wanted)}"
+        )
+    return wanted
+
+
+def _find_order_problem(what: str, wanted: list[str], found: list[str]) -> str | None:
+    missing = [name for name in wanted if name not in found]
+    if missing:
+        return f"{what} do not include {json.dumps(missing)} (found: {json.dumps(found)})"
+    listed = [name for name in found if name in wanted]
+    if listed != wanted:
+        return f"{what} come in the order {json.dumps(listed)}, not {json.dumps(wanted)}"
+    return None
+
+
+def check_order(_: dict, node: dict, args: argparse.Namespace) -> str | None:
+    groups = _list_groups(node)
+    problems = []
+    if "groups" in args.wanted_order:
+        problems.append(_find_order_problem("the groups", args.wanted_order["groups"], list(groups)))
+    for key, names in (args.wanted_order.get("fields") or {}).items():
+        if key not in groups:
+            problems.append(f"no group {json.dumps(key)} (groups: {json.dumps(list(groups))})")
+            continue
+        fields = list((_find_field_holder(groups[key]).get("properties") or {}).keys())
+        problems.append(_find_order_problem(f"the fields of {json.dumps(key)}", names, fields))
+    return "; ".join(p for p in problems if p) or None
+
+
+def check_output(flow: dict, node: dict, args: argparse.Namespace) -> str | None:
+    name = args.values[0]
+    want = f"$vars.{node.get('id')}.output.result.output"
+    found = []
+    for end in flow.get("nodes") or []:
+        if end.get("type") != END_NODE_TYPE:
+            continue
+        for key, spec in (end.get("outputs") or {}).items():
+            source = (spec or {}).get("source") if isinstance(spec, dict) else None
+            expression = source.get("expression") if isinstance(source, dict) else None
+            if key == name and expression == want:
+                return None
+            found.append(f"{key} = {expression}")
+    return f"no End node returns {want} as {name} (End outputs: {'; '.join(found) or 'none'})"
 
 
 def _rename_field(node: dict, old: str, new: str) -> bool:
@@ -337,18 +581,19 @@ def _extract_expression(value: object) -> str:
     return value.strip().removeprefix("=js:").strip() if isinstance(value, str) else ""
 
 
-def check_file_ref(flow: dict, node: dict, _: argparse.Namespace) -> str | None:
+def check_file_ref(flow: dict, node: dict, args: argparse.Namespace) -> str | None:
+    wanted = args.values[0] if args.values else None
     declared = [
         f"$vars.{v.get('triggerNodeId')}.output.{v.get('id')}"
         for v in (flow.get("variables") or {}).get("globals") or []
-        if v.get("direction") == "in" and v.get("type") == "file"
+        if v.get("direction") == "in" and v.get("type") == "file" and wanted in (None, v.get("id"))
     ]
     file_ref = (node.get("inputs") or {}).get("fileRef")
     if _extract_expression(file_ref) in declared:
         return None
     return (
-        f"fileRef is {json.dumps(file_ref)}, which reads no declared file input "
-        f"(file inputs: {', '.join(declared) or 'none'})"
+        f"fileRef is {json.dumps(file_ref)}, which reads no declared file input"
+        f"{f' named {wanted}' if wanted else ''} (matching file inputs: {', '.join(declared) or 'none'})"
     )
 
 
@@ -446,7 +691,12 @@ def check_model_config(_: dict, node: dict, args: argparse.Namespace) -> str | N
 CHECKS = {
     "fields": check_fields,
     "has-instructions": check_has_instructions,
+    "prompt": check_prompt,
+    "group": check_group,
+    "order": check_order,
+    "output": check_output,
     "defs": check_defs,
+    "choice": check_choice,
     "unchanged": check_unchanged,
     "extends": check_extends,
     "copies": check_copies,
@@ -466,6 +716,30 @@ def _find_usage_error(args: argparse.Namespace) -> str | None:
             args.wanted = parse_fields(args.values)
         except ValueError as exc:
             return str(exc)
+    elif args.check == "choice":
+        try:
+            args.wanted_choices = parse_choices(args.values)
+        except ValueError as exc:
+            return str(exc)
+    elif args.check == "group":
+        try:
+            args.wanted_groups = parse_groups(args.values)
+        except ValueError as exc:
+            return str(exc)
+    elif args.check == "order":
+        try:
+            args.wanted_order = parse_order(args.values)
+        except ValueError as exc:
+            return str(exc)
+    elif args.check == "prompt":
+        if len(args.values) != 1:
+            return "prompt takes: TEXT; quote it"
+    elif args.check == "output":
+        if len(args.values) != 1:
+            return "output takes: NAME"
+    elif args.check == "file-ref":
+        if len(args.values) > 1:
+            return "file-ref takes: [NAME]"
     elif args.check == "edge":
         if len(args.values) != 2 or args.values[0] not in ("in", "out"):
             return "edge takes: in|out PORT"
@@ -483,6 +757,9 @@ def _find_usage_error(args: argparse.Namespace) -> str | None:
             args.wanted_settings = parse_model_settings(args.values)
         except ValueError as exc:
             return str(exc)
+    elif args.check == "defs":
+        if len(set(args.values)) != len(args.values):
+            return "defs takes: [KEY ...], each key once"
     elif args.values:
         return f"{args.check} takes no values"
     return None

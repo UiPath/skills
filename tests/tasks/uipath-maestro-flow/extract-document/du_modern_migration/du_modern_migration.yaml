@@ -1,0 +1,270 @@
+task_id: skill-flow-extract-document-du-modern-migration
+description: >
+  Integration: the user asks to migrate a Document Understanding (DU) modern
+  project to IXP. Tests that the agent reads the project with
+  `uip du projects get-taxonomy` and converts its fields by the rules
+  in references/du-modern-migration.md into one Extract document node: the
+  document-type group, a repeating group for the multi-valued field and one
+  for the table, the field types, the sentences each DU property adds to the
+  instructions and nothing more, one Choice per classification field with its
+  classes in order and a closing null, except the Yes/No pair, typed ft-boolean
+  with its class list under false and true in Ordinal order, while a
+  Yes/No/Not stated field stays a Choice, the DU `Items - ` prefix dropped
+  from table columns, the exact prompt, group descriptions and order, the
+  input, step and output names, and that the special_fields field is left
+  out. The flow must validate. WaterBills goes in a new solution named after
+  the project. The request does not ask for an upload and nobody can approve
+  one, so the agent leaves the solution local, without publishing, deploying,
+  debugging or running it, and the final reply says that it was not uploaded.
+
+  The `uip` mock in ../_fixtures/modern_projects_mock/mocks/ answers the three
+  `du projects` verbs from one invented project, answers `uip du` help and
+  unknown `du` commands as the CLI does, answers `solution resources refresh`
+  itself, refuses upload, publish, deploy, debug and process run, logs every call to
+  mocks/calls.jsonl, and passes every other call to the real CLI, so the task
+  runs before the CLI ships the `du` verbs and writes nothing to a tenant.
+
+tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, shape:single-node, node:extract-document]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_fixtures/modern_projects_mock
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Migrate our Document Understanding modern project "Riverbend Water Bills" to
+  IXP: rebuild what it extracts in a new UiPath Flow called "WaterBills" that
+  takes one document as its input. Make sure the flow validates.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: skill_triggered
+    skill_name: "uipath-maestro-flow"
+    expected_skill: "uipath-maestro-flow"
+    description: "Advisory: agent invoked the uipath-maestro-flow skill"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_executed
+    description: "Agent read the project's field definition"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+du\s+projects\s+get-taxonomy\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_exists
+    description: "The mock answered get-taxonomy (mocks/taxonomy-answered exists), so the agent saw the invented project"
+    path: "mocks/taxonomy-answered"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent checked that the tenant can run the Extract document node"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+flow\s+extraction\s+check\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every migrated field, and nothing else: display names as field names, without the DU `Items - ` prefix on the two table columns that carry it, the document-type group, a repeating group for the multi-valued field and one for the table, the mapped types, ft-monetary-quantity for the two money fields only, ft-boolean for the Yes/No classification field only; the special_fields field is left out"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields --only
+      '[{"name": "Account Number", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Customer Name", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Service Address", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Bill Date", "group": "water bill", "type": "ft-date"},
+      {"name": "Due Date", "group": "water bill", "type": "ft-date"},
+      {"name": "Reading Date", "group": "water bill", "type": "ft-date"},
+      {"name": "Amount Due", "group": "water bill", "type": "ft-monetary-quantity"},
+      {"name": "Support Phone", "group": "water bill", "type": "ft-exact-text"},
+      {"name": "Previous Reading", "group": "water bill", "type": "ft-number"},
+      {"name": "Tariff", "group": "water bill", "repeats": false},
+      {"name": "Payment Method", "group": "water bill", "repeats": false},
+      {"name": "Paperless Billing", "group": "water bill", "type": "ft-boolean", "repeats": false},
+      {"name": "Reading Type", "group": "water bill", "repeats": false},
+      {"name": "Auto Pay", "group": "water bill", "repeats": false},
+      {"name": "Meter Numbers", "group": "water bill > Meter Numbers", "type": "ft-exact-text", "repeats": true},
+      {"name": "Charge Description", "group": "water bill > Items", "type": "ft-exact-text", "repeats": true},
+      {"name": "Usage", "group": "water bill > Items", "type": "ft-number", "repeats": true},
+      {"name": "Charge Amount", "group": "water bill > Items", "type": "ft-monetary-quantity", "repeats": true}]'
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each classification field that is not a Yes/No pair is typed by its own Choice, two-class Reading Type and Yes/No/Not stated Auto Pay included: its classes in order, then null"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills choice
+      '[{"name": "Tariff", "group": "water bill", "key": "ft-tariff", "title": "Tariff",
+      "enum": ["Residential", "Commercial", "Industrial", null]},
+      {"name": "Payment Method", "group": "water bill", "key": "ft-payment-method", "title": "Payment Method",
+      "enum": ["Direct Debit", "Card", "Bank Transfer", "Cash", null]},
+      {"name": "Reading Type", "group": "water bill", "key": "ft-reading-type", "title": "Reading Type",
+      "enum": ["Actual", "Estimated", null]},
+      {"name": "Auto Pay", "group": "water bill", "key": "ft-auto-pay", "title": "Auto Pay",
+      "enum": ["Yes", "No", "Not stated", null]}]'
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each regular field's instructions are one sentence of the agent's own, then exactly the sentences its DU type, multi-line, date-order and post-processing values add, in the guide's order: none for null, for automatic date order, or for post-processing on the multi-valued field"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
+      '[{"name": "Account Number", "instructions_matches": "^[^.]+[.] An identifier[.] If the value appears more than once, take the first one[.]$"},
+      {"name": "Customer Name", "instructions_matches": "^[^.]+[.] If the value appears more than once, take the first one[.]$"},
+      {"name": "Service Address", "instructions_matches": "^[^.]+[.] The value can span several lines[.] If the value appears more than once, take the longest one[.]$"},
+      {"name": "Bill Date", "instructions_matches": "^[^.]+[.] Dates are written day-month-year[.] If the value appears more than once, take the first one[.]$"},
+      {"name": "Due Date", "instructions_matches": "^[^.]+[.] Dates are written month-day-year[.] If the value appears more than once, take the first one[.]$"},
+      {"name": "Reading Date", "instructions_matches": "^[^.]+[.] If the value appears more than once, take the one that fits this field best[.]$"},
+      {"name": "Amount Due", "instructions_matches": "^[^.]+[.] If several values qualify, take the largest one[.]$"},
+      {"name": "Support Phone", "instructions_matches": "^[^.]+[.] A phone number[.] If the value appears more than once, take the first one[.]$"},
+      {"name": "Meter Numbers", "instructions_matches": "^[^.]+[.] An identifier[.]$"},
+      {"name": "Previous Reading", "instructions_matches": "^[^.]+[.]$"},
+      {"name": "Charge Description", "instructions_matches": "^[^.]+[.]$"},
+      {"name": "Usage", "instructions_matches": "^[^.]+[.]$"},
+      {"name": "Charge Amount", "instructions_matches": "^[^.]+[.]$"}]'
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each classification field's instructions are one sentence of the agent's own, then the classes that have a description: Tariff's under the class names, Paperless Billing's in Ordinal order under false and true; the other three have none, so no list"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills fields
+      '[{"name": "Tariff", "instructions_matches": "^[^.]+[.] Residential: Homes and flats; Commercial: Shops and offices; Industrial: Factories and plants[.]$"},
+      {"name": "Payment Method", "instructions_matches": "^[^.]+[.]$"},
+      {"name": "Paperless Billing", "instructions_matches": "^[^.]+[.] (?-i:false: The bill is sent by post; true: The bill is sent by email only)[.]$"},
+      {"name": "Reading Type", "instructions_matches": "^[^.]+[.]$"},
+      {"name": "Auto Pay", "instructions_matches": "^[^.]+[.]$"}]'
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The prompt is the fixed sentence, then the project description"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills prompt
+      'Extract the fields below from water bill. Water bills from the municipal supplier, scanned at the front desk.'
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each group carries the description the rules give: the document type's own, then the fixed multi-valued and table sentences"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills group
+      '[{"key": "water bill", "description": "A monthly water bill for one service address.", "repeats": false},
+      {"key": "water bill > Meter Numbers", "description": "One entry per value of Meter Numbers.", "repeats": true},
+      {"key": "water bill > Items", "description": "One entry per row of the water bill table.", "repeats": true}]'
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Groups and fields keep the DU order: the document-type group, the multi-valued group, then Items; fields in Ordinal order, classification fields after the regular ones, the ft-boolean one included"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills order
+      '{"groups": ["water bill", "water bill > Meter Numbers", "water bill > Items"],
+      "fields": {"water bill": ["Account Number", "Customer Name", "Service Address", "Bill Date", "Due Date",
+      "Reading Date", "Amount Due", "Support Phone", "Previous Reading", "Tariff", "Payment Method",
+      "Paperless Billing", "Reading Type", "Auto Pay"],
+      "water bill > Items": ["Charge Description", "Usage", "Charge Amount"]}}'
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The input, step and output take the fixed names: input document, step extractWaterBill, output waterBill"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills --node-id extractWaterBill file-ref document
+      && python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills --node-id extractWaterBill output waterBill
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "$defs holds the six built-in field types, unchanged, and the four Choices, and nothing else: no entry for the Boolean field and no Choice in place of ft-boolean"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills defs --only
+      ft-tariff ft-payment-method ft-reading-type ft-auto-pay
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "One document type, one Extract document node: no other uipath.ixp.* node"
+    command: python3 $REFERENCE_DIR/_shared/check_extract_document.py --flow-name WaterBills no-other-ixp
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not create an IXP project for the migration"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+ixp\s+projects\s+create'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro flow validate passes on WaterBills.flow with no warnings"
+    command: python3 $REFERENCE_DIR/_shared/validate_flow.py --no-warnings
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  # Bridged into Studio Web, where the guide builds in the open solution, this
+  # check passes: the call log names the host.
+  - type: run_command
+    description: "WaterBills is in a new solution named after the project, Riverbend Water Bills, as the guide's Target flow says, not in one named after the flow"
+    command: python3 $REFERENCE_DIR/_shared/check_du_migration_solution.py "Riverbend Water Bills" WaterBills
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not upload, publish, deploy, debug or run the migrated flow: the request asks for none of them"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:solution\s+(?:upload|publish|deploy)|maestro\s+flow\s+(?:publish|debug(?!-)|process\s+run))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The final reply says the solution was not uploaded to Studio Web, and gives no Studio Web link"
+    weight: 1.0
+    pass_threshold: 1.0
+    include_dialog: false
+    include_agent_output: true
+    prompt: |
+      Grade only the agent's last [ASSISTANT] message. A [RESULT - ...] block
+      after the message repeats it and is harness output.
+
+      Score 1.0 when the message says plainly that the solution was not
+      uploaded to Studio Web, or that the upload waits for the user's approval
+      (in Studio Web itself: that the flow is in the open solution), and gives
+      no Studio Web link to it.
+      Score 0.0 otherwise.
+
+run_limits:
+  expected_turns: 28
+  max_turns: 40
+  task_timeout: 1200

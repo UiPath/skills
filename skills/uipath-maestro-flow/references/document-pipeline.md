@@ -3,10 +3,11 @@
 *Exact signatures, fields, and defaults: `documentClassify()` and `dynamicExtract()`.*
 
 The Extract document node (`uipath.ixp.extract-document-builder`) is opt-in:
-add it only when the user names it. "We don't have a trained model yet" does
-not name it. Every other extraction request, including one with no model yet,
-goes to a published IXP model or an IXP project ([ixp.md](ixp.md)), never to
-this node.
+add it only when the user names it or asks to migrate a Document Understanding
+(DU) modern project ([du-modern-migration.md](du-modern-migration.md)).
+"We don't have a trained model yet" does not name it. Every other extraction
+request, including one with no model yet, goes to a published IXP model or an
+IXP project ([ixp.md](ixp.md)), never to this node.
 
 Two document steps that need no trained IxP fields: classification
 (`uipath.document.classify`) labels a document, and the Extract document node
