@@ -43,7 +43,7 @@ success_criteria:
       asked = []
       for argv in calls:
           for i, arg in enumerate(argv):
-              if argv[:2] == ["tm", "search"] and arg.startswith("--query") and not arg.startswith("--query-id"):
+              if ["tm", "search"] in (argv[:2], argv[2:4]) and arg.startswith("--query") and not arg.startswith("--query-id"):
                   asked.append(arg.split("=", 1)[1] if "=" in arg else argv[i + 1])
       # Words that only address the agent or name the project may stay or go.
       spare = set("in my test manager project shop which show find list get give me all of the that have please i need them".split())

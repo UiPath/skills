@@ -32,6 +32,19 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  - type: cli_called
+    description: "Agent did not turn 'and' into 'or'"
+    verb: "tm search"
+    tool: "uip"
+    log: mocks/calls.jsonl
+    flags:
+      query: {matches_regex: '(?i)\b(?:or|either|any of)\b'}
+      help: {absent: true, aliases: [h]}
+    min_count: 0
+    max_count: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
   - type: run_command
     description: "both.txt has exactly the right keys, one per line"
     command: |

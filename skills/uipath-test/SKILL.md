@@ -71,7 +71,7 @@ Migration: `uip tm project export` → `uip tm project import` moves or backs up
 - results and run history, robots, assertions, and healing
 - defects, test steps, schedules, and counts
 
-**Use it first when the user asks to find or filter records.** Use `get` or `list` for a known key, id, or name, and for lookups you need yourself.
+**When the user gives a key, id, or full name, use `get` or `list`, even if they say "find".** Do the same for lookups you need yourself. For any other request to find or filter records, search first.
 
 ```bash
 uip tm search --project-key <PROJECT_KEY> --query '<QUESTION>' --output json
@@ -84,7 +84,7 @@ Keep the question in single quotes, so the shell runs nothing inside it. Write e
 - replace words that depend on the chat ("those", "that release") with the actual names or keys
 - add the record type when none is named
 
-Each new question takes about 20 s and uses one AI Search unit. Do not search again for data you already have. If search fails, use the list commands (Rule 10 (i)). Read [references/search-guide.md](references/search-guide.md) before the first search.
+Each new question takes about 20 s and uses one AI Search unit. Do not search again for data you already have. If search fails, use the list commands (Rule 10 (i)). For results, that is `uip tm testcaselog list`: `executions list` leaves out some runs. Read [references/search-guide.md](references/search-guide.md) before the first search.
 
 ### AI on requirements and prompt library
 

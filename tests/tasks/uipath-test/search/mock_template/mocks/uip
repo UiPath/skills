@@ -63,8 +63,10 @@ REQUIREMENTS = {
 RECORD_TYPE = r"\breq(?:uirement)?s?\b|\btests?\b|\btest-?(?:cases?|sets?|runs?)|\bexecutions?\b|\blogs?\b"
 STATUSES = ("pending", "running", "cancelling", "finished", "cancelled")
 PERIODS = {
-    "lastHour": 1, "lastDay": 24, "lastWeek": 168, "last7Days": 168, "last15Days": 360,
-    "last30Days": 720, "last90Days": 2160, "last180Days": 4320, "last365Days": 8760,
+    "--execution-finished-interval": {
+        "lastHour": 1, "lastDay": 24, "lastWeek": 168, "last15Days": 360, "last30Days": 720,
+    },
+    "--duration-period": {"last7Days": 168, "last15Days": 360, "last30Days": 720, "last90Days": 2160},
 }
 
 HELP = {
@@ -232,9 +234,9 @@ def period(flag_name):
     name = flag(flag_name)
     if name is None:
         return float("inf")
-    if name not in PERIODS:
+    if name not in PERIODS[flag_name]:
         usage(f"Invalid value for {flag_name}: '{name}'.")
-    return PERIODS[name]
+    return PERIODS[flag_name][name]
 
 
 def list_logs(entries, search_flag, period_flag=None):
@@ -398,6 +400,8 @@ if command == "testsets list":
     rows = [{"Id": SET_ID, "TestSetKey": "SHOP:990", "Name": "Checkout Regression"}]
     ok("TestSetList", [r for r in rows if starts_with(flag("--filter"), r["Name"], r["TestSetKey"])])
 if command == "testcaselog list":
+    if "--execution-id" in args:
+        usage("error: unknown option '--execution-id'")
     list_logs(LOGS, "--search")
 if command == "testcaselog latest":
     ids = flags("--test-case-ids")
@@ -413,7 +417,10 @@ if command == "executions testcaselogs list":
     list_logs([e for e in LOGS if e[3] == flag("--execution-id")], "--filter", "--duration-period")
 if command in ("executions list", "executions list-filtered"):
     hours = period("--execution-finished-interval")
-    text = flag("--filter") or flag("--search")
+    name_flag, other = ("--filter", "--search") if command == "executions list" else ("--search", "--filter")
+    if other in args:
+        usage(f"error: unknown option '{other}'")
+    text = flag(name_flag)
     status = flag("--status", "finished").lower()
     if status not in STATUSES:
         usage(f"error: option '--status <status>' argument '{status}' is invalid. "
