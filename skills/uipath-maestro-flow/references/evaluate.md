@@ -135,11 +135,13 @@ When the user asks to annotate, label, or confirm the values of an Extract docum
 
 ```bash
 uip maestro flow eval sets download --project-id <project-id> --solution-id <solution-id> \
-  --node-id <node-id> --output-dir ./dataset --output json
+  --output-dir ./dataset --output json
 ```
 
+For the first download, leave out `--node-id`. With one Extract document node, it uses that node and returns `Data.NodeId` and `Data.FlowPath`: tell the user which node you are annotating, and stop before editing if it is not the one they named. With several, or a wrong id, it fails with `Data.Nodes` listing each node's `NodeId`, `Name` (when it has a label) and `FlowPath`; pass the one the user means as `--node-id <node-id>`, and ask when the names don't say. A node the error says is in more than one `.flow` can't be downloaded yet: tell the user to rename it in one of the flows in Studio Web. With no Extract document node it fails with `not_found`: tell the user, and stop. If the CLI says `--node-id` is required, it predates this: pass the Extract document step's id from the `.flow`, and ask which one when there are several. When you download again into a new folder to recover, pass `--node-id` set to `source.nodeId` from the old folder's `manifest.json`, so it stays on the same node. `upload` reads the node from `manifest.json` and takes no `--node-id`.
+
 <!--skill-flavor:eval-annotate-ids:start-->
-Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio Web designer URL, `.../designer/<project-id>?solutionId=<solution-id>`; ask for it when they are not in the request. They are Studio Web's ids, not the local `.uipx` `SolutionId`. `<node-id>` is the Extract document step's id in the `.flow`.
+Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio Web designer URL, `.../designer/<project-id>?solutionId=<solution-id>`; ask for it when they are not in the request. They are Studio Web's ids, not the local `.uipx` `SolutionId`.
 <!--skill-flavor:eval-annotate-ids:end-->
 
 `--output-dir` must not exist or be empty. The folder holds:
@@ -167,6 +169,7 @@ Upload writes nothing when it is blocked or any document is refused or in confli
 |---|---|---|
 | `refused` | `output` breaks `schema.json` or holds no values (`Reason` names the field), or the document was saved in the full annotation editor, which upload can't update yet | Fix the file; for the editor case, leave that document unedited and tell the user |
 | Blocked before any document row (`Data.Documents` absent) | `schema.json` was edited, or the node moved to another workflow or its dataset file was replaced in Studio Web | Download into a new folder and re-apply the edits |
+| Blocked with `Data.Nodes`, or `not_found` | The node in `manifest.json` is no longer an Extract document node in the project | Download into a new folder with `--node-id` set to the node the user means from `Data.Nodes`, and re-apply the edits. With `not_found` the project has none left: tell the user, and stop |
 | `conflict`, `Reason` says the ground truth changed | Someone saved it in Studio Web since the download | Download into a new folder. Its annotation now holds their saved values: check it against the document like any other and re-apply each fix it still lacks. Their save does not make it final |
 | `conflict`, `Reason` says unsaved draft | Someone has an unsaved draft for it in Studio Web; a new download still conflicts | Stop and tell the user. Use `eval sets upload --force` only when the user says to overwrite that draft: see below |
 | `The project is locked in Studio Web` | The project is open in a designer tab | See below |
