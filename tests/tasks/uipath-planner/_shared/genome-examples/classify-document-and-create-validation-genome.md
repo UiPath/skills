@@ -61,11 +61,14 @@ When the classification confidence falls below a configurable threshold, the aut
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| Classifier unavailable or timed out (step 2) | retried once, then failed with the error message in the job log | the job fails | the caller | the document as it was |
-| Platform interruption while suspended (step 5) | keeps waiting: persistence restores the wait | goes on, no state is lost | nobody | the open task |
-| Unhandled exception (any step) | failed | logs the document path and error, and the job is marked faulted | the caller | the document as it was |
+### Step 2: Classify document
+- Classifier unavailable or timed out: retried once, then the item fails with the error message in the job log. The caller acts on it; the document is left as it was.
+
+### Step 5: Wait for validation
+- Platform interruption while suspended: persistence restores the wait; no state is lost and the task stays open.
+
+### Global
+- Unhandled exception: the document path and error are logged and the job is marked faulted. The caller acts on it; the document is left as it was.
 
 ## Acceptance Criteria
 

@@ -59,9 +59,8 @@ Every invoice of the intake folder is filed under its order, or stays where it i
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| The folder of the order is missing (step 3) | retried twice, then failed | goes on | the clerk | the PDF in the intake folder |
+### Step 3: File the invoice
+- The folder of the order is missing: retried twice, then the invoice fails and the run goes on; the clerk makes the folder. The next run finds the PDF in the intake folder.
 
 ## Acceptance Criteria
 

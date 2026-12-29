@@ -67,14 +67,19 @@ No business rules beyond the Workflow substeps.
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| Browser not signed in (step 2): the run has no sign-in step, and the org's sign-in page is outside the org's Lightning address | none is created | the first action of step 3 finds no tab, fails after its 30-second search and the job ends faulted *[Inferred: D4]* | whoever signs the browser in | nothing saved |
-| The account page's hidden Log a Call button is taken in place of the visible one on the contact's page (step 6) | the call is missing, or logged on the account instead of on Leung Chan *[Inferred: D3]* | the step fails, or goes on | nobody | the account and both contacts saved |
-| Any other action fails (steps 3–7) | records saved before the failure stay in Salesforce | no step catches or retries a failure: the first failed action ends the job faulted, without the completion log line | nobody | a rerun starts again at step 3 and creates another Get Cloudy account and new contacts; whether the org's duplicate rules warn about them or block them depends on the org *[Inferred: D5]* |
+### Step 2: Attach to Salesforce in the browser
+- Browser not signed in: the run has no sign-in step. The org's sign-in page is outside the org's Lightning address, so the first action of step 3 finds no tab, fails after its 30-second search and the job ends faulted with nothing saved *[Inferred: D4]*. Whoever starts the robot signs the browser in.
 
-- Every UI action waits for the page to become interactive and searches up to 30 seconds for its element, pausing 0.2 seconds before and 0.3 seconds after acting. The new form after Save & New (step 5) has a fixed 1-second wait before its first field is typed; no other step adds a wait of its own.
+### Step 5: Add the contact Leung Chan
+- New form after Save & New: a fixed 1-second wait before the first field is typed; no other step adds a wait of its own.
+
+### Step 6: Log a call on Leung Chan
+- Two Log a Call buttons in the tab: the action has to take the visible one on the contact's page. Taking the account page's hidden one fails the step, or logs the call on the account instead of on Leung Chan *[Inferred: D3]*. The account and both contacts are saved by then.
+
+### Global
+- Every UI action waits for the page to become interactive and searches up to 30 seconds for its element, pausing 0.2 seconds before and 0.3 seconds after acting.
 - No step confirms a save (no message or record check). Finding the next element is the only sign the previous save worked.
+- Unhandled exception: no step catches or retries a failure. The first failed action ends the job faulted, without the completion log line. Records saved before the failure stay in Salesforce. A rerun starts again at step 3 and creates another Get Cloudy account and new contacts; whether the org's duplicate rules warn about them or block them depends on the org *[Inferred: D5]*.
 - UI self-healing of a target that is not found follows the job's Healing Agent setting in Orchestrator *[Inferred: D6]*.
 - Browser dialogs are not dismissed automatically; the pages used raise none.
 

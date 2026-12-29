@@ -44,10 +44,11 @@ Given an invoice record, its discrepancies, and the PO summary, the agent decide
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| Discrepancy type not recognised (step 3) | classified as a commercial dispute, `Confidence` lowered by 0.2 per unknown type | goes on | the AP clerk | nothing left over |
-| Model error or timeout (any step) | gets `manual` from the orchestration process | the job fails | the AP clerk | nothing left over |
+### Step 3: Classify each discrepancy
+- Discrepancy type not recognised: classified as commercial dispute, `Confidence` lowered by 0.2 per unknown type; the AP clerk decides.
+
+### Global
+- Model error or timeout: the job fails; the orchestration process substitutes `manual`, and the AP clerk decides.
 
 ## Acceptance Criteria
 

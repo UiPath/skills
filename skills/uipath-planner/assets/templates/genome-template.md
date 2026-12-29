@@ -57,11 +57,14 @@
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| {failure} (step {N}) | {failed, retried n times, skipped} | {goes on, stops with "{text}"} | {who is told, and what they do} | {…} |
+{Under the step where each can happen. A process genome lists the failures between its components here, with no step heading: one of them unavailable, an item stuck between two, a part done and the rest not.}
 
-{Below it, what holds for every failure: which are business and which system errors, screenshots and where they go.}
+### Step {N}: {Step name}
+- {Failure}: {what becomes of the item and the run: retried {n}×, another way, skipped, stops with "{text}"}; {who acts, and how they learn of it}; {what the next run finds}
+
+### Global
+- {A failure several steps share, and one nothing else handles}: {the same}
+- {What holds for every failure: which are business and which system errors, screenshots and where they go}
 
 *Stub: "No error handling: a failure stops the run."*
 

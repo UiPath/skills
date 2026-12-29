@@ -54,14 +54,25 @@ Starts every weekday at 07:00.
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| The input folder holds no CSV file (step 1) | none is queued | ends, with a message in the job log | the robot tells nobody beyond the log | the newest CSV file then in the input folder |
-| The invoice number is already on the queue (step 2) | the row is skipped | goes on and counts it in the job log | nobody | the item queued the first time, unchanged |
-| The invoice fails the check (step 4) | business exception: not retried, recorded with the reason, register row Rejected | goes on | the robot tells nobody; the register row holds the reason | the invoice number on the queue, so it is not queued again (step 2) |
-| The output folder cannot be written (step 5) | system exception: retried 2× (CQ5), then failed with the reason; no register row (D3) | goes on; stops after 3 consecutive failures (CQ6) | the robot tells nobody; the failed queue item holds the reason | a failed invoice is not queued again (step 2); items not yet taken stay on the queue |
-| The register workbook is locked (step 7) | system exception: retried 2× (CQ5), then failed with the reason; no register row (D3) | goes on; stops after 3 consecutive failures (CQ6) | the robot tells nobody; the failed queue item holds the reason | items not yet taken stay on the queue; a failed register item is not made again |
-| Any other failure on an invoice (Global) | system exception for that invoice only: retried 2× (CQ5), then failed with the reason | goes on; stops after 3 consecutive failures (CQ6) | the robot tells nobody; the failed queue item holds the reason | items not yet taken stay on the queue |
+### Step 1: Read the day's export
+- The input folder holds no CSV file: no invoice is queued, and the run ends with a message in the job log. The next run takes the newest CSV file then in the folder.
+
+### Step 2: Queue the invoices
+- The invoice number is already on the queue: the row is skipped and counted in the job log, and the run goes on. The item queued the first time stays unchanged.
+
+### Step 4: Check the invoice
+- The invoice fails the check: a business exception, not retried, recorded with the reason, its register row Rejected; the run goes on. The invoice number stays on the queue, so it is not queued again (step 2).
+
+### Step 5: Write the approval file
+- The output folder cannot be written: a system exception, retried 2× (CQ5), then failed with the reason and with no register row (D3). A failed invoice is not queued again (step 2).
+
+### Step 7: Register the invoice
+- The register workbook is locked: a system exception, retried 2× (CQ5), then failed with the reason and with no register row (D3). A failed register item is not made again.
+
+### Global
+- Any other failure on an invoice: a system exception for that invoice only, retried 2× (CQ5), then failed with the reason.
+- After a system exception the run goes on, and stops after 3 consecutive ones (CQ6). Items not yet taken stay on the queue.
+- The robot tells nobody of a failure: the failed queue item or the register row holds the reason.
 
 ## Acceptance Criteria
 

@@ -1496,16 +1496,21 @@ TELLING = """## Workflow
 - A credit note is never rejected *[Inferred: D2]*. (BR-02)
 - Withdrawn: merged into BR-01. (BR-03)
 
+| Category | Route |
+|---|---|
+| Travel | the clerk |
+
 ## Messages, Files and Reports
 
 - **Mail:** to the clerk, every evening.
 
 ## Error Handling
 
-| What goes wrong | The run |
-|---|---|
-| The portal is down (step 1) | stops |
-| The mail is refused | goes on {@4} |
+### Step 1: Trigger
+- The portal is down: the run stops.
+
+### Global
+- The mail is refused: the run goes on. {@4}
 
 *Stub: "None."*
 
@@ -1528,8 +1533,8 @@ def test_trace_names_the_statements_no_source_line_stands_behind(reading, tmp_pa
     out = run("trace", reading[0], notes, ok=False).stdout
     line = lambda part: next(i for i, text in enumerate(TELLING.splitlines(), 1) if part in text)
     assert out.count(UNSOURCED) == 1
-    assert told_unsourced(out) == [line(part) for part in ("2. **Check", "by phone", "another currency", "**Mail:**", "portal is down")], out
-    assert "What goes wrong: The portal is down (step 1); The run: stops" in out, "a table row says its columns"
+    assert told_unsourced(out) == [line(part) for part in ("2. **Check", "by phone", "another currency", "| Travel", "**Mail:**", "portal is down")], out
+    assert "Category: Travel; Route: the clerk" in out, "a table row says its columns"
     notes.write_text(TELLING.split("2. **Check")[0], encoding="utf-8")
     assert UNSOURCED not in run("trace", reading[0], notes, "--lines", "1").stdout
 

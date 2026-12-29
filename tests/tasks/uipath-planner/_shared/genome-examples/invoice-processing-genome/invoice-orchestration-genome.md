@@ -50,13 +50,18 @@ Each queue item on the intake queue starts one instance of this process. The ins
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| Matching job faulted (step 2) | goes to step 4 with a single discrepancy `extraction-failed` once the retry failed too | retries once after 5 minutes, then goes on | nobody | nothing left over |
-| Agent job faulted or timed out, 10 minutes (step 4) | gets `Proposal` = `manual` | goes on | the AP clerk | nothing left over |
-| Review task open past the configured SLA (step 5) | is marked `SlaBreached` | reassigns the task to the team lead and keeps waiting | the team lead | the open task |
-| Instance older than the stale limit | `Outcome` = `stale`, its queue item Failed with the instance ID | terminates | nobody | the Failed item |
-| Second instance for an invoice number already open or already posted | `Outcome` = `duplicate`, its queue item Failed | ends | nobody | the first instance |
+### Step 2: Extract and match
+- Job faulted: retried once after 5 minutes, then the instance continues to step 4 with a single discrepancy `extraction-failed`.
+
+### Step 4: Triage
+- Agent job faulted or timed out (10 minutes): `Proposal` = `manual`, and the instance continues; the AP clerk decides.
+
+### Step 5: Human review
+- Task open past the configured SLA: reassigned to the team lead, marked `SlaBreached`; the instance keeps waiting.
+
+### Global
+- Instance older than the stale limit: terminated, `Outcome` = `stale`, its queue item Failed with the instance ID.
+- A second instance for an invoice number already open or already posted: it ends, `Outcome` = `duplicate`, its queue item Failed.
 
 ## Acceptance Criteria
 

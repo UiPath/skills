@@ -62,13 +62,11 @@ Legend: ⏰ time trigger · 🔔 queue trigger · no mark: invoked by another co
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| Component 2 unavailable (no robot, licence exhausted) | waits: its queue item stays `New`, so nothing is lost | process instances time out after 4 hours and raise an alert | the AP team lead | the queue item |
-| Component 3 unavailable | goes to human review with proposal `manual`, without a suggestion | goes on | the AP clerk | nothing left over |
-| Human review late (1 business day) | its task is reassigned to the team lead and the invoice is added to the daily digest | goes on waiting | the AP team lead | the open task |
-| Process instance stuck longer than 5 business days | its queue item is marked Failed with the instance ID and the invoice is listed in the digest | the instance is terminated with reason `stale` | the AP team lead | the Failed item |
-| Duplicate queue item for the same mail ID | closed as `duplicate` | the second instance detects the existing invoice in SAP, or an open instance for the same invoice number, and closes itself | nobody | one posted invoice |
+- Component 2 unavailable (no robot, licence exhausted): queue items wait; process instances time out after 4 hours and raise an alert to the AP team lead; nothing is lost because the queue item stays `New`.
+- Component 3 unavailable: proposal `manual`; the AP clerk reviews without a suggestion.
+- Human review late (1 business day): the task is reassigned to the team lead and the invoice added to the daily digest; the instance goes on waiting.
+- Process instance stuck longer than 5 business days: terminated with reason `stale`, its queue item marked Failed with the instance ID, and the invoice listed in the digest for the AP team lead.
+- Duplicate queue item for the same mail ID: the second instance detects the existing invoice in SAP, or an open instance for the same invoice number, and closes itself as `duplicate`.
 
 ## Acceptance Criteria
 

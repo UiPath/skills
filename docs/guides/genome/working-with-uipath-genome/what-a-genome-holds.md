@@ -93,12 +93,11 @@ The ECB publishes each working day's rates at about 16:00 CET and publishes none
 
 **Messages, Files and Reports** lists every mail, message, file and report with when it is sent or written, to whom or where, and what it holds, then what a run writes to its log. Check the recipients and the wording.
 
-**Error Handling** says what happens when something fails, one row per failure: what becomes of the item, what the run does, who acts, and what the next run finds.
+**Error Handling** says what happens when a step fails, again under its step: what becomes of the item and the run, who acts where somebody has to, and what the next run finds.
 
 ```text
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| The download fails (no connection, timeout after 60 seconds, an HTTP error) or the file cannot be read (no rate date, malformed content) (step 3) | counts as "not yet published" | waits for the next check, as in step 3d, and keeps the last error for the missing-rates notice; it does not stop | nobody, unless the notice goes out at 10:00 | nothing left over: each run downloads the file again |
+### Step 3: Download the daily reference rates
+- The download fails (no connection, timeout after 60 seconds, an HTTP error) or the file cannot be read (no rate date, malformed content): the check counts as "not yet published". The run waits for the next check as in step 3d and keeps the last error for the missing-rates notice. A failure does not stop the run. Nothing is left over: each run downloads the file again.
 ```
 
 Check these against how the process behaves when something goes wrong.

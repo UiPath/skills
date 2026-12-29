@@ -67,13 +67,18 @@ The automation maintains a lightweight state file tracking the last known missio
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| Non-200 status or 30-second timeout of an API (step 3) | its data is missing from this poll | logs the error and continues to the next data source, with no in-run retry | nobody | the next scheduled run is the retry |
-| Every data source fails (step 3) | none | logs a warning and exits without sending | nobody | the next scheduled run is the retry |
-| Element not found or page structure changed on the status page (step 4) | the scraped phase is missing | logs the error with the failing target and continues without scrape data | nobody | the page is read again under BR-04 |
-| State file is not valid JSON (step 2) | the reported events are unknown | renames it to `state-corrupt-{timestamp}.json`, initializes a fresh state, logs a warning | nobody | current events count as new: a one-time duplicate notification is accepted |
-| Email delivery fails (step 8) | its event IDs are marked as reported anyway | logs recipient, subject and error, and writes the unsent body to the `unsent/` folder | nobody | the email is not retried |
+### Step 2: Load state
+- State file is not valid JSON: it is renamed to `state-corrupt-{timestamp}.json`, a fresh state is initialized and a warning logged. This poll treats current events as new: a one-time duplicate notification is accepted.
+
+### Step 3: Poll NASA APIs
+- Non-200 status or 30-second timeout: the error is logged and the run continues to the next data source. No in-run retry: the next scheduled run is the retry.
+- Every data source fails: a warning is logged and the run exits without sending. The next scheduled run is the retry.
+
+### Step 4: Fallback scrape
+- Element not found or page structure changed: the error is logged with the failing target and the run continues without scrape data. The page is read again under BR-04.
+
+### Step 8: Send email
+- Delivery failure: recipient, subject and error are logged and the unsent body is written to the `unsent/` folder. The event IDs are marked as reported anyway, so the next run does not retry.
 
 ## Acceptance Criteria
 

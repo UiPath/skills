@@ -92,7 +92,7 @@ Each step `N. **{Step name}**` keys its row in the Source Map's step table by nu
 
 **A source's workaround for its own platform is not behaviour.** The build builds the result the step states, unless a later step reads what the workaround leaves behind.
 
-**Business Rules** fire at the step their `### Step N` heading names (`### General` across steps), and an **Error Handling** row at the step it names, one that names none at every step no other row covers. A row gives the failure, what becomes of the item and the run, who acts, and what the next run finds. A rule ends with its ID (`(BR-07)`), which its tests name; a withdrawn rule builds nothing. A substep's "confirm …" is built as the verification of the action before it, not a separate check.
+**Business Rules and Error Handling** fire at the step their `### Step N` heading names (`### General` across steps, Error Handling's `### Global` for shared failures, overridden only where a step entry exists). An Error Handling entry gives the failure, what becomes of the item and the run, the level that handles it, who acts, and what the next run finds. A rule ends with its ID (`(BR-07)`), which its tests name; a withdrawn rule builds nothing. A substep's "confirm …" is built as the verification of the action before it, not a separate check.
 
 ## Acceptance Criteria
 

@@ -57,11 +57,15 @@ It runs unattended on an Orchestrator time trigger, needs no application with a 
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| A file has no Region or Amount column (step 3) | — (the run is one unit of work) | stops with a message naming the file; nothing is written and nothing is archived | nobody is named | every export in the input folder, the faulty one included |
-| The summary workbook cannot be written (step 5) | — | stops before step 6 | nobody is named | every export in the input folder |
-| Any other failure | — | stops and leaves the input folder untouched | nobody is named | the input folder untouched |
+### Step 3: Read every export
+- A file has no Region or Amount column: the run stops with a message naming the file; nothing is written and nothing is archived. The next run finds every export in the input folder, the faulty one included.
+
+### Step 5: Write the summary workbook
+- The workbook cannot be written: the run stops before step 6, so every export stays in the input folder for the next run.
+
+### Global
+- Any other failure: the run stops and leaves the input folder untouched.
+- Nobody is named to be told of a failure.
 
 ## Acceptance Criteria
 

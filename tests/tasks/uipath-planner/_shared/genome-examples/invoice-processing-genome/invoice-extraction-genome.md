@@ -60,13 +60,18 @@ One RPA project, three entry points. The intake entry point runs every 15 minute
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| Mailbox connection failure (step 2) | none is queued | retries 3× with 30-second backoff, then fails the job | nobody | the unread mails: the next scheduled run retries |
-| Document Understanding unavailable (step 5) | not extracted | retries 2×, then fails the job | the orchestration process handles the faulted job | the invoice as it was |
-| SAP GUI session lost (step 9) | not posted until the second try | closes and logs in again once; a second loss fails the job | the orchestration process | the invoice as it was |
-| SAP rejection: duplicate, locked period, blocked vendor (step 9) | returned with `ErpRejection`, not retried | goes on | the orchestration process | the invoice as it was |
-| Unhandled exception (any step) | not done | logs the invoice number and PDF path, takes a screenshot when SAP is open, fails the job | the orchestration process | the invoice as it was |
+### Step 2: Scan mailbox
+- Mailbox connection failure: retried 3× with 30-second backoff, then the job fails with nothing queued. The mails stay unread, and the next scheduled run retries.
+
+### Step 5: Extract fields
+- Document Understanding unavailable: retried 2×, then the job fails; the orchestration process handles the faulted job.
+
+### Step 9: Post to SAP
+- SAP GUI session lost: closed and logged in again once; a second loss fails the job, and the orchestration process handles it. The invoice is not posted.
+- SAP rejection (duplicate, locked period, blocked vendor): returned as `ErpRejection` to the orchestration process, not retried.
+
+### Global
+- Unhandled exception: the invoice number and PDF path are logged, a screenshot is taken when SAP is open, and the job fails; the orchestration process handles it.
 
 ## Acceptance Criteria
 

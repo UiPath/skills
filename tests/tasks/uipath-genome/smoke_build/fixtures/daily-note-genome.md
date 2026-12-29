@@ -38,11 +38,8 @@ Each weekday morning this automation writes a one-line text note, `Daily note fo
 
 ## Error Handling
 
-| What goes wrong | The item | The run | Who acts | What the next run finds |
-|---|---|---|---|---|
-| Any failure (steps 1–3) | The run is the one unit of work: it fails as a whole | Stops with a message naming the step | Nobody is named | No partial note |
-
-Any failure stops the run with a message naming the step; no partial note is left behind.
+### Global
+- Any failure: the run stops with a message naming the step, and no partial note is left behind. Nobody is named to be told.
 
 ## Acceptance Criteria
 

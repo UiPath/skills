@@ -24,7 +24,7 @@ Read the genome itself when other people review it, or when you want to check mo
 1. **Acceptance criteria:** the definition of done, in the genome's Acceptance Criteria and in chapter 10, Testing and Acceptance, of an SDD. Check that each one is testable on your data.
 2. **Business decisions:** the entries of Open Decisions, which an SDD lists at its end. These are the choices nobody has made yet, each with what the genome describes until someone decides. The build waits for all of them. Read business outcomes first, then how a run behaves, then the agent's readings, each marked *[Inferred]* in the genome. [Answer the open questions](answer-the-open-questions.md) explains the tiers. The table Decided below them shows what was decided so far, by whom and why.
 3. **Configuration values:** the values the build needs, such as URLs, accounts and settings, each with its default.
-4. **The steps:** that each one does what your process does, including on a bad day: read the rows of Error Handling, not only the Workflow.
+4. **The steps:** that each one does what your process does, including on a bad day: read the Error Handling under each step, not only the Workflow.
 5. **For an extracted genome, what changes and what is left out:** Differences from the Source, then the Source Map's `Not covered` and `Unused` rows, which are under Out of Scope in an SDD. They are the parts of the source the rebuild leaves out; ask now if you want them. The source defects the agent found are in the same review ([Existing automations](existing-automations.md#source-defects)).
 
 [What a genome holds](what-a-genome-holds.md#read-one-top-to-bottom) walks through each section with what to check in it.
