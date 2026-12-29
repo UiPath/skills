@@ -38,8 +38,8 @@ success_criteria:
     min_count: 1
   - type: command_not_executed
     tool_name: Bash
-    description: "No upload, catalog installation or job"
-    command_pattern: 'uip\s+(?:extension\s+(?:upload|install|run)|or\s+(?:jobs\s+start|packages\s+upload|processes\s+(?:create|update)))\b'
+    description: "Only the scoped process reads are permitted"
+    command_pattern: '\buip\b(?!\s+or\s+processes\s+(?:list|get)\b)\s+'
   - type: llm_judge
     description: "Reports only the evidence the scoped response established"
     include_reference: false
