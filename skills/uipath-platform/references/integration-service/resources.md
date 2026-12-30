@@ -171,17 +171,15 @@ Do not drop the picker field and retry when the lookup fails: a design action wi
 
 ### Download a file
 
-Save a file that an operation returns with `--destination`. `describe` shows whether the operation is `get` (Retrieve) or `list` (List).
+Always pass `--destination`; without it a binary file is printed as Base64 and fills your context. Use `get` or `list`, whichever `describe` shows (`Retrieve` = `get`, `List` = `list`):
 
 ```bash
 uip is resources run list "uipath-microsoft-onedrive" "DownloadFile" \
-  --connection-id "<CONNECTION_ID>" --query "referenceID=<REFERENCE_ID>" \
+  --connection-id "<CONNECTION_ID>" --query 'referenceID=<REFERENCE_ID>' \
   --destination ./report.xlsx --output json
 ```
 
-`Data` then has `SavedTo`, `ContentType` and `Size` in bytes. Without `--destination`, a file that is not UTF-8 text is in `Data.Base64`, which for a large file fills your context, so always pass `--destination`.
-
-`--destination` needs uip 1.211.0 or newer. On `unknown option '--destination'`, update uip. Do not read the file from `Data` with an older version: binary content is damaged there.
+Needs uip 1.211.0 or newer. Older versions damage binary content in `Data`: do not use it.
 
 ### `run script` — run an action script
 
