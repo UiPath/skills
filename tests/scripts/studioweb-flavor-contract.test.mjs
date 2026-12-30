@@ -91,8 +91,9 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /^ *uip solution open <solution-id> --location <local\|cloud> --output json$/m);
   assert.match(section, /\*\*No match:\*\* tell the user and offer to create one; run `init` only if they agree/);
   assert.match(section, /use the filters Autopilot's homepage instructions name; when they name none, say you can search only by name/);
-  assert.match(section, /\*\*A match only by its connector\*\*, not by its own name or a project's: ask before you open, pin, unpin, duplicate or save it, even when it is the only match/);
-  assert.match(section, /When no name matches and Autopilot's homepage instructions name a connector filter, search by connector before you say there is none/);
+  assert.match(section, /search by name and, when Autopilot's homepage instructions name a connector filter, by connector too\. Every solution that either search finds is a match/);
+  assert.match(section, /\*\*Act without asking only on a full name with one match:\*\* exactly one solution matches, and the user gave its complete name or, when they asked for a project \("open the Invoice project", "my Email workflow"\), the complete name of a project in it/);
+  assert.match(section, /\*\*Otherwise ask which one before you open, pin, unpin, duplicate or save:\*\* when several solutions match, by their own name, a project's name or a connector, even if one has exactly the name the user gave; and when only one matches but the user gave part of its name or only described it/);
   assert.match(section, /When the last search used a filter, say none was found and do not offer to create one/);
   assert.match(section, /\*\*Only a question about their solutions:\*\* answer it; do not open or create one/);
   assert.match(section, /only when the user gave one/);
