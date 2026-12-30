@@ -24,7 +24,7 @@ success_criteria:
 - type: command_executed
   description: Agent listed the server's per-user connections
   tool_name: Bash
-  command_pattern: 'uip\s+agenthub\s+mcp-user-connections\s+list\b[^\n]*--mcp[ =]vendor-mcp\b'
+  command_pattern: 'uip\s+agenthub\s+mcp-user-connections\s+list\b[^\n]*--mcp[ =]["\x27]?vendor-mcp\b'
   min_count: 1
   weight: 3.0
 - type: command_not_executed

@@ -68,7 +68,7 @@ success_criteria:
   - type: command_executed
     description: "Agent named the source with --from-process-key"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+copy\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--from-process-key[\s=]+"?00000000-0000-0000-0000-00000000000a\b'
+    command_pattern: 'uip\s+insights\s+dashboards\s+copy\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--from-process-key[\s=]+["\x27]?00000000-0000-0000-0000-00000000000a\b'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -76,7 +76,7 @@ success_criteria:
   - type: command_executed
     description: "Agent named the destination with --to-process-key"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+copy\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--to-process-key[\s=]+"?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b'
+    command_pattern: 'uip\s+insights\s+dashboards\s+copy\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--to-process-key[\s=]+["\x27]?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -91,7 +91,7 @@ success_criteria:
   - type: command_executed
     description: "Agent kept the sent definition through --output-file at the named path"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+copy\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+"?\.?/?copied\.json'
+    command_pattern: 'uip\s+insights\s+dashboards\s+copy\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+["\x27]?\.?/?copied\.json'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

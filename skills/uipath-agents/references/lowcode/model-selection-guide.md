@@ -62,11 +62,13 @@ If `uip agent model list` fails (not logged in, offline, command unavailable), p
 
 ## 5. Apply the choice
 
-Edit `settings.model` (and `settings.maxTokens`) in `agent.json`, then refresh and validate:
+**For an inline agent, check [which file is the source](capabilities/inline-in-flow/inline-in-flow.md#which-file-is-the-source) first.** If the `.flow` node carries prompts, skip the steps below. For a current SDK compile, set `model` to the discovered `Name` on the `inlineAgent({...})` step in `.flow.ts` and recompile. For a Studio Web canvas save, decompile first, make the same edit, then merge. Both `refresh` and `validate` refuse agents whose nodes carry prompts.
+
+For a standalone agent or an inline agent with a shell node, edit `agent.json`. For a shell node, add `--inline-in-flow` to both commands.
 
 1. Set `settings.model` to the discovered `Name`.
 2. Set `settings.maxTokens` ≤ the model's `MaxTokens`.
 3. `uip agent refresh --output json`
 4. `uip agent validate --output json`
 
-For inline-in-flow agents add `--inline-in-flow` to both commands. Full field reference: [agent-definition.md](agent-definition.md#change-model-settings).
+Full field reference: [agent-definition.md](agent-definition.md#change-model-settings).
