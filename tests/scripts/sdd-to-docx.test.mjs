@@ -48,8 +48,9 @@ test("converts with a table of contents and the customer template as reference",
 
   assert.equal(result.status, 0);
   assert.match(result.stdout, /Word document: out\.docx/);
+  // The document reaches pandoc on stdin, so no input file is named.
   assert.deepEqual(argv(dir), [
-    "sdd.md", "-f", "gfm", "-t", "docx", "--toc", "--toc-depth=2", "--sandbox", "-o", "out.docx",
+    "-f", "gfm", "-t", "docx", "--toc", "--toc-depth=2", "--sandbox", "-o", "out.docx",
     "--reference-doc=template.docx",
   ]);
 });
