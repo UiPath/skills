@@ -124,8 +124,34 @@ def set_files(folder, manifest=None, result=None):
         (folder / "model" / "orders-result.json").write_text(json.dumps(result), encoding="utf-8")
 
 
-def test_an_sdd_with_no_entities_section_passes(model):
-    assert run(sdd(model, None)) == (0, "OK: no `### Data Fabric entities` section\n")
+def test_an_sdd_with_no_ontology_and_no_entities_section_passes(model):
+    assert run(sdd(model, None, data_model="")) == (0, "OK: no `### Data Fabric entities` section\n")
+    assert run(sdd(model, None, data_model=DATA_MODEL.replace("Ontology: model/schema.ofn\n\n", ""))) == (0, "OK: no `### Data Fabric entities` section\n")
+
+
+@pytest.mark.parametrize("handoff", ["", ROOT])
+def test_the_sdd_that_holds_the_ontology_line_owes_the_section(model, handoff):
+    # a single project's SDD and a solution's overview alike: the pending line is written at design
+    path = sdd(model, None, handoff=handoff)
+    assert run(path) == (1, "FAIL: the `### Data model` has an `Ontology:` line and no `### Data Fabric entities` section follows it: "
+                            f"add the heading with the line `{PENDING}` under it\n")
+    assert run("--print", path) == (0, PENDING + "\n")
+
+
+def test_a_missing_section_once_entities_exist_names_the_print_command(created):
+    path = sdd(created, None)
+    assert run(path) == (1, "FAIL: the `### Data model` has an `Ontology:` line and no `### Data Fabric entities` section follows it: "
+                            f"add the heading with the table {PRINT} prints under it\n")
+    assert run("--print", path) == (0, FILLED + "\n")
+
+
+def test_a_solutions_project_sdd_owes_no_section(model):
+    assert run(sdd(model, None, handoff=CHILD)) == (0, "OK: no `### Data Fabric entities` section\n")
+
+
+def test_a_missing_section_with_a_model_file_that_is_not_there_fails_on_the_file(model):
+    rc, out = run(sdd(model, None, data_model=DATA_MODEL.replace("model/schema.ofn", "model/missing.ofn")))
+    assert rc == 1 and "'model/missing.ofn' not found relative to it" in out
 
 
 def test_before_the_entity_set_is_created_the_section_names_no_entity(model):

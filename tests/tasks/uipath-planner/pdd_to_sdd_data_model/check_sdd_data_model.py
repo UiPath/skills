@@ -11,9 +11,9 @@ What is scored (weights):
   source     0.35  per golden object: a known source names the connector (`Database Hub`, with or without the
                    system in brackets) and none of the connection or table names the PDD gives; a pending source
                    reads `pending`
-  short      0.15  the ontology ships and the SDD is one project's, so it names no field of the model: the table
-                   has no Fields and no Links column, and no `| Object | Fields | Links |` listing follows it (a
-                   solution's overview SDD alone holds that listing)
+  listing    0.15  the ontology ships and the SDD holds the Data model, so the model's fields are listed once: the
+                   table has no Fields and no Links column, and the `| Object | Fields | Links |` listing follows
+                   it with a row for every golden object (data-model-check.mjs checks what the rows hold)
 
 The section is a summary of the model: Written by is not scored, and no blocking item is expected.
 
@@ -27,7 +27,7 @@ import json
 import re
 from pathlib import Path
 
-W = {"objects": 0.50, "source": 0.35, "short": 0.15}
+W = {"objects": 0.50, "source": 0.35, "listing": 0.15}
 HEADING = re.compile(r"^#{2,4}\s+(?:[\d.]+\s+)?Data model\s*$", re.M | re.I)
 
 
@@ -47,23 +47,25 @@ def cells(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def parse_table(text: str) -> tuple[list[dict], bool]:
-    """The table's rows, and whether the section names no field: no Fields or Links column, no listing table."""
+def parse_table(text: str) -> tuple[list[dict], bool, set]:
+    """The table's rows, whether it has no Fields or Links column, and the objects the listing under it has a row for."""
     m = HEADING.search(text)
     if not m:
-        return [], False
+        return [], False, set()
     block = re.split(r"^#{1,4}\s", text[m.end():], maxsplit=1, flags=re.M)[0]
-    lines = [l for l in block.splitlines() if l.strip().startswith("|")]
-    listed = any([norm(c) for c in cells(l)][:3] == ["object", "fields", "links"] for l in lines)
-    # the first table only: a second one under it is not rows of the first
-    rows = []
-    for l in block.splitlines():
+    # each run of table lines is one table: the first is the objects table, the listing is the one with its header
+    tables, run = [], []
+    for l in block.splitlines() + [""]:
         if l.strip().startswith("|"):
-            rows.append(l)
-        elif rows:
-            break
+            run.append(l)
+        elif run:
+            tables.append(run)
+            run = []
+    rows = tables[0] if tables else []
     if len(rows) < 2:
-        return [], False
+        return [], False, set()
+    listing = next((t for t in tables[1:] if [norm(c) for c in cells(t[0])] == ["object", "fields", "links"]), [])
+    listed = {norm(cells(l)[0].strip("`*")) for l in listing[2:]}
     header = [norm(c) for c in cells(rows[0])]
 
     def col(*names):
@@ -76,7 +78,7 @@ def parse_table(text: str) -> tuple[list[dict], bool]:
         c = cells(line)
         get = lambda k: c[ix[k]] if ix[k] is not None and ix[k] < len(c) else ""
         out.append({k: get(k) for k in ix})
-    return out, col("fields") is None and col("links") is None and not listed
+    return out, col("fields") is None and col("links") is None, listed
 
 
 def f1(found: set, want: set) -> float:
@@ -90,7 +92,7 @@ def f1(found: set, want: set) -> float:
 
 
 def score(sdd_text: str, golden: dict) -> tuple[float, list[str]]:
-    rows, short = parse_table(sdd_text)
+    rows, short, listed = parse_table(sdd_text)
     notes = [f"rows parsed: {len(rows)}"]
     if not rows:
         return 0.0, notes + ["no `### Data model` table"]
@@ -111,7 +113,8 @@ def score(sdd_text: str, golden: dict) -> tuple[float, list[str]]:
 
     ok_source = [k for k, r in found.items() if source_ok(k, r)]
     parts["source"] = len(ok_source) / len(want)
-    parts["short"] = 1.0 if short else 0.0
+    unlisted = sorted(set(want) - listed)
+    parts["listing"] = 1.0 if short and not unlisted else 0.0
 
     total = sum(W[k] * v for k, v in parts.items())
     notes += [f"{k}: {v:.2f} (x{W[k]})" for k, v in parts.items()]
@@ -122,7 +125,9 @@ def score(sdd_text: str, golden: dict) -> tuple[float, list[str]]:
     if bad:
         notes.append(f"source of record not the connector, or not pending: {[found[k]['source'] for k in bad]}")
     if not short:
-        notes.append("the SDD repeats the model: a Fields or Links column, or a fields and links listing, beside an ontology")
+        notes.append("the objects table repeats the model: a Fields or Links column beside an ontology")
+    if unlisted:
+        notes.append(f"no `| Object | Fields | Links |` listing row under the table for: {unlisted}")
     return round(total, 4), notes
 
 
