@@ -77,6 +77,8 @@ Validation never reads trigger-node outputs. A trigger payload field is referenc
 
 **Config-as-In:** runtime business rules (priority bands, thresholds, taxonomies) ride ONE `In` variable — `string` with a JSON `Default` for opaque rule-sets; `jsonSchema` + `body` when the picker must navigate sub-fields.
 
+**Reserved names.** Never name a variable `bindings`, `datafabric`, `instanceGlobals`, `iterator`, `metadata`, `orchestrator`, `outputs`, `result`, `runtime`, `senderInfo`, `this` or `vars`, in any letter case: these are expression namespaces, `uip maestro case validate` refuses them, and the build cannot rename one without breaking the match with the SDD. Name the value by what it holds (`reviewResult`). A resource's own field keeps its name in the `Field` cell: `| result | -> reviewResult |`.
+
 ### Outputs rows
 
 | Operator | Cell form | `Field` cell | Purpose |

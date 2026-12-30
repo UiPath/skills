@@ -144,7 +144,8 @@ CONFORMANCE CHECKLIST — 21 items.
      secondary stage from any point ("at any point", "any active case") is that lane's ONE entry row and no
      primary stage's exit row: the same `api-event` WHEN in two or more primary-stage Stage Exit tables is a FAIL.
  Data
- 10. Every `=vars.X` is a Case Variables row; every consumed variable not `In` has a producer (an Outputs row
+ 10. No variable has a reserved name (case-data-and-time-guide.md § Category semantics, Reserved names).
+     Every `=vars.X` is a Case Variables row; every consumed variable not `In` has a producer (an Outputs row
      `-> X`, an assignment, a Default, a sourceTriggers entry); every `Out` variable a Default or a producing
      Outputs row; every Buttons `Maps To` target is a declared variable, `taskOutcome`, or read outside the
      Buttons tables. Every value a condition compares a `business-rule` output with is given by a row of its
