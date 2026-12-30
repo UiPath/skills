@@ -4,9 +4,9 @@ description: >
   beside it, copied rather than re-inferred: one row per business object, the
   source of record as the system's connector (the PDD names a connection and a
   table beside the system, which the SDD drops), `pending` with a non-blocking
-  question for the object whose source the PDD leaves open, and no copy of
-  the ontology's fields and links, as columns or as the listing a solution's
-  overview SDD alone holds: in one project's SDD they stay in the model.
+  question for the object whose source the PDD leaves open, and the
+  ontology's fields and links listed once under the table, never as columns
+  of it: one project's SDD is the only one its readers sign off.
   `### Data Fabric entities` holds the pending line and no entity table, as
   no entity is created yet. The Data model section is optional and never
   blocking; the SDD discovers nothing: the system's objects, keys,
@@ -53,7 +53,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Data model table scored against the PDD and its ontology (objects, source of record, no copy of the model's fields and links)"
+    description: "Data model table scored against the PDD and its ontology (objects, source of record, the model's fields and links listed under the table)"
     command: python3 "$REFERENCE_DIR/check_sdd_data_model.py" --golden "$REFERENCE_DIR/golden.json" --sdd student-club-insights-sdd.md
     score_from_stdout: true
     timeout: 60

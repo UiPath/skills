@@ -368,27 +368,52 @@ def test_designed_in_sdd_whose_fields_and_links_listing_left_the_model_fails_str
     sdd.write_text(LISTED_SDD, encoding="utf-8")
     (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
     text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
-    assert "Data model listing" not in check(text, profile="strict")[1]
+    assert ", Data model:" not in check(text, profile="strict")[1]
     # the model gains a field after the SDD was agreed: the SDD's copy is now behind it
     (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more="  Declaration(DataProperty(:Order.total))\n"), encoding="utf-8")
-    assert "Data model listing" not in check(text)[1]
+    assert ", Data model:" not in check(text)[1]
     rc, out = check(text, profile="strict")
     assert rc == 1
-    assert "Designed in: x-sdd.md, Data model listing: Order, Fields: 'total' is missing" in out
+    assert "Designed in: x-sdd.md, Data model: Order, Fields: 'total' is missing" in out
     # repairing the listing keeps the fingerprint the genome recorded
     sdd.write_text(LISTED_SDD.replace("| Order | number | — |", "| Order | number, total | — |"), encoding="utf-8")
     out = check(text, profile="strict")[1]
-    assert "Data model listing" not in out and "sdd-sha256 does not match" not in out
+    assert ", Data model:" not in out and "sdd-sha256 does not match" not in out
 
 
-def test_designed_in_sdd_that_is_no_solution_overview_and_holds_the_listing_fails_strict(check, tmp_path):
+def test_designed_in_single_project_sdd_holds_the_listing_and_one_that_left_the_model_fails_strict(check, tmp_path):
+    # a single project's SDD is the only one its readers sign off: it holds the listing a solution's overview holds
     sdd = tmp_path / "x-sdd.md"
-    sdd.write_text(LISTED_SDD.replace("| **Project SDD role** | root |\n", ""), encoding="utf-8")
+    single = LISTED_SDD.replace("| **Project SDD role** | root |\n", "")
+    sdd.write_text(single, encoding="utf-8")
+    (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    assert ", Data model:" not in check(text, profile="strict")[1]
+    sdd.write_text(single.replace("| Order | number | — |", "| Order | number, total | — |"), encoding="utf-8")
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Designed in: x-sdd.md, Data model: Order, Fields: 'total' is not in the model: remove it" in out
+
+
+def test_designed_in_sdd_with_no_listing_and_no_entities_section_passes_strict(check, tmp_path):
+    # an SDD written before the listing and the section existed: strict asks for neither
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(ENTITY_SDD.format(handoff="", section=""), encoding="utf-8")
+    (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    rc, out = check(text, profile="strict")
+    assert rc == 0, out
+    assert ", Data model:" not in out and "Data Fabric entities" not in out
+
+
+def test_designed_in_sdd_whose_existing_cell_names_no_entity_fails_strict(check, tmp_path):
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(ENTITY_SDD.format(handoff="", section="").replace("| step 5 | — |", "| step 5 | ontology object model |"), encoding="utf-8")
     (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
     text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
     rc, out = check(text, profile="strict")
     assert rc == 1
-    assert "Designed in: x-sdd.md, Data model listing: the `| Object | Fields | Links |` listing is in an SDD that is no solution overview" in out
+    assert "Designed in: x-sdd.md, Data model: 'Order', Existing 'ontology object model': the cell is '—', or the one name of the tenant entity the build reuses" in out
 
 
 ENTITY_SDD = ("# SDD\n\n| **Status** | agreed |\n| **Genome** | sample-genome.md |\n{handoff}\n### Data model\n\nOntology: schema.ofn\n\n"
@@ -511,8 +536,8 @@ def test_designed_in_solution_whose_project_sdd_holds_a_fields_and_links_listing
     text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(root)}")
     rc, out = check(text, profile="strict")
     assert rc == 1
-    assert "Designed in: intake-sdd.md, Data model listing: the `| Object | Fields | Links |` listing is in an SDD that is no solution overview" in out
-    assert "Designed in: x-sdd.md, Data model listing" not in out
+    assert "Designed in: intake-sdd.md, Data model: the `| Object | Fields | Links |` listing is in a project SDD of a solution" in out
+    assert "Designed in: x-sdd.md, Data model:" not in out
 
 
 def test_an_entity_set_file_that_holds_no_object_fails_strict_with_one_line(check, tmp_path):
@@ -532,7 +557,7 @@ def test_designed_in_sdd_with_an_ontology_line_and_no_listing_passes_strict(chec
     sdd = tmp_path / "x-sdd.md"
     sdd.write_text(LISTED_SDD.split("Fields and links, copied")[0] + "Fields and links: see the model.\n", encoding="utf-8")
     text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
-    assert "Data model listing" not in check(text, profile="strict")[1]
+    assert ", Data model:" not in check(text, profile="strict")[1]
 
 
 def test_designed_in_sdd_that_cannot_be_read_fails_strict_only(check, tmp_path):

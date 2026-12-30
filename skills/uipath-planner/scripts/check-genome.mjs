@@ -65,8 +65,9 @@
 //           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
 //           handoff row, and a component genome carrying its SDD's Action Required items; an SDD written from the
 //           genome (`<slug>-sdd.md`, a process genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the
-//           genome's current genome-sha256; either SDD, and each child SDD it lists, whose Data model's fields and
-//           links listing, when it has one, is a solution overview's and matches the model its `Ontology:` line names
+//           genome's current genome-sha256; either SDD, and each child SDD it lists, whose Data model's objects table
+//           holds the cells the format allows and whose fields and links listing, when it has one, is not a
+//           solution's project SDD's and matches the model its `Ontology:` line names, as do then the table's rows
 //           (data-model-check.mjs), and whose `### Data Fabric entities` holds only the entities, fields and counts the
 //           created entity set holds (entity-fields-check.mjs; an SDD that still holds the pending line once the
 //           entities exist is a NOTE, not a failure, and so is a table with no finished result to read it against);
@@ -690,8 +691,9 @@ function buildAssumptionIds(design) {
   return (end < 0 ? rest : rest.slice(0, end)).map((line) => line.match(/^\|\s*(A\d+)\s*\|/)?.[1]).filter(Boolean);
 }
 
-/** strict: the two copies an SDD and each child SDD it lists may hold. The fields and links listing of a Data model is
- * a copy of the model: one the model has moved away from fails, as does one in an SDD that is no solution overview.
+/** strict: the two copies an SDD and each child SDD it lists may hold, and the cells of its Data model's objects table.
+ * The fields and links listing of a Data model is a copy of the model: one the model has moved away from fails, as
+ * does one in a project SDD of a solution. An SDD with no listing, or with no `### Data Fabric entities`, passes.
  * `### Data Fabric entities` is a copy of the created entity set: an entity, a field or a count the build did not produce
  * fails; a section that still holds the pending line once the entities exist is a NOTE, since recording them is the
  * user's to decline, and so is a table with no finished result to read it against, which may be an earlier run's. */
@@ -705,8 +707,8 @@ function checkSddCopies(sdd, named, r) {
     }
   };
   for (const file of files) {
-    for (const fail of run(file, "Data model listing", () => checkSddDataModel(file, { requireListing: false }))?.fails ?? []) r.strict(`${named(file)}, Data model listing: ${fail}`);
-    const entities = run(file, "Data Fabric entities", () => checkSddEntities(file));
+    for (const fail of run(file, "Data model", () => checkSddDataModel(file, { requireListing: false }))?.fails ?? []) r.strict(`${named(file)}, Data model: ${fail}`);
+    const entities = run(file, "Data Fabric entities", () => checkSddEntities(file, { requireSection: false }));
     for (const fail of entities?.fails ?? []) {
       const note = fail === entities.unrecorded ? fail : fail === entities.unverified?.fail ? entities.unverified.note : undefined;
       (note ? r.note : r.strict).call(r, `${named(file)}, Data Fabric entities: ${note ?? fail}`);
