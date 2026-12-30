@@ -77,7 +77,7 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format mark
 | Symptom | Cause | Fix |
 |---|---|---|
 | `settings-invalid`: `X-UiPath-FolderKey is required` | No folder was passed and the caller has no Personal Workspace | Ask for a folder and pass it on every call (Critical Rule 3). |
-| A start command answers `Context.ErrorCode: capability-disabled-for-tenant` | The capability is off for this tenant | Report it; an administrator has to turn it on. Do not retry. |
+| A start command answers `ErrorCode: not_supported` | `Context.ErrorCode: capability-disabled-for-tenant`: the capability is turned off for this tenant. `not-supported-yet`: it isn't available to this tenant yet, or `Instructions` names the document and only that document isn't supported (it is encrypted, for example) | Report the reason in `Instructions`; an administrator has to turn on a disabled capability. Do not retry. |
 | `--output-filter "result.markdown"` returns nothing | `Data` keys are PascalCase, except your schema's names under `Result.Output` | Use the keys as printed: `Result.Markdown`, `Result.Output.invoice_number.Value`. |
 | `Result: Failure`, `ValidationError` or `AuthenticationError` with a code in `Context.ErrorCode` (`run-not-found`, `document-not-found`, `settings-invalid`, …) | The API rejected the request or failed the run | Look the code up in [Results Guide § Errors](references/results-guide.md#errors). |
 
