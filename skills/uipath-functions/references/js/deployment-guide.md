@@ -100,7 +100,7 @@ curl -s "https://api.<HOST>/<ORG_ID>/<TENANT_ID>/orchestrator_/odata/HttpTrigger
   -H "Authorization: Bearer <TOKEN>" -H "X-UIPATH-OrganizationUnitId: <FOLDER_ID>"
 ```
 
-Each row carries `Method`, `Slug`, `Release.Name` (the process name), and `ExternalReference` of the form `<METHOD> <TRIGGER_PATH> <FOLDER_KEY>`. Copy the last two parts into the URL as they are. For a `path` with a pattern such as `/orders/:id`, replace the pattern segments with real values. This needs a process slug: without one, Orchestrator matches the path literally and `orders/42` returns `404 errorCode 1623`.
+Each row carries `Method`, `Slug`, `Release.Name` (the process name), and `ExternalReference` of the form `<METHOD> <TRIGGER_PATH> <FOLDER_KEY>`. In the URL the last two parts are swapped: `<FOLDER_KEY>` first, then `<TRIGGER_PATH>`. Copy each value unchanged. Read the row again after you update the release, because the update syncs the triggers and their address can change. For a `path` with a pattern such as `/orders/:id`, replace the pattern segments with real values. This needs a process slug: without one, Orchestrator matches the path literally and `orders/42` returns `404 errorCode 1623`.
 
 | Wrong move | Result |
 |---|---|
