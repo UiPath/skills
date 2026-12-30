@@ -8,7 +8,8 @@
 // FBR-001, BR-12) is in an SDD line that carries the rule beside its ID, outside Action Required; and every rule ID
 // only the SDD has is marked [DEFAULT] or [SME REVIEW] on its line; and every time limit a source rule's line states
 // ("72 hours", "7 calendar days", "three business days") is on some SDD line outside Action Required, by its number and
-// unit (sdd-writing-guide.md Writing Rules rule 12); and every interface standard the source names (X12 278, HL7 FHIR,
+// unit, and no such line leaves a limit to configuration or policy instead of giving it (sdd-writing-guide.md Writing
+// Rules rule 12); and every interface standard the source names (X12 278, HL7 FHIR,
 // SFTP) is on some SDD line outside Action Required (rule 13). A source with no rule IDs checks the section and the
 // standards only. Exit 1 with one FAIL line per defect.
 import { existsSync, readFileSync } from "node:fs";
@@ -36,6 +37,11 @@ function limitKey(number, unit) {
   return `${value * factor}${scale}`;
 }
 // a rule ID's digits are no number: "BR-016 day" states no limit
+// a line that names a limit and says configuration or policy sets it; "Windows" is the operating system. A name in
+// backticks right after the phrase ("per configuration `InfoWindowDays`") is the setting whose own line gives the value.
+const LIMIT_NAME = /deadline|time[ -]?limit|timer|reminder|validity|\bSLA\b|due date|\bperiod\b/i;
+const WINDOW = /[Ww]indow(?!s)|\bwindows\b/;
+const DEFERRED = /(?:\b(?:per|by|from|in|to)\s+(?:the\s+)?(?:[\w-]+\s+){0,2}configuration|\bconfigurable|\bto be (?:bound|configured)|\bper\s+(?:[\w-]+\s+)?polic(?:y|ies))\b(?![^|`]{0,20}`)/i;
 // interface standards a source names for how a system exchanges data; an X12 or EDI transaction is one by its number
 const STANDARDS = [
   [/\b(?:ANSI[ -]?)?(?:X12|EDI)[ -]?(\d{3})\b/gi, (m) => `X12 ${m[1]}`],
@@ -54,6 +60,10 @@ function writtenLimits(text) {
   for (const m of line.matchAll(ISO)) keys.push(m[1] ? limitKey(m[1], m[2] === "M" ? "mo" : m[2]) : limitKey(m[3], m[4] === "M" ? "min" : "h"));
   return keys;
 }
+
+// what a line puts in the place of a limit's value, or undefined
+const limitLeftTo = (line) =>
+  (LIMIT_NAME.test(line) || WINDOW.test(line)) && !writtenLimits(line).length && !/\[(?:DEFAULT|SME REVIEW)\b/.test(line) ? line.match(DEFERRED)?.[0] : undefined;
 
 const sources = [];
 const sdds = [];
@@ -103,10 +113,12 @@ if (!sddTexts.some((text) => RULES_HEADING.test(text))) {
 }
 
 const cited = new Map(); // id -> { carried: boolean, marked: boolean }
-const sddLimits = new Set(), sddStandards = new Set();
+const sddLimits = new Set(), sddStandards = new Set(), openLimits = [];
 for (const text of sddTexts) {
   for (const line of ruleLines(text)) {
     for (const key of writtenLimits(line)) sddLimits.add(key);
+    const phrase = sourceLimits.size && limitLeftTo(line);
+    if (phrase) openLimits.push({ phrase, line: line.trim() });
     for (const standard of standardsOf(line)) sddStandards.add(standard);
     for (const [id] of line.matchAll(RULE_ID)) {
       const entry = cited.get(id) ?? { carried: false, marked: false };
@@ -125,6 +137,9 @@ for (const [id, line] of sourceIds) {
 }
 for (const { id, key, text } of sourceLimits.values()) {
   if (!sddLimits.has(key)) fails.push(`${id} states '${text}' and no SDD line carries it — design the limit with its value, the event it counts from and what enforces it (sdd-writing-guide.md Writing Rules rule 12); never defer it to configuration`);
+}
+for (const { phrase, line } of openLimits) {
+  fails.push(`an SDD line has '${phrase}' where a time limit's value belongs — write the source's value there, or mark the line [SME REVIEW] when the source names that limit without a value (sdd-writing-guide.md Writing Rules rule 12): ${shorten(line)}`);
 }
 for (const standard of sourceStandards) {
   if (!sddStandards.has(standard)) fails.push(`the source names the interface standard '${standard}' and no SDD line carries it — name it on the integration that carries it, with its direction, its messages and its error replies (sdd-writing-guide.md Writing Rules rule 13)`);

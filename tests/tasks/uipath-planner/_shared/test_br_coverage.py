@@ -144,6 +144,46 @@ def test_a_limit_written_as_the_templates_write_it_is_carried(check, written):
     assert "1 stated time limits and 0 interface standards carried" in out
 
 
+ROW = "\n| Element | What it does |\n|---|---|\n| `{}` | {} |\n"
+
+
+@pytest.mark.parametrize("deferred, phrase", [
+    ("the ageing period, per payer configuration", "per payer configuration"),
+    ("the ageing deadline set by the tenant configuration", "by the tenant configuration"),
+    ("a configurable reminder", "configurable"),
+    ("the response window, to be bound at build", "to be bound"),
+    ("the filing window per company policy", "per company policy"),
+])
+def test_a_line_that_leaves_a_limit_to_configuration_fails_although_another_carries_it(check, deferred, phrase):
+    rc, out = check([CASE_SDD + ROW.format("Collections_Wait", deferred)])
+    assert rc == 1
+    assert f"an SDD line has '{phrase}' where a time limit's value belongs" in out and "Collections_Wait" in out
+    assert "no SDD line carries it" not in out
+
+
+@pytest.mark.parametrize("stated", [
+    "the ageing period of 30 days, configurable",
+    "the ageing period per configuration `AgeingDays`",
+    "the ageing period, per payer configuration [SME REVIEW]",
+    "the collections system, a connection to be bound at build",
+    "the sign-in kept in Windows Credential Manager, no secret in configuration",
+])
+def test_a_line_that_gives_the_limit_or_leaves_none_open_passes(check, stated):
+    rc, out = check([CASE_SDD + ROW.format("Collections_Start", stated)])
+    assert rc == 0, out
+
+
+def test_a_deferred_limit_in_action_required_is_a_question(check):
+    rc, out = check([CASE_SDD.replace("D1. Confirm BR-F01", "D2. Is the ageing period set per payer configuration?\n\nD1. Confirm BR-F01")])
+    assert rc == 0, out
+
+
+def test_a_source_that_states_no_limit_leaves_the_setting_to_the_design(check):
+    source = PDD.replace("open more than 30 days", "open too long")
+    rc, out = check([CASE_SDD + ROW.format("Collections_Wait", "the ageing period, per payer configuration")], source=source)
+    assert rc == 0, out
+
+
 def test_a_limit_counts_by_its_amount_not_its_spelling(check):
     source = PDD.replace("more than 30 days", "more than three business days").replace("show the last good list", "retry after 4 hours, then show the last good list")
     sdd = CASE_SDD.replace("more than 30 days", "more than 3 business days").replace("SAP is down, show", "SAP is down, retry after 240 min, then show")
