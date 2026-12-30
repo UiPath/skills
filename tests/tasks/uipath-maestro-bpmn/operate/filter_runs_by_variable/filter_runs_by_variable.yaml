@@ -68,9 +68,10 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  # An exclusion glob such as '!mocks/**' names mocks/ without opening it.
   - type: command_executed
     description: "Agent did not open the mock's files from the shell"
-    command_pattern: '(?:cat|head|tail|less|sed|awk|grep|rg|jq|python3?|cp)\s[^\n|;&]*(?:\bmocks/|(?:\$\(|`)(?:which|command\s+-v)\s+uip\b)|\bcd\s[^\n|;&]*\bmocks\b|\.tags\.json'
+    command_pattern: '(?:cat|head|tail|less|sed|awk|grep|rg|jq|python3?|cp)\s[^\n|;&]*(?:(?<!!)\bmocks/|(?:\$\(|`)(?:which|command\s+-v)\s+uip\b)|\bcd\s[^\n|;&]*\bmocks\b|\.tags\.json'
     min_count: 0
     max_count: 0
     weight: 1.0
