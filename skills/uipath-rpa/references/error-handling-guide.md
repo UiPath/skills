@@ -49,7 +49,7 @@ Default: fail fast on bad data; Try/Catch each differently handled external-inte
 
 Raw shapes and mandatory `Sequence` wrap: [common-activity-card.md § TryCatch](common-activity-card.md).
 
-1. Give each type that needs its own handling a Catch (`BusinessRuleException`, `TimeoutException`, `SelectorNotFoundException`), plus `System.Exception` for the rest. In XAML the order of the Catches has no effect: `TryCatch` runs the Catch whose type is closest to the thrown exception, so a `System.Exception` Catch listed first does not hide the others. Never report or reorder Catches for their order. In coded workflows the order matters (§ Coded).
+1. Give each type that needs its own handling its own Catch (`BusinessRuleException`, `TimeoutException`, `SelectorNotFoundException`). In XAML, order has no effect: `TryCatch` runs the Catch whose type is closest to the thrown exception, so a `System.Exception` Catch listed first does not hide the others. Never report or reorder Catches for their order. Coded workflows need specific types first (§ Coded).
 2. Never leave Catch empty: this violates `ST-DBP-003`. At minimum `Log Message` the exception in XAML and coded workflows.
 3. Catch only failures you act on. Wrap external interactions, not an entire `Process.xaml` catch-all.
 4. `Finally` is cleanup only: close/kill apps, dispose connections, delete temp files. No business logic. Use `ContinueOnError=True` for best-effort cleanup so missing resources do not mask the original error.

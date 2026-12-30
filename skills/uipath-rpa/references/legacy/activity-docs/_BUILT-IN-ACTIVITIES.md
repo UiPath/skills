@@ -104,7 +104,7 @@ xmlns:s="clr-namespace:System;assembly=mscorlib"
 xmlns:uic="clr-namespace:UiPath.Core;assembly=UiPath.System.Activities"
 ```
 
-Wrap `Try`, every `Catch` body, and `Finally` in a `Sequence`, even for a single activity; omit an unused `Finally`. Each `Catch` needs `ActivityAction<ExceptionType>` with `DelegateInArgument` named `exception`. Order matters — put specific catches first.
+Wrap `Try`, every `Catch` body, and `Finally` in a `Sequence`, even for a single activity; omit an unused `Finally`. Each `Catch` needs `ActivityAction<ExceptionType>` with `DelegateInArgument` named `exception`. The Catch with the type closest to the thrown exception runs, whatever the order.
 
 ### 5. Flowchart
 
