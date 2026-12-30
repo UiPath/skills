@@ -71,7 +71,7 @@ Studio Web runs the post-rename CLI — use the commands and flags as documented
 <!--skill-flavor:develop-solution-row:end-->
 
 <!--skill-flavor:when-to-use-existing:start-->
-- No solution is open and the user wants to work on, pin, unpin, duplicate (copy, clone) or save to the other workspace (move, upload) a solution that already exists in Studio Web — find it with `uip solution list`, then open it with `uip solution open`, pin it with `uip solution pin`/`unpin`, copy it with `uip solution duplicate` or save it to the cloud or Local workspace with `uip solution save` ([When No Solution Is Open](#when-no-solution-is-open))
+- No solution is open and the user asks about their solutions, or wants to work on, pin, unpin, duplicate (copy, clone) or save to the other workspace (move, upload) a solution that already exists in Studio Web — find it with `uip solution list`, then open it with `uip solution open`, pin it with `uip solution pin`/`unpin`, copy it with `uip solution duplicate` or save it to the cloud or Local workspace with `uip solution save` ([When No Solution Is Open](#when-no-solution-is-open))
 <!--skill-flavor:when-to-use-existing:end-->
 
 <!--skill-flavor:existing-solution:start-->
@@ -93,7 +93,16 @@ The rest of this skill assumes the designer has a solution open at `/solution`. 
   uip solution open <solution-id> --location <local|cloud> --output json
   ```
 
-  `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match the search. To find solutions by what they are instead of by name (pinned, shared with the user, published, a project type or a connector), use the filters Autopilot's homepage instructions name; when they name none, say you can search only by name. Open the one the user means, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named. When several solutions match and nothing in the request tells them apart, show the matches and ask which one; when exactly one matches, open it. When a solution matches only by its connector, not by its own name or a project's, ask before you open or change it, even when it is the only match (a delete asks in its approval card). When the user names a service ("my Slack solution") and no name matches, search by connector before you say there is none. When none matches, tell the user and offer to create one; run `init` only if they agree. After a search by filters alone, do not offer that: say none was found. When the user only asks about their solutions, answer the question; do not open or create one. A match with `autopilotAvailable: false` opens without Autopilot: tell the user its `reason` and open it only if they still want to.
+  `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match the search.
+
+  - **Find by what they are** (pinned, shared with the user, published, a project type or a connector): use the filters Autopilot's homepage instructions name; when they name none, say you can search only by name.
+  - **The user calls a solution by a service** ("my Slack solution"): search by name first. When no name matches and Autopilot's homepage instructions name a connector filter, search by connector before you say there is none. "Which solutions use Slack?" asks for the connector itself: follow the rule above.
+  - **One match:** open it, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named.
+  - **Several matches:** open the one the user means, the same way. When nothing in the request tells them apart, show the matches and ask which one.
+  - **A match only by its connector**, not by its own name or a project's: ask before you open, pin, unpin, duplicate or save it, even when it is the only match.
+  - **No match:** tell the user and offer to create one; run `init` only if they agree. When the last search used a filter, say none was found and do not offer to create one.
+  - **Only a question about their solutions:** answer it; do not open or create one.
+  - **`autopilotAvailable: false`:** the solution opens without Autopilot. Tell the user its `reason` and open it only if they still want to.
 - **To pin or unpin a solution, find its id with `uip solution list`, then pin or unpin it in place; never open it for that.**
 
   ```bash
