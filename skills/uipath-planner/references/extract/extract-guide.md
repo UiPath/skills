@@ -47,6 +47,7 @@ A row's files and its command go out in one message.
 | the user asks to be interviewed before a rebuild | — | [interview-guide.md](../interview/interview-guide.md) § Verb Rules, § Asking and § Coverage |
 | an object the plan asked for arrives after the reading (Step 3) | — | [partial-re-extraction-guide.md](partial-re-extraction-guide.md) |
 | the refactor questions (Step 10), before they are asked, or in an unattended run before their answers are written | it goes on to the build | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products the Target options name |
+| Step 11 | a documentation request, or an extraction in parts, and the host has no subagents | [genome-reader-task.md](genome-reader-task.md) |
 | Step 12 | the request asks for the SDD | [sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md), whose § Read Plan names the rest |
 | Step 12 | the request asks for a PDD | [pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md), whose § Read Plan names the rest |
 | Step 12 | an attended documentation run, and the genome holds open items | [interview-guide.md](../interview/interview-guide.md) § Verb Rules, § Asking, § After Writing and § Where Answers Go; answered, [edit-guide.md](../edit/edit-guide.md) § Edits, § Applying the Answers and § Review after every edit |
