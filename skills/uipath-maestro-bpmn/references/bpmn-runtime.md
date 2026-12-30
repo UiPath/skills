@@ -152,7 +152,19 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Reach a connection webhook with manual `.http('ping', { url: '<WEBHOOK_URL>', method: 'GET' })` and no `connection`. Run `uip is webhooks config <CONNECTOR_KEY> --connection-id <CONNECTION_ID> --output json` and use `Data.WebhookUrl`; never use `uip is connections base-url`. If it reports `has no element instance id`, verify with `uip is connections list <CONNECTOR_KEY> --output json`. Only `uipath-http-webhook` can fire this event.
 
 <!-- RULE:bpmn.orchestrator.names -->
-- Address published work by name and folder; queue items require a folder. Only a live run proves a resource exists and runs.
+- Call every deployed process, whatever its type, through a binding pair. Only a live run proves a resource exists and runs.
+  ```ts
+  .binding('greetName', { name: 'name', value: '<PROCESS_NAME>', resource: 'process',
+    propertyAttribute: 'name', resourceKey: '<FOLDER_PATH>.<PROCESS_NAME>', resourceSubType: 'Api' })
+  .binding('greetFolder', { name: 'folderPath', value: '<FOLDER_PATH>', resource: 'process',
+    propertyAttribute: 'folderPath', resourceKey: '<FOLDER_PATH>.<PROCESS_NAME>', resourceSubType: 'Api' })
+  // …
+  .executeApiWorkflow('greet', { process: '=bindings.greetName', folder: '=bindings.greetFolder' })
+  ```
+  Both halves carry the same `resourceKey`; `resourceSubType` is the `ProcessType` below. An `.activity()` call reads the pair from `context.name` and `context.folderPath`, and needs `typeVersion: 'v2'`: without it the call passes `validate`, then faults at run time with `Required field 'releaseKey' missing`.
+  Literal `process`/`folder` values pass `validate` but write no `bindings_v2.json` row, so the designer shows `The selected process is not part of the solution.`; only `.startAgent()` writes its own pair from literals. Never write `releaseKey`, `folderId` or `folderKey` context on a process call, even when `registry get` shows one.
+  Give the BPMN project a name that no process it calls has: otherwise the solution imports the called process as `<PROCESS_NAME>_1` and the designer still shows that error. For an existing project, tell the user to rename one of the two and, when the solution already lists `<PROCESS_NAME>_1`, to remove that process from the solution too; then add or refresh the resource again.
+  Queue items keep a literal queue name and require a folder: `refresh` writes no row for a queue pair.
 
 <!-- RULE:bpmn.orchestrator.process-type -->
 - Choose by `ProcessType`, never name/label. Run `uip or processes list --folder-path <FOLDER_PATH> --all-fields --output json`; default output omits it:
@@ -165,8 +177,8 @@ Runtime choices static validation cannot make; exact signatures are in the gener
   | `ProcessOrchestration` | `.startAgenticProcess()` |
   | `CaseManagement` | `.startCaseProcess()` |
   | `WebApp` (an Action App) | `.humanTask()` with an inline form, per [Human tasks](#human-task-outcomes): the SDK cannot yet bind the app |
-  | `Flow` | `.activity(id, 'Orchestrator.StartFlowProcess', { context: { name, folderPath } })`, or `…StartFlowProcessAsync` |
-  | `Function` (a Coded Function, not an agent) | `.activity(id, 'Orchestrator.ExecuteFunctionAsync', { context: { name, folderPath } })` (Preview) |
+  | `Flow` | `.activity(id, 'Orchestrator.StartFlowProcess', { typeVersion: 'v2', context: { name, folderPath } })`, or `…StartFlowProcessAsync` |
+  | `Function` (a Coded Function, not an agent) | `.activity(id, 'Orchestrator.ExecuteFunctionAsync', { typeVersion: 'v2', context: { name, folderPath } })` (Preview) |
   | An agent behind an Integration Service connection | `.externalAgent()`, with its own connection binding |
 
   A `ProcessType` not in the table cannot be called from a process. Never author `A2A.AgentExecution`.
@@ -196,7 +208,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
      publish it to the tenant feed as [Orchestrator publish and deploy](operate.md#orchestrator-publish-and-deploy) does (not a Studio Web upload), then deploy it with
      `uip solution deploy run --name <DEPLOYMENT_NAME> --package-name <PACKAGE_NAME> --package-version <VERSION> --folder-name <FOLDER_NAME> --parent-folder-path <FOLDER_PATH> --output json`.
 <!--skill-flavor:sibling-deploy:end-->
-  4. Find it with `uip or processes list --all-folders --name <PROCESS_NAME> --all-fields --output json`: folder is `OrganizationUnitFullyQualifiedName` (`--all-fields` omits `FolderPath`), type is `ProcessType`. Only then write the node with that `process` and `folder`.
+  4. Find it with `uip or processes list --all-folders --name <PROCESS_NAME> --all-fields --output json`: folder is `OrganizationUnitFullyQualifiedName` (`--all-fields` omits `FolderPath`), type is `ProcessType`. Only then write the node, with the `RULE:bpmn.orchestrator.names` pair for that name and folder.
 
   `folder: 'solution_folder'` compiles to a literal folder with no binding (`bindings_v2.json` stays empty); for a Maestro BPMN sibling use the `RULE:bpmn.orchestrator.in-solution-process` binding pair instead. The owning skill handing the project back is not the end.
 <!--skill-flavor:sibling-redeploy:start-->
@@ -411,7 +423,7 @@ Operation choice and the author → check → prepare → check → compile loop
 - `bpmn decompile` drops unreferenced bindings and reports them; a binding without `value` is unresolved and blocks dispatch. Pass `--keep-unused-bindings` only when the source must match the original row for row. `merge` carries the cleanup to the tenant (it takes the edited source's extension block).
 
 <!-- RULE:bpmn.brownfield.palette-elements -->
-- Decompile writes complex gateways as `.complexGateway(id, { name, default })` and bare call activities as `.plainTask(id, { element: 'bpmn:callActivity' })`; do not author bare calls (`validate` rejects, `check` reports `CALL_ACTIVITY_NO_PAYLOAD`). Use an `Orchestrator.Start*Process` type through `.activity()` with a process binding. Data objects/references/store references are omitted; preserve the `// DATA ELEMENTS LEFT TO THE ORIGINAL` header so merge retains them; bare compile drops them.
+- Decompile writes complex gateways as `.complexGateway(id, { name, default })` and bare call activities as `.plainTask(id, { element: 'bpmn:callActivity' })`; do not author bare calls (`validate` rejects, `check` reports `CALL_ACTIVITY_NO_PAYLOAD`). Use an `Orchestrator.Start*Process` type through `.activity()` with `typeVersion: 'v2'` and a process binding. Data objects/references/store references are omitted; preserve the `// DATA ELEMENTS LEFT TO THE ORIGINAL` header so merge retains them; bare compile drops them.
 <!--skill-flavor:sdk-palette-elements:start-->
   Needs `@uipath/maestro-builder-sdk` 6.88.1 or later; an older SDK refuses every element above with "has no builder equivalent", so upgrade the SDK copy `uip` uses (workspace copy, else global) and decompile again.
 <!--skill-flavor:sdk-palette-elements:end-->

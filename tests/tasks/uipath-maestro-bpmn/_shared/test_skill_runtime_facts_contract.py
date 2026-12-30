@@ -17,6 +17,8 @@ A later edit that brings the old wording back fails here.
 * Retry is activity configuration, never a drawn loop, and an `errorMapping`
   row names a declared error's id, never a bare status code: `code: '429'`
   validates and retries nothing.
+* A literal `process` validates, but the designer cannot resolve it: every typed
+  process call except `.startAgent()` reads a binding pair.
 
 Run from repo root:
     pytest tests/tasks/uipath-maestro-bpmn/_shared/test_skill_runtime_facts_contract.py -v
@@ -97,6 +99,29 @@ def test_error_mapping_names_a_declared_error(path: Path) -> None:
         f"{_id(path)} maps a bare status code in errorMapping; "
         "the row's code is a declared bpmn:error id, so a status code retries nothing"
     )
+
+
+# `.startAgent()` is left out: the SDK writes its binding pair from literals.
+LITERAL_PROCESS = re.compile(
+    r"\.(?:startProcess|executeApiWorkflow|startAgenticProcess|startCaseProcess)\([^)]*?\bprocess: ['\"](?!=bindings\.)"
+)
+
+
+@pytest.mark.parametrize("path", DOCS, ids=_id)
+def test_process_call_reads_a_binding(path: Path) -> None:
+    assert not LITERAL_PROCESS.search(path.read_text(encoding="utf-8")), (
+        f"{_id(path)} calls a process by a literal name; the designer shows it as not part of the solution"
+    )
+
+
+# The engine reads `name` and `folderPath` only from a `v2` node; `.activity()` writes `v1` by default.
+JOB_ACTIVITY = re.compile(r"'Orchestrator\.(?:Start|Execute)\w+', \{[^}]*\bcontext: \{ name\b")
+
+
+def test_job_activity_by_name_is_v2() -> None:
+    calls = [call for path in DOCS for call in JOB_ACTIVITY.findall(path.read_text(encoding="utf-8"))]
+    assert any("StartFlowProcess" in call for call in calls) and any("ExecuteFunctionAsync" in call for call in calls)
+    assert [call for call in calls if "typeVersion: 'v2'" not in call] == []
 
 
 # A quoted plain expression: a variable or metadata read, or a literal, without `=js:`.

@@ -387,3 +387,54 @@ def test_example_validates_without_unexpected_warnings(sdk_dir: Path, path: Path
         assert len(matched) == 1, warnings
         warnings = [line for line in warnings if line not in matched]
     assert warnings == [], warnings
+
+
+# Every typed process call but `.startAgent()`, which writes its own binding pair.
+_PROCESS_CALL = re.compile(r"\.(?:startProcess|executeApiWorkflow|startAgenticProcess|startCaseProcess)\('")
+
+
+def _process_call_snippets() -> list[tuple[str, str]]:
+    return [
+        (f"{RUNTIME.name}#{index}", block)
+        for index, block in enumerate(FENCE.findall(RUNTIME.read_text(encoding="utf-8")))
+        if _PROCESS_CALL.search(block)
+    ]
+
+
+def _process_call_program(block: str) -> str:
+    chain = block[re.search(r"^\s*\.\w+\(", block, re.MULTILINE).start() :].rstrip()
+    if ".startEvent(" not in chain:
+        call = _PROCESS_CALL.search(chain).start()
+        chain = f"{chain[:call]}.startEvent('start')\n  {chain[call:]}"
+    return (
+        f"{IMPORT}\n"
+        "export default bpmn('calls').flowMode('sequence').var('annualIncome', 'number')\n"
+        f"{chain}\n  .endEvent('done')\n  .build();\n"
+    )
+
+
+def test_documented_process_calls_cover_deployed_and_in_solution() -> None:
+    blocks = "".join(block for _name, block in _process_call_snippets())
+    assert "<FOLDER_PATH>.<PROCESS_NAME>" in blocks and "CreditAssessment" in blocks
+
+
+@pytest.mark.parametrize("name,block", _process_call_snippets(), ids=[n for n, _b in _process_call_snippets()])
+def test_documented_process_call_reads_one_binding_pair(sdk_dir: Path, name: str, block: str) -> None:
+    """`refresh` lists a called process from this pair, and the designer finds it in the solution by it."""
+    src, bpmn = sdk_dir / "calls.ts", sdk_dir / "calls.bpmn"
+    src.write_text(_process_call_program(block), encoding="utf-8")
+    compiled = subprocess.run(
+        [str(_uip(sdk_dir)), "maestro", "bpmn", "compile", str(src), "-o", str(bpmn)],
+        cwd=sdk_dir,
+        env=_env(sdk_dir),
+        capture_output=True,
+        text=True,
+    )
+    assert compiled.returncode == 0, compiled.stderr or compiled.stdout
+    root = ElementTree.parse(bpmn).getroot()
+    bindings = {f"=bindings.{el.get('id')}": el for el in root.iter() if el.tag.endswith("}binding")}
+    context = [el for el in root.iter() if el.tag.endswith("}input") and el.get("name") in ("name", "folderPath")]
+    pair = {el.get("name"): bindings[el.get("value")] for el in context}
+    assert set(pair) == {"name", "folderPath"}, pair
+    assert all(half.get("propertyAttribute") == attribute for attribute, half in pair.items())
+    assert len({(b.get("resource"), b.get("resourceKey"), b.get("resourceSubType")) for b in pair.values()}) == 1
