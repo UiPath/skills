@@ -154,9 +154,9 @@ Prepare a target only when the user asks for it or agrees when asked (Rule 11). 
 
 ```bash
 uip rpa remote configure \
-  --folder-path "<FOLDER_PATH>" \
-  --machine "<MACHINE_NAME>" \
-  --robot "<ROBOT_NAME>" \
+  --folder-path '<FOLDER_PATH>' \
+  --machine '<MACHINE_NAME>' \
+  --robot '<ROBOT_NAME>' \
   --live-authoring \
   --project-dir "<PROJECT_DIR>" --output json
 ```
@@ -165,10 +165,10 @@ Pinned to one host of a machine template (§ When to Pass `--runtime`):
 
 ```bash
 uip rpa remote configure \
-  --folder-path "<FOLDER_PATH>" \
-  --machine "<MACHINE_NAME>" \
-  --robot "<ROBOT_NAME>" \
-  --runtime "<RUNTIME_NAME>" \
+  --folder-path '<FOLDER_PATH>' \
+  --machine '<MACHINE_NAME>' \
+  --robot '<ROBOT_NAME>' \
+  --runtime '<RUNTIME_NAME>' \
   --live-authoring \
   --project-dir "<PROJECT_DIR>" --output json
 ```
@@ -202,7 +202,7 @@ Look up each value the user has not named with these read-only commands, in orde
 2. **Remote targets in the folder** — robots, machines, and hosts in one call:
 
    ```bash
-   uip rpa remote targets --folder-path "<FOLDER_PATH>" --project-dir "<PROJECT_DIR>" --output json
+   uip rpa remote targets --folder-path '<FOLDER_PATH>' --project-dir "<PROJECT_DIR>" --output json
    ```
 
    Example output (trimmed):
@@ -230,7 +230,7 @@ Look up each value the user has not named with these read-only commands, in orde
 
    The number of `Available` hosts per machine decides whether to pass `--runtime` (§ When to Pass `--runtime`).
 
-   When the user already named the robot or machine, narrow the listing: `--robot "<ROBOT_NAME>"` lists only the machines that robot can use and the hosts that serve it — the same check `configure --robot` runs; `--machine "<MACHINE_NAME>"` lists only that machine's hosts.
+   When the user already named the robot or machine, narrow the listing: `--robot '<ROBOT_NAME>'` lists only the machines that robot can use and the hosts that serve it — the same check `configure --robot` runs; `--machine '<MACHINE_NAME>'` lists only that machine's hosts.
 
 3. **Robot version of each candidate host** — every remote target, in both modes, needs Robot 26.10.0 or later on the host, also when the user named the target. `remote targets` does not report the version: read it from the host's session in Orchestrator through the `uipath-platform` skill, or ask the user to check it in the Orchestrator web UI when that skill is unavailable. Older → the host is not usable: ask the user to upgrade the Robot on it, or pick another host.
 
@@ -306,7 +306,7 @@ uip rpa execution cancel --output json
 Use in Live Authoring with the session open. Runs through the remote OS shell — `cmd.exe /c` on Windows, `/bin/sh -c` otherwise — as the robot's account, so profile paths resolve to that account's profile. Confirm each call with the user first (Rule 12), and keep robot and tenant text out of it (Rule 13).
 
 ```bash
-uip rpa remote exec --command "<COMMAND_LINE>" --timeout <SECONDS> \
+uip rpa remote exec --command '<COMMAND_LINE>' --timeout <SECONDS> \
   --project-dir "<PROJECT_DIR>" --output json
 ```
 

@@ -17,7 +17,7 @@ How to author an Integration Service connector activity (HTTP Request, Gmail, Ou
 ## Discovery flow
 
 <!--skill-flavor:discovery-flow:start-->
-1. Run `uip api-workflow registry resolve "<keyword>" --output json` and select the correct activity GUID.
+1. Run `uip api-workflow registry resolve '<keyword>' --output json` and select the correct activity GUID.
 2. For IntSvc activities, run `uip is connections list <connector-key>`, use the unfiltered and `--all-folders` fallbacks when necessary, and run `uip is connections ping <uuid>`. A successful ping is mandatory.
 3. Run `uip api-workflow registry stub <activity-type-id> --connection-id <uuid> [--inputs '<json>'] --output json` (Http kind: `--connection-id` only when the request goes through a connection); then run `uip is resources describe <connector-key> <object-name> --operation <op> --connection-id <uuid> --output json` to cross-check required fields.
 4. Drop `Data.Activity` into the root sequence after `WorkflowStart`, fill missing required fields, replace every placeholder, and validate.
@@ -29,14 +29,14 @@ The stub re-fetches TypeCache and IS Elements metadata, chooses Http versus IntS
 ### Step 1 — Resolve the activity
 
 ```bash
-uip api-workflow registry resolve "<keyword>" --output json
+uip api-workflow registry resolve '<keyword>' --output json
 ```
 
 Search is server-side (`projectType=Api`) followed by whitespace-token AND matching against `displayName`, `description`, `connectorKey`, `objectName`, and `fullName`. Use `--limit <n>` when the default maximum of 50 is insufficient. `ActivityType: "Curated"` is directly stub-able; `ActivityType: "Generic"` also requires `--object-name` and exposes an `Operation` such as `List`, `Retrieve`, `Create`, `Update`, `Replace`, or `Delete`.
 
 If no result appears, reduce to true distinctive tokens; do not infer absence. Recover connector-first:
 
-1. Run `uip is connectors list --filter "<product words>" --output json` and read the exact `Key`; never guess a connector key.
+1. Run `uip is connectors list --filter '<product words>' --output json` and read the exact `Key`; never guess a connector key.
 2. Run `uip is activities list <connector-key> --output json` to enumerate that connector's activities. Conclude that the operation is unavailable only when this list confirms it.
 3. Resolve and stub using the real activity noun rather than a marketing phrase.
 
@@ -79,7 +79,7 @@ uip api-workflow registry stub <activity-type-id> \
   [--inputs '<json>'] \
   [--instance <n>] \
   [--slot-key <PascalCase>] \
-  [--object-name <object>] \
+  [--object-name '<object>'] \
   [--resource-key '<field>=<key>'] \
   --output json
 ```
@@ -101,7 +101,7 @@ uip api-workflow registry stub <activity-type-id> \
 After every stub, read `Data.Warnings`, which names every required field the stub left empty, and the `required` flags in `Data.Parameters` (query, path, header, and multipart parameters, each with its `type`) and `Data.RequestFields` (body fields). The activity's `metadata.configuration` carries only `essentialConfiguration`, not field definitions. A parameter with a `reference`, such as LLM Call's `modelName`, takes one of the records its `reference.path` lookup returns, using the field named by `reference.lookupValue`. To see an operation's full schema, run:
 
 ```bash
-uip is resources describe <connector-key> <object-name> \
+uip is resources describe <connector-key> '<object-name>' \
   --operation <op> --connection-id <uuid> --output json
 ```
 
@@ -139,7 +139,7 @@ Skip this step for Http (`call: "UiPath.Http"`, connector `uipath-uipath-http`),
 For a Solution layout (`Solution/<ProjectName>/Workflow.json`), every vendor connection must exist in the Solution catalogue and per-user debug overwrites. Run:
 
 ```bash
-uip api-workflow bindings sync --workflow Solution/<ProjectName>/Workflow.json --output json
+uip api-workflow bindings sync --workflow 'Solution/<ProjectName>/Workflow.json' --output json
 uip solution resources refresh --solution-folder Solution --output json
 ```
 
@@ -181,8 +181,8 @@ Run:
 
 ```bash
 uip is resources list <connector-key> --connection-id <uuid> --output json
-uip is resources describe <connector-key> <object-name> --connection-id <uuid> --operation <Op> --output json
-uip api-workflow registry stub <activity-type-id> --object-name <object-name> --connection-id <uuid> --output json
+uip is resources describe <connector-key> '<object-name>' --connection-id <uuid> --operation <Op> --output json
+uip api-workflow registry stub <activity-type-id> --object-name '<object-name>' --connection-id <uuid> --output json
 ```
 
 Generic activities require `--object-name` unless the definition pins one, and require IS metadata to resolve verb and path; unlike Curated activities they hard-fail when metadata is unavailable or the object lacks the operation. Operation casing is normalized to lowercase in `metadata.configuration`. Prefer Curated activities because Generic operations are auto-generated and less thoroughly verified. Inspect describe metadata for path-parameter formats; on a 404, cross-check with the path-parameter diagnostic below, then fall back to a Curated activity or Http kind.

@@ -13,10 +13,10 @@ Start with folder-scoped listing — most entities live in a specific folder (co
 uip df entities list --folder-path "Shared" --output table
 
 # If the user specifies a different folder
-uip df entities list --folder-path "<FolderName>" --output table
+uip df entities list --folder-path '<FolderName>' --output table
 
 # Get full details for a specific entity (fields, types, IDs)
-uip df entities get --name "<EntityName>" --folder-path "Shared"
+uip df entities get --name '<EntityName>' --folder-path "Shared"
 ```
 
 Only fall back to `--include-folders` if the entity isn't found in the expected folder:
