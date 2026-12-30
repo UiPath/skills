@@ -1344,7 +1344,8 @@
       }
     ],
     "ceiling": {
-      "login tenant set": 1
+      "login tenant set": 1,
+      "rules inputs extract": 2
     }
   },
   "uipath-solution": {
