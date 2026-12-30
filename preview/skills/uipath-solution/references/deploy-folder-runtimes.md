@@ -26,8 +26,8 @@ The run is still `Result: Success` with its usual exit code. The deployment exis
 
 ```bash
 uip or machines list --output json                                   # pick a machine with slots of a type from the table row for the warned process
-uip or machines assign "<MACHINE_KEY>" --folder-path "<FOLDER_PATH>" --output json
-uip or folders runtimes --folder-path "<FOLDER_PATH>" --output json   # a row of a type from that table row now has Total > 0
+uip or machines assign "<MACHINE_KEY>" --folder-path '<FOLDER_PATH>' --output json
+uip or folders runtimes --folder-path '<FOLDER_PATH>' --output json   # a row of a type from that table row now has Total > 0
 ```
 
 `<FOLDER_PATH>` is the `Data.FolderPath` the deploy returned. Pick the machine by the table row for the process type the warning names: Unattended or serverless slots for an RPA process, test slots (TestAutomation, ServerlessTestAutomation, AppTest) or Unattended for a test case, the serverless machine for an MCP server. A **Windows** (non-portable) RPA process cannot run on serverless, yet the check counts a serverless machine as enough. For one, assign a machine with Unattended slots even when the folder already has the serverless machine. A brand-new top-level folder often already has the tenant's serverless machine, and some tenants also assign it to the solution folder the install creates, so a deploy there may correctly report nothing for a portable process.
@@ -41,7 +41,7 @@ A runtime is not enough. An unattended job also needs an identity in the folder:
 After a deploy whose processes start from triggers or `jobs start`, check the folder. Skip this for a Personal Workspace and its subfolders: jobs there can run as the workspace owner although the list is empty.
 
 ```bash
-uip or users list-in-folder --folder-path "<FOLDER_PATH>" --include-inherited --all-fields --limit 1000 --output-filter "[].{Name: UserEntity.UserName, Type: UserEntity.Type, Unattended: UserEntity.MayHaveUnattended, Active: UserEntity.IsActive}" --output json
+uip or users list-in-folder --folder-path '<FOLDER_PATH>' --include-inherited --all-fields --limit 1000 --output-filter "[].{Name: UserEntity.UserName, Type: UserEntity.Type, Unattended: UserEntity.MayHaveUnattended, Active: UserEntity.IsActive}" --output json
 ```
 
 Always pass `--include-inherited`: a subfolder often gets its robot account from the parent, and the list hides it without the flag.
@@ -53,7 +53,7 @@ Always pass `--include-inherited`: a subfolder often gets its robot account from
 To assign an existing one, take its key from `uip or users list --output json` (`Type: DirectoryRobot`) and the key of the `Automation User` role from `uip or roles list --output json`:
 
 ```bash
-uip or users assign --user-key "<ROBOT_USER_KEY>" --folder-path "<FOLDER_PATH>" --role-keys "<ROLE_KEY>" --output json
+uip or users assign --user-key "<ROBOT_USER_KEY>" --folder-path '<FOLDER_PATH>' --role-keys "<ROLE_KEY>" --output json
 ```
 
 `users assign` replaces the roles the account already has in that folder, so pass those role keys too. To create and import a robot account, load `uipath-platform`; if it is not available, tell the user to add one in Orchestrator under Tenant > Manage Access. Do not deploy again: the folder is what needs the fix.

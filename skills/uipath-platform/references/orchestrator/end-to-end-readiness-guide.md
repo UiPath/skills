@@ -20,15 +20,15 @@ Check what the tenant can do **before** offering to take an automation from a bu
 | Stage | Needs | How to check |
 |---|---|---|
 | Publish | Signed in; a feed that accepts the package type; permission to upload to it | `uip or folders list --output json` (fails when not signed in; pick the destination folder) |
-| Process in a folder | The package published; the folder exists | `uip or processes list --folder-path "<folder>" --output json` |
+| Process in a folder | The package published; the folder exists | `uip or processes list --folder-path '<folder>' --output json` |
 | Trigger creation | The process exists in the folder | Same as above. A trigger does **not** need a robot to be created. |
-| Execution (trigger firing or `jobs start`) | A runtime of the type the job will use, assigned to the folder and connected | `uip or folders runtimes "<folder>" --output json`; `uip or sessions unattended list --folder-path "<folder>" --output json` |
+| Execution (trigger firing or `jobs start`) | A runtime of the type the job will use, assigned to the folder and connected | `uip or folders runtimes '<folder>' --output json`; `uip or sessions unattended list --folder-path '<folder>' --output json` |
 | Execution: package resources | Assets, queues and buckets the package declares exist in the folder | After the process exists: `uip or processes resources <process-key> --output json` (see [run-jobs.md](run-jobs.md)) |
 
 ## Check Execution Readiness
 
 ```bash
-uip or folders runtimes "<folder>" --output json
+uip or folders runtimes '<folder>' --output json
 ```
 
 Each row of `Data` has `Type`, `Total`, `Connected` and `Available`. Read the row for the runtime type the trigger or job will use (`--runtime-type`; `Unattended` unless the user chose otherwise):
@@ -40,7 +40,7 @@ Each row of `Data` has `Type`, `Total`, `Connected` and `Available`. Read the ro
 | `Connected` > `0`, `Available` is `0` | **Will queue** | Robots are connected but busy. Jobs start when one frees up. |
 | `Available` > `0` | **Ready** | — |
 
-`uip or sessions unattended list --folder-path "<folder>" --runtime-type <type> --output json` names the machines behind those numbers when the user asks which robot will run it. For a job that stays `Pending`, `uip or jobs get <job-key> --output json` includes the reasons (robot availability, capacity).
+`uip or sessions unattended list --folder-path '<folder>' --runtime-type <type> --output json` names the machines behind those numbers when the user asks which robot will run it. For a job that stays `Pending`, `uip or jobs get <job-key> --output json` includes the reasons (robot availability, capacity).
 
 ## Offer the Plan
 
@@ -54,9 +54,9 @@ Create a trigger with `--disabled` when execution is blocked and the user wants 
 
 | Stage | Done when | Command |
 |---|---|---|
-| Publish | The package version is in the feed (and, for a folder process, the process exists) | `uip or packages list --output json`; `uip or processes list --folder-path "<folder>" --output json` |
-| Trigger | The trigger exists with the expected schedule and enabled state | `uip or triggers get <trigger-key> --type time --folder-path "<folder>" --output json` (read `StartProcessCronSummary` and `Enabled`) |
-| Execution | A job of the process reached `Running` or `Successful` | `uip or jobs list --folder-path "<folder>" --output json`, then `uip or jobs get <job-key> --output json` |
+| Publish | The package version is in the feed (and, for a folder process, the process exists) | `uip or packages list --output json`; `uip or processes list --folder-path '<folder>' --output json` |
+| Trigger | The trigger exists with the expected schedule and enabled state | `uip or triggers get <trigger-key> --type time --folder-path '<folder>' --output json` (read `StartProcessCronSummary` and `Enabled`) |
+| Execution | A job of the process reached `Running` or `Successful` | `uip or jobs list --folder-path '<folder>' --output json`, then `uip or jobs get <job-key> --output json` |
 
 Until a job has run, report execution as "scheduled, next run at …, not yet run" — or as "blocked: <reason>" — never as done. If the user wants proof now, offer a one-off `uip or jobs start` and report its final state.
 

@@ -235,7 +235,7 @@ jobs:
         run: |
           set -euo pipefail
           img="ghcr.io/uipath/coder-eval-agent:${CE_IMAGE_TAG}"
-          echo "${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${{ secrets.GH_PACKAGES_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull "$img"
           docker run --rm --entrypoint pip "$img" freeze --exclude-editable | grep -vE '^coder-eval| @ ' > "$RUNNER_TEMP/ce-constraints.txt"
           docker logout ghcr.io
@@ -287,21 +287,34 @@ jobs:
       # delegate agent is a coder-eval built-in, and the uploader lands in its own
       # uv tool environment and imports no coder-eval code.
       #
-      # Non-fatal on purpose: a stale PAT must cost the evalboard link, not the
+      # Non-fatal on purpose: a failed repo-read token must cost the evalboard link, not the
       # eval. delegate and studio-web still fail loudly: the overlay step asserts
       # the checkout is present before it builds.
       #
-      # Needs a repo-read token — GH_PACKAGES_TOKEN is packages-only, so this is
-      # the one step that requires GH_PAT. persist-credentials: false keeps that
-      # PAT out of .git/config: this checkout doubles as the overlay docker build
+      # Needs a repo-read token — GH_PACKAGES_TOKEN is packages-only. The
+      # repo-read App can only read contents, and this token is scoped to
+      # coder_eval_uipath alone [CA-188]. persist-credentials: false keeps it
+      # out of .git/config: this checkout doubles as the overlay docker build
       # context below.
+      - name: Mint repo-read token for coder_eval_uipath
+        id: coder-eval-read-token
+        if: inputs.agent == 'delegate' || inputs.agent == 'studio-web' || env.EVALBOARD_UPLOAD_ENABLED == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_READ_APP_ID }}
+          private-key: ${{ secrets.REPO_READ_PRIVATE_KEY }}
+          owner: UiPath
+          repositories: coder_eval_uipath
+          permission-contents: read
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         if: inputs.agent == 'delegate' || inputs.agent == 'studio-web' || env.EVALBOARD_UPLOAD_ENABLED == 'true'
         continue-on-error: true
         with:
           repository: UiPath/coder_eval_uipath
           ref: ${{ needs.partition.outputs.coder_eval_uipath_ref }}
-          token: ${{ secrets.GH_PAT }}
+          token: ${{ steps.coder-eval-read-token.outputs.token }}
           path: coder_eval_uipath
           persist-credentials: false
 
@@ -342,7 +355,7 @@ jobs:
       # image extends it below. Tag defaults to the pinned coder-eval version
       # (resolved by the partition job) but can be overridden
       # (coder_eval_image_tag) for ad-hoc / unreleased images.
-      # Needs read:packages only — GH_PACKAGES_TOKEN, never the repo-write PAT.
+      # Needs read:packages only — GH_PACKAGES_TOKEN, never a repo-write credential.
       # This workflow is `workflow_dispatch`-triggered, so it is not exposed to
       # the fork/branch-push reader that motivates the split in smoke-skills.yml
       # and smoke-rpa-skills.yml; the narrower token is least-privilege here.
@@ -351,7 +364,7 @@ jobs:
           CE_IMAGE_TAG: ${{ needs.partition.outputs.image_tag }}
         run: |
           set -euo pipefail
-          echo "${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${{ secrets.GH_PACKAGES_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull "ghcr.io/uipath/coder-eval-agent:${CE_IMAGE_TAG}"
           # Host coder-eval (installed by the action below) is constrained to
           # the image's frozen deps so host and container resolve the same.
@@ -363,7 +376,7 @@ jobs:
       - name: Build skills Docker image
         env:
           DOCKER_BUILDKIT: "1"
-          NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
           CE_IMAGE_TAG: ${{ needs.partition.outputs.image_tag }}
           FLOW_SDK_PKG_NAME: ${{ vars.FLOW_SDK_PKG_NAME }}
         run: |
@@ -407,13 +420,13 @@ jobs:
         if: inputs.agent == 'delegate' || inputs.agent == 'studio-web'
         env:
           DOCKER_BUILDKIT: "1"
-          GH_NPM_REGISTRY_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          GH_NPM_REGISTRY_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
           AGENT: ${{ inputs.agent }}
           STUDIOWEB_STDIO_VERSION_VAR: ${{ vars.STUDIOWEB_STDIO_VERSION }}
         run: |
           set -euo pipefail
           if [ ! -f coder_eval_uipath/eval_runner/scripts/ci/delegate-overlay.Dockerfile ]; then
-            echo "::error::coder_eval_uipath checkout is missing — $AGENT needs it for the docker overlay. Check the GH_PAT secret."
+            echo "::error::coder_eval_uipath checkout is missing — $AGENT needs it for the docker overlay. Check the REPO_READ_APP_ID variable and REPO_READ_PRIVATE_KEY secret (repo-read App installed on coder_eval_uipath)."
             exit 1
           fi
           studio_args=()
@@ -1122,7 +1135,7 @@ jobs:
         shell: bash
         env:
           CLI_VERSION:    ${{ inputs.cli_version }}
-          NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           set -e
           install_dir="$(mktemp -d)"
@@ -1255,7 +1268,7 @@ jobs:
         if: inputs.agent == 'delegate'
         shell: bash
         env:
-          NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           set -euo pipefail
           delegate_dir="$HOME/.delegate-stdio"
