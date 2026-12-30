@@ -169,6 +169,18 @@ Do not drop the picker field and retry when the lookup fails: a design action wi
 
 > **Update** (PATCH) = change specific fields. **Replace** (PUT) = overwrite entire record. Default to **Update** unless the user says "replace" or "overwrite".
 
+### Download a file
+
+Always pass `--destination`; without it a binary file is printed as Base64 and fills your context. Use `get` or `list`, whichever `describe` shows (`Retrieve` = `get`, `List` = `list`):
+
+```bash
+uip is resources run list "uipath-microsoft-onedrive" "DownloadFile" \
+  --connection-id "<CONNECTION_ID>" --query 'referenceID=<REFERENCE_ID>' \
+  --destination ./report.xlsx --output json
+```
+
+Needs uip 1.211.0 or newer. Older versions damage binary content in `Data`: do not use it.
+
 ### `run script` — run an action script
 
 A v4 activity is an action script, not a CRUD object, so `run <verb>` cannot
