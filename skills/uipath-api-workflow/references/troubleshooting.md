@@ -333,9 +333,7 @@ These are issues that surface only when a workflow is opened or run in **StudioW
   // ✓ Correct
   "${$context.outputs.getNewestEmail_1?.content?.subject}"
   ```
-  For list-shaped operations, `.content` itself holds the result — usually as a bare array (the IS proxy strips vendor-native envelopes like M365 Graph's `{ value: [...] }` before it reaches you), but the exact shape is per-operation. **Read the stub's `optionalConfiguration.fieldsContainer.outputJsonSchema.type` to know which:**
-  - `type: "array"` → `.content` IS the array. Read `.content[0].<field>`.
-  - `type: "object"` → `.content` is a single object. Read `.content.<field>`.
+  For list-shaped operations, `.content` itself holds the result — usually as a bare array (the IS proxy strips vendor-native envelopes like M365 Graph's `{ value: [...] }` before it reaches you), but the exact shape is per-operation: `.content[0].<field>` for an array, `.content.<field>` for a single object. The stub does not say which; see [how to tell them apart](connector-activity-discovery.md#response-shape-and-field-rules).
 
   Verified shapes: Outlook `ListEmails` → `.content[0].subject` (bare array). Slack `send_message_to_user_v2` → `.content.ok`, `.content.ts` (single object). HTTP Request → `.content.<field>` (single object). For unverified vendors, log the activity output once and inspect.
 <!--skill-flavor:runtime-content-defensive-form:start-->
