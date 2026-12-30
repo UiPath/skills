@@ -210,7 +210,7 @@ curl -s -H "Authorization: Bearer $ACCESS_TOKEN" \
 
 Check every attached `document_id` appears (file-backed entries also carry a `file_id`). If one is missing, report it as failed — never report a document as attached without seeing it in this list.
 
-**Report the stage the record is in, never "published" or "approved".** The create only submits the process, and people move it on in Automation Hub. Take the stage from `phase_status_key` in `GET /automations/{process_id}` (`DOCUMENTATION_NOT_STARTED` → Documentation, Not Started). Don't read it from `is_published`: that can be `0` for a process already in production.
+**Report the record's stage, never "published".** The create only submits the process. Take the stage from `phase_status_key` in `GET /automations/{process_id}` (`DOCUMENTATION_NOT_STARTED` → Documentation, Not Started), not from `is_published`: it can be `0` for a process already in production.
 
 If an answer differs from what the user saw or approved (an application substituted after a failed create, a required question answered just to pass validation), list it in the report so they can correct it in AH.
 
