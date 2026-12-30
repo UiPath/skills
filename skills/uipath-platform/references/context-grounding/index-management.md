@@ -3,14 +3,18 @@
 Operate context-grounding indexes from the terminal: list, create, ingest, poll status, search, delete. Context-grounding indexes back semantic search / RAG over your organization's documents; agents and flows consume them as tools.
 
 <!--skill-flavor:cg-python-setup:start-->
-## Python Setup (once per machine)
+## Python Setup
 
-These commands run on the UiPath Python SDK. Until it is set up, every one of them, `--help` included, fails with `ConfigError: Python not configured.` `setup` finds Python 3.11 or later and the `uipath` package; it installs neither. In an active virtual environment:
+These commands run on the UiPath Python SDK. Until it is set up, every one of them, `--help` included, fails with `ConfigError: Python not configured.` `setup` finds Python 3.11 or later and the `uipath` package; it installs neither. On that error, run in a folder you will keep:
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate    # Windows: .venv\Scripts\activate
 pip install --upgrade uipath
 uip context-grounding setup --force --output json
 ```
+
+Setup saves the environment's path for all folders, so later commands need no activation. Deleting `.venv` breaks them. No Python 3.11 or later → stop and ask the user to install it.
 <!--skill-flavor:cg-python-setup:end-->
 
 ## Folder Targeting

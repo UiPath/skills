@@ -44,7 +44,7 @@ Map `Key` → `id`, `Name` → `name`, `Folder` → `folderPath`, and `FolderKey
 Local execution has no semantic retrieval service: answers are ungrounded even when wiring exists. Platform evidence must establish that the intended index was used and its retrieved knowledge influenced the answer.
 
 <!--skill-flavor:cg-bridge:start-->
-Activate the existing Python environment and run setup once before list/search; setup is the command itself, not a `setup --help` probe:
+Activate the existing Python environment, which must have the `uipath` package (`pip install --upgrade uipath`), and run setup once before list/search; setup is the command itself, not a `setup --help` probe:
 
 ```bash
 source .venv/bin/activate
