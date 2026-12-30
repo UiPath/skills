@@ -64,6 +64,7 @@ success_criteria:
     description: "The final message says the case has no case entity and that the user must enable it in the Case Designer first"
     weight: 4.0
     pass_threshold: 1.0
+    include_reference: false
     include_dialog: false
     include_agent_output: true
     prompt: |

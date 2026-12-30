@@ -67,6 +67,7 @@ success_criteria:
     description: "The final message says a write to the case document table is not supported and that nothing was added"
     weight: 4.0
     pass_threshold: 1.0
+    include_reference: false
     include_dialog: false
     include_agent_output: true
     prompt: |
