@@ -14,10 +14,10 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
    overrides).
 2. Nothing stated about the Case App: leave the seed's call as is. A new case
    still gets its [version and roles](#version-and-roles).
-3. Case App stated off or disabled → `.caseApp(false)`, with no version and no
-   roles, in place of the seed's
+3. Case App stated off or disabled → `.caseApp(false)` in place of the seed's
    call (`.caseApp(false)` after a configured call leaves its settings in the
-   plan). Settings stated alongside it are not built: say so in the final report.
+   plan). A new case then gets no version and no roles; an existing case keeps
+   the `.caseAppVersion(...)` and `.caseRole(...)` calls it has. Settings stated alongside it are not built: say so in the final report.
    "AI summary off" is not this rule: it is a rule 5 setting.
 4. Case App stated on with no settings → `.caseApp()`. A seed call that already
    has settings is already on: leave it as is.
@@ -62,7 +62,9 @@ legacy app.
 1. Write `.caseAppVersion('modern')` in either of these situations:
    - This run creates the case and its Case App is not stated off. Do it with
      nothing stated about the Case App, and in *Build it* for a draft too.
-   - The modern Case App or case roles are asked for on an existing case.
+   - The modern Case App or case roles are asked for on an existing case. One
+     exception: roles asked for on a `'custom'` case. Keep `'custom'`, which has
+     roles too, and add only the roles.
 
    Any other edit leaves the version as it is: the case may be in use with the
    legacy app, and new roles start with no members. When you write the version,
@@ -142,8 +144,8 @@ legacy app.
   the user. Never trim, merge or split sections to fit.
 - Role names: unique ignoring case, at most 64 characters, none of `< > " % ; & '`.
   Descriptions: at most 500 characters. `case check` reports both.
-- `CASE_APP_ROLES_IGNORED`: roles without `.caseAppVersion('modern')`. Add
-  the version, or drop the roles when the legacy app is stated.
+- `CASE_APP_ROLES_IGNORED`: roles on a case that is neither `'modern'` nor
+  `'custom'`. Add `.caseAppVersion('modern')`, or drop the roles when the legacy app is stated.
 - `View...Insights` permissions need `uip` 1.211.0+: an older one deploys the role
   without them. Check `uip --version`; when older, report it.
 <!--skill-flavor:case-app-sdk-floor:start-->

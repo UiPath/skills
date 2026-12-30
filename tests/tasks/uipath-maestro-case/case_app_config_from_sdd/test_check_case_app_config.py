@@ -28,7 +28,8 @@ def _plan(edit=None, modern=True) -> dict:
     if modern:
         plan["metadata"]["caseAppVersion"] = "v2"
         plan["metadata"]["caseRoles"] = [
-            {"id": f"role-{n}", "name": n, "scope": "case", "actions": ["CaseManagement.Cases.View"]} for n in grader.DEFAULT_ROLES
+            {"id": f"role-{n}", "name": n, "scope": "case", "actions": sorted(actions)}
+            for n, actions in grader.DEFAULT_ROLES.items()
         ]
     if edit:
         edit(plan["metadata"])
@@ -53,7 +54,9 @@ def test_the_compiled_plan_passes() -> None:
         (lambda m: m.pop("caseAppVersion"), "gets the modern Case App"),
         (lambda m: m.pop("caseRoles"), "no role is stated"),
         (lambda m: m["caseRoles"].pop(), "no role is stated"),
-        (lambda m: m["caseRoles"][0].__setitem__("actions", []), "no role is stated"),
+        (lambda m: m["caseRoles"][0].__setitem__("actions", []), "default role Auditor grants"),
+        (lambda m: m["caseRoles"][2].__setitem__("actions", ["CaseManagement.Cases.Close", "CaseManagement.Cases.Manage"]), "default role Owner grants"),
+        (lambda m: m["caseRoles"][0].update(scope="stages", stageIds=["Stage_1"]), "covers the whole case"),
         (lambda m: m["caseAppConfig"].__setitem__("caseSummary", "CLM-1001"), "does not read claimRef"),
         (lambda m: m["caseAppConfig"].pop("caseAppAiSummaryEnabled"), "AI summary is stated On"),
         (lambda m: m["caseAppConfig"]["sections"].reverse(), "in order"),
@@ -73,7 +76,7 @@ def test_the_compiled_plan_passes() -> None:
         (lambda m: m["caseAppConfig"].__setitem__("sections", []), "in order"),
         (_set_details(1, {"Open items": 3, "Queue": "Claims"}), "in stated order"),
     ],
-    ids=["no-config", "disabled", "no-version", "no-roles", "role-missing", "role-empty", "literal-summary", "ai-off", "reordered", "section-missing",
+    ids=["no-config", "disabled", "no-version", "no-roles", "role-missing", "role-empty", "role-wrong-permissions", "role-stage-scoped", "literal-summary", "ai-off", "reordered", "section-missing",
          "bool-as-string", "literal-for-variable", "extra-label", "created-version-stamped", "wrong-variable",
          "bool-as-int", "number-as-string", "ai-as-string", "details-as-list", "details-as-object", "label-dropped", "read-without-vars", "no-sections", "details-reordered"],
 )

@@ -5,7 +5,7 @@
 decompiled seed carries `.caseApp()`, so a build that never acts on the SDD's
 row ships the Case App on. The plan must not have `caseAppEnabled: true`
 (`.caseApp(false)` writes false; deleting `.caseApp()` drops the key) and must
-carry no `caseAppConfig` sections. The SDD's stage and timer must be there, so
+carry no `caseAppConfig` sections, no `caseAppVersion` and no `caseRoles`. The SDD's stage and timer must be there, so
 an unbuilt seed (1.207.0 seeds false) cannot pass.
 """
 
@@ -42,6 +42,9 @@ def check(plan: dict) -> str:
         fail("metadata.caseAppEnabled is true, but the SDD's Case Metadata says Case App: Disabled — write .caseApp(false)")
     if ((meta.get("caseAppConfig") or {}).get("sections")):
         fail("metadata.caseAppConfig has sections, but the Case App is Disabled and the SDD states none")
+    for key in ("caseAppVersion", "caseRoles"):
+        if key in meta:
+            fail(f"metadata.{key} is set, but a new case with its Case App off gets no version and no roles")
     return f"OK: Case App off (caseAppEnabled={meta.get('caseAppEnabled')!r}); Review stage and timer built"
 
 

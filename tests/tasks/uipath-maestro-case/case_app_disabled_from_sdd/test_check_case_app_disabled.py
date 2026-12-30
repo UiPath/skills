@@ -51,10 +51,12 @@ def _no_timer(plan: dict) -> None:
     [
         (lambda p: p["metadata"].__setitem__("caseAppEnabled", True), "Case App: Disabled"),
         (lambda p: p["metadata"].__setitem__("caseAppConfig", {"caseSummary": "", "sections": [{"id": "s", "title": "T", "details": "{}"}]}), "has sections"),
+        (lambda p: p["metadata"].__setitem__("caseAppVersion", "v2"), "metadata.caseAppVersion is set"),
+        (lambda p: p["metadata"].__setitem__("caseRoles", [{"name": "Owner"}]), "metadata.caseRoles is set"),
         (_drop_stages, "no 'Review' stage"),
         (_no_timer, "no wait-for-timer task"),
     ],
-    ids=["enabled", "sections", "seed-only", "no-timer"],
+    ids=["enabled", "sections", "version", "roles", "seed-only", "no-timer"],
 )
 def test_a_plan_that_ignores_the_sdd_fails(edit, match, capsys) -> None:
     with pytest.raises(SystemExit):

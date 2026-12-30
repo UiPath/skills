@@ -30,7 +30,11 @@ EXPECTED = [
 ]
 
 
-DEFAULT_ROLES = ["Auditor", "Observer", "Owner", "Worker"]
+CASES = "CaseManagement.Cases."
+READ_ONLY = {CASES + "View", CASES + "ViewSummary", "Orchestrator.Logs.View"}
+WORKER = READ_ONLY | {CASES + a for a in ("Edit", "Close", "RunAdhocTasks")}
+OWNER = WORKER | {CASES + a for a in ("Create", "Reopen", "ManageSLA", "SelectStage")}
+DEFAULT_ROLES = {"Auditor": READ_ONLY, "Observer": READ_ONLY, "Owner": OWNER, "Worker": WORKER}
 
 
 def fail(message: str) -> None:
@@ -79,8 +83,14 @@ def _check_version(meta: dict, new_case: bool) -> None:
     if version != "v2":
         fail(f"a new case gets the modern Case App (v2), but caseAppVersion is {version!r}")
     names = sorted(str(r.get("name")) for r in roles)
-    if names != DEFAULT_ROLES or not all(r.get("actions") for r in roles):
-        fail(f"no role is stated, so the roles are {DEFAULT_ROLES}, each with permissions; the plan has {names}")
+    if names != sorted(DEFAULT_ROLES):
+        fail(f"no role is stated, so the roles are {sorted(DEFAULT_ROLES)}; the plan has {names}")
+    for role in roles:
+        want = DEFAULT_ROLES[role["name"]]
+        if set(role.get("actions") or []) != want:
+            fail(f"default role {role['name']} grants {role.get('actions')}, not {sorted(want)}")
+        if role.get("scope") != "case":
+            fail(f"default role {role['name']} covers the whole case, but its scope is {role.get('scope')!r}")
 
 
 def check(plan: dict, keep_hold: bool = False) -> str:
