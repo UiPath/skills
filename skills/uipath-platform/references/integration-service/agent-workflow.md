@@ -114,7 +114,7 @@ For event triggers (for example, when a record is created or updates are listene
    uip is activities list "<connector-key>" --triggers --output json
    ```
 
-   Note **Operation** (for example, `CREATED`, `UPDATED`, `DELETED`). If none are found, inform the user that the connector does not support events.
+   Note **Operation** (for example, `CREATED` or `TICKET_CLOSED`). If it is `N/A`, take it from `uip is connectors event-operations "<connector-key>" --output json`. If none are found, inform the user that the connector does not support events.
 
 2. For `CREATED`/`UPDATED`/`DELETED`, list trigger objects and let the user choose:
 
@@ -130,9 +130,9 @@ For event triggers (for example, when a record is created or updates are listene
      --connection-id "<id>" --output json
    ```
 
-4. For non-CRUD trigger operations, skip object listing, use the activity's **ObjectName** as `<object-name>`, and run step 3 (describe the selected object) directly.
+4. For non-CRUD trigger operations, skip object listing, use the **ObjectName** of the activity or event operation as `<object-name>`, and run step 3 (describe the selected object) directly.
 
-If no objects are returned, verify the operation is uppercase (`CREATED`/`UPDATED`/`DELETED`) and check connector `hasEvents`. See [triggers.md](triggers.md) for the trigger domain reference and response fields.
+If no objects are returned or the operation is not found, check it against `uip is connectors event-operations "<connector-key>" --output json` and check connector `hasEvents`. See [triggers.md](triggers.md) for the trigger domain reference and response fields.
 
 ## Step 5: Resolve Reference Fields
 
