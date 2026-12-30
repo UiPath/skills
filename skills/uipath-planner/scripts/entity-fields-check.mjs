@@ -35,9 +35,11 @@
 //                   dueDate, currency)`. `—` for an object an existing entity holds: the entity set does not hold
 //                   that entity's fields.
 //
-// The check: exit 0 and `OK` when the SDD has no `### Data Fabric entities`, or has one and no `Ontology:` line, its
-// own or its solution overview's: a section of that name in a design with no ontology is the SDD's own, never rule
-// 8's. With the section and an `Ontology:` line:
+// The check: an SDD whose own `### Data model` has the `Ontology:` line and that has no `### Data Fabric entities`
+// fails, unless it is a solution's project SDD (`Project SDD role` child): --print then gives what the section holds.
+// Exit 0 and `OK` when any other SDD has no `### Data Fabric entities`, or has one and no `Ontology:` line, its own
+// or its solution overview's: a section of that name in a design with no ontology is the SDD's own, never rule 8's.
+// With the section and an `Ontology:` line:
 //   a solution's project SDD holds its `Objects used:` line, each entry a class of the schema with access `reads`,
 //     `writes` or `reads, writes`, and the `Entities: see…` line; a table or the pending line there fails;
 //   any other SDD holds no `Objects used:` line; while no entity exists it holds the `Entities: written once…` line
@@ -45,7 +47,8 @@
 //     and that line is gone.
 // Exit 1 with one `FAIL:` line per difference. Exit 2 on a usage error.
 // check-genome.mjs imports checkSddEntities: its strict profile runs it on the SDD a `Designed in:` line links and on
-// each child SDD that SDD lists. Two findings are a NOTE there, not a failure:
+// each child SDD that SDD lists, and passes there an SDD with no section, which may be one written before the section
+// existed. Two findings are a NOTE there, not a failure:
 //   `unrecorded`  the SDD still holds the pending line after the entities were created: the user may have declined
 //                 the edit, and the section names nothing wrong;
 //   `unverified`  what the section is read against is not there: a table with no result file beside the schema, or
@@ -60,6 +63,7 @@ import { readModel } from "./data-model-check.mjs";
 const HEADING = /^(#{2,4})\s+(?:[\d.]+\s+)?Data Fabric entities\s*$/im;
 const MODEL_HEADING = /^(#{2,4})\s+(?:[\d.]+\s+)?Data model\s*$/im;
 const ROOT_ROW = /^\|\s*\*\*Solution root SDD\*\*\s*\|\s*([^|\n]+?)\s*\|/im;
+const CHILD_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*child\s*\|/im;
 const TABLE_HEADER = ["object", "entities", "fields covered"];
 const ACCESS = ["reads", "writes", "reads, writes"];
 const EMPTY = "—";
@@ -233,10 +237,22 @@ function checkProjectSdd(section, tables, classes, model) {
  * { fails: [text], ok: text, lines: what --print writes, unrecorded: the one fail of an SDD that is right as far as
  * it goes and still holds the pending line after the entities were created, unverified: { fail, note }, the fail
  * raised because what the section is read against is not there, with the line check-genome.mjs notes in its place }. */
-export function checkSddEntities(sddPath) {
+export function checkSddEntities(sddPath, { requireSection = true } = {}) {
   const sdd = readText(sddPath);
   const section = sectionOf(sdd, HEADING);
-  if (section === undefined) return { fails: [], ok: "no `### Data Fabric entities` section" };
+  if (section === undefined) {
+    const none = { fails: [], ok: "no `### Data Fabric entities` section" };
+    // the SDD whose own Data model names the ontology owes the section; a solution's project SDD owes none
+    const owes = requireSection && !CHILD_ROLE.test(sdd) && /^Ontology:/im.test(sectionOf(sdd, MODEL_HEADING) ?? "");
+    if (!owes) return none;
+    const model = modelOf(sddPath, sdd);
+    if (model.fail) return { fails: [model.fail] };
+    const set = entitySet(model.schemaPath);
+    if (set.fail) return { fails: [set.fail] };
+    const { lines, rows } = renderEntities(set, readModel(model.schemaPath, model.constraintsPath));
+    const what = rows.length ? `the table \`node entity-fields-check.mjs --print "${basename(sddPath)}"\` prints` : `the line \`${PENDING_LINE}\``;
+    return { fails: [`the \`### Data model\` has an \`Ontology:\` line and no \`### Data Fabric entities\` section follows it: add the heading with ${what} under it`], lines };
+  }
   const model = modelOf(sddPath, sdd);
   // with no ontology the section is not rule 8's: an SDD may hold a section of that name of its own
   if (model.none) return { fails: [], ok: "`### Data Fabric entities` is not checked: no `Ontology:` line in this SDD's `### Data model` or its solution overview's" };

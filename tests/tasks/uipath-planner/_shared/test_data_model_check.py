@@ -1,6 +1,8 @@
-"""data-model-check.mjs: the fields and links listing of a solution overview SDD's `### Data model` is the one --print
-gives for the model its `Ontology:` line names; a listing that differs from the model fails with the entry as the model
-gives it, and so does a listing in any other SDD.
+"""data-model-check.mjs: the `### Data model` of the SDD that holds it (a solution's overview, a single project's SDD)
+has one objects table row per class of the model its `Ontology:` line names, and under the table the fields and links
+listing --print gives. A listing that differs from the model fails with the entry as the model gives it, and so do a
+missing listing, a listing in a solution's project SDD, a row that is no class, and a Source of record or Existing
+cell the guide does not allow.
 
 Run: pytest tests/tasks/uipath-planner/_shared/test_data_model_check.py -v
 """
@@ -59,7 +61,11 @@ LISTING = """| Object | Fields | Links |
 | Order | number: xsd:string (required; length ≤ 20), status: xsd:string (one of Open / On hold (credit) / Closed), total: xsd:decimal (≥ 0; < 1000000), note | customer → Customer (to-one; required), lines → Line (to-many) |
 | Customer | — | parent → Customer (to-one) |
 | Line | — | — |"""
-SHORT = "| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n| Order | UiPath | Intake | Billing | — |\n"
+SHORT = ("| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n| Order | UiPath | Intake | Billing | — |\n"
+         "| Customer | Salesforce | — | Intake | Account |\n| Line | UiPath | Intake | Billing | — |\n")
+SEVEN = ("| Object | Source of record | Fields | Links | Written by | Read by | Existing |\n|---|---|---|---|---|---|---|\n"
+         "| Order | UiPath | number: text | — | Intake | Billing | — |\n| Customer | Salesforce | — | — | — | Intake | — |\n"
+         "| Line | UiPath | — | — | Intake | Billing | — |\n")
 
 
 def run(*args):
@@ -103,8 +109,9 @@ def test_print_without_a_constraints_file_leaves_out_what_only_it_gives(model):
     assert "| Customer | — | parent → Customer (to-one) |" in out
 
 
-def test_the_printed_listing_passes_in_a_solution_overview(model):
-    assert run(sdd(model)) == (0, "OK: the fields and links of 3 objects match model/schema.ofn\n")
+@pytest.mark.parametrize("role", ["root", None])
+def test_the_printed_listing_passes_in_the_sdd_that_holds_the_data_model(model, role):
+    assert run(sdd(model, role=role)) == (0, "OK: the fields and links of 3 objects match model/schema.ofn\n")
 
 
 def test_backticks_another_order_and_an_ascii_arrow_pass(model):
@@ -167,37 +174,84 @@ def test_a_missing_class_and_a_row_that_is_no_class_fail(model):
 
 def test_fields_and_links_columns_in_the_table_beside_the_listing_fail(model):
     path = sdd(model)
-    seven = "| Object | Source of record | Fields | Links | Written by | Read by | Existing |\n|---|---|---|---|---|---|---|\n| Order | UiPath | number: text | — | Intake | Billing | — |\n"
-    path.write_text(path.read_text(encoding="utf-8").replace(SHORT, seven), encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace(SHORT, SEVEN), encoding="utf-8")
     rc, out = run(path)
     assert rc == 1
     assert out == "FAIL: the `### Data model` table has a Fields or Links column beside an `Ontology:` line: remove the column\n"
 
 
-@pytest.mark.parametrize("role", ["child", None])
-def test_a_listing_in_an_sdd_that_is_no_solution_overview_fails(model, role):
-    rc, out = run(sdd(model, role=role))
+@pytest.mark.parametrize("handoff", ["| **Project SDD role** | child |\n", "| **Solution root SDD** | ../orders-solution-sdd.md |\n"])
+def test_a_listing_in_a_project_sdd_of_a_solution_fails(model, handoff):
+    path = sdd(model, role=None)
+    path.write_text(path.read_text(encoding="utf-8").replace("| **Status** | ready |\n", "| **Status** | ready |\n" + handoff), encoding="utf-8")
+    rc, out = run(path)
     assert rc == 1
-    assert out == ("FAIL: the `| Object | Fields | Links |` listing is in an SDD that is no solution overview (`Project SDD role` root): "
-                   "remove it and write `Fields and links: see the model.` under the table\n")
+    assert out == "FAIL: the `| Object | Fields | Links |` listing is in a project SDD of a solution: remove it; the solution's overview SDD holds the listing\n"
 
 
-@pytest.mark.parametrize("role", ["child", None])
-def test_an_sdd_that_is_no_solution_overview_passes_without_a_listing(model, role):
-    assert run(sdd(model, listing=SEE_THE_MODEL, role=role)) == (0, "OK: `### Data model` lists no fields: this SDD is no solution overview\n")
+def test_a_project_sdd_of_a_solution_passes_without_a_listing(model):
+    assert run(sdd(model, listing=SEE_THE_MODEL, role="child")) == (0, "OK: `### Data model` lists no fields: the solution's overview SDD holds the listing\n")
+
+
+def test_a_solution_root_that_names_itself_holds_the_listing(model):
+    path = sdd(model)
+    path.write_text(path.read_text(encoding="utf-8").replace("| **Status** | ready |\n", "| **Status** | ready |\n| **Solution root SDD** | orders-sdd.md |\n"), encoding="utf-8")
+    assert run(path)[0] == 0
 
 
 def test_fields_and_links_columns_fail_in_a_project_sdd_too(model):
-    path = sdd(model, listing=SEE_THE_MODEL, role=None)
-    seven = "| Object | Source of record | Fields | Links | Written by | Read by | Existing |\n|---|---|---|---|---|---|---|\n| Order | UiPath | number: text | — | Intake | Billing | — |\n"
-    path.write_text(path.read_text(encoding="utf-8").replace(SHORT, seven), encoding="utf-8")
+    path = sdd(model, listing=SEE_THE_MODEL, role="child")
+    path.write_text(path.read_text(encoding="utf-8").replace(SHORT, SEVEN), encoding="utf-8")
     assert run(path) == (1, "FAIL: the `### Data model` table has a Fields or Links column beside an `Ontology:` line: remove the column\n")
 
 
-def test_an_overview_with_an_ontology_line_and_no_listing_fails_and_names_the_print_command(model):
-    rc, out = run(sdd(model, listing=SEE_THE_MODEL))
+@pytest.mark.parametrize("role", ["root", None])
+def test_an_ontology_line_and_no_listing_fails_and_names_the_print_command(model, role):
+    # a single project's SDD is the only one its readers sign off: `see the model` does not stand in for the listing
+    rc, out = run(sdd(model, listing=SEE_THE_MODEL, role=role))
     assert rc == 1
-    assert 'add the table `node data-model-check.mjs --print "model/schema.ofn" "model/constraints-shapes.ttl"` prints' in out
+    assert out == ("FAIL: the `### Data model` has an `Ontology:` line and no `| Object | Fields | Links |` listing under its table: "
+                   'add the table `node data-model-check.mjs --print "model/schema.ofn" "model/constraints-shapes.ttl"` prints\n')
+
+
+def test_the_objects_table_rows_are_the_schemas_classes(model):
+    path = sdd(model, role=None)
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("| Line | UiPath | Intake | Billing | — |\n", "| Order line | UiPath | Intake | Billing | — |\n| Order | UiPath | — | — | — |\n"), encoding="utf-8")
+    rc, out = run(path)
+    assert rc == 1
+    assert out == ("FAIL: objects table row 'Order' is written more than once: keep one\n"
+                   "FAIL: objects table row 'Order line' is not a class of model/schema.ofn: remove it, or name the object as the schema names its class\n"
+                   "FAIL: no objects table row for the schema's 'Line': add it\n")
+
+
+def test_an_ontology_line_with_no_objects_table_fails(model):
+    path = sdd(model, role=None)
+    path.write_text(path.read_text(encoding="utf-8").replace(SHORT, ""), encoding="utf-8")
+    rc, out = run(path)
+    assert rc == 1
+    assert out == ("FAIL: the `### Data model` has an `Ontology:` line and no objects table: "
+                   "add `| Object | Source of record | Written by | Read by | Existing |`, one row per class of model/schema.ofn\n")
+
+
+@pytest.mark.parametrize("ontology", ["Ontology: model/schema.ofn · model/constraints-shapes.ttl", None])
+def test_a_source_of_record_or_existing_cell_the_guide_does_not_allow_fails(model, ontology):
+    # the cells are checked with and without an ontology: a description in Existing names no tenant entity
+    path = sdd(model, listing=LISTING if ontology else None, ontology=ontology, role=None)
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("| Order | UiPath | Intake | Billing | — |", "| Order | UiPath Data Fabric | Intake | Billing | ontology object model |")
+                    .replace("| Customer | Salesforce | — | Intake | Account |", "| `Customer` | pending (Salesforce) | — | Intake | `Account` |"), encoding="utf-8")
+    rc, out = run(path)
+    assert rc == 1
+    assert out == ("FAIL: 'Order', Source of record 'UiPath Data Fabric': write 'UiPath'\n"
+                   "FAIL: 'Order', Existing 'ontology object model': the cell is '—', or the one name of the tenant entity the build reuses\n"
+                   "FAIL: 'Customer', Source of record 'pending (Salesforce)': a pending source reads 'pending' alone; a proposed system goes into its Action Required item\n")
+
+
+def test_a_pending_source_alone_and_an_entity_name_pass(model):
+    path = sdd(model, role=None)
+    path.write_text(path.read_text(encoding="utf-8").replace("| Customer | Salesforce |", "| Customer | pending |"), encoding="utf-8")
+    assert run(path)[0] == 0
 
 
 def test_a_model_file_the_ontology_line_names_and_is_not_there_fails(model):
