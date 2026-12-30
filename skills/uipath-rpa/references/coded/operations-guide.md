@@ -35,7 +35,7 @@ Include a `using` only for a namespace the file uses, from a package in `project
 // always safe in a workflow or test case
 using System;                          // Exception, TimeSpan
 using System.Collections.Generic;      // List<T>, IDictionary
-using UiPath.CodedWorkflows;           // [Workflow], [TestCase], LogLevel, IBeforeAfterRun, CodedWorkflowBase
+using UiPath.CodedWorkflows;           // [Workflow], [TestCase], LogLevel, IBeforeAfterRun, BeforeRunContext, AfterRunContext, CodedWorkflowBase
 
 // system.* (UiPath.System.Activities)
 using UiPath.Core;
@@ -43,9 +43,12 @@ using UiPath.Core.Activities.Storage;        // storage APIs
 using UiPath.Orchestrator.Client.Models;     // Orchestrator models
 
 // testing.* (UiPath.Testing.Activities)
-using UiPath.Testing;
-using UiPath.Testing.Enums;                  // testing enums
-using UiPath.Testing.Activities.TestData;    // test data queues
+using UiPath.Testing;                        // Comparison (VerifyExpressionWithOperator)
+using UiPath.Testing.API;                    // ITestingService, only if a helper class takes it as a parameter
+using UiPath.Testing.Activities;             // VerificationType (VerifyRange)
+using UiPath.Testing.Enums;                  // Case (RandomString) only; Comparison is not here
+using UiPath.Testing.Core;                   // TestDataQueueItem
+using UiPath.Testing.Activities.TestDataQueues.Enums;  // TestDataQueueItemStatus
 
 // uiAutomation.* (UiPath.UIAutomation.Activities); `using var app = uiAutomation.Open(...)` needs only Models and Enums
 using UiPath.UIAutomationNext.API.Contracts;  // IUiAutomationAppService
@@ -176,7 +179,16 @@ namespace MyTestProject
 }
 ```
 
-`testing` assertions: `VerifyExpression(bool condition, string outputMessage = null)`, `VerifyAreEqual<T>(T expected, T actual, …)`, `VerifyAreNotEqual<T>(T notExpected, T actual, …)`, `VerifyContains(string full, string part, …)`, `VerifyRange(double value, double min, double max, …)`; test data queues: `SetTestDataQueueItems(...)`, `GetTestDataQueueItem(...)`.
+`testing` assertions:
+
+- `VerifyExpression(bool expression, string outputMessageFormat)`: a condition is true
+- `VerifyExpressionWithOperator(object first, Comparison operatorValue, object second, string outputMessageFormat = null)`: with an operator, e.g. `Comparison.RegexMatch`
+- `VerifyRange(object expression, VerificationType verificationType, object lowerLimit, object upperLimit, string outputMessageFormat = null)`: a value `IsWithin` or `IsNotWithin` a range
+- `VerifyAreEqual(object first, object second, string outputMessageFormat = null)`; same shape: `VerifyAreNotEqual`, `VerifyContains`, `VerifyIsGreater`, `VerifyIsGreaterOrEqual`, `VerifyIsLess`, `VerifyIsLessOrEqual`, `VerifyIsRegexMatch`
+
+Test data queues: `AddTestDataQueueItem(...)` adds an item, `GetTestDataQueueItem(...)` gets the next one.
+
+**Continue on failure, title, screenshots:** only `VerifyExpression`, `VerifyExpressionWithOperator` and `VerifyRange` have the overload that ends in `bool continueOnFailure, string alternativeVerificationTitle, bool takeScreenshotInCaseOfFailingAssertion, bool takeScreenshotInCaseOfSucceedingAssertion`. None of these has a default: pass the message and all four, or the call is `CS7036`. On any other `Verify*` method, `continueOnFailure:` is `CS1739`; use `VerifyExpressionWithOperator` instead.
 
 ## Add a Coded Source File
 

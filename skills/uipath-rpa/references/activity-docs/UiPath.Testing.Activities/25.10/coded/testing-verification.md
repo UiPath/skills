@@ -34,10 +34,10 @@ bool VerifyExpression(
 |---|---|---|---|
 | `expression` | `bool` | — | The boolean expression to verify |
 | `outputMessageFormat` | `string` | `null` | Custom output message. Supports placeholders: `{LeftExpression}`, `{LeftExpressionText}`, `{RightExpression}`, `{RightExpressionText}`, `{Result}`, `{Operator}` |
-| `continueOnFailure` | `bool` | `false` | If `true`, execution continues even if the verification fails |
-| `alternativeVerificationTitle` | `string` | `null` | Title displayed in Orchestrator. If not set, defaults to the activity's DisplayName |
-| `takeScreenshotInCaseOfFailingAssertion` | `bool` | `false` | Take screenshot on failure |
-| `takeScreenshotInCaseOfSucceedingAssertion` | `bool` | `false` | Take screenshot on success |
+| `continueOnFailure` | `bool` | — | If `true`, execution continues even if the verification fails |
+| `alternativeVerificationTitle` | `string` | — | Title displayed in Orchestrator. If not set, defaults to the activity's DisplayName |
+| `takeScreenshotInCaseOfFailingAssertion` | `bool` | — | Take screenshot on failure |
+| `takeScreenshotInCaseOfSucceedingAssertion` | `bool` | — | Take screenshot on success |
 
 ### Usage
 
@@ -92,10 +92,10 @@ bool VerifyExpressionWithOperator(
 | `operatorValue` | `Comparison` | — | The comparison operator |
 | `secondExpression` | `object` | — | The right-hand expression |
 | `outputMessageFormat` | `string` | `null` | Custom output message with placeholders |
-| `continueOnFailure` | `bool` | `false` | Continue execution on failure |
-| `alternativeVerificationTitle` | `string` | `null` | Title displayed in Orchestrator |
-| `takeScreenshotInCaseOfFailingAssertion` | `bool` | `false` | Take screenshot on failure |
-| `takeScreenshotInCaseOfSucceedingAssertion` | `bool` | `false` | Take screenshot on success |
+| `continueOnFailure` | `bool` | — | Continue execution on failure |
+| `alternativeVerificationTitle` | `string` | — | Title displayed in Orchestrator |
+| `takeScreenshotInCaseOfFailingAssertion` | `bool` | — | Take screenshot on failure |
+| `takeScreenshotInCaseOfSucceedingAssertion` | `bool` | — | Take screenshot on success |
 
 ### `Comparison` enum values
 
@@ -261,10 +261,10 @@ bool VerifyRange(
 | `lowerLimit` | `object` | — | The lower bound of the range |
 | `upperLimit` | `object` | — | The upper bound of the range |
 | `outputMessageFormat` | `string` | `null` | Custom output message |
-| `continueOnFailure` | `bool` | `false` | Continue execution on failure |
-| `alternativeVerificationTitle` | `string` | `null` | Title displayed in Orchestrator |
-| `takeScreenshotInCaseOfFailingAssertion` | `bool` | `false` | Take screenshot on failure |
-| `takeScreenshotInCaseOfSucceedingAssertion` | `bool` | `false` | Take screenshot on success |
+| `continueOnFailure` | `bool` | — | Continue execution on failure |
+| `alternativeVerificationTitle` | `string` | — | Title displayed in Orchestrator |
+| `takeScreenshotInCaseOfFailingAssertion` | `bool` | — | Take screenshot on failure |
+| `takeScreenshotInCaseOfSucceedingAssertion` | `bool` | — | Take screenshot on success |
 
 ### `VerificationType` enum
 

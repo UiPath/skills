@@ -65,7 +65,7 @@ Available on `this` in any workflow or test case:
 
 | Method | Use |
 |---|---|
-| `Log(string message, LogLevel level = LogLevel.Info, IDictionary<string, object> additionalLogFields = null)` | log; `LogLevel` is `Trace`, `Verbose`, `Info`, `Warn`, `Error`, `Fatal` (no `Warning`) |
+| `Log(string message, LogLevel level = LogLevel.Info, IDictionary<string, object> additionalLogFields = null)` | log; `LogLevel` (`UiPath.CodedWorkflows`) is `Trace`, `Info`, `Warn`, `Error`, `Fatal` (no `Warning` or `Verbose`) |
 | `Delay(TimeSpan)` / `Delay(int ms)`, `DelayAsync(...)` | pause |
 | `BuildClient(string scope = "Orchestrator", bool force = true)` | authenticated `HttpClient` for Orchestrator or a custom scope |
 | `GetRunningJobInformation()` | `IRunningJobInformation` (`UiPath.Robot.Activities.Api`): `JobId` (`Guid`), `ProcessName`, `ProcessVersion`, `OrganizationId`, `TenantId`, `TenantName`, `FolderId` (`long?`), `FolderName`, `FolderKey` (`Guid`), `RobotName`, `UserEmail`, `InitiatedBy` (`"Orchestrator"`, `"Studio"`, `"Assistant"`, …) |
@@ -121,7 +121,7 @@ The generated `CodedWorkflow` is a `partial class`; a Coded Source File can exte
 | setup/teardown for every file | `public partial class CodedWorkflow : CodedWorkflowBase, IBeforeAfterRun` (e.g. `CodedWorkflowHooks.cs`) |
 | shared helpers, properties, constants | `public partial class CodedWorkflow : CodedWorkflowBase` |
 
-`Before(BeforeRunContext)` runs before the entry method and `After(AfterRunContext)` after it, even on failure; both contexts carry `RelativeFilePath` and `WorkflowFilePath`.
+`Before(BeforeRunContext)` runs before the entry method and `After(AfterRunContext)` after it, even on failure; both contexts carry `RelativeFilePath`, and `AfterRunContext` adds `Exception` (`null` when the run succeeded).
 
 ```csharp
 using UiPath.CodedWorkflows;
@@ -148,6 +148,10 @@ uip rpa packages inspect --nupkg-path <path/to/package.nupkg>
 ```
 
 It lists the public types, methods, properties, enums, delegates and events of the package DLLs, picking the framework-matching DLL and resolving dependencies to depth 2. Without `--feed-url` it tries the UiPath Official feed, then nuget.org, then the local cache `~/.nuget/packages/`; `--nupkg-path` reads a local package (a private feed's) without downloading. A metapackage with no DLLs (`Humanizer`) reports "No DLLs found": inspect its `.Core` package (`Humanizer.Core`).
+
+### Official Docs
+
+For concepts, run `uip docsai ask '<QUESTION>' --output json` or read the [coded automations](https://docs.uipath.com/studio/standalone/latest/user-guide/coded-automations-introduction) and [testing APIs](https://docs.uipath.com/activities/other/latest/workflow/testing-apis) pages. They often omit namespaces: take those from the package docs or `packages inspect`.
 
 ## Third-Party NuGet Packages
 
