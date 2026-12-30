@@ -336,7 +336,7 @@ uip rpa run --file-path "<FILE>" --input-arguments key=value --output json
 uip rpa run --file-path "<FILE>" --log-level Verbose --output json
 ```
 
-Use `--skip-build` on `run`/`debug start` only to repeat a bare run of the same file with no edits since; it silently ignores later edits. Without that earlier run it fails `Could not load file or assembly '<PROJECT_NAME>'` or `--skip-build needs the build of an earlier run`, even right after a clean `build`. That is not a workflow defect: rerun without the flag.
+Use `--skip-build` on `run`/`debug start` only to repeat a bare run of the same file with no edits since; it silently ignores later edits. Without that earlier run it fails `Could not load file or assembly '<PROJECT_NAME>'`, `The <FILE> workflow cannot be found` or `--skip-build needs the build of an earlier run`, even right after a clean `build`. That is not a workflow defect: rerun without the flag.
 
 For runtime errors, analyze output, apply the one-fix rule, and retry. Stop after **2 failed runtime retry attempts** and present the error and its location, what went wrong, and the options: a recommended fix, an alternative, and one the user drives.
 
