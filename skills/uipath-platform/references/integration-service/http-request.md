@@ -71,9 +71,9 @@ uip is resources run create "<connector-key>" http-request \
 |---|---|---|
 | `method` | Yes | Uppercase HTTP verb |
 | `url` | Yes | **Relative** to the connection's vendor base URL (same convention as Managed HTTP Request connector mode) |
-| `query` | No | Query parameters as an object, unencoded: `{"query":"Engineering"}`. Put them here, not in `url`. |
+| `query` | No | Query parameters as an object, values unencoded: `{"query":"Engineering"}`. Prefer it to a query string in `url`, where `%20` and `+` can reach the vendor undecoded. Keep a repeated key (`ranges=...&ranges=...`) in `url`. |
 | `headers` | No | Extra headers. Do NOT set `Authorization`. |
-| `body` | For POST/PUT/PATCH | JSON as text (`"{\"a\":1}"`). Newer CLI versions also take a JSON object or array; if you get `400` with `Could not serialize the following field(s): body`, send it as text. Only `application/json` is supported today — no other content type. |
+| `body` | For POST/PUT/PATCH | JSON as text, not an object: `"{\"a\":1}"`. Only `application/json` is supported today — no other content type. |
 
 `http-request` command uses the same connection that Managed HTTP Request will use at runtime, so auth + base URL are applied automatically - same convention as Managed HTTP Request itself.
 
