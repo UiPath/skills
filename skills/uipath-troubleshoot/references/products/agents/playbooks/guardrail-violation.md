@@ -45,7 +45,7 @@ What can cause it:
    uip traces spans get <trace-id> --output json
 
    # or
-   uip traces spans get --job-key <job-key> --folder-path "<folder-path>" --output json
+   uip traces spans get --job-key <job-key> --folder-path '<folder-path>' --output json
    ```
 
 2. Find erroring spans, identify container span, classify pre/post using the table above. If the only erroring span is `agentRun` and no container guardrail span appears in the results, the termination error propagated from a child evaluation — proceed to step 3 to find the `guardrailEvaluation` or `toolGuardrailEvaluation` span directly:
@@ -67,7 +67,7 @@ What can cause it:
 
    ```bash
    uip agent guardrails list --output json \
-     --output-filter "[?contains(Validator, '<GUARDRAIL_NAME>')].{validator: Validator, scopes: AllowedScopes, stages: GuardrailStages, status: Status}"
+     --output-filter '[?contains(Validator, `"<GUARDRAIL_NAME>"`)].{validator: Validator, scopes: AllowedScopes, stages: GuardrailStages, status: Status}'
    ```
 
    Replace `<GUARDRAIL_NAME>` with guardrailName value from step 3.
@@ -76,7 +76,7 @@ What can cause it:
 
    ```bash
    uip guardrails byo-configurations list --output json \
-     --output-filter "[?ValidatorName == '<ByoValidatorName>' || Id == '<ByoConfigurationId>'].{Enabled: Enabled, ValidConnection: ValidConnection, FallbackOnUiPath: FallbackOnUiPath}"
+     --output-filter '[?ValidatorName == `"<ByoValidatorName>"` || Id == `"<ByoConfigurationId>"`].{Enabled: Enabled, ValidConnection: ValidConnection, FallbackOnUiPath: FallbackOnUiPath}'
    ```
 
    `Enabled: false` or `ValidConnection: false` means the violation traces back to the BYOG configuration itself (disabled or dead connection), not the rule's logic — see Resolution below.

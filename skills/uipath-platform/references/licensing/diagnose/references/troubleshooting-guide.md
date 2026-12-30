@@ -56,7 +56,7 @@ uip platform users licenses available --output json
 Resolve the person and read actual bundles by running:
 
 ```bash
-uip platform users licenses get "<USER_EMAIL_OR_NAME_PREFIX>" --output json
+uip platform users licenses get '<USER_EMAIL_OR_NAME_PREFIX>' --output json
 ```
 
 The resolver uses a starts-with match and requires exactly one hit; pass a full email when a name is ambiguous. Read `source` on every row: `"direct"` means granted by `users licenses set`; `"group"` means leased through a group rule, whose record—not the user's—holds the grant.
@@ -72,7 +72,7 @@ When a group should be the source, run:
 
 ```bash
 uip platform groups rules get --output json
-uip platform groups rules details "<GROUP_NAME>" --output json
+uip platform groups rules details '<GROUP_NAME>' --output json
 ```
 
 For `details`, check in this order:

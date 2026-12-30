@@ -2,6 +2,8 @@
 
 Use this when a low-code agent needs an attached UiPath memory space for dynamic few-shot retrieval or seeded memory items.
 
+**For inline agents, check the `.flow` node before discovery or declaration.** Only a shell node supports the CLI attachment steps below. When the node carries prompts ([§ Which file is the source](../inline-in-flow/inline-in-flow.md#which-file-is-the-source)), a newer `uip` refuses `memory add`, `list` and `remove` with `not_supported`. Skip those steps and attach the memory space in Studio Web instead; if that is not an option, stop and report it.
+
 ## Critical Rules
 
 1. **Use `uip agent memory` for memory features.** Do not hand-author `features/{Name}/feature.json` unless recovering from a broken project. The CLI updates the feature file; run `uip agent refresh` afterwards to regenerate derived files.
@@ -19,7 +21,7 @@ Use this when a low-code agent needs an attached UiPath memory space for dynamic
 Always attempt discovery first, even when the user already provided the memory space name and folder. Use the provided name as the search term:
 
 ```bash
-uip solution resources list --source remote --kind MemorySpace --search "<MEMORY_SPACE_NAME>" --output json
+uip solution resources list --source remote --kind MemorySpace --search '<MEMORY_SPACE_NAME>' --output json
 ```
 
 Use the row's `Name` as `--memory-space` and `Folder` as `--folder-path`. If discovery fails because the local session is not authenticated or the network is unavailable, continue only when the user already provided both the memory space name and folder path; use those provided values and report that discovery was attempted.
@@ -39,8 +41,8 @@ If no memory space exists, stop and ask the user to create or provide one. Do no
 
 ```bash
 uip agent memory add SupportRecall \
-  --memory-space "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+  --memory-space '<MEMORY_SPACE_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --threshold 0.25 \
   --result-count 5 \
   --search-mode hybrid \
@@ -56,8 +58,8 @@ uip agent memory add SupportRecall \
 ```bash
 # inline agent: flow global userQuestion on trigger node "start"
 uip agent memory add SupportRecall \
-  --memory-space "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+  --memory-space '<MEMORY_SPACE_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --threshold 0.25 \
   --result-count 5 \
   --search-mode hybrid \
@@ -130,8 +132,8 @@ uip agent memory remove SupportRecall --path "<AGENT_PROJECT_DIR>" --output json
 Remove by memory space name only when you also pass the folder path:
 
 ```bash
-uip agent memory remove "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+uip agent memory remove '<MEMORY_SPACE_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --path "<AGENT_PROJECT_DIR>" \
   --output json
 ```

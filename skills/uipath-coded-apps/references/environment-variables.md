@@ -74,10 +74,10 @@ The **Deploy app** form in Orchestrator has an Environment variables field; **Ed
 
 ```bash
 # Publish the UIPATH_APPS_* variables in a .env file; other names in it are skipped
-uip codedapp deploy -n <APP_NAME> --folder-key <FOLDER_KEY> --env-vars-file .env.production
+uip codedapp deploy -n '<APP_NAME>' --folder-key <FOLDER_KEY> --env-vars-file .env.production
 
 # Add or override single values on top of the file; repeatable
-uip codedapp deploy -n <APP_NAME> --folder-key <FOLDER_KEY> --env UIPATH_APPS_REGION=EU --env UIPATH_APPS_SUPPORT_EMAIL=<SUPPORT_EMAIL>
+uip codedapp deploy -n '<APP_NAME>' --folder-key <FOLDER_KEY> --env UIPATH_APPS_REGION=EU --env UIPATH_APPS_SUPPORT_EMAIL='<SUPPORT_EMAIL>'
 ```
 
 - Omit both flags to keep the deployed values. An empty file clears them on purpose; a file that holds only comments, or whose names are all private, is refused, so a typo cannot wipe the values.
@@ -89,11 +89,11 @@ uip codedapp deploy -n <APP_NAME> --folder-key <FOLDER_KEY> --env UIPATH_APPS_RE
 The app resource carries the defaults (the Environment variables field on the app resource in Studio Web, or what `uip codedapp push` added from `.env.example`). Each customer's deployment overrides them in the Solutions deploy wizard, or from the CLI:
 
 ```bash
-uip solution deploy config get "<PACKAGE_NAME>" -d config.json --output json
-uip solution deploy config set config.json <APP_RESOURCE_NAME> environmentVariables "UIPATH_APPS_REGION=US"
-uip solution deploy run -n "<DEPLOYMENT_NAME>" \
-  --package-name "<PACKAGE_NAME>" --package-version "<VERSION>" \
-  --folder-name "<FOLDER_NAME>" --config-file config.json --output json
+uip solution deploy config get '<PACKAGE_NAME>' -d config.json --output json
+uip solution deploy config set config.json '<APP_RESOURCE_NAME>' environmentVariables "UIPATH_APPS_REGION=US"
+uip solution deploy run -n '<DEPLOYMENT_NAME>' \
+  --package-name '<PACKAGE_NAME>' --package-version "<VERSION>" \
+  --folder-name '<FOLDER_NAME>' --config-file config.json --output json
 ```
 
 Two rules the server applies:

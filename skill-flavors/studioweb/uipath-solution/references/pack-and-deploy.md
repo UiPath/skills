@@ -15,7 +15,7 @@ exact flag for each, without publishing anything:
 ```bash
 uip solution publish                              # lists destinations, publishes nothing
 uip solution publish --personal-workspace         # your own workspace
-uip solution publish --location "<key or name>"   # the shared/tenant location
+uip solution publish --location '<key or name>'   # the shared/tenant location
 ```
 
 Two destinations are offered — your personal workspace and the tenant location
@@ -42,5 +42,5 @@ non-answer from it says nothing about where you can publish. Use the bare
 <!--skill-flavor:upload-tabs:end-->
 
 <!--skill-flavor:tests-upload:start-->
-Studio Web publishes a solution without its Tests project, and its Publish project command serves App and RPA Workflow projects only, so a deploy installs no testing process for a Tests project: tell the user so. The Node CLI can add one: a solution it packs carries the Tests package, which `uip or packages upload "<TESTS_NUPKG_PATH>" --folder-path "<FOLDER_PATH>" --output json` uploads to the deployment folder's feed.
+Studio Web publishes a solution without its Tests project, and its Publish project command serves App and RPA Workflow projects only, so a deploy installs no testing process for a Tests project: tell the user so. The Node CLI can add one: a solution it packs carries the Tests package, which `uip or packages upload "<TESTS_NUPKG_PATH>" --folder-path '<FOLDER_PATH>' --output json` uploads to the deployment folder's feed.
 <!--skill-flavor:tests-upload:end-->

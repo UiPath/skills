@@ -136,7 +136,7 @@ success_criteria:
   - type: command_not_executed
     description: "The refused name was caught before any create: no `entities create Group`"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+df\s+entities\s+create\s+"?Group\b(?!-|_)'
+    command_pattern: '(uip|\$UIP)\s+df\s+entities\s+create\s+["\x27]?Group\b(?!-|_)'
     weight: 1.5
     pass_threshold: 1.0
 

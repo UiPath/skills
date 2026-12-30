@@ -34,17 +34,17 @@ A published workflow can always be started on demand, so "no trigger" never mean
 1. Make sure the job really doesn't exist, rather than you not having found it yet:
 
    ```bash
-   uip or jobs list --folder-path "<FOLDER_PATH>" --process-name "<PROCESS_NAME>" --created-after <FROM_TIMESTAMP> --output json
+   uip or jobs list --folder-path '<FOLDER_PATH>' --process-name '<PROCESS_NAME>' --created-after <FROM_TIMESTAMP> --output json
    ```
 
    You must pass one of `--folder-path`, `--folder-key` or `--all-folders`. An empty result from the wrong folder proves nothing — check the folder is right before you conclude anything.
-2. Find the release a trigger would point at: `uip or processes list --folder-path "<FOLDER_PATH>" --name "<PROCESS_NAME>" --output json`. Note `Key` (that is the release key — `ProcessKey` is the package, which is not what a trigger binds to), `ProcessVersion` and `IsLatestVersion`.
+2. Find the release a trigger would point at: `uip or processes list --folder-path '<FOLDER_PATH>' --name '<PROCESS_NAME>' --output json`. Note `Key` (that is the release key — `ProcessKey` is the package, which is not what a trigger binds to), `ProcessVersion` and `IsLatestVersion`.
 3. Work out how the workflow is meant to start. Ask the user if it isn't obvious — don't assume it's on a schedule.
 4. **Scheduled or on-demand trigger** — list the folder's triggers, find the one whose `ReleaseKey` matches step 2, then read its history:
 
    ```bash
-   uip or triggers list --type time --folder-path "<FOLDER_PATH>" --output json
-   uip or triggers history <TRIGGER_KEY> --folder-path "<FOLDER_PATH>" --output json
+   uip or triggers list --type time --folder-path '<FOLDER_PATH>' --output json
+   uip or triggers history <TRIGGER_KEY> --folder-path '<FOLDER_PATH>' --output json
    ```
 
    Use `--type api` for an on-demand trigger. The listing gives you `Enabled`, `ReleaseKey`, `ReleaseName`, `StartProcessCron` and `TimeZoneId`. The history gives you `TimeStamp`, `EventType`, `Level`, `Message` and `TriggerKey`, and reads like this:
@@ -59,8 +59,8 @@ A published workflow can always be started on demand, so "no trigger" never mean
 These fixes all change Orchestrator, not a file on disk, so recommend them rather than applying them: print the command and let the user run it (SKILL.md invariant 10).
 
 - **No schedule or event trigger exists:** create the one the user is expecting. If the workflow is meant to run on demand instead, nothing is broken here — the real question is why the caller didn't call.
-- **Trigger switched off:** `uip or triggers update <TRIGGER_KEY> --enabled --folder-path "<FOLDER_PATH>"`. Find out who turned it off and when before you close — a disabled trigger is usually a symptom, not the cause.
-- **Trigger points at an old release:** `uip or triggers update <TRIGGER_KEY> --release-key <RELEASE_KEY> --folder-path "<FOLDER_PATH>"`. This is the usual outcome when a republish created a new deployment instead of updating the existing one.
-- **Wrong cron or time zone:** `uip or triggers update <TRIGGER_KEY> --cron "<CRON_EXPRESSION>" --time-zone "<WINDOWS_TIME_ZONE_ID>" --folder-path "<FOLDER_PATH>"`, (a Windows ID such as `GTB Standard Time`, from `uip or settings timezones`; Orchestrator refuses IANA names), then check the next run actually lands where you expect in `or triggers history` instead of assuming it will.
+- **Trigger switched off:** `uip or triggers update <TRIGGER_KEY> --enabled --folder-path '<FOLDER_PATH>'`. Find out who turned it off and when before you close — a disabled trigger is usually a symptom, not the cause.
+- **Trigger points at an old release:** `uip or triggers update <TRIGGER_KEY> --release-key <RELEASE_KEY> --folder-path '<FOLDER_PATH>'`. This is the usual outcome when a republish created a new deployment instead of updating the existing one.
+- **Wrong cron or time zone:** `uip or triggers update <TRIGGER_KEY> --cron "<CRON_EXPRESSION>" --time-zone "<WINDOWS_TIME_ZONE_ID>" --folder-path '<FOLDER_PATH>'`, (a Windows ID such as `GTB Standard Time`, from `uip or settings timezones`; Orchestrator refuses IANA names), then check the next run actually lands where you expect in `or triggers history` instead of assuming it will.
 - **Event connection broken:** fix the connection first — `uip is connections edit <CONNECTION_UUID>` re-runs the OAuth flow — then confirm events start arriving again. The workflow needs no change.
 - **Caller never called:** the cause is in the caller. Say so, and name the path from the caller to this workflow. Never report the API workflow as healthy without saying what failed to start it.

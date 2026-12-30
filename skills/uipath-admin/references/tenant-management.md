@@ -18,7 +18,7 @@ A tenant lives inside an organization. Each tenant has its own lifecycle status 
 Standard pattern across `uip admin`:
 
 ```bash
-uip admin tenants list --filter "<NAME>" --output json
+uip admin tenants list --filter '<NAME>' --output json
 ```
 
 Extract `id` from the result before calling `get`, `update`, `delete`, `enable`, `disable`, or `services` commands that take an explicit tenant id.
@@ -196,7 +196,7 @@ Disabling a tenant blocks all access to its services until re-enabled. **Confirm
 2. Confirm with user. State explicitly: *"This will block all access to tenant `<NAME>` until re-enabled."*
 3. Disable, recording an audit reason:
    ```bash
-   uip admin tenants disable <TENANT_ID> --reason "<FREE_TEXT_REASON>" --output json
+   uip admin tenants disable <TENANT_ID> --reason '<FREE_TEXT_REASON>' --output json
    ```
 4. Capture `operationId`. `(poll)`
 
