@@ -9,8 +9,8 @@ Smoke-test or use a conversational agent that is already deployed to Orchestrato
 
 ```bash
 uip conversational agents list --output json
-uip conversational conversations create --release-id <RELEASE_ID> --folder-id <FOLDER_ID> --label "<LABEL>" --output json
-uip conversational chat <CONVERSATION_ID> -m "<MESSAGE>"
+uip conversational conversations create --release-id <RELEASE_ID> --folder-id <FOLDER_ID> --label '<LABEL>' --output json
+uip conversational chat <CONVERSATION_ID> -m '<MESSAGE>'
 uip conversational exchanges list <CONVERSATION_ID> --output json
 ```
 
@@ -26,7 +26,7 @@ uip conversational exchanges list <CONVERSATION_ID> --output json
 ## Rate a reply
 
 ```bash
-uip conversational exchanges feedback <CONVERSATION_ID> <EXCHANGE_ID> --rating <positive|negative> --comment "<COMMENT>" --output json
+uip conversational exchanges feedback <CONVERSATION_ID> <EXCHANGE_ID> --rating <positive|negative> --comment '<COMMENT>' --output json
 ```
 
 Take the `exchangeId` of the turn from `exchanges list`. Do not use `uip traces feedback` for a conversation turn.
@@ -46,7 +46,7 @@ Delete only the conversations you created for the test. Deleting cannot be undon
 
 | Prerequisite | Check |
 |---|---|
-| The agent's folder has a serverless runtime | `uip or folders runtimes --folder-path "<FOLDER_PATH>" --output json`, with the folder the solution was deployed to: `Serverless` has a `Total` above 0 |
+| The agent's folder has a serverless runtime | `uip or folders runtimes --folder-path '<FOLDER_PATH>' --output json`, with the folder the solution was deployed to: `Serverless` has a `Total` above 0 |
 | Personal automations are enabled for the user | `uip or users current --output json` for the `Key`, then `uip or users get <KEY> --all-fields --output json`: `MayHaveUserSession` is true and `RobotProvision` is set |
 | Agents are allowed in the AI Trust Layer policies | No check in these commands. Ask the user's admin |
 
