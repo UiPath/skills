@@ -93,7 +93,7 @@ Ingestion skips some file formats without reporting them: the run still ends `Su
 1. Before `ingest`, list the bucket's files and look at the extensions. For a connection-backed index, check the source folder instead.
 
    ```bash
-   uip or bucket-files list <BUCKET_KEY> --folder-path "<FOLDER_PATH>" --output json
+   uip or bucket-files list <BUCKET_KEY> --folder-path '<FOLDER_PATH>' --output json
    ```
 
 2. After ingestion, search for text that only the doubtful file contains. The file is indexed when its name appears as `source` in the results.
