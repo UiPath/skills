@@ -283,7 +283,7 @@ On Automation Cloud, a deployed coded web app is not protected by its folder:
 
 When the user expects only some people to use the app (an admin console, one team's app), tell them this before deploying, then:
 
-1. After sign-in, check the user's role or group in the app and show a refusal page to everyone else. This only hides the UI.
+1. After sign-in, check the user's group in the app with `Directory.getGroupMembership(userId, groupIds)` from `@uipath/uipath-typescript/directory` (scope `PM.Directory`), and show a refusal page to everyone else. This only hides the UI.
 2. Enforce the same check in every service the app calls with its own identity. Calls made with the user's own token are already limited by that user's permissions.
 3. Keep secrets, internal endpoints and embedded data out of the bundle.
 
