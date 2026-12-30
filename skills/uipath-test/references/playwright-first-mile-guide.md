@@ -22,8 +22,8 @@ For `--output json`, parse the JSON envelope from the first `{` through its matc
 
 Find or create a Test Manager project and capture its key:
 ```bash
-uip tm project list --filter <name> --output json
-uip tm project create --name <NAME> --project-key <PROJECT_KEY> --output json
+uip tm project list --filter '<name>' --output json
+uip tm project create --name '<NAME>' --project-key <PROJECT_KEY> --output json
 ```
 
 Playwright support must be enabled for the tenant. If Step 3 never creates cases, stop and ask the user; suspect this feature flag first. The project directory must contain `package.json` with `@playwright/test` installed, one of `package-lock.json` / `yarn.lock` / `pnpm-lock.yaml` / `bun.lock`, and a `playwright.config` file. Discovery shells out to the project's own `playwright test --list`, needs no browsers, and serverless performs a deterministic install.
@@ -33,7 +33,7 @@ Playwright support must be enabled for the tenant. If Step 3 never creates cases
 Run:
 ```bash
 uip tm pack --project-path <dir> --type playwright \
-    --project-key <PROJECT_KEY> --name <PackageName> \
+    --project-key <PROJECT_KEY> --name '<PackageName>' \
     --package-version 1.0.0 -o <out-dir> --output json
 ```
 
@@ -48,7 +48,7 @@ uip or packages upload "<out-dir>/<PackageName>.1.0.0.nupkg" --output json
 
 `--package-version` must be NuGet/SemVer-style with **three or four** numeric parts and optional prerelease/build suffix (`1.0.0`, `1.0.0.0`, `1.0.1-beta.1`); `1.0` is rejected. Each upload needs a new feed version. Before repacking, run:
 ```bash
-uip or packages list --search <PackageName> --output json
+uip or packages list --search '<PackageName>' --output json
 ```
 The result is the feed's **latest** version only (`IsLatestVersion: true`, one row), not version history; choose a higher version.
 
@@ -79,7 +79,7 @@ Run `folders list` **without `--all`**: it lists only folders where you are a me
 The folder needs one Cloud Robots – Serverless machine and a folder member who can run unattended. Check/create/assign one machine (one serverless machine per folder):
 ```bash
 uip or machines list --folder-key <FOLDER_KEY> --output json
-uip or machines create <name> --serverless --testing-slots 2 --output json
+uip or machines create '<name>' --serverless --testing-slots 2 --output json
 uip or machines assign <MACHINE_KEY> --folder-key <FOLDER_KEY> --output json
 ```
 Capture `Data.Key`; `assign` takes machine KEYS (GUIDs), not names. Without the machine, job creation returns 500 and execution is instantly `Cancelled`.
@@ -185,7 +185,7 @@ Everything beyond the Test Manager boundary—job states, machines, and folder m
 
 Changing or fixing a test requires a new package version:
 ```bash
-uip tm pack --project-path <dir> --type playwright --project-key <PROJECT_KEY> --name <PackageName> --package-version 1.0.1 -o <out-dir> --output json
+uip tm pack --project-path <dir> --type playwright --project-key <PROJECT_KEY> --name '<PackageName>' --package-version 1.0.1 -o <out-dir> --output json
 uip or packages upload "<out-dir>/<PackageName>.1.0.1.nupkg" --output json
 ```
 

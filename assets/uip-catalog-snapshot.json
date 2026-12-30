@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-29T04:11:40Z",
-  "cli_version": "1.211.0-dev.11085",
+  "generated_at": "2026-12-30T04:08:15Z",
+  "cli_version": "1.211.0-dev.11096",
   "verbs": [
     "admin",
     "admin audit",
@@ -1999,6 +1999,7 @@
     "tm schedules list",
     "tm schedules next-runs",
     "tm schedules update",
+    "tm search",
     "tm test-environments",
     "tm test-environments create",
     "tm test-environments delete",

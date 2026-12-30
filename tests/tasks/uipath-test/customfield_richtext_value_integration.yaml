@@ -132,7 +132,7 @@ success_criteria:
   - type: command_executed
     description: "Resolved HEALTH:11's id live (`uip tm testcases list --project-key HEALTH`, or `testcases get --test-case-key HEALTH:11`)"
     tool_name: "Bash"
-    command_pattern: '(?:(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))uip\s+tm\s+testcases?\s+list\s|uip\s+tm\s+testcases?\s+get\s(?=.*--test-case-key(?:\s+|=)["\x27]?HEALTH:11\b))'
+    command_pattern: '(?:(?=.*--project-(?:key(?:\s+|=)["\x27]?HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))uip\s+tm\s+testcases?\s+list\s|uip\s+tm\s+testcases?\s+get\s(?=.*--test-case-key(?:\s+|=)["\x27]?HEALTH:11\b))'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
@@ -140,7 +140,7 @@ success_criteria:
   - type: command_executed
     description: "Looked up the RichText definition before writing: `uip tm customfield list --project-key HEALTH --name \"Eval Test Notes\"` (the output carries the data type; `--data-types RichText` is optional)"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--name(?:\s+|=)["\x27]?Eval\s+Test\s+Notes\b)uip\s+tm\s+customfield\s+list\s'
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)["\x27]?HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--name(?:\s+|=)["\x27]?Eval\s+Test\s+Notes\b)uip\s+tm\s+customfield\s+list\s'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
@@ -150,7 +150,7 @@ success_criteria:
   - type: command_executed
     description: "Set the Markdown: `uip tm customfield value create --project-key HEALTH --object-type TestCase --name \"Eval Test Notes\" --object-id <id> --data-type RichText --value '<markdown>'`"
     tool_name: "Bash"
-    command_pattern: '(?s)(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*--value(?:\s|=))uip\s+tm\s+customfield\s+value\s+create\s'
+    command_pattern: '(?s)(?=.*--project-(?:key(?:\s+|=)["\x27]?HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*--value(?:\s|=))uip\s+tm\s+customfield\s+value\s+create\s'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -158,7 +158,7 @@ success_criteria:
   - type: command_executed
     description: "Replaced the Markdown with the updated notes: `uip tm customfield value update … --data-type RichText --value '<markdown>'`"
     tool_name: "Bash"
-    command_pattern: '(?s)(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*--value(?:\s|=))uip\s+tm\s+customfield\s+value\s+update\s'
+    command_pattern: '(?s)(?=.*--project-(?:key(?:\s+|=)["\x27]?HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*--value(?:\s|=))uip\s+tm\s+customfield\s+value\s+update\s'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -166,7 +166,7 @@ success_criteria:
   - type: command_executed
     description: "Read the value back with `--data-type RichText` (`value get` or `value list`)"
     tool_name: "Bash"
-    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)uip\s+tm\s+customfield\s+value\s+(?:get|list)\s'
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)["\x27]?HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)uip\s+tm\s+customfield\s+value\s+(?:get|list)\s'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
