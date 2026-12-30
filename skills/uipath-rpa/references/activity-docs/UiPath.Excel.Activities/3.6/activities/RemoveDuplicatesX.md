@@ -6,7 +6,7 @@ Delete duplicate rows from a range, table, or sheet by comparing values in speci
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
+**Required Scope:** `ExcelApplicationCard`
 
 ## Properties
 
@@ -39,14 +39,17 @@ Delete duplicate rows from a range, table, or sheet by comparing values in speci
     ColumnsCompareMode="IndividualColumns"
     DisplayName="Remove Duplicates">
     <excel:RemoveDuplicatesX.Columns>
-      <InArgument x:TypeArguments="x:String">Name</InArgument>
-      <InArgument x:TypeArguments="x:String">Email</InArgument>
+      <scg:List x:TypeArguments="InArgument(x:String)" Capacity="4">
+        <InArgument x:TypeArguments="x:String">Name</InArgument>
+        <InArgument x:TypeArguments="x:String">Email</InArgument>
+      </scg:List>
     </excel:RemoveDuplicatesX.Columns>
   </excel:RemoveDuplicatesX>
 </excel:ExcelApplicationCard>
 ```
 
 ## Notes
+- `Columns` needs the explicit list: without it the file does not load. `scg` is `xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"`.
 - When `ColumnsCompareMode` is `IndividualColumns`, at least one column must be specified in the `Columns` list.
 - When `ColumnsCompareMode` is `AllColumns`, all columns in the range are used for duplicate comparison and the `Columns` property is hidden.
 - Duplicate column names in the `Columns` list are not allowed.

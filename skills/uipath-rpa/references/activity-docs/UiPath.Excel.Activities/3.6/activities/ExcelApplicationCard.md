@@ -93,7 +93,7 @@ Opens an Excel workbook and provides a scope for child activities to interact wi
 `ue` is `xmlns:ue="clr-namespace:UiPath.Excel;assembly=UiPath.Excel.Activities"`.
 
 ## Notes
-- `Excel`, the name of the delegate argument, is the workbook reference that the child activities use: see [Scope and references in XAML](../overview.md#scope-and-references-in-xaml).
+- `Excel`, the name of the delegate argument, is the workbook reference that the child activities use: see [Excel X Activities: Ranges, Cells, Outputs](../../../../xaml/common-pitfalls.md#excel-x-activities-ranges-cells-outputs-readrangex-writecellx-vlookupx-).
 - This activity acts as a scope (container) for other Excel activities. Most Windows Excel activities must be placed inside it.
 - It is recommended to use this activity inside an `ExcelProcessScopeX` or `SequenceX` for better Excel process lifecycle management. A design-time warning is shown if not.
 - When opening URLs (SharePoint), the file is opened in read-only mode and paths longer than 255 characters are rejected.

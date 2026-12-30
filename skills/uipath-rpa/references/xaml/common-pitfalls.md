@@ -43,6 +43,25 @@ These activities **must** be placed inside a specific parent scope:
 
 Put the Use Excel File activities of one step inside one scope: one Excel process serves them. At its end the scope quits that process if it started it and no workbook is left open; an Excel it reused keeps running.
 
+## Excel X Activities: Ranges, Cells, Outputs (`ReadRangeX`, `WriteCellX`, `VLookupX`, …)
+
+Place them inside `ExcelApplicationCard.Body` ([§ ActivityAction/ActivityFunc Initialization](#activityactionactivityfunc-initialization)), never directly under the card. Ranges are expressions on its delegate argument `Excel`; a plain string fails with `Literal only supports value types`.
+
+| Reference | VB attribute value |
+|---|---|
+| Sheet | `[Excel.Sheet(&quot;Sheet1&quot;)]` |
+| Range | `[Excel.Sheet(&quot;Sheet1&quot;).Range(&quot;A1:C10&quot;)]` |
+| Cell | `[Excel.Sheet(&quot;Sheet1&quot;).Cell(&quot;B5&quot;)]` |
+| Table | `[Excel.Table(&quot;Table1&quot;)]` |
+| Pivot table | `[Excel.Sheet(&quot;Sheet1&quot;).PivotTable(&quot;PivotTable1&quot;)]` |
+| Workbook | `[Excel]` |
+
+C# projects use indexers inside `CSharpValue`: `Excel.Sheet["Sheet1"].Range["A1:C10"]`.
+
+- Untyped outputs (`ReadCellValueX.SaveTo`, `VLookupX.Value`, `LookupX.Value`, `ExecuteMacroX.Result`, `InvokeVBAX.Result`) need a child `<OutArgument x:TypeArguments="x:String">[value]</OutArgument>`; the attribute form does not load.
+- `IWorkbookQuickHandle`, `CurrentRowQuickHandle`, `WorksheetQuickHandle`: `xmlns:ue="clr-namespace:UiPath.Excel;assembly=UiPath.Excel.Activities"`.
+- Without `<AssemblyReference>UiPath.Excel.Activities</AssemblyReference>`: `BC30002`.
+
 ## Conflicting Property Pairs
 
 Setting both properties in these pairs causes a **validation error**:

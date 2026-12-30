@@ -6,7 +6,7 @@ Creates a new pivot table from a specified data range and places it at a destina
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
+**Required Scope:** `ExcelApplicationCard`
 
 ## Properties
 

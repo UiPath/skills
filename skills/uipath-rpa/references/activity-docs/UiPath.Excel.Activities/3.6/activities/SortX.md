@@ -6,7 +6,7 @@ Sorts the data in a specified sheet, table, or range by one or more columns.
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
+**Required Scope:** `ExcelApplicationCard`
 
 ## Properties
 
@@ -46,15 +46,13 @@ Each sort column is configured as a child `SortColumnX` activity inside the `Sor
     HasHeaders="True"
     DisplayName="Sort Range">
     <excel:SortX.Body>
-      <ActivityAction x:TypeArguments="x:Object">
-        <ActivityAction.Handler>
-          <Sequence>
-            <excel:SortColumnX
-              ColumnName="[&quot;Name&quot;]"
-              SortDirection="Ascending"
-              DisplayName="Sort Column Configuration" />
-          </Sequence>
-        </ActivityAction.Handler>
+      <ActivityAction>
+        <Sequence DisplayName="Do">
+          <excel:SortColumnX
+            ColumnName="[&quot;Name&quot;]"
+            SortDirection="Ascending"
+            DisplayName="Sort Column Configuration" />
+        </Sequence>
       </ActivityAction>
     </excel:SortX.Body>
   </excel:SortX>

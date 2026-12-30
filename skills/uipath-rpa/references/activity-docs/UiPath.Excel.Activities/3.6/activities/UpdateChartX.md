@@ -6,7 +6,7 @@ Applies one or more modifications to an existing Excel chart. This is a containe
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
+**Required Scope:** `ExcelApplicationCard`
 
 ## Properties
 
@@ -45,7 +45,7 @@ Child modification activities are added inside the `UpdateChartX` body. Each mod
       <ActivityAction>
         <Sequence DisplayName="Do">
           <!-- Add modification activities here, e.g.: -->
-          <!-- <excel:ModifyChartTitleModification ... /> -->
+          <!-- <ueabc:ModifyChartTitleModification ... /> -->
         </Sequence>
       </ActivityAction>
     </excel:UpdateChartX.Body>
@@ -54,6 +54,7 @@ Child modification activities are added inside the `UpdateChartX` body. Each mod
 ```
 
 ## Notes
+- `ueabc` is `xmlns:ueabc="clr-namespace:UiPath.Excel.Activities.Business.ChartModifications;assembly=UiPath.Excel.Activities"`.
 - This activity inherits from `BaseParentActivityWithDescriptor` and executes its child modification activities sequentially.
 - At least one child modification activity is required; otherwise a runtime error occurs.
 - The chart reference is typically obtained from the output of `InsertExcelChartX` or by referencing an existing chart.

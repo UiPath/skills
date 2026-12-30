@@ -6,7 +6,7 @@ Finds data in a range or sheet using Excel's VLOOKUP function.
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
+**Required Scope:** `ExcelApplicationCard`
 
 ## Properties
 
@@ -31,8 +31,11 @@ Finds data in a range or sheet using Excel's VLOOKUP function.
     Label="[SearchValue]"
     ColumnIndex="3"
     ExactMatch="True"
-    Value="[Result]"
-    DisplayName="VLookup" />
+    DisplayName="VLookup">
+    <excel:VLookupX.Value>
+      <OutArgument x:TypeArguments="x:String">[Result]</OutArgument>
+    </excel:VLookupX.Value>
+  </excel:VLookupX>
 </excel:ExcelApplicationCard>
 ```
 

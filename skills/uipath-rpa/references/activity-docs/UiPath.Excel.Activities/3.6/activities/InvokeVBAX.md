@@ -6,7 +6,7 @@ Invokes a macro from an external file containing VBA code and runs it against an
 
 **Package:** `UiPath.Excel.Activities`
 **Platform:** Windows only
-**Required Scope:** `ExcelApplicationCard`. How to nest the activity in it and write ranges, cells, and sheets: [Scope and references in XAML](../overview.md#scope-and-references-in-xaml)
+**Required Scope:** `ExcelApplicationCard`
 
 ## Properties
 
@@ -43,13 +43,19 @@ Each child activity represents a single argument passed to the VBA Sub/Function.
   DisplayName="Invoke VBA"
   Workbook="[workbookHandle]"
   EntryMethodName="[&quot;Main&quot;]"
-  CodeFilePath="[&quot;C:\Scripts\macro.vb&quot;]"
-  Result="[vbaResult]">
+  CodeFilePath="[&quot;C:\Scripts\macro.vb&quot;]">
   <excel:InvokeVBAX.Body>
-    <excel:InvokeVBAArgumentX
-      DisplayName="VBA Argument"
-      ArgumentValue="[argValue]" />
+    <ActivityAction>
+      <Sequence DisplayName="Do">
+        <excel:InvokeVBAArgumentX
+          DisplayName="VBA Argument"
+          ArgumentValue="[argValue]" />
+      </Sequence>
+    </ActivityAction>
   </excel:InvokeVBAX.Body>
+  <excel:InvokeVBAX.Result>
+    <OutArgument x:TypeArguments="x:String">[vbaResult]</OutArgument>
+  </excel:InvokeVBAX.Result>
 </excel:InvokeVBAX>
 ```
 
