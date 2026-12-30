@@ -20,10 +20,6 @@ Returns an array of index objects (`id`, `name`, `last_ingestion_status`, `data_
 
 The index limit counts the whole tenant, not one folder. To find an index whose folder you do not know, leave the folder out (and `UIPATH_FOLDER_PATH` unset): `list` then returns the indexes of every folder you can access, each with its `folder_key` and `folder_fully_qualified_name`. Do not loop over folders.
 
-```bash
-uip context-grounding list --output json
-```
-
 ## Create an Index
 
 Creation does **not** ingest — trigger ingestion separately (see [Ingest](#trigger-ingestion)).
