@@ -211,7 +211,15 @@ def test_an_ontology_line_and_no_listing_fails_and_names_the_print_command(model
     rc, out = run(sdd(model, listing=SEE_THE_MODEL, role=role))
     assert rc == 1
     assert out == ("FAIL: the `### Data model` has an `Ontology:` line and no `| Object | Fields | Links |` listing under its table: "
-                   'add the table `node data-model-check.mjs --print "model/schema.ofn" "model/constraints-shapes.ttl"` prints\n')
+                   "add the line `Fields and links, copied from the model; the build reads the model:` and, under it, "
+                   'the table `node data-model-check.mjs --print "model/schema.ofn" "model/constraints-shapes.ttl"` prints\n')
+
+
+def test_a_listing_pasted_under_the_objects_table_with_one_blank_line_is_a_table_of_its_own(model):
+    # a host that repairs from the FAIL line alone pastes the printed table straight under the objects table
+    path = sdd(model, role=None)
+    path.write_text(path.read_text(encoding="utf-8").replace("Fields and links, copied from the model; the build reads the model:\n\n", ""), encoding="utf-8")
+    assert run(path) == (0, "OK: the fields and links of 3 objects match model/schema.ofn\n")
 
 
 def test_the_objects_table_rows_are_the_schemas_classes(model):
