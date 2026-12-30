@@ -121,7 +121,7 @@ The generated `CodedWorkflow` is a `partial class`; a Coded Source File can exte
 | setup/teardown for every file | `public partial class CodedWorkflow : CodedWorkflowBase, IBeforeAfterRun` (e.g. `CodedWorkflowHooks.cs`) |
 | shared helpers, properties, constants | `public partial class CodedWorkflow : CodedWorkflowBase` |
 
-`Before(BeforeRunContext)` runs before the entry method and `After(AfterRunContext)` after it, even on failure; both contexts carry `RelativeFilePath`, and `AfterRunContext` adds `Exception` (`null` when the run succeeded). There is no `WorkflowFilePath`.
+`Before(BeforeRunContext)` runs before the entry method and `After(AfterRunContext)` after it, even on failure; both contexts carry `RelativeFilePath`, and `AfterRunContext` adds `Exception` (`null` when the run succeeded).
 
 ```csharp
 using UiPath.CodedWorkflows;
@@ -151,7 +151,7 @@ It lists the public types, methods, properties, enums, delegates and events of t
 
 ### Official Docs
 
-`uip docsai ask "<question>" --output json` searches [docs.uipath.com](https://docs.uipath.com), including [coded automations](https://docs.uipath.com/studio/standalone/latest/user-guide/coded-automations-introduction) and the [testing APIs](https://docs.uipath.com/activities/other/latest/workflow/testing-apis). Use it for concepts and method descriptions. Those pages often leave out a type's namespace (`Comparison`, `LogLevel`, `BeforeRunContext`): never infer one. Take it from the package docs or `packages inspect`.
+For concepts, run `uip docsai ask '<QUESTION>' --output json` or read the [coded automations](https://docs.uipath.com/studio/standalone/latest/user-guide/coded-automations-introduction) and [testing APIs](https://docs.uipath.com/activities/other/latest/workflow/testing-apis) pages. They often omit namespaces: take those from the package docs or `packages inspect`.
 
 ## Third-Party NuGet Packages
 

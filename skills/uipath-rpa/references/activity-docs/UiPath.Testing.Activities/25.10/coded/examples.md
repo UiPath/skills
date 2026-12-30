@@ -84,9 +84,9 @@ namespace MyProject
             // Verify value is within range
             testing.VerifyRange(
                 temperature,
+                VerificationType.IsWithin,
                 60.0,
                 80.0,
-                VerificationType.IsWithin,
                 "Temperature should be between 60 and 80"
             );
 
@@ -94,9 +94,9 @@ namespace MyProject
             double anomaly = 150.0;
             testing.VerifyRange(
                 anomaly,
+                VerificationType.IsNotWithin,
                 60.0,
                 80.0,
-                VerificationType.IsNotWithin,
                 "Anomaly should be outside normal range"
             );
         }
@@ -222,39 +222,25 @@ namespace MyProject
             testing.AddTestDataQueueItem(queueName, itemContent);
 
             // Add multiple items in bulk
-            var items = new List<TestDataQueueItem>
-            {
-                new TestDataQueueItem
-                {
-                    Content = new Dictionary<string, object>
-                    {
-                        { "Name", "Alice" },
-                        { "Email", "alice@example.com" }
-                    }
-                },
-                new TestDataQueueItem
-                {
-                    Content = new Dictionary<string, object>
-                    {
-                        { "Name", "Bob" },
-                        { "Email", "bob@example.com" }
-                    }
-                }
-            };
+            var items = new DataTable();
+            items.Columns.Add("Name", typeof(string));
+            items.Columns.Add("Email", typeof(string));
+            items.Rows.Add("Alice", "alice@example.com");
+            items.Rows.Add("Bob", "bob@example.com");
             testing.BulkAddTestDataQueueItems(queueName, items);
 
             // Get the next unconsumed item
-            TestDataQueueItem nextItem = testing.GetTestDataQueueItem(queueName);
+            Dictionary<string, object> nextItem = testing.GetTestDataQueueItem(queueName);
             if (nextItem != null)
             {
-                Log($"Processing: {nextItem.Content["Name"]}");
+                Log($"Processing: {nextItem["Name"]}");
             }
 
             // Get multiple items
-            IEnumerable<TestDataQueueItem> allItems = testing.GetTestDataQueueItems(queueName);
+            List<TestDataQueueItem> allItems = testing.GetTestDataQueueItems(queueName);
 
             // Delete all items
-            testing.DeleteTestDataQueueItems(queueName);
+            testing.DeleteTestDataQueueItems(allItems);
         }
     }
 }
