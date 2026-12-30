@@ -88,7 +88,7 @@ uip agent eval add march-invoice --set "<eval_set_name>" --inputs '{}' --input-f
 
 - Never copy a raw file into `evaluationFiles/`: the command stores it in the format Studio Web reads.
 - To change a file, add it under a new file name.
-- `uip solution download` returns these files in that same format. Do not wrap them again.
+- `uip solution download` returns these files in that same format. Pass one to `--input-file` as it is.
 
 ### Matching evaluator to test case fields
 
