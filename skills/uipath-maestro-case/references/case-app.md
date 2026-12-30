@@ -103,8 +103,10 @@ legacy app.
    tenant-gated grant: it works only on a tenant that has the feature.
 5. `stages: [<stage name>, ...]` limits a role to the time one of those stages
    is active. Only `View`, `Assign`, `ManageSLA` and `RunAdhocTasks` work there.
-   A stage-limited role that needs more: split it into a stage role and a
-   case-wide one, and report the split.
+   Any other action stated for those stages only: leave it out and report it as
+   not built. Never move it to a case-wide role, which grants it in every stage.
+   Actions stated for the whole case go in a second, case-wide role; report the
+   split.
 6. No roles stated (a Personas table with no rows, or without those two columns,
    states none): add the four roles the Case Designer gives a new case, and
    report them as assumed:
@@ -152,5 +154,5 @@ legacy app.
 <!--skill-flavor:case-app-sdk-floor:start-->
 - `aiSummary` needs SDK 6.74.10+. Type or compile error on `aiSummary`: run
   `npm install -g @uipath/maestro-builder-sdk@latest`, then compile again.
-- `caseAppVersion` and `caseRole` need SDK 6.142.0+; same fix.
+- `caseAppVersion` and `caseRole` need an SDK later than 6.142.0; same fix.
 <!--skill-flavor:case-app-sdk-floor:end-->
