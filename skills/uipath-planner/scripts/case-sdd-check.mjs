@@ -353,7 +353,7 @@ for (const m of text.matchAll(/^\|\s*`?([A-Za-z]\w*)`?\s*\|\s*(In|Out|Variable)\
 if (!declared.size) fails.push("no § Case Variables rows '| <name> | In / Out / Variable | <type> | <source trigger> | <source field> | <default> | <description> |'");
 // The expression namespaces of the case engine: `uip maestro case validate` refuses a variable named after one, in any letter case
 const RESERVED = new Set(["bindings", "datafabric", "instanceglobals", "iterator", "metadata", "orchestrator", "outputs", "result", "runtime", "senderinfo", "this", "vars"]);
-const written = [...text.matchAll(/\|\s*`?->\s*([A-Za-z]\w*)(?![\w.])/g)].map((m) => m[1]);
+const written = [...text.matchAll(/\|\s*`?(?:->\s*([A-Za-z]\w*)(?![\w.])|([A-Za-z]\w*)\s*=(?!=))/g)].map((m) => m[1] ?? m[2]);
 const reserved = [...new Set([...declared.keys(), ...written])].filter((n) => RESERVED.has(n.toLowerCase())).sort();
 if (reserved.length) fails.push(`variable(s) with a reserved name: ${reserved.join(", ")} — rename each in § Case Variables, its Outputs row and every reference (result → reviewResult); a Field cell keeps the resource's own name`);
 const refs = new Set([...text.matchAll(/=vars\.([A-Za-z]\w*)/g)].map((m) => m[1]));

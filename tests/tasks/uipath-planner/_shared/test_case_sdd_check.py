@@ -576,3 +576,11 @@ def test_a_resource_field_with_a_reserved_name_is_allowed(check, sound):
     assert "| response.damageCategory | -> damageCategory |" in sound
     rc, out = check(sound.replace("| response.damageCategory | -> damageCategory |", "| result | -> damageCategory |"))
     assert rc == 0, out
+
+
+def test_an_assignment_to_a_reserved_name_fails(check, sound):
+    row = "| response.damageCategory | -> damageCategory |"
+    assert row in sound
+    rc, out = check(sound.replace(row, row + '\n| — | result = "Settled" |'))
+    assert rc == 1
+    assert "variable(s) with a reserved name: result " in out

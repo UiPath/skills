@@ -167,6 +167,8 @@ supplies an `sdd.md`, add `--sdd <path>`: it audits the plan against the SDD.
 Without an SDD, run `--strict` alone. A default-profile `Valid` whose
 `Data.Suppressed.Errors` is above 0 is not completion; run the command its
 `Instructions` names. Fix each finding in the TypeScript source and recompile.
+`RESERVED_VARIABLE_NAME` on a variable the SDD declares: rename it in the SDD
+too (Case Variables row, Outputs row, every reference), or `--sdd` fails.
 If a finding persists after a source fix and recompile, stop and report it as
 unfinished under `Unverified:`; never patch emitted JSON. A refused
 `selected-tasks-completed` stage-entry or case-exit row is reported, never
