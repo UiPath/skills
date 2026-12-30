@@ -84,17 +84,9 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
 
 ### Name, description, and main workflow
 
-`project.json` and `project.uiproj` both hold these three values. To change the description or the main workflow, edit both files so that they agree: `validate`, `build`, and `pack` do not report a difference.
+`project.uiproj` repeats three `project.json` values: `Name`, `Description` and `MainFile` (`main`). `pack` takes a non-empty name and description from `project.uiproj`, otherwise from `project.json`; the main workflow always comes from `project.json`. `validate`, `build` and `pack` do not report a difference, so change a value in both files. Do not create a missing `project.uiproj`.
 
-| Value | `project.json` | `project.uiproj` | `pack` takes it from |
-|---|---|---|---|
-| Name (package ID) | `name` | `Name` | `project.uiproj` |
-| Description | `description` | `Description` | `project.uiproj` |
-| Main workflow | `main` | `MainFile` | `project.json` |
-
-- `pack` writes the winning value to both files inside the `.nupkg` and leaves the project folder unchanged. A description edited only in `project.json` never reaches the package.
-- A project without `project.uiproj` packs with the `project.json` values. Do not create the file by hand.
-- Changing the name also changes the package ID, so the next publish creates a new package and not a new version of the old one, and it changes the namespace that coded workflows must use. Confirm with the user first.
+The name is also the package ID and the coded namespace: a rename publishes a new package and breaks existing namespaces and `<ProjectName>.Core` references. Confirm with the user first.
 
 ### Rules
 
