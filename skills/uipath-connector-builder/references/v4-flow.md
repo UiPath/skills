@@ -2,7 +2,7 @@
 
 Activities run a script instead of `element.json` rows and hooks.
 Configuration and the icon work as on the legacy route.
-Auth is `basic`, `apiKey` or `oauth2` only (`apiKey` covers any static key or token, a personal access token included), through an auth script ([auth-script.md](auth-script.md)). Any other type is refused: `auth type <AUTH_TYPE> is not supported for community connectors.`
+Auth is `basic`, `apiKey` or `oauth2` only (`apiKey` covers any static key or token, a personal access token included; for a token the vendor returns from its own login call, see [Token from a login call](auth-script.md#token-from-a-login-call)), through an auth script ([auth-script.md](auth-script.md)). Any other type is refused: `auth type <AUTH_TYPE> is not supported for community connectors.`
 
 ## What changes
 
