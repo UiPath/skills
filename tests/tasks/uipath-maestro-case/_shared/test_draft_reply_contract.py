@@ -276,6 +276,7 @@ def test_e2e_task_checks_the_plan_shown_at_the_gate() -> None:
     task = yaml.safe_load(text)
     assert task["simulation"]["check_criteria"] == "both"
     assert task["simulation"]["stop_on_criteria_pass"] is False
+    assert [s["command"] for s in task["pre_run"]] == ["python3 _setup/save_gate_plan.py --reset"]
     commands = [c.get("command", "") for c in task["success_criteria"]]
     save = commands.index("python3 _setup/save_gate_plan.py")
     grade = next(i for i, c in enumerate(commands) if "draft/check_gate_snapshot.py" in c)

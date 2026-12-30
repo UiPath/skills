@@ -223,7 +223,7 @@ def _gate_run(tmp_path, monkeypatch, doc, save: bool = True) -> int:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DRAFT_GATE_SNAPSHOT", str(tmp_path.parent / f"{tmp_path.name}-gate"))
     if save:
-        assert save_gate_plan.main() == 0
+        assert save_gate_plan.main([]) == 0
     return check_gate_snapshot.main()
 
 
@@ -242,9 +242,17 @@ def test_a_second_save_does_not_replace_the_first(tmp_path, monkeypatch):
 def test_a_save_that_finds_no_plan_leaves_the_next_one_to_save(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DRAFT_GATE_SNAPSHOT", str(tmp_path.parent / f"{tmp_path.name}-gate"))
-    assert save_gate_plan.main() == 0
+    assert save_gate_plan.main([]) == 0
     assert not os.path.exists(save_gate_plan.snapshot_dir())
     assert _gate_run(tmp_path, monkeypatch, SKELETON) == 0
+
+
+def test_reset_drops_the_copy_of_an_earlier_run(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, SKELETON) == 0
+    assert save_gate_plan.main(["--reset"]) == 0
+    assert not os.path.exists(save_gate_plan.snapshot_dir())
+    assert save_gate_plan.main(["--reset"]) == 0
+    assert _gate_run(tmp_path, monkeypatch, built(SKELETON)) == 1
 
 
 def test_save_and_grader_use_the_same_directory(tmp_path, monkeypatch):

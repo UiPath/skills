@@ -4,7 +4,10 @@
 The first run that finds a plan copies every plan file with its relative path.
 Later runs, and runs that find no plan, change nothing.
 
-Usage (cwd = sandbox root): save_gate_plan.py
+`--reset` deletes the copy instead. Run it before the agent starts: a resumed run
+reuses the working directory's path, and would otherwise keep the old run's copy.
+
+Usage (cwd = sandbox root): save_gate_plan.py [--reset]
 """
 
 from __future__ import annotations
@@ -16,6 +19,8 @@ import shutil
 import sys
 import tempfile
 
+# The names the CLI and the skill write: the first two of `CASE_PLAN_NAMES` in
+# `_shared/case_check.py`, which is not mounted here.
 PLAN_NAMES = ("caseplan.case", "caseplan.json")
 
 
@@ -24,8 +29,13 @@ def snapshot_dir() -> str:
     return os.environ.get("DRAFT_GATE_SNAPSHOT") or os.path.join(tempfile.gettempdir(), f"case-draft-gate-{key}")
 
 
-def main() -> int:
+def main(args: list[str] | None = None) -> int:
     target = snapshot_dir()
+    if "--reset" in (sys.argv[1:] if args is None else args):
+        if os.path.exists(target):
+            shutil.rmtree(target)
+        print("No copy is left")
+        return 0
     if os.path.exists(target):
         print("A copy exists; nothing to do")
         return 0

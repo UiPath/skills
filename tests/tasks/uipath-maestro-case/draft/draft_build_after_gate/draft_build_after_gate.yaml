@@ -22,6 +22,10 @@ sandbox:
       path: ../../_setup
       mount_point: _setup
 
+pre_run:
+  - command: "python3 _setup/save_gate_plan.py --reset"
+    timeout: 60
+
 reference:
   directory: ../..
 
