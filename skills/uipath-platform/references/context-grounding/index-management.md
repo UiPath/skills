@@ -4,7 +4,7 @@ Operate context-grounding indexes from the terminal: list, create, ingest, poll 
 
 ## Folder Targeting
 
-Every command needs a folder. Pass `--folder-path "<PATH>"` (e.g. `"Shared"`) or `--folder-key "<UUID>"`, or set `UIPATH_FOLDER_PATH`. Missing folder → `400 "A folder is required for this action."` Permissions live on the folder; missing index permission → `403 "User is missing required index permissions."` (switch folders; personal workspace is the safe default for self-serve).
+Every command needs a folder, except `list`, which without one lists all folders. Pass `--folder-path "<PATH>"` (e.g. `"Shared"`) or `--folder-key "<UUID>"`, or set `UIPATH_FOLDER_PATH`. Missing folder → `400 "A folder is required for this action."` Permissions live on the folder; missing index permission → `403 "User is missing required index permissions."` (switch folders; personal workspace is the safe default for self-serve).
 
 ## JSON Output
 
@@ -18,19 +18,17 @@ uip context-grounding list --folder-path "<FOLDER_PATH>" --output json
 
 Returns an array of index objects (`id`, `name`, `last_ingestion_status`, `data_source`, …). Use to confirm an index exists and resolve its name before `retrieve` / `search` / `ingest`.
 
-`list` reads one folder, while the index limit counts the whole tenant. To find an index whose folder you do not know, do not loop over folders. List every folder you can access in one call:
+The index limit counts the whole tenant, not one folder. To find an index whose folder you do not know, leave the folder out (and `UIPATH_FOLDER_PATH` unset): `list` then returns the indexes of every folder you can access, each with its `folder_key` and `folder_fully_qualified_name`. Do not loop over folders.
 
 ```bash
-uip api "ecs_/v2/indexes/AllAcrossFolders?\$select=name,folderFullyQualifiedName,folderKey&\$count=true" --output json
+uip context-grounding list --output json
 ```
-
-Each entry in `Data.Body.value` names its folder. Pass its `folderKey` to the other commands. If `@odata.count` is lower than the number of indexes in use, the rest are probably in folders you cannot access.
 
 ## Create an Index
 
 Creation does **not** ingest — trigger ingestion separately (see [Ingest](#trigger-ingestion)).
 
-**Index names are unique across the tenant**, not per folder, and letter case does not count. `list` and `retrieve` only see the folder you pass, so a name can be free there and still be taken elsewhere. To give each folder or user an index, put the folder or user in the name (`policy-<FOLDER>`), or share one index from a common folder.
+**Index names are unique across the tenant**, not per folder, and letter case does not count. With a folder, `list` and `retrieve` only see that folder, so a name can be free there and still be taken elsewhere. To give each folder or user an index, put the folder or user in the name (`policy-<FOLDER>`), or share one index from a common folder.
 
 ### Bucket-backed
 
@@ -129,6 +127,6 @@ Always `--dry-run` first to confirm the target. `--confirm` skips the interactiv
 ## Anti-patterns
 
 - **Searching before ingestion finishes.** `create` does not ingest, and `ingest` is async. Always poll `retrieve` for `last_ingestion_status: Successful` first.
-- **Omitting the folder.** → `400 "A folder is required for this action."` Pass `--folder-path`/`--folder-key` or set `UIPATH_FOLDER_PATH`.
+- **Omitting the folder on another command than `list`.** → `400 "A folder is required for this action."` Pass `--folder-path`/`--folder-key` or set `UIPATH_FOLDER_PATH`.
 - **Retrying `create` after a `409`.** `"Cannot perform operation due to a duplicate data error."` means the name is taken in another folder, possibly one the user cannot see. Pick another `--index-name`.
 - **`delete` without `--confirm` in an agent run.** The interactive prompt hangs. Use `--dry-run` to preview, then `--confirm` to execute.
