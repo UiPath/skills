@@ -22,13 +22,13 @@ Summarize follows the shared flow: upload the file once with `uploads create`, s
 | "Summarize it for ACME" with a prompt holding `{{customer}}` | Replace `{{customer}}` with `ACME` in the prompt you pass (Rule 3). |
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). |
 | "Draw the boxes on the page" / "Scale a citation's box" | [Citation boxes](#citation-boxes). |
-| "Check on summarize run X" / the wait timed out | `uip documents runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json`. |
+| "Check on summarize run X" / the wait timed out | `uip documents runs get "<RUN_ID>" [--folder-path '<FOLDER_PATH>'] --wait --timeout <SECONDS> --output json`. |
 | "Is this summary any good?" / "Judge it against a checklist" | Not in this guide yet. Report that this skill does not cover judging a summary. |
 
 ## summarization start
 
 ```bash
-uip documents summarization start --document-id "<DOCUMENT_ID>" --prompt "<PROMPT>" [--folder-path "<FOLDER_PATH>"] [--format <markdown|html|text|json>] [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarization start --document-id "<DOCUMENT_ID>" --prompt '<PROMPT>' [--folder-path '<FOLDER_PATH>'] [--format <markdown|html|text|json>] [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run on an uploaded document. It takes no file: upload it first with `uploads create` ([CLI Reference § Uploads](cli-reference.md#uploads)), in the same folder.
@@ -36,7 +36,7 @@ Starts one run on an uploaded document. It takes no file: upload it first with `
 | Option | Default | Meaning |
 |---|---|---|
 | `--document-id <id>` | required | `Data.DocumentId` from `uploads create`, in the same folder. |
-| `--prompt <text>` | required | What the summary is for and what it covers. Markdown headings become the summary's sections. For a long prompt, keep it in a file and pass `--prompt "$(cat <PROMPT_PATH>)"`. |
+| `--prompt <text>` | required | What the summary is for and what it covers. Markdown headings become the summary's sections. Single-quote it and write each `'` in it as `'\''` (PowerShell: `''`). For a long prompt, keep it in a file and pass `--prompt "$(cat <PROMPT_PATH>)"`. |
 | `--format <format>` | `markdown` | `markdown`, `html`, `text` or `json`. |
 | `--output-schema-file <path>` | none | A JSON Schema object the JSON summary follows. Needs `--format json`. |
 | `--output-schema <json>` | none | The same schema inline. Pass one of the two, never both. |
