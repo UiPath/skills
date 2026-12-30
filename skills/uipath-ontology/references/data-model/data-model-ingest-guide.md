@@ -111,7 +111,7 @@ uip df connectors list --output json
 uip is connectors list --output json
 uip is connections list --all-folders --refresh --output json
 uip is resources list <CONNECTOR_KEY> --connection-id <CONNECTION_ID> --output json
-uip is resources describe <CONNECTOR_KEY> <OBJECT> --connection-id <CONNECTION_ID> --operation List --output json
+uip is resources describe <CONNECTOR_KEY> '<OBJECT>' --connection-id <CONNECTION_ID> --operation List --output json
 ```
 
 `df connectors list` returns the tenant's allow-list of connectors usable as federated sources, backed by the `fqs-connectors-list` feature flag — an empty list means the flag is unset, not that nothing is supported. **A connector outside that list can never back a federated entity**, so describing its objects is wasted work and every class bound to it is dead before phase 5. Allow-list membership and connection state are independent: a connector can be allow-listed with every connection `Failed`, or `Enabled` with no allow-list entry at all. Require both.
@@ -137,7 +137,7 @@ Gates 1–3 settle here, so a dead class costs no `describe` call.
 
 | Found | Ask the person to run | Then |
 |---|---|---|
-| no connection on the connector key | `uip is connections create <CONNECTOR_KEY> --folder-path "<FOLDER>"`, `<FOLDER>` the tenant folder the entities are created in: the caller's, or with no caller the one the Developer names at this question, which phase 5 then uses without asking again. When that folder does not exist yet, the person is asked to create it first | re-run `uip is connections list <CONNECTOR_KEY> --all-folders --refresh` and re-check gate 3 |
+| no connection on the connector key | `uip is connections create <CONNECTOR_KEY> --folder-path '<FOLDER>'`, `<FOLDER>` the tenant folder the entities are created in: the caller's, or with no caller the one the Developer names at this question, which phase 5 then uses without asking again. When that folder does not exist yet, the person is asked to create it first | re-run `uip is connections list <CONNECTOR_KEY> --all-folders --refresh` and re-check gate 3 |
 | a connection that is not `Enabled` | `uip is connections edit <CONNECTION_ID>` (re-authenticate) | `uip is connections ping <CONNECTION_ID>`, then re-check gate 3 |
 
 Run from an agent with nobody at the terminal, `create` returns `AuthorizationPending` with an `AuthUrl` instead of opening a browser: that is a write to the tenant, so the agent never runs it, and a person runs the command themselves. On a pass, the class continues; phase 5's import adds the connection resource. With no answer, the class is dropped with the gate's reason, as an exception whose `recommends` is the command above.

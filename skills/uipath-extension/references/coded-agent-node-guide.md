@@ -13,7 +13,7 @@ uv venv
 source .venv/bin/activate
 uv pip install "uipath-langchain[bedrock,vertex]"
 uip codedagent setup --force
-uip codedagent new <NAME>
+uip codedagent new '<NAME>'
 ```
 
 Give model fields `Field(description=...)` help text. Use `uip codedagent init` after input or output changes to regenerate entry points. Never edit `entry-points.json` directly.

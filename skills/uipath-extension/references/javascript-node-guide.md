@@ -5,8 +5,8 @@
 For an existing project keep its source and lockfile. For a new TypeScript node, check `npm config get @uipath:registry` first. GitHub Packages can produce a lockfile that the Functions runtime and index cannot read. If that setting points to a private registry, use the public registry for this new public scaffold only where permitted. On macOS or Linux prefix the creation command with `npm_config_userconfig=/dev/null npm_config_registry=https://registry.npmjs.org/`. Preserve the user's global settings. For an existing project identify the offending lock entries and agree on a scoped repair before regenerating a lockfile.
 
 ```bash
-uip function new <PROJECT_NAME> --language ts --empty
-cd <PROJECT_NAME>
+uip function new '<PROJECT_NAME>' --language ts --empty
+cd '<PROJECT_NAME>'
 ```
 
 Write one job function with a default export under `functions/`. Use `@uipath/coded-functions-js-sdk`. Prefix helper modules there with an underscore to keep them out of entry point discovery. The package needs `targetRuntime` set to `javascript`, exactly one entry point and no `HttpTrigger` binding.
@@ -30,7 +30,7 @@ Check `JobResult` status and output arguments. The first run can populate an emp
 
 ## Files and connections
 
-Declare a file input or output as a `JobAttachment` with `x-uipath-resource-kind: "JobAttachment"`. Preview adoption again after adding the first attachment or connection to obtain `maestro/connection.ts`. When the job handler's `JobContext` is narrower than the generated helper's `FunctionContext`, use the helper's declared context type.
+Declare a file input or output as a `JobAttachment` with `x-uipath-resource-kind: "JobAttachment"`. Preview adoption again after adding the first attachment to obtain `maestro/connection.ts`. A connection input does not need the helper. Call the connection with `executeHttp()` or `executeActivity()` from `@uipath/uipath-typescript/connections`. Adoption does not add that package. Add `@uipath/uipath-typescript` to `dependencies` if it is missing, and resolve it from the same registry as the other lockfile entries. When the job handler's `JobContext` is narrower than the generated helper's `FunctionContext`, use the helper's declared context type.
 
 ```ts
 import type { FunctionContext } from "@uipath/coded-functions-js-sdk";
