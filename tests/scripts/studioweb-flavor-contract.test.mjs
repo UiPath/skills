@@ -106,7 +106,10 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /^ *uip solution pin <solution-id> --location <local\|cloud> --output json$/m);
   assert.match(section, /^ *uip solution unpin <solution-id> --location <local\|cloud> --output json$/m);
   assert.match(section, /you stay on the homepage/);
-  assert.match(section, /one solution per request/);
+  for (const change of ["pin or unpin", "duplicate", "save"]) {
+    assert.ok(section.includes(`How many solutions one request may ${change} is in Autopilot's homepage instructions.`), change);
+  }
+  assert.doesNotMatch(section, /one solution per request/);
   assert.match(section, /`limit-reached`.*tell the user what is pinned.*unpin only a solution they name/);
   assert.match(section, /do only what this section or Autopilot's homepage instructions describe/);
   assert.match(section, /To duplicate, copy or clone one of the user's solutions, find its id with `uip solution list`, then run the command once and report the copy's name:/);
