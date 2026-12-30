@@ -69,8 +69,8 @@ Never assume the app is unavailable: an app taken for missing is often already o
 
 | Reason | Evidence |
 |---|---|
-| `no-match` | the package guide's § Window Baseline, read with `--all-windows` too, lists no window or tab of the app, and launching it failed or the user says it is not available here |
-| `tool-unavailable` | the UIA package cannot be installed (Rule 7a), or the snapshot command fails on an unlocked interactive session or on a machine without a GUI |
+| `no-match` | the package guide's § Window Baseline, its listing of all windows included, shows no window or tab of the app, and launching it failed or the user says it is not available here |
+| `tool-unavailable` | the UIA package cannot be installed (Rule 7a), the host has no GUI or no UI Automation CLI, or listing windows fails although the session is unlocked and interactive |
 | `user-deferred` | the user said to leave target capture for later |
 
 No matching window alone means the app is not running: launch it, or ask the user how to open it. State the reason in the final report, for example `UI capture: deferred (no-match: window list checked, launch failed)`.
