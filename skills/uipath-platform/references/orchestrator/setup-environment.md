@@ -173,7 +173,7 @@ uip admin robot-accounts create "InvoiceRunner" --output json   # capture .Data.
 uip or users import --directory-id <id-from-above> --type DirectoryRobot --domain autogen --output json
 
 # External application — requires --directory-id (the IS UUID)
-uip admin external-apps list --output-filter "[?Name=='MyApp'].Id" --output json   # capture .Data[0]
+uip admin external-apps list --output-filter "[?Name=='MyApp']" --output json   # capture .Data[0].Id
 uip or users import --directory-id <id-from-above> --type DirectoryExternalApplication --domain autogen --output json
 ```
 

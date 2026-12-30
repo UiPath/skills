@@ -58,7 +58,7 @@ If the phrase is ambiguous (multiple matches) or absent from the docs page, ask 
 
 ### Output: code → friendly name (mandatory when reporting to the user)
 
-When relaying CLI output back to the user, **always replace raw codes with the friendly name from the docs page**, keeping the code in parentheses for traceability. The `name` field returned by the CLI for user bundles is the code itself and MUST NOT be shown verbatim.
+When relaying CLI output back to the user, **always replace raw codes with the friendly name from the docs page**, keeping the code in parentheses for traceability. The `Name` field returned by the CLI for user bundles is the code itself and MUST NOT be shown verbatim.
 
 Format: `<Friendly Name> (<CODE>)` — e.g., `Automation Developer Named User (RPADEVPRONU)`, `Attended Named User (ATTUNU)`, `Tester Named User (TSTNU)`.
 
@@ -75,7 +75,7 @@ If the docs page does not list a returned code (newly added SKU, deprecated code
 Example — raw CLI output:
 
 ```json
-{"code": "RPADEVPRONU", "name": "RPADEVPRONU", "total": 100, "allocated": 42, "available": 58}
+{"Code": "RPADEVPRONU", "Name": "RPADEVPRONU", "Total": 100, "Allocated": 42, "Available": 58}
 ```
 
 Reported to the user as: **Automation Developer Named User (`RPADEVPRONU`): 58 of 100 seats available.**
@@ -97,13 +97,13 @@ uip platform users licenses available --output json
   "Result": "Success",
   "Code": "UserLicensesAvailable",
   "Data": [
-    {"code": "RPADEVPRONU", "name": "RPADEVPRONU", "total": 100, "allocated": 42, "available": 58},
-    {"code": "ATTUNU", "name": "ATTUNU", "total": 50, "allocated": 50, "available": 0}
+    {"Code": "RPADEVPRONU", "Name": "RPADEVPRONU", "Total": 100, "Allocated": 42, "Available": 58},
+    {"Code": "ATTUNU", "Name": "ATTUNU", "Total": 50, "Allocated": 50, "Available": 0}
   ]
 }
 ```
 
-`available = max(0, total - allocated)`. A bundle with `available: 0` cannot be assigned to a new user until existing allocations are revoked or more seats are purchased.
+`Available = max(0, Total - Allocated)`. A bundle with `Available: 0` cannot be assigned to a new user until existing allocations are revoked or more seats are purchased.
 
 ### Inspect a User's Current Leases
 
@@ -116,17 +116,17 @@ uip platform users licenses get "<USER_NAME_OR_EMAIL_PREFIX>" --output json
   "Result": "Success",
   "Code": "UserLicenses",
   "Data": [
-    {"source": "direct", "code": "RPADEVPRONU", "name": "RPADEVPRONU", "leasedAt": "2026-04-15T10:30:00.000Z"},
-    {"source": "group",  "code": "ATTUNU",      "name": "ATTUNU",      "leasedAt": "2026-04-20T08:15:00.000Z"}
+    {"Source": "direct", "Code": "RPADEVPRONU", "Name": "RPADEVPRONU", "LeasedAt": "2026-04-15T10:30:00.000Z"},
+    {"Source": "group",  "Code": "ATTUNU",      "Name": "ATTUNU",      "LeasedAt": "2026-04-20T08:15:00.000Z"}
   ]
 }
 ```
 
-`source` field:
+`Source` field:
 - `"direct"` — assigned through `users licenses set`
 - `"group"` — leased through a group rule the user belongs to
 
-A user may hold the same `code` from both sources (one row each).
+A user may hold the same `Code` from both sources (one row each).
 
 ### Assign Bundles to a User
 
@@ -155,9 +155,9 @@ uip platform users licenses set "<USER_NAME_OR_EMAIL_PREFIX>" --input ./user-lic
   "Result": "Success",
   "Code": "UserLicensesSet",
   "Data": [
-    {"code": "RPADEVPRONU", "name": "RPADEVPRONU"},
-    {"code": "ATTUNU", "name": "ATTUNU"},
-    {"code": "TSTNU", "name": "TSTNU"}
+    {"Code": "RPADEVPRONU", "Name": "RPADEVPRONU"},
+    {"Code": "ATTUNU", "Name": "ATTUNU"},
+    {"Code": "TSTNU", "Name": "TSTNU"}
   ]
 }
 ```
@@ -185,13 +185,13 @@ Returns one row per `(group, bundle)` pair:
   "Code": "GroupRules",
   "Data": [
     {
-      "groupId": "35551807-06b1-4cda-90a1-2fb84851eee7",
-      "groupName": "RPA Developers",
-      "code": "RPADEVPRONU",
-      "name": "RPADEVPRONU",
-      "quota": 25,
-      "currentUsage": 12,
-      "useExternalLicense": false
+      "GroupId": "35551807-06b1-4cda-90a1-2fb84851eee7",
+      "GroupName": "RPA Developers",
+      "Code": "RPADEVPRONU",
+      "Name": "RPADEVPRONU",
+      "Quota": 25,
+      "CurrentUsage": 12,
+      "UseExternalLicense": false
     }
   ],
   "Pagination": {"Returned": 1, "Limit": 50, "Offset": 0, "HasMore": false}
@@ -200,9 +200,9 @@ Returns one row per `(group, bundle)` pair:
 
 | Field | Meaning |
 |-------|---------|
-| `quota` | `null` if no quota set (no enforcement); integer if enforced |
-| `currentUsage` | Number of users currently leasing this bundle from the rule |
-| `useExternalLicense` | True if external license source is in effect for the group |
+| `Quota` | `null` if no quota set (no enforcement); integer if enforced |
+| `CurrentUsage` | Number of users currently leasing this bundle from the rule |
+| `UseExternalLicense` | True if external license source is in effect for the group |
 
 ### Drill into One Group
 
@@ -278,8 +278,8 @@ uip platform groups rules set "<GROUP_NAME_PREFIX>" --input ./group-rule.json --
   "Result": "Success",
   "Code": "GroupRuleSet",
   "Data": [
-    {"code": "RPADEVPRONU", "name": "RPADEVPRONU", "quota": null,  "currentUsage": null},
-    {"code": "ATTUNU",      "name": "ATTUNU",      "quota": 10,    "currentUsage": 0}
+    {"Code": "RPADEVPRONU", "Name": "RPADEVPRONU", "Quota": null,  "CurrentUsage": null},
+    {"Code": "ATTUNU",      "Name": "ATTUNU",      "Quota": 10,    "CurrentUsage": 0}
   ]
 }
 ```
