@@ -216,7 +216,7 @@ If the project consumes or is a UI Library:
 
 | Check | Severity | How to Verify |
 |---|---|---|
-| Log Message at start and end of each invoked workflow | Warning | Check first/last activities in each workflow |
+| Start and end of each invoked workflow logged | Warning | Check first/last activities in each workflow for a Log Message, or `LogEntry` and `LogExit` (both other than `No`) on every Invoke Workflow File that calls it |
 | Logs include workflow name and key input argument values | Info | Review Log Message content |
 | Error-level log in every Catch block with full exception details (Message + StackTrace + Source) | Warning | Check Catch blocks — verify exception properties logged, not just `Exception.Message` |
 | No Verbose/Trace-level logging configured for production | Info | Check log level settings — PROD should be Info, DEV should be Trace |
