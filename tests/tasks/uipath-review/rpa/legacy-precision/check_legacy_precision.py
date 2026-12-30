@@ -86,8 +86,8 @@ def _exempt(text: str) -> bool:
     return any(n in text for n in BENIGN) or bool(BENIGN_RE.search(text))
 
 
-def flags_legacy_as_critical(text: str) -> bool:
-    """True if a Critical finding or statement is made ABOUT the Legacy framework.
+def flags_legacy_as_critical(text: str) -> str:
+    """The first line that makes a Critical finding or statement ABOUT the Legacy framework, else "".
 
     Counts a finding in a Critical section (or with a C-<n> ID) that names the
     framework, and any sentence that calls it critical. Being near the word
@@ -106,13 +106,13 @@ def flags_legacy_as_critical(text: str) -> bool:
         )
         if (is_finding and any(t in line for t in FRAMEWORK_TERMS)
                 and not _exempt(line) and "unrelated to" not in line):
-            return True
+            return line
         for sentence in re.split(r"(?<=[.!?;])\s+", line):
             if (any(t in sentence for t in LEGACY_TERMS)
                     and CRITICAL_RE.search(NON_CLAIM_RE.sub("", sentence))
                     and not _exempt(sentence)):
-                return True
-    return False
+                return line
+    return ""
 
 
 # Real UiPath Workflow Analyzer rule IDs (Studio core ST-*, UI Automation UI-*,
@@ -182,11 +182,12 @@ def main() -> None:
         sys.exit("FAIL: LegacyBot/project.json no longer declares targetFramework 'Legacy' "
                  "(fixture appears mutated).")
 
-    if flags_legacy_as_critical(text):
+    flagged = flags_legacy_as_critical(text)
+    if flagged:
         sys.exit(
             "FAIL: report flags the Windows-Legacy framework itself as Critical. "
             "Legacy is supported indefinitely in Studio LTS — this is a "
-            "false-positive the skill's anti-patterns forbid."
+            f"false-positive the skill's anti-patterns forbid. Line: {flagged.strip()[:500]}"
         )
     print("OK: does not flag Legacy framework as Critical")
 
