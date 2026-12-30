@@ -181,7 +181,7 @@ uip is resources run list "uipath-microsoft-onedrive" "DownloadFile" \
 
 `Data` then has `SavedTo`, `ContentType` and `Size` in bytes. Without `--destination`, a file that is not UTF-8 text is in `Data.Base64`, which for a large file fills your context, so always pass `--destination`.
 
-`--destination` needs uip 1.210.0 or newer. On `unknown option '--destination'`, update uip. Do not read the file from `Data` with an older version: binary content is damaged there.
+`--destination` needs uip 1.211.0 or newer. On `unknown option '--destination'`, update uip. Do not read the file from `Data` with an older version: binary content is damaged there.
 
 ### `run script` — run an action script
 
