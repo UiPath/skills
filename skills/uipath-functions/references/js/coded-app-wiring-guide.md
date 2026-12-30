@@ -24,17 +24,19 @@ The app sends its PKCE access token on every function call:
 headers: { Authorization: `Bearer ${token}` }
 ```
 
-Deployed, it arrives as `ctx.user.accessToken` — delegated identity, the caller's folder permissions apply. The deployed call needs all of these, or it returns 403:
+Deployed, it arrives as `ctx.user.accessToken` — delegated identity, the caller's folder permissions apply. Missing any of these gives a 403, from the trigger or from the API the function calls:
 
 - **Scope `OR.Jobs`** as a user scope on the External App, and in the app's PKCE scope string. Finding a function through the TypeScript SDK (`Functions.invoke`) also needs `OR.Folders.Read`.
 - **The scopes of every UiPath API the function calls with `ctx.user.accessToken`**, in both places. The function gets the caller's token, so it can't do more than the app asked for.
 - **Folder permission Jobs Create** for each user, on the function's folder. `Functions.invoke` also needs Triggers View.
 
+For a raw `fetch` (add `OR.Folders.Read` for `Functions.invoke`):
+
 ```text
 openid profile email offline_access OR.Jobs
 ```
 
-Don't add `OR.Default` to the app's scope: an External App can't register it, and calling a function doesn't need it.
+Don't add `OR.Default` to the app's scope (`uipath.json`): calling a function doesn't need it, and next to other scopes sign-in can fail with `invalid_scope` (`A .default scope must be requested alone in user flows`).
 
 ## Local Dev Loop
 
