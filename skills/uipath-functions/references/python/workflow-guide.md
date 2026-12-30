@@ -228,7 +228,7 @@ uip function publish                         # upload to Orchestrator (interacti
 uip function publish -t                      # CI/non-interactive: tenant feed
 ```
 
-Other feeds, also without the picker: `-w` for the personal workspace, `-f "<FOLDER_NAME>"` for a folder that has its own package feed. `--feed-id` is JS/TS only.
+Other feeds, also without the picker: `-w` for the personal workspace, `-f '<FOLDER_NAME>'` for a folder that has its own package feed. `--feed-id` is JS/TS only.
 
 To sync to Studio Web instead of publishing to Orchestrator (`--ignore-resources` skips the `bindings.json` import):
 
