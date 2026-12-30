@@ -93,7 +93,7 @@ The `filter-*`, alert, and `jobs investigate` commands share this writer, so a 4
 
 Null, empty, or zero across every field on a `Success` response means the query matched no rows. It is not a failure, and it does not on its own prove that no jobs ran. See the last row of Troubleshooting for the causes and what to report.
 
-Every route answers with one wide DTO and fills only the fields its own query produces. **The CLI does not print that DTO** (1.209 and older do: see [Raw Output](#raw-output-cli-1209-and-older)). Each read projects its response into named columns, so `Data` carries only what that route fills, and each series has a name instead of a position inside `jobCountByTime`.
+Every route answers with one wide DTO and fills only the fields its own query produces. **The CLI does not print that DTO** (one without `jobs investigate` does: see [Raw Output](#raw-output-cli-without-jobs-investigate)). Each read projects its response into named columns, so `Data` carries only what that route fills, and each series has a name instead of a position inside `jobCountByTime`.
 
 **Keys inside `Data` are PascalCase in the CLI's JSON output.** Read `CompletedJobs`, not `completedJobs`.
 
@@ -109,9 +109,9 @@ Two reads take `--output-file <path>`, which writes the backend's own body (came
 
 With `--output-file` the success envelope gains two keys beside `Data`: `OutputFile`, the absolute path written, and `Bytes`, the size of that file. Read `OutputFile` to find the artifact rather than assuming the path passed in. The file is written before the envelope, and a failed write emits a `Failure` envelope with exit 1, so a `Success` never names a file that is not on disk.
 
-## Raw Output (CLI 1.209 and older)
+## Raw Output (CLI without `jobs investigate`)
 
-These versions print the wide DTO instead of the named columns, with no `Instructions` and no
+A CLI without `jobs investigate` prints the wide DTO instead of the named columns, with no `Instructions` and no
 `--output-file`. You are reading raw output when `Data` has a `JobCountByTime` or `JobsCount` key.
 Unused fields are `null`. Each series lines up by index with the names or bucket times beside it.
 
