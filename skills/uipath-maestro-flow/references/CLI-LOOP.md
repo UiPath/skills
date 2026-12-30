@@ -170,6 +170,7 @@ Compilation resolves the names and writes connector-authenticated node detail an
 | File input | `--attachment <input-name>=<path>`; repeat for multiple files |
 | Folder | omit it; debug uses your personal workspace. With none (service-principal or CI token): `--folder-id <number>` |
 | Start trigger | `--entry-point <trigger-node-id>`; omit to start at the default root |
+| Another flow of the project | `--flow <file name without .flow>`; omit to run the main flow ([operate.md](operate.md#debug--a-real-end-to-end-run)) |
 | Poll bound | `--timeout <seconds> --poll-interval <milliseconds>`; keep the stated task bound |
 | Compact read-back | `--output-filter "<JMESPath>" --output json` |
 | Quiet logs | `--log-level error`, or `--log-file <path>` to move them off the stream entirely |

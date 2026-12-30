@@ -168,6 +168,14 @@ uip maestro flow debug <project-dir> --output json --entry-point <triggerNodeId>
 ```
 
 A wrong id exits 3 and lists valid trigger ids. `Data.entryPoint` names the starting trigger.
+
+**A project with several flows runs its main flow** (`project.uiproj` `MainFile`). To run another, pass its file name without `.flow`; `--entry-point` then names a trigger of that flow:
+
+```bash
+uip maestro flow debug <project-dir> --output json --flow <FlowName>
+```
+
+An unknown name exits 3 and lists the flows; `unknown option` means the CLI predates `--flow`. Debug uploads every flow of the project and keeps the main flow as the Studio Web main. `uip maestro flow validate <project-dir>` checks every flow: `Data.Files` lists them, and with several, each finding names its file.
 <!--skill-flavor:operate-debug-entry-point:end-->
 
 <!--skill-flavor:operate-debug-conversational:start-->
