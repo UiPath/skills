@@ -228,7 +228,7 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
    |---|---|---|
    | A | Personal workspace | Run `uip codedagent deploy --my-workspace`. |
    | B | Tenant feed | Run `uip codedagent deploy --tenant`. |
-   | C | Specific folder | Ask for the folder name, then run `uip codedagent deploy --folder "<Name>"`. |
+   | C | Specific folder | Ask for the folder name, then run `uip codedagent deploy --folder '<FOLDER_NAME>'`. On `Folder '<name>' not found`, follow [lifecycle/deployment.md](lifecycle/deployment.md#folder-without-its-own-feed) § Folder without its own feed. |
    | — | Skip deployment | Stop here. |
 
    On reply, run `uip codedagent deploy <target-flag>`. If re-deploying, bump the patch version in `pyproject.toml` first.
