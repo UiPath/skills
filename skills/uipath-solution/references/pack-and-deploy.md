@@ -208,7 +208,7 @@ Use `Data.OrchestratorUrl` for the deployment overview and `Data.FolderUrl` for 
 
 Newer CLIs check after install that the deployment folder has a runtime for unattended jobs of RPA processes, test cases, and MCP servers. A missing runtime appears in `Data.Warnings` while deploy succeeds: do not redeploy; assign a machine to the folder. See [Folder runtime check](deploy-folder-runtimes.md).
 
-Deploy does not check license units for any process type. Without Robot Units (`RU`) or Platform Units (`PLTU`), serverless jobs, functions included, can fault with `Serverless.Api.CreditsExceeded` although deploy and activation succeed. Before you call such a solution ready, run `uip platform tenants licenses get "<TENANT_ID>" --output json` (`Data.TenantId` from `uip login status --output json`). If neither code has a row with `Allocated` above `Consumed`, or the read fails, tell the user that serverless jobs may fail until an admin allocates units. Do not redeploy or change the allocation.
+Deploy does not check license units for any process type. Without Robot Units (`RU`) or Platform Units (`PLTU`), serverless jobs, functions included, can fault with `Serverless.Api.CreditsExceeded` although deploy and activation succeed. Before you call such a solution ready, run `uip platform tenants licenses get "<TENANT_ID>" --output json` (`Data.TenantId` of the login check in Prerequisites). If neither code has a row with `Allocated` above `Consumed`, or the read fails, tell the user that serverless jobs may fail until an admin allocates units. Do not redeploy or change the allocation.
 
 ### A deploy that stops in `Draft`
 
