@@ -167,10 +167,7 @@ Do not drop the picker field and retry when the lookup fails: a design action wi
 | `delete` | Delete a record | No | Yes (`id=<RECORD_ID>`) |
 | `replace` | Full replacement (PUT) | Yes | Yes (`id=<RECORD_ID>`) |
 
-`--query` takes the path, query and header entries of the describe `parameters`, each by its `name`:
-
-- **path** — `--query "projectIdOrKey=<KEY>"` for `/project/{projectIdOrKey}/components`. Keep the resource's own name as the argument; never write the value into it (`project/<KEY>/components`).
-- **header** — for example `folderpath=<Folder>` for Orchestrator's `jobs` Create, which fails with "A folder is required" without a folder. If describe lists no `header` entry for an operation that asks for one, the CLI is too old to send it.
+`--query` fills the path, query and header entries of the describe `parameters`, each by its `name`: `--query 'projectIdOrKey=<PROJECT_KEY>'` for `/project/{projectIdOrKey}/components`, `--query 'folderkey=<FOLDER_KEY>'` for Orchestrator `jobs` Create. Never write a value into the object name. If the connector asks for a header that describe does not list, do not retry; tell the user a newer `uip` may support it.
 
 > **Update** (PATCH) = change specific fields. **Replace** (PUT) = overwrite entire record. Default to **Update** unless the user says "replace" or "overwrite".
 
@@ -391,7 +388,7 @@ Connectors with key `uipath-uipath-http` do NOT use the `elements-*` pagination 
 
 When an execute command fails, the CLI returns:
 - **`Message`**: HTTP status (e.g., `400 Bad Request`)
-- **`Instructions`**: The raw vendor error response body as JSON
+- **`Instructions`**: The vendor's error response body as text, sometimes followed by CLI advice. Not always valid JSON.
 
 ### How to diagnose failures
 
