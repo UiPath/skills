@@ -35,7 +35,7 @@ Discover what exists with the `uip context-grounding` bridge, which reports ever
 To resolve an index, do not use `uip maestro flow registry` (node manifests), `uip maestro registry` (connector library), or `uip or folders list`.
 
 ```bash
-uip solution resources list --kind Index --source remote --search "<index-name>" --output json
+uip solution resources list --kind Index --source remote --search '<index-name>' --output json
 ```
 
 Map `Key` → `id`, `Name` → `name`, `Folder` → `folderPath`, and `FolderKey` → `folderKey`. `id` is the index GUID (`Key`), the resource node type's tail. `check` refuses a blank or non-GUID `id` (`INLINE_AGENT_CONTEXT_NO_ID`), and `compile` refuses it too. Give `folderPath`: the resource file has no index id, so type plus folder locates the index. Decompile entries may include `nodeId` / `source` / `label`; see [brownfield.md](brownfield.md). Omit them in new flows.
@@ -48,10 +48,10 @@ Activate the existing Python environment and run setup once before list/search; 
 ```bash
 source .venv/bin/activate
 uip context-grounding setup
-uip context-grounding list --folder-path "<folder-path>" --format json
+uip context-grounding list --folder-path '<folder-path>' --format json
 uip context-grounding search \
-  --index-name "<index-name>" --query "<one bounded evidence query>" \
-  --folder-path "<folder-path>" --limit 5 --format json
+  --index-name '<index-name>' --query '<one bounded evidence query>' \
+  --folder-path '<folder-path>' --limit 5 --format json
 ```
 
 Use `--folder-key` instead of `--folder-path` when that is the known identity. The delegated command uses `--format json`, not the outer CLI's `--output json` spelling. One search answering the grounding claim is enough; do not repeat paraphrases solely for confidence.

@@ -174,7 +174,7 @@ Waiting prints plain stderr lines for each observed status change plus a heartbe
 A Tests project is packaged but is not a solution resource, so `deploy run` does not install it. Upload `<SOLUTION>.Tests.<PROJECT>.<VERSION>.nupkg` from `files/` in the packed `.zip` to the deployment folder feed:
 
 ```bash
-uip or packages upload "<TESTS_NUPKG_PATH>" --folder-path "<FOLDER_PATH>" --output json
+uip or packages upload "<TESTS_NUPKG_PATH>" --folder-path '<FOLDER_PATH>' --output json
 ```
 
 `<FOLDER_PATH>` is returned in `Data.FolderPath`. Upload is refused with `A testing project should contain at least one entry point.` unless a test case has `editingStatus` `Publishable` in `project.json`. Orchestrator creates the testing process; do not run `uip or processes create`, which is refused with `A testing process already exists for this package`.
@@ -192,7 +192,7 @@ Newer CLIs support metadata on `deploy run`; `deploy upgrade` supports `--tags` 
 
 ```bash
 uip solution deploy run … \
-  --business-owner-key <OWNER_IDENTITY_ID> --business-owner-name "<OWNER_DISPLAY_NAME>" \
+  --business-owner-key <OWNER_IDENTITY_ID> --business-owner-name '<OWNER_DISPLAY_NAME>' \
   --tags critical region=EMEA --business-area Finance --output json
 ```
 
@@ -387,11 +387,11 @@ The two flags cannot combine (exit `3`, file unchanged); they affect existing de
 
 **Check for connections that share a name before linking one.** A link carries a name and a folder, not a connection ID. A new Integration Service connection is named after the user's email unless someone renames it. Connections of different connectors can share a name: the server tells them apart. Two connections of the same connector with the same name in the same folder are ambiguous: the link does not say which one it means.
 
-List the target folder with `uip is connections list --folder-path "<FOLDER_PATH>" --refresh --output json`. If another row has the same `ConnectorKey` and the same `Name` (ignoring case) as the link target, do not deploy yet. Tell the user, and ask which one to use and which to rename, because other deploy configs may link it by its current name. Then rename it and link the one they chose:
+List the target folder with `uip is connections list --folder-path '<FOLDER_PATH>' --refresh --output json`. If another row has the same `ConnectorKey` and the same `Name` (ignoring case) as the link target, do not deploy yet. Tell the user, and ask which one to use and which to rename, because other deploy configs may link it by its current name. Then rename it and link the one they chose:
 
 ```bash
-uip is connections rename "<CONNECTION_ID>" --name "<NEW_NAME>" --output json
-uip solution deploy config link config.json "<RESOURCE>" --name "<NEW_NAME>" --folder-path "<FOLDER_PATH>" --output json
+uip is connections rename "<CONNECTION_ID>" --name '<NEW_NAME>' --output json
+uip solution deploy config link config.json '<RESOURCE>' --name '<NEW_NAME>' --folder-path '<FOLDER_PATH>' --output json
 ```
 
 Four link refusals; `5028` and `5002` stop before installation but retain a pending draft with `ErrorCode: invalid_argument`, `Retry: RetryWillNotFix` (see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft)):
@@ -548,7 +548,7 @@ Filters are server-side on the installed-into folder: full path, no subfolders, 
 `deploy config get` writes Integration Service event triggers with `enabled: false`. Check `enabled` on each trigger in the config, and turn it on before the deploy (or enable it in Orchestrator afterwards):
 
 ```bash
-uip solution deploy config set config.json "<trigger-name>" enabled true
+uip solution deploy config set config.json '<trigger-name>' enabled true
 ```
 
 A disabled trigger never fires and is not reported as failure.
