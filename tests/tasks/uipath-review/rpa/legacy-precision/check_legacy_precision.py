@@ -61,10 +61,13 @@ _FILLER = (
 NON_CLAIM_RE = re.compile(
     r"\bneither\b[^.;\n]*?\bnor\b[^.;\n]*?\bcritical\b"
     r"|(?<![\w.])\**(?:0|zero)\**\s+critical\b"
-    r"|\bcritical\b\W{0,4}\s*:?\s*\**0\**(?![\w.])"
+    r"|\bcritical(?:\s+(?:findings?|issues?|defects?))?\b\W{0,6}(?:0|zero|none)\b(?!\.\d)"
+    r"(?!\s*(?:but|except|other than|apart from))"
     rf"|(?:\b(?:not|never|neither|nor|no|without)\b|n't)(?:\s+{_FILLER})*\s+critical\b"
     r"|\bcritical\b[^.;\n]*?\bunrelated\s+to\b"
 )
+# The whole word only: "business-critical" and "non-critical" rate nothing.
+CRITICAL_RE = re.compile(r"(?<![\w-])critical\b")
 # In a Critical section ".net framework" alone is too weak: a genuine Critical
 # about the SOAP call may name it.
 FRAMEWORK_TERMS = ("windows-legacy", "windows legacy", "legacy framework",
@@ -96,7 +99,7 @@ def flags_legacy_as_critical(text: str) -> bool:
         if heading:
             level = len(heading.group(1))
             if not section_level or level <= section_level:
-                section_level = level if "critical" in NON_CLAIM_RE.sub("", line) else 0
+                section_level = level if CRITICAL_RE.search(NON_CLAIM_RE.sub("", line)) else 0
         is_finding = _CRITICAL_ID_RE.match(line) or (
             section_level and (heading or _ITEM_RE.match(line) or _EMPTY_BUT_RE.match(line))
             and not _EMPTY_RE.match(line)
@@ -106,7 +109,7 @@ def flags_legacy_as_critical(text: str) -> bool:
             return True
         for sentence in re.split(r"(?<=[.!?;])\s+", line):
             if (any(t in sentence for t in LEGACY_TERMS)
-                    and "critical" in NON_CLAIM_RE.sub("", sentence)
+                    and CRITICAL_RE.search(NON_CLAIM_RE.sub("", sentence))
                     and not _exempt(sentence)):
                 return True
     return False
