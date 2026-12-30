@@ -58,7 +58,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { readModel } from "./data-model-check.mjs";
+import { readModel, tableRuns } from "./data-model-check.mjs";
 
 const HEADING = /^(#{2,4})\s+(?:[\d.]+\s+)?Data Fabric entities\s*$/im;
 const MODEL_HEADING = /^(#{2,4})\s+(?:[\d.]+\s+)?Data model\s*$/im;
@@ -108,8 +108,7 @@ function sectionOf(text, heading) {
 
 /** A section's tables: [{ header: [lower-cased cells], rows: [[cells]] }]. */
 function tablesOf(section) {
-  return section.split(/\n(?!\s*\|)/).map((t) => t.split("\n").filter((l) => l.trim().startsWith("|"))).filter((t) => t.length)
-    .map((t) => ({ header: cells(t[0]).map((c) => clean(c).toLowerCase()), rows: t.slice(2).map(cells) }));
+  return tableRuns(section).map((t) => ({ header: cells(t[0]).map((c) => clean(c).toLowerCase()), rows: t.slice(2).map(cells) }));
 }
 
 /** The model an SDD's entities come from: { schema, schemaPath, constraintsPath, own, root }, { none } when no

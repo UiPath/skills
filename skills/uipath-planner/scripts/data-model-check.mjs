@@ -37,6 +37,7 @@ const NAME = "(<[^>\\s]+>|[\\w-]*:[\\w.-]*[\\w-])";
 const HEADING = /^(#{2,4})\s+(?:[\d.]+\s+)?Data model\s*$/im;
 const LISTING_HEADER = ["object", "fields", "links"];
 const OBJECTS_TABLE = "| Object | Source of record | Written by | Read by | Existing |";
+const LISTING_LEAD = "Fields and links, copied from the model; the build reads the model:";
 const CHILD_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*child\s*\|/im;
 const ROOT_ROW = /^\|\s*\*\*Solution root SDD\*\*\s*\|/im;
 const EMPTY = "—";
@@ -182,6 +183,20 @@ function entries(cell) {
   return [...out, text.slice(at).trim()].filter(Boolean);
 }
 
+/** A section's tables, each as its lines: any line that is no table line, a blank one included, ends a table, so a
+ * listing pasted under the objects table with one blank line between them is a table of its own. */
+export function tableRuns(section) {
+  const runs = [];
+  let open = false;
+  for (const line of section.split("\n")) {
+    const row = line.trim().startsWith("|");
+    if (row && !open) runs.push([]);
+    if (row) runs.at(-1).push(line);
+    open = row;
+  }
+  return runs;
+}
+
 const rowsOf = (table) => table.lines.slice(2).map(cells).filter((c) => c.length > 1);
 
 /** What the cells of the objects tables hold that the guide's rules 3 and 6 do not allow. */
@@ -225,8 +240,7 @@ export function checkSddDataModel(sddPath, { requireListing = true } = {}) {
   const rest = sdd.slice(heading.index + heading[0].length);
   const section = rest.split(new RegExp(`^#{1,${heading[1].length}}\\s`, "m"))[0];
   const line = section.match(/^Ontology:\s*(.+)$/im);
-  const tables = section.split(/\n(?!\s*\|)/).map((t) => t.split("\n").filter((l) => l.trim().startsWith("|"))).filter((t) => t.length)
-    .map((t) => ({ header: cells(t[0]).map((c) => c.toLowerCase()), lines: t }));
+  const tables = tableRuns(section).map((t) => ({ header: cells(t[0]).map((c) => c.toLowerCase()), lines: t }));
   const table = tables.find((t) => t.header.join("|") === LISTING_HEADER.join("|"))?.lines;
   const objects = tables.filter((t) => t.lines !== table && t.header[0] === "object");
   const fails = cellFails(objects);
@@ -251,7 +265,7 @@ export function checkSddDataModel(sddPath, { requireListing = true } = {}) {
   fails.push(...leftover, ...rowFails(objects, model, schema));
   if (!table) {
     const print = `node data-model-check.mjs --print "${schema}"${constraintsPath ? ` "${constraints}"` : ""}`;
-    return { fails: [...fails, `the \`### Data model\` has an \`Ontology:\` line and no \`| Object | Fields | Links |\` listing under its table: add the table \`${print}\` prints`] };
+    return { fails: [...fails, `the \`### Data model\` has an \`Ontology:\` line and no \`| Object | Fields | Links |\` listing under its table: add the line \`${LISTING_LEAD}\` and, under it, the table \`${print}\` prints`] };
   }
   const written = table.slice(2).map(cells).filter((c) => c.length > 1);
   const rows = new Map(written.map((c) => [clean(c[0]), { cells: [c[1] ?? "", c[2] ?? ""], fields: entries(c[1] ?? ""), links: entries(c[2] ?? "") }]));
