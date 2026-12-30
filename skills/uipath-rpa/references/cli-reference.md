@@ -39,7 +39,7 @@ uip login status
 uip login which
 ```
 
-On `not authenticated` or `401`, run `uip login` and retry. On `403`, check that status; if the tenant is right, do not log in again. The account lacks a permission or token scope; tell the user what was refused; an administrator can grant it. CI logins: `uip login --help`.
+On `not authenticated` or `401`, run `uip login` and retry. On `403`, run the status command above. Wrong tenant: log in to the right one and retry. Right tenant: do not log in again; tell the user what was refused: a missing permission (an administrator grants it) or token scope. CI logins: `uip login --help`.
 
 ## Project context: `--project-dir`
 
