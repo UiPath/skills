@@ -223,6 +223,11 @@
 /tests/scripts/support/coded-apps-dashboards-fake-tools.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/tasks/activation/uipath-coded-apps.jsonl @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 
+# Fix Converted App skill
+/skills/uipath-fix-converted-app/ @shivendra6720
+/tests/tasks/uipath-fix-converted-app/ @shivendra6720
+/tests/tasks/activation/uipath-fix-converted-app.jsonl @shivendra6720
+
 # Connector Builder skill
 /skills/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
 /tests/tasks/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh

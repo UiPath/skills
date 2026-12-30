@@ -1,0 +1,16 @@
+{"id": "uipath-fix-converted-app-001", "prompt": "Fix the items listed in conversion-report.json for this converted app", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-002", "prompt": "This coded app was converted from a low-code UiPath Apps app. Fix what the conversion report says did not convert", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-003", "prompt": "Work through the conversion report of my converted app and record what you fix in conversion-fixes.json", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-004", "prompt": "The converted app has notConvertedValue markers in src/pages. Implement them from the VB in the report", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-005", "prompt": "Finish the conversion of my .uiapp: the report lists 6 expressions that did not convert", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-006", "prompt": "My app was converted from a Studio Web Solution app and src/workflows.ts throws 'was not converted' for an InvokeCode activity. Port it", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-007", "prompt": "The Save button did the right thing in the low-code app, but in the converted coded app it does nothing", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-008", "prompt": "Here is a screenshot of the original low-code app and one of the converted app. The heading looks different, fix it", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-009", "prompt": "After converting my UiPath app to a coded app the grid shows No data where the original shows rows", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-010", "prompt": "Fix with Autopilot: the items in source/conversion-report.json", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-011", "prompt": "The conversion report has a workflow-activity-unconverted issue for MainPage_Save_click. Implement that handler", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-012", "prompt": "Rewrite the Custom HTML control of my converted app as a React component, the report lists it as custom-html-verbatim", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-013", "prompt": "The Validation Station in the app I converted from low-code shows 'could not load document'", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-014", "prompt": "The converted app shows a date as 'Sun Mar 01 2026 00:00:00 GMT' where the low-code app showed 03/01/2026", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-015", "prompt": "Which items of the conversion report are still open? Fix the ones the converter is to blame for", "expected_skill": "uipath-fix-converted-app"}
+{"id": "uipath-fix-converted-app-016", "prompt": "I ran the UiPath converter on my low-code app. The build of the generated React project fails, fix it and log it for the converter team", "expected_skill": "uipath-fix-converted-app"}

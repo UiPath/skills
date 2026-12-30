@@ -1,0 +1,80 @@
+{
+  "app": "Orders",
+  "generatedFrom": "Orders.uis",
+  "source": {
+    "kind": "ub",
+    "name": "Orders"
+  },
+  "runId": "orders-run-01",
+  "outcome": "cannot-run",
+  "expressions": {
+    "referenced": 9,
+    "converted": 7
+  },
+  "workflows": {
+    "total": 2,
+    "converted": 0,
+    "partial": 2,
+    "blocked": 0,
+    "byWorkflow": [
+      {
+        "path": "Orders/WorkflowFiles/MainPage_MainPage_load.xaml",
+        "handler": "MainPage_MainPage_load",
+        "gaps": 1
+      },
+      {
+        "path": "Orders/WorkflowFiles/MainPage_Save_click.xaml",
+        "handler": "MainPage_Save_click",
+        "gaps": 2
+      }
+    ]
+  },
+  "issues": [
+    {
+      "id": "d0d0aa000001",
+      "code": "workflow-activity-unconverted",
+      "blame": "converter",
+      "where": "MainPage_Save_click.xaml",
+      "handler": "MainPage_Save_click",
+      "activity": "MultipleAssign",
+      "location": "Save.MultipleAssign_1",
+      "scope": "workflow",
+      "message": "MultipleAssign was not converted. It assigns AppVariable.OrderTotal = AppVariable.Quantity * AppVariable.UnitPrice, then AppVariable.Status = \"Ready\"."
+    },
+    {
+      "id": "d0d0aa000002",
+      "code": "workflow-activity-degraded",
+      "blame": "converter",
+      "where": "MainPage_MainPage_load.xaml",
+      "handler": "MainPage_MainPage_load",
+      "activity": "LogMessage",
+      "location": "Load.LogMessage_1",
+      "scope": "workflow",
+      "causedBy": "Message",
+      "vb": "\"Loaded \" & AppVariable.Orders.Count & \" orders\"",
+      "message": "The Message of Log Message did not convert; the handler logs a marker and runs on."
+    },
+    {
+      "id": "d0d0aa000003",
+      "code": "workflow-activity-unconverted",
+      "blame": "by-design",
+      "where": "MainPage_Save_click.xaml",
+      "handler": "MainPage_Save_click",
+      "activity": "SendInterimResult",
+      "location": "Save.SendInterimResult_1",
+      "scope": "workflow",
+      "message": "SendInterimResult was not converted: a coded app has no robot job to send an interim result from.",
+      "remedy": "Remove the activity from the workflow in Studio Web, or have the app start a process that does the robot step."
+    },
+    {
+      "id": "d0d0aa000004",
+      "code": "expression-unbound",
+      "blame": "source-app",
+      "where": "MainPage",
+      "location": "Footer.text",
+      "scope": "expression",
+      "vb": "MissingLabel.Text",
+      "message": "'MissingLabel' is not declared: the app names a control it does not have"
+    }
+  ]
+}

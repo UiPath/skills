@@ -1,0 +1,37 @@
+{
+  "app": "Shop",
+  "generatedFrom": "Shop.uiapp",
+  "source": {
+    "kind": "vb",
+    "name": "Shop"
+  },
+  "runId": "shop-run-01",
+  "outcome": "converted-with-gaps",
+  "expressions": {
+    "referenced": 3,
+    "converted": 1
+  },
+  "issues": [
+    {
+      "id": "c0ffee000001",
+      "code": "rule-expression-unconverted",
+      "blame": "converter",
+      "where": "Home",
+      "location": "Recalculate.click",
+      "scope": "rule",
+      "method": "vb-set-value",
+      "vb": "Quantity * UnitPrice",
+      "message": "The value of the Set Value rule on Total did not convert: Quantity * UnitPrice"
+    },
+    {
+      "id": "c0ffee000002",
+      "code": "expression-unbound",
+      "blame": "source-app",
+      "where": "Home",
+      "location": "Footer.text",
+      "scope": "expression",
+      "vb": "MissingLabel.Text",
+      "message": "'MissingLabel' is not declared: the app names a control it does not have"
+    }
+  ]
+}

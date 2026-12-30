@@ -51,6 +51,7 @@ The repository ships skills covering authoring, platform operations, and diagnos
 | **uipath-maestro-bpmn** | Maestro BPMN process orchestration (`<Name>.bpmn.ts` → `.bpmn`) — author with the TypeScript builder SDK, compile, validate, package, operate, diagnose; edit existing processes by decompiling them. |
 | **uipath-maestro-case** | Case Management (`<Name>.case.ts` → `caseplan.case`) — author with the TypeScript builder SDK, compile, validate; edit existing plans by decompiling them. |
 | **uipath-coded-apps** | Coded Web Apps and Coded Action Apps — scaffold, build, debug, pack, publish, deploy via `uip codedapp`. |
+| **uipath-fix-converted-app** | Coded apps converted from low-code UiPath Apps — fix what `conversion-report.json` lists, record it in `conversion-fixes.json`, and fix bugs and look-and-feel differences found afterwards. |
 | **uipath-api-workflow** | API Workflow JSON DSL — author, run, package, publish; HTTP and Integration Service connector activities. |
 | **uipath-human-in-the-loop** | Human task authoring and operations — design approval gates, escalations, and validation forms in Flow, Maestro, or coded agents; list, assign, complete, and reassign the resulting Action Center tasks. |
 | **uipath-ixp** | Document Understanding (IXP) — project setup, labeling, prediction review, prompt improvement, model publishing. |
@@ -100,6 +101,7 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 | `uipath-documents` | Preview |
 | `uipath-extension` | Preview |
 | `uipath-feedback` | Stable |
+| `uipath-fix-converted-app` | Preview |
 | `uipath-functions` | Preview |
 | `uipath-genome` | Preview |
 | `uipath-governance` | Preview |
