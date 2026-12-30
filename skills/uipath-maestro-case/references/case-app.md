@@ -144,7 +144,7 @@ legacy app.
   Descriptions: at most 500 characters. `case check` reports both.
 - `CASE_APP_ROLES_IGNORED`: roles without `.caseAppVersion('modern')`. Add
   the version, or drop the roles when the legacy app is stated.
-- `View...Insights` permissions need `uip` 1.209.0+: an older one deploys the role
+- `View...Insights` permissions need `uip` 1.211.0+: an older one deploys the role
   without them. Check `uip --version`; when older, report it.
 <!--skill-flavor:case-app-sdk-floor:start-->
 - `aiSummary` needs SDK 6.74.10+. Type or compile error on `aiSummary`: run
