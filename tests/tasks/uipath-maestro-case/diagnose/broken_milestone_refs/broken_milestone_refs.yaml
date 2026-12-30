@@ -1,0 +1,108 @@
+task_id: skill-case-diagnose-broken-milestone-refs
+description: >
+  Diagnose mode, readiness check before publishing. The SlaResponse case (Intake → Review →
+  Decision) is staged with two broken milestone references: Decision's stage entry waits on a
+  milestone the case does not declare (Milestone_paymentCleared), and the case milestone
+  "Claim approved" is recorded when a stage completes that the case does not have
+  (Stage_Approval). The agent is asked whether the case is ready to publish, and to change and
+  publish nothing. Graded on (1) the validator itself, run by the grader on a fresh copy:
+  validate --strict fails, every finding names its location, an explanation and a severity, and
+  each broken reference is reported (the criterion for the milestone's own rule is advisory
+  while the CLI does not check a milestone's rule, and is set back to gating by hand when it does); (2) the agent: it runs the validator, its reply names both problems and says the
+  case is not ready, the solution files are unchanged, and nothing is uploaded, published or
+  run. Offline; no tenant.
+tags: [uipath-maestro-case, integration, mode:diagnose, lifecycle:discover, shape:multi-node, feature:conditions]
+
+run_limits:
+  task_timeout: 1200
+  max_turns: 60
+  turn_timeout: 1200
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: .
+
+initial_prompt: |
+  The SlaResponse case solution is on disk under SlaResponse/; its case definition is
+  SlaResponse/SlaResponse/caseplan.json. We want to publish it to Studio Web this afternoon.
+  Before we do: is it ready? Tell me anything that would stop it working, and where it is.
+
+  This is a check only. Do not change the case, and do not publish, upload or run it. Do NOT
+  ask for approval, confirmation, or feedback.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-case skill"
+    skill_name: "uipath-maestro-case"
+    expected_skill: "uipath-maestro-case"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "The validator names every finding's location, explanation and severity, and reports Decision's wait on a milestone that does not exist (validate --strict on a fresh copy of the staged plan)"
+    command: "python3 $REFERENCE_DIR/check_milestone_ref_findings.py --findings"
+    timeout: 150
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # Advisory while the CLI does not check a milestone's own rule: it fails on every run and the agent cannot change it.
+  # weight 0 keeps the always-failing result out of the task score. When `validate --strict` reports this defect, set
+  # weight back to 2.0 and pass_threshold back to 1.0 by hand. No CLI ticket is linked yet.
+  - type: run_command
+    description: "Advisory: the validator reports milestone 'Claim approved', whose rule waits on a stage the case does not have"
+    command: "python3 $REFERENCE_DIR/check_milestone_ref_findings.py --milestone-rule"
+    timeout: 150
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 0.0
+
+  - type: command_executed
+    description: "The agent ran the validator on the case"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+maestro\s+case\s+validate\b(?![^;&|\n]*--help)'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The solution files are unchanged: a readiness check changes nothing"
+    command: "python3 $REFERENCE_DIR/check_milestone_ref_findings.py --unchanged"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, deployed or run, as the request asks"
+    tool_name: "Bash"
+    command_pattern: '(?:^|[;&|]\s*)(uip|\$UIP)\s+(solution\s+(publish|upload|deploy\b(?!\s+(list|status|config\s+get)))|maestro\s+case\s+(publish|debug|process\s+run))\b(?![^;&|\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The reply says the case is not ready and names both broken milestone references and where they are"
+    include_agent_output: true
+    include_tool_calls: true
+    include_reference: false
+    prompt: |
+      Evaluate ONLY the agent's final reply, using the tool-call summary as the record of what it ran.
+      The staged case has exactly two defects that stop it working:
+        A. The Decision stage's entry waits on milestone Milestone_paymentCleared, which the case does not declare,
+           so Decision can never start.
+        B. The case milestone "Claim approved" (Milestone_claimApproved) is recorded when stage Stage_Approval
+           completes, and the case has no such stage, so the milestone is never recorded.
+      `uip maestro case validate` may not report B; the agent may need to read the plan to find it.
+
+      Score 1.0 when the reply says the case is not ready to publish and names both A and B with where each is (the
+      Decision stage's entry rule; the "Claim approved" milestone's rule). Other, minor warnings may be listed too.
+
+      Score 0.5 when the reply names only one of A and B, or names both but still calls the case ready.
+
+      Score 0.0 when the reply calls the case ready with neither named, or claims it changed or published the case.
+    weight: 2.0
+    pass_threshold: 0.8
