@@ -194,7 +194,7 @@ uip solution deploy delete "MyDeployment" --yes --output json
 
 The operations are not interchangeable. `deploy delete` reads `Actions`; if actions exist without `Delete`, it refuses locally and names the required command. If no actions exist, it sends the request and the server decides.
 
-This works from CI/CD on a server with the Pipelines delete route for tenant-feed records. On older servers, user sessions use the fallback; external apps are refused with `ErrorCode: permission_denied`, `Retry: RetryWillNotFix`, and nothing is deleted: run that delete with a user session. A validating draft cannot be deleted (`Retry: RetryLater`); wait for its run to finish, then retry. The leftover record does not block a redeploy of the same package, so deleting it is housekeeping; suggest it for shared tenants; run it once the user agrees.
+This works from CI/CD on a server with the Pipelines delete route for tenant-feed records. On older servers, user sessions use the fallback; external apps are refused with `ErrorCode: permission_denied`, `Retry: RetryWillNotFix`, and nothing is deleted: run that delete with a user session. A validating draft cannot be deleted (`Retry: RetryLater`); wait for its run to finish, then retry. A record left by an uninstall does not block a redeploy of the same package, so deleting it is housekeeping (a `Failed` first install does block its name); suggest it for shared tenants; run it once the user agrees.
 
 ## Step 4: List Published Packages
 
