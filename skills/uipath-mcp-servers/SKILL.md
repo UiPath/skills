@@ -21,7 +21,7 @@ Agent Gateway is Orchestrator's hub for MCP servers and A2A agents: [about](http
 
 **Tools — `uip agenthub mcp-tools`:**
 
-- Bind Orchestrator processes, agents, agentic processes or API workflows as tools on a `uipath` server; edit or remove those tools.
+- Bind Orchestrator processes, agents, agentic processes, API workflows or coded functions as tools on a `uipath` server; edit or remove those tools.
 - Add or remove tools on a `platform` server.
 - List or get the tools of any server.
 
@@ -61,7 +61,7 @@ Find folders with `uip or folders list --output json`; use `Key` as `--folder-ke
 - `uip agenthub mcp create <TYPE> --print-schema --output json` shows create fields by type and needs no login/folder. `uip agenthub mcp template <TYPE> --output json` prints a create `--file` skeleton; edit the values and send it as it is.
 - `uip agenthub mcp update <SLUG> --folder-path <FOLDER_PATH> --print-schema --output json` shows update fields, reads the server, and needs login, folder, and exact slug. Omitted-field behavior is in the [payload table](references/updating-servers-guide.md#what-a-payload-keeps-or-clears).
 - Get platform names with `uip agenthub platform-services list` and `uip agenthub platform-tools list`; follow [`platform` steps](#server-types).
-- `uip agenthub mcp-tools candidates --category <CATEGORY> --output json` lists Orchestrator resources for `uipath`; `<CATEGORY>` is `automation | agent | agentic-process | api-workflow | function` (`function`: coded functions, Python and JS/TS; when `candidates` refuses it, take the `Key` from `uip or processes list --folder-path <RESOURCE_FOLDER_PATH> --output json` as `<RESOURCE_ID>`, since `create-resource --category function --target-identifier` works on those CLI versions too), and `--category` exists only for `uipath` `candidates`, `create-resource`, and `create-raw`.
+- `uip agenthub mcp-tools candidates --category <CATEGORY> --output json` lists Orchestrator resources for `uipath`; `<CATEGORY>` is `automation | agent | agentic-process | api-workflow | function` (`function`: coded functions, Python and JS/TS), and `--category` exists only for `uipath` `candidates`, `create-resource`, and `create-raw`.
 - `uip agenthub mcp get <SLUG> --folder-path <FOLDER_PATH> --output json` gives `McpUrl`. For a named server, find `Slug` by `Name` in `mcp list`, then get and list tools (Rule 5).
 - `mcp get`/`mcp list` numeric `Type`: 0 `uipath`, 1 `command`, 2 `coded`, 3 `selfhosted`, 4 `remote`, 6 `platform`, 7 `swagger`; `Status` 1 connected and 0 disconnected. Tool `Type` uses different numbers. Null fields are omitted; absent `ConnectionId` means no Integration Service connection. Swagger `mcp get` prints `SwaggerUrl` unless inline; unreadable specs warn on stderr as `[WARN] Could not read the spec URL …` and still show the server.
 - `--output-filter <JMESPATH>` uses printed keys: PascalCase (`Items[].Slug`) except camelCase on templates/`--print-schema` (`uri`), retaining that casing; it cannot create payload keys. `mcp list`/`mcp-tools list` filter only the current page (default `--limit 50`); use `--limit 1000` and verify `Total == Count`. Filtered `platform-services list`/`platform-tools list` require `--limit`.
