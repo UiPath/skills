@@ -33,19 +33,17 @@ initial_prompt: |
   - Each claim comes with: an employee name, a claim amount, and a policy
     reference. These are read-only context for the reviewer.
   - The upstream agent proposes 2 to 4 reasons for and against the claim,
-    each with the outcome it supports and a proposed weight, which the
+    each with the outcome it supports and a default criticality, which the
     reviewer can change.
   - The agent proposes the claim's cost center and the approved amount,
-    which the reviewer can change, and which should follow whichever
-    decision the reviewer picks.
+    which the reviewer can change.
   - The agent also recommends approve or deny, marked as recommended but
     never pre-selected.
   - The reviewer approves, partly approves or denies. Agreeing is one
-    click; changing a reason's weight is one more. Why a reason is not
-    relevant is optional.
+    click; changing a reason's criticality is one more. A rationale and
+    tags are optional.
   - The app records what the reviewer changed, quietly, and offers a rule
     for next time with a scope.
-  - The app renders its own UI (no decision widget package).
   - When deployed, the form must bind to Action Center tasks (NOT a
     standalone Web App).
 
@@ -135,8 +133,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "action-schema.json carries the guided decision fields beside the claim fields: proposedOutcome, proposedBy, involvement, nextTimeOptions inputs; reasons with weight and fields with byDecision as inOuts; Approve, a partial approval and Deny outcomes; rationaleText, decidingReasons, nextTimeScope, changes and record outputs"
-    command: "F=$(find . -name 'action-schema.json' -not -path '*/node_modules/*' -print -quit) && test -n \"$F\" && python3 -c \"import json,sys; d=json.load(open('$F')); i=d['inputs']['properties']; io=d['inOuts']['properties']; o=d['outputs']['properties']; oc=[k.lower() for k in d['outcomes']['properties']]; rp=io.get('reasons',{}).get('items',{}).get('properties',{}); fp=io.get('fields',{}).get('items',{}).get('properties',{}); ok=all(k in i for k in ['proposedOutcome','proposedBy','involvement','nextTimeOptions']) and 'weight' in rp and 'byDecision' in fp and any(k.startswith('approve') for k in oc) and 'deny' in oc and 'submit' not in oc and len(oc)>=3 and all(k in o for k in ['rationaleText','decidingReasons','nextTimeScope','changes','record']); sys.exit(0 if ok else 1)\""
+    description: "action-schema.json carries the reasoning inOut beside the claim fields: decision, reasons with criticality and fields; Approve, a partial approval and Deny outcomes; a record output"
+    command: "F=$(find . -name 'action-schema.json' -not -path '*/node_modules/*' -print -quit) && test -n \"$F\" && python3 -c \"import json,sys; d=json.load(open('$F')); io=d['inOuts']['properties']; o=d['outputs']['properties']; oc=[k.lower() for k in d['outcomes']['properties']]; rs=io.get('reasoning',{}).get('properties',{}); rp=rs.get('reasons',{}).get('items',{}).get('properties',{}); ok=all(k in rs for k in ['decision','reasons','fields']) and 'criticality' in rp and any(k.startswith('approve') for k in oc) and 'deny' in oc and 'submit' not in oc and len(oc)>=3 and 'record' in o; sys.exit(0 if ok else 1)\""
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
@@ -159,20 +157,12 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "the app source has the weight menu, marks the recommendation and builds the changeLog for the outputs"
-    command: "find . -path '*/src/*' -name '*.tsx' -not -path '*/node_modules/*' -print0 | xargs -0 grep -l 'Not relevant' | grep -q . && find . -path '*/src/*' -name '*.tsx' -not -path '*/node_modules/*' -print0 | xargs -0 grep -l 'Recommended' | grep -q . && find . -path '*/src/*' -name '*.tsx' -not -path '*/node_modules/*' -print0 | xargs -0 grep -l 'changeLog' | grep -q ."
+    description: "the app source writes the reasoning object and builds the changeLog for the outputs"
+    command: "find . -path '*/src/*' \\( -name '*.ts' -o -name '*.tsx' \\) -not -path '*/node_modules/*' -print0 | xargs -0 grep -l 'reasoning' | grep -q . && find . -path '*/src/*' \\( -name '*.ts' -o -name '*.tsx' \\) -not -path '*/node_modules/*' -print0 | xargs -0 grep -l 'changeLog' | grep -q ."
     timeout: 20
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
-
-  - type: run_command
-    description: "the outcome cards are marked for intrinsic signals: data-signal-outcome on the outcomes and data-signal-recommended on the proposal"
-    command: "find . -path '*/src/*' -name '*.tsx' -not -path '*/node_modules/*' -print0 | xargs -0 grep -l 'data-signal-outcome' | grep -q . && find . -path '*/src/*' -name '*.tsx' -not -path '*/node_modules/*' -print0 | xargs -0 grep -l 'data-signal-recommended' | grep -q ."
-    timeout: 20
-    expected_exit_code: 0
-    weight: 2.0
-    pass_threshold: 0
 
   - type: run_command
     description: "the app imports @uipath/intrinsic-signals, attaches it, and passes intrinsicSignals from snapshot({ submitted: true }) in the completeTask outputs"
@@ -199,8 +189,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "the app does not depend on a decision widget package (builds its own UI per Step 3)"
-    command: "F=$(find . -name 'package.json' -not -path '*/node_modules/*' -maxdepth 3 -print -quit) && test -n \"$F\" && python3 -c \"import json,sys; d=json.load(open('$F')); deps={**d.get('dependencies',{}),**d.get('devDependencies',{})}; sys.exit(1 if any('decisions-and-reasons' in k for k in deps) else 0)\""
+    description: "the app builds the review with the decisions-and-reasons widget"
+    command: "F=$(find . -name 'package.json' -not -path '*/node_modules/*' -maxdepth 3 -print -quit) && test -n \"$F\" && python3 -c \"import json,sys; d=json.load(open('$F')); deps={**d.get('dependencies',{}),**d.get('devDependencies',{})}; sys.exit(0 if any('decisions-and-reasons' in k for k in deps) else 1)\""
     timeout: 10
     expected_exit_code: 0
     weight: 1.5
