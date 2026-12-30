@@ -11,6 +11,7 @@ A capability's own commands are not in this file. Read its guide before running 
 | Digitize | `digitize start`, `digitize get`, `digitize pages get`, `discovery digitization-engines get` | [Digitize Guide](digitize-guide.md) |
 | Extraction | `extraction start` | [Extraction Guide](extraction-guide.md) |
 | Summarize | `summarization start` | [Summarize Guide](summarize-guide.md) |
+| Summarize evals | `summarization checklist draft`, `summarization judge` | [Summarize Evals Guide](summarize-evals-guide.md) |
 
 > **Keys are PascalCase.** `Data` is the API's own JSON (`RunId`, `Result.Markdown`, `Digitization.RunId`), and so are its enum values (`Status: "Succeeded"`). Write `--output-filter` expressions against those names, e.g. `--output-filter "Result.PageCount"`. A filtered scalar prints as `Data.Value`.
 
@@ -18,7 +19,7 @@ A capability's own commands are not in this file. Read its guide before running 
 
 | Option | On | Meaning |
 |---|---|---|
-| `--folder-path <path>` | `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`, `extraction start`, `summarization start`), `discovery capabilities list` | Orchestrator folder, e.g. `"Finance/Invoices"`. Optional (SKILL.md Critical Rule 3). |
+| `--folder-path <path>` | `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`, `extraction start`, `summarization start`, `summarization checklist draft`, `summarization judge`), `discovery capabilities list` | Orchestrator folder, e.g. `"Finance/Invoices"`. Optional (SKILL.md Critical Rule 3). |
 | `--folder-key <key>` | same | Folder key (GUID), instead of `--folder-path`. Passing both is rejected. |
 | `-l, --limit <number>` / `--offset <number>` | `* list` | Row window (default 50 / 0). `Pagination` in the envelope carries `Returned`, `Limit`, `Offset`, `Total`, `HasMore`. |
 
@@ -52,7 +53,7 @@ uip documents uploads create "<FILE_PATH>" [--folder-path '<FOLDER_PATH>'] --out
 uip documents runs get "<RUN_ID>" [--folder-path '<FOLDER_PATH>'] [--wait] [--timeout <SECONDS>] --output json
 ```
 
-**`runs get`** prints the run envelope, the same shape as the start command ([Results Guide § Run envelope](results-guide.md#run-envelope)). A run is a digitize, extraction, or Summarize run, and `Data.Capability` says which: `Digitize`, `Extract`, or `Summarize`. Their `Data.Result` differs: a digitize run's holds the document's markdown and pages ([Digitize Guide § Digitize result](digitize-guide.md#digitize-result)), an extraction run's the `Output` of its schema ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)), a Summarize run's the `Summary` and its `Citations` ([Summarize Guide](summarize-guide.md)). A final run prints as it does under `--wait` (a failed run is `Result: Failure`). Pass the folder the run was started in; another folder answers `run-not-found`. `--wait` and `--timeout` work as on the start command (SKILL.md Critical Rules 5 and 6).
+**`runs get`** prints the run envelope, the same shape as the start command ([Results Guide § Run envelope](results-guide.md#run-envelope)). A run is a digitize, extraction, Summarize, judge, or checklist-drafting run, and `Data.Capability` says which: `Digitize`, `Extract`, `Summarize`, `JudgeSummary`, or `DraftSummaryChecklist`. Their `Data.Result` differs: a digitize run's holds the document's markdown and pages ([Digitize Guide § Digitize result](digitize-guide.md#digitize-result)), an extraction run's the `Output` of its schema ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)), a Summarize run's the `Summary` and its `Citations` ([Summarize Guide](summarize-guide.md)), and a judge or drafting run's the judgement or the checklist ([Summarize Evals Guide](summarize-evals-guide.md)). A final run prints as it does under `--wait` (a failed run is `Result: Failure`). Pass the folder the run was started in; another folder answers `run-not-found`. `--wait` and `--timeout` work as on the start command (SKILL.md Critical Rules 5 and 6).
 
 ## Exit codes
 

@@ -1,0 +1,8 @@
+{
+  "keyFacts": [
+    { "id": "f1", "text": "The invoice bills Northwind Traders.", "importance": "mustHave" },
+    { "id": "f2", "text": "The total due is 1,250.00 EUR.", "importance": "mustHave" }
+  ],
+  "forbiddenClaims": [{ "id": "x1", "text": "The invoice is overdue." }],
+  "rubric": [{ "id": "r1", "text": "Names who is billed.", "kind": "must" }]
+}
