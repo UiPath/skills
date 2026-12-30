@@ -102,14 +102,14 @@ The rest of this skill assumes the designer has a solution open at `/solution`. 
   ```
 
   Pass the `--location` that `list` gives the solution. The solution stays where it is and you stay on the homepage. How many solutions one request may pin or unpin is in Autopilot's homepage instructions. When `pin` answers `limit-reached`, the pinned shelf is full: tell the user what is pinned (the result lists it) and unpin only a solution they name, then pin again; never unpin one on your own. A pinned project can only be unpinned by the user, on the homepage. `already-pinned` and `not-pinned` succeed (exit 0) but mean nothing changed; say so.
-- **To duplicate, copy or clone one of the user's solutions, find its id with `uip solution list`, then run the command once and report the copy's name:**
+- **To duplicate, copy or clone one of the user's solutions, find its id with `uip solution list`, then run the command once per solution and report each copy's name:**
 
   ```bash
   uip solution duplicate <solution-id> --location <local|cloud> --output json
   ```
 
   Pass the `--location` that `list` gives the solution. For a Local solution, the user must click "Select folder" in Studio Web and choose a destination. Studio Web names the copy: when the user gave a name for it, say that it cannot be chosen here and report the name the copy got. You stay on the homepage; open the copy only when the request asks for it, with `uip solution open` as a second command, passing the `id` and `location` that `duplicate` returned. How many solutions one request may duplicate is in Autopilot's homepage instructions. Never run `duplicate` again on your own after `in-progress`, `unconfirmed`, a timeout or an interruption: the copy may still finish, and `list` does not show an unfinished copy. A Git repository URL is not a solution to duplicate: point the user to **Clone solution** in Studio Web.
-- **To move, upload, save or copy a solution to the cloud or to the user's Local workspace, find its id with `uip solution list`, then run the command once and report the saved solution's name:**
+- **To move, upload, save or copy a solution to the cloud or to the user's Local workspace, find its id with `uip solution list`, then run the command once per solution and report each saved solution's name:**
 
   ```bash
   uip solution save <solution-id> --to <cloud|local> --location <local|cloud> --output json
