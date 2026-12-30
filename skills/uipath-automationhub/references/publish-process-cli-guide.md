@@ -205,20 +205,23 @@ Both verification reads are independent — run them in **one shell invocation**
 
 ```bash
 uip ah documents list $PROCESS_ID --output json
-uip ah automations get $PROCESS_ID --all-fields --output json   # read process_slug from Data
+uip ah automations get $PROCESS_ID --all-fields --output json   # read ProcessSlug from Data
 ```
 
 Every attached document id must appear in the documents list (file-backed ones with a `FileId`). Missing → report it failed; never claim an attach you didn't see in this list.
 
-**Check the process landed in the intended flow:** the `--all-fields` record's `process_submission_type` must match the flow type you chose in Step 2 (`business-process` = `8`; mapping in [`api-endpoints.md`](api-endpoints.md) → **Idea flow types**). A Business Process that came back as `1`/`2` (Employee-/CoE-driven idea) is a known failure mode — the agent picked the flow by name instead of by type, which Step 2 now prevents at the source; this check is the backstop. **Don't re-create it**; tell the user and fix it with [`change-idea-flow-cli-guide.md`](change-idea-flow-cli-guide.md). The payload was built from the wrong flow's schema, so after the move re-fetch the schema for the process (`uip ah automations schema get $PROCESS_ID --destination ./ah-schema-moved.json --output json`; its `user_inputs` holds the current answers) and check the required questions are answered: answer the missing ones from the source with `automations update`, or tell the user which are still empty. Only then report the corrected flow.
+**Check the process landed in the intended flow:** the `--all-fields` record's `ProcessSubmissionType` must match the flow type you chose in Step 2 (`business-process` = `8`; mapping in [`api-endpoints.md`](api-endpoints.md) → **Idea flow types**). A Business Process that came back as `1`/`2` (Employee-/CoE-driven idea) is a known failure mode — the agent picked the flow by name instead of by type, which Step 2 now prevents at the source; this check is the backstop. **Don't re-create it**; tell the user and fix it with [`change-idea-flow-cli-guide.md`](change-idea-flow-cli-guide.md). The payload was built from the wrong flow's schema, so after the move re-fetch the schema for the process (`uip ah automations schema get $PROCESS_ID --destination ./ah-schema-moved.json --output json`; its `user_inputs` holds the current answers) and check the required questions are answered: answer the missing ones from the source with `automations update`, or tell the user which are still empty. Only then report the corrected flow.
+
+**Report the record's stage, never "published".** The create only submits the process. Take the stage from `PhaseStatusKey` in the `--all-fields` record (`DOCUMENTATION_NOT_STARTED` → Documentation, Not Started), not from `IsPublished`: it can be `0` for a process already in production.
 
 If an answer differs from what the user saw or approved (an application substituted after a failed create, a required question answered just to pass validation), list it in the report so they can correct it in AH.
 
-The report **MUST end with both View deep links** — the URL segment is `process_slug` from the `--all-fields` record.
+The report **MUST end with both View deep links** — the URL segment is `ProcessSlug` from the `--all-fields` record.
 
 ```
-Published to Automation Hub:
+Submitted to Automation Hub:
   Process: <name>  (process_id: <id>)
+  Stage: <phase and status, e.g. Documentation, Not Started>
   Documents: PDD ✓ (doc 12, file 42), SDD ✓ (doc 13, file 43)
   Changed after a failed create: <only when something was: what, and why>
   View process:   {Data.Tenant.Url}/automation-profile/{process_slug}

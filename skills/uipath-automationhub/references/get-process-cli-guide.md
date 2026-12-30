@@ -21,7 +21,7 @@ uip ah automations get $PROCESS_ID --output json
 
 If the command fails with `Instructions` about AH **not being provisioned** on the tenant, or about the tenant having **no AH record yet**, report the message for the matching case, verbatim, from [`cli-commands.md`](cli-commands.md) → **Automation Hub not available on this tenant**, and stop.
 
-`Data` is the projected record (`Id`, `Name`, `Phase`, `PhaseStatus`, `Tags`, …). Add `--all-fields` only when you need the raw record (e.g. `process_slug` for the deep link). `Failure` with not-found → no such process; auth error → `uip login`.
+`Data` is the projected record (`Id`, `Name`, `Phase`, `PhaseStatus`, `Tags`, …). Add `--all-fields` only when you need the full record (e.g. `ProcessSlug` for the deep link). `Failure` with not-found → no such process; auth error → `uip login`.
 
 ## Step 3: Fetch the documents
 
@@ -57,4 +57,4 @@ Documents:
   - SDD  (document_id 13, embed_link — link only)
 ```
 
-`process_slug` comes from `automations get --all-fields`; the base from `uip ah auth-info get` → `Data.Tenant.Url`, which is **already the full AH tenant base** (`…/{org}/{tenant}/automationhub_`) — append only `/automation-profile/{process_slug}` (+ `/documentation`), never re-append org/tenant segments. Offer the raw JSON, downloads, or components (`uip ah components list --automation-id <id>`) if relevant.
+`{process_slug}` is `ProcessSlug` from `automations get --all-fields`; the base from `uip ah auth-info get` → `Data.Tenant.Url`, which is **already the full AH tenant base** (`…/{org}/{tenant}/automationhub_`) — append only `/automation-profile/{process_slug}` (+ `/documentation`), never re-append org/tenant segments. Offer the raw JSON, downloads, or components (`uip ah components list --automation-id <id>`) if relevant.
