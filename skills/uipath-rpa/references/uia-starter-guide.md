@@ -24,7 +24,7 @@ For dialog or form automation, or UI tests from manual steps, defer authoring pr
 5. Capture screen by screen with the create target procedure and screen advancement (package guide § Multi-Step UI Flows); author only at screen boundaries, never between calls within a screen.
 6. Integrate the already-dispatched context discovery (never a second spawn), read the mode authoring guide as the core guide's § Documentation says, author and validate. Coded: validate once to regenerate `ObjectRepository.cs`, read it, and reference every target as `Descriptors.<App>.<Screen>.<Element>` with the member names that file holds, never capture OR names, and never author against string target names while it is absent.
 
-Skip this path when the task has no UI surface (data transforms, IS connector calls, headless file or email automation), and when it has one but no live app to capture against (app not installed, no GUI, capture deferred to a developer): use the Placeholder-Selector Stub Pattern then, or, in a migration, the source's recorded targets. Window Baseline does not prove an app or GUI exists; verify separately or ask.
+Skip this path when the task has no UI surface (data transforms, IS connector calls, headless file or email automation). When it has one but no live app to capture against, use the source's recorded targets in a migration; otherwise use the Placeholder-Selector Stub Pattern, only on the evidence in [uia-policies-catalog.md § When to stub](uia-policies-catalog.md#when-to-stub).
 
 ---
 
