@@ -117,6 +117,8 @@ roles: what each group of people may see and do in the case.
   Descriptions: at most 500 characters. `case check` reports both.
 - `CASE_APP_ROLES_IGNORED`: roles without `.caseAppVersion('v2')`. Add the
   version, or drop the roles when V2 was not asked for.
+- `View...Insights` permissions need `uip` 1.209.0+: an older one deploys the role
+  without them. Check `uip --version`; when older, report it.
 <!--skill-flavor:case-app-sdk-floor:start-->
 - `aiSummary` needs SDK 6.74.10+. Type or compile error on `aiSummary`: run
   `npm install -g @uipath/maestro-builder-sdk@latest`, then compile again.
