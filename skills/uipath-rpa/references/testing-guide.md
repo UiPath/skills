@@ -175,7 +175,7 @@ uip rpa test-data add-variation --test-case-path "TestProcessInvoice.cs" --data-
 > **Prerequisite:** Use the **uipath-platform** skill to discover queue details (name, ID, folder) before calling this command.
 
 ```bash
-uip rpa test-data add-queue --test-case-path "<TEST_CASE_FILE>" --queue-name "<QUEUE_NAME>" --folder-path "<FOLDER>" --queue-id <ID> --project-dir "<PROJECT_DIR>" --output json
+uip rpa test-data add-queue --test-case-path "<TEST_CASE_FILE>" --queue-name '<QUEUE_NAME>' --folder-path '<FOLDER>' --queue-id <ID> --project-dir "<PROJECT_DIR>" --output json
 ```
 
 | Parameter | Required | Description |
@@ -200,7 +200,7 @@ Every record matching the test case's filter is one variation: Test Manager runs
 
 > **Prerequisites:**
 > 1. **Discover / verify entities** — run `uip rpa data-fabric-entities list --project-dir "<PROJECT_DIR>" --output json` to see what is installed and what is available in the connected tenant. (Alternatively, the `uipath-platform` skill can discover entities directly in Orchestrator.)
-> 2. **Install the target entity into the project** if not already installed — `uip rpa data-fabric-entities install --add "<ENTITY_NAME>" --project-dir "<PROJECT_DIR>" --output json`. The test case uses the entity's generated type. See [cli-reference.md § Data Fabric Entities](cli-reference.md#commands----data-fabric-entities).
+> 2. **Install the target entity into the project** if not already installed — `uip rpa data-fabric-entities install --add '<ENTITY_NAME>' --project-dir "<PROJECT_DIR>" --output json`. The test case uses the entity's generated type. See [cli-reference.md § Data Fabric Entities](cli-reference.md#commands----data-fabric-entities).
 
 Write the binding as the four files below. Do not use `uip rpa test-data add-entity`: it runs only in Studio Desktop, takes no filter, leaves the argument and the `project.json` entry unsaved in the open designer, and writes the entity's first record (user names and emails included) as the argument's default.
 

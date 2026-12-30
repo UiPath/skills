@@ -29,12 +29,12 @@ Boundaries:
 
 ```bash
 uip rpa init \
-  --name "<LIBRARY_NAME>" \
-  --location "<PARENT_DIR>" \
+  --name '<LIBRARY_NAME>' \
+  --location '<PARENT_DIR>' \
   --template-id "LibraryProcessTemplate" \
   --expression-language <VisualBasic|CSharp> \
   --target-framework <Windows|Portable> \
-  --description "<DESCRIPTION>" \
+  --description '<DESCRIPTION>' \
   --output json
 ```
 
@@ -164,7 +164,7 @@ Each public workflow is an API surface. Apply every rule:
 
 ```bash
 uip rpa pack "<PROJECT_DIR>" "<OUTPUT_DIR>" --output json
-uip rpa publish "<OUTPUT_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg" --output json
+uip rpa publish '<OUTPUT_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg' --output json
 ```
 
 - `publish` reads the package's type and sends a library to the tenant **Libraries feed** (`Data.Feed`: `Orchestrator Tenant Libraries Feed`), not the processes feed a process goes to. Other destinations, refusals and the duplicate-version error: [cli-reference.md § Pack & Publish to Orchestrator](cli-reference.md#pack--publish-to-orchestrator).
@@ -172,7 +172,7 @@ uip rpa publish "<OUTPUT_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg" --output json
 - Verify the publish:
 
 ```bash
-uip or libraries list --search "<LIBRARY_NAME>" --output json
+uip or libraries list --search '<LIBRARY_NAME>' --output json
 ```
 
 Returns the library with `Key` = `<PackageId>:<Version>` and `ProjectType: "ProcessLibrary"`.
@@ -185,8 +185,8 @@ Returns the library with `Key` = `<PackageId>:<Version>` and `ProjectType: "Proc
 4. **Author against the library in consumer XAML.** Once the library is installed, `activities find` returns its public workflows and `activities get-default-xaml` returns each one's element with its arguments as properties, without their types or directions — read those from the package itself:
 
 ```bash
-uip or libraries download "<PackageId>:<Version>" --destination "<LOCAL_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg" --output json
-uip rpa packages inspect --nupkg-path "<LOCAL_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg" --output json
+uip or libraries download "<PackageId>:<Version>" --destination '<LOCAL_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg' --output json
+uip rpa packages inspect --nupkg-path '<LOCAL_DIR>/<LIBRARY_NAME>.<VERSION>.nupkg' --output json
 ```
 
 Declare the namespace and use each public workflow as an element — property names = the library's argument names:

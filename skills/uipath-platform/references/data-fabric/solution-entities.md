@@ -62,12 +62,12 @@ All are filesystem-only. Run them from the solution directory.
 <!--skill-flavor:local-commands-context:end-->
 
 ```bash
-uip df entities create   <Name> --local [--project-name <project>]
+uip df entities create   '<Name>' --local [--project-name <project>]
 uip df entities list            --local [--project-name <project>]
-uip df entities get      <Name> --local [--project-name <project>]
-uip df entities update   <Name> --local [--project-name <project>] --body '<json>'
-uip df entities validate [<Name>] --local [--project-name <project>]
-uip df entities delete   <Name> --local [--project-name <project>] --yes [--force]
+uip df entities get      '<Name>' --local [--project-name <project>]
+uip df entities update   '<Name>' --local [--project-name <project>] --body '<json>'
+uip df entities validate ['<Name>'] --local [--project-name <project>]
+uip df entities delete   '<Name>' --local [--project-name <project>] --yes [--force]
 ```
 
 `validate` is local-only — it has no tenant counterpart (the server is the

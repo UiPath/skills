@@ -76,7 +76,8 @@ export function packTemplate(projectDir) {
   emit('TEMPLATE_PACKED', {
     sourceDir: srcOut,
     files: readdirSync(srcOut),
-    packCommand: `uip codedapp pack dist -n "${state.app?.name ?? '<APP_NAME>'}" --version "${state.app?.semver ?? '1.0.0'}" --output json`,
+    // An argument list, so a name holding shell characters is never parsed by a shell.
+    packArgs: ['uip', 'codedapp', 'pack', 'dist', '-n', state.app?.name ?? '<APP_NAME>', '--version', state.app?.semver ?? '1.0.0', '--output', 'json'],
     caveat: "dist/_source/* is web-served by the platform — ship embedded source ONLY for shareable, tenant-neutral templates, never a customer's private dashboard.",
   })
 }

@@ -242,7 +242,7 @@ Never re-ask for anything the user already provided. The same pattern applies to
 Dashboards only read: use the `.Read` variant of every scope that has one.
 
 ```bash
-uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
+uip admin external-apps create 'UiPath Dashboard - <DASHBOARD_NAME>' \
   --non-confidential \
   --redirect-uri "http://localhost:25173" \
   --user-scope "OR.Assets.Read,OR.Jobs.Read,OR.Folders.Read,OR.Buckets.Read,OR.Execution.Read,OR.Tasks.Read,OR.Queues.Read,Insights,Insights.RealTimeData,Traces.Api,PIMS" \
@@ -254,7 +254,7 @@ The runtime-governance metrics (`AgentTraces.getGovernanceDecisions`/`getGoverna
 **If the command fails** (invalid scopes for this environment): retry with the minimal set:
 
 ```bash
-uip admin external-apps create "UiPath Dashboard - <DASHBOARD_NAME>" \
+uip admin external-apps create 'UiPath Dashboard - <DASHBOARD_NAME>' \
   --non-confidential \
   --redirect-uri "http://localhost:25173" \
   --user-scope "OR.Assets.Read,OR.Jobs.Read,OR.Folders.Read,OR.Buckets.Read,OR.Execution.Read,OR.Tasks.Read,OR.Queues.Read,PIMS" \
