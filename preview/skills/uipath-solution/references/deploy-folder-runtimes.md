@@ -26,8 +26,8 @@ The run is still `Result: Success` with its usual exit code. The deployment exis
 
 ```bash
 uip or machines list --output json                                   # pick a machine with slots of a type from the table row for the warned process
-uip or machines assign "<MACHINE_KEY>" --folder-path "<FOLDER_PATH>" --output json
-uip or folders runtimes --folder-path "<FOLDER_PATH>" --output json   # a row of a type from that table row now has Total > 0
+uip or machines assign "<MACHINE_KEY>" --folder-path '<FOLDER_PATH>' --output json
+uip or folders runtimes --folder-path '<FOLDER_PATH>' --output json   # a row of a type from that table row now has Total > 0
 ```
 
 `<FOLDER_PATH>` is the `Data.FolderPath` the deploy returned. Pick the machine by the table row for the process type the warning names: Unattended or serverless slots for an RPA process, test slots (TestAutomation, ServerlessTestAutomation, AppTest) or Unattended for a test case, the serverless machine for an MCP server. A **Windows** (non-portable) RPA process cannot run on serverless, yet the check counts a serverless machine as enough. For one, assign a machine with Unattended slots even when the folder already has the serverless machine. A brand-new top-level folder often already has the tenant's serverless machine, and some tenants also assign it to the solution folder the install creates, so a deploy there may correctly report nothing for a portable process.

@@ -21,7 +21,7 @@ column names (`UserError_FieldNotFound` otherwise).
 ## Prefer the sugar over hand-writing the AST
 
 ```bash
-uip pm query run <app> --group-by Open_year --metric Event_count:average --metric Case_ID:count --output table
+uip pm query run '<app>' --group-by Open_year --metric Event_count:average --metric Case_ID:count --output table
 ```
 
 `--group-by <cols>` (comma-separated names or ids) and `--metric <col:fn[:alias]>`

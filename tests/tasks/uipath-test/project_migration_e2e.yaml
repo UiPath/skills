@@ -272,7 +272,7 @@ success_criteria:
   - type: command_executed
     description: "Agent left out automation (`--exclude automation` on the export or the import, must succeed)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+tm\s+project\s+(?:export|import)\b(?:\\\n|(?!\s\||\s(?:uip|\$UIP)\s)[^\n;&])*?--exclude(?:\s+(?!-)[^\s;&|]+)*(?:\s+|=)automation\b'
+    command_pattern: '(uip|\$UIP)\s+tm\s+project\s+(?:export|import)\b(?:\\\n|(?!\s\||\s(?:uip|\$UIP)\s)[^\n;&])*?--exclude(?:\s+(?!-)[^\s;&|]+)*(?:\s+|=)["\x27]?automation\b'
     require_success: true
     min_count: 1
     weight: 1.5
