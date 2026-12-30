@@ -307,6 +307,6 @@ Proceed to [pipeline-dto-guide.md](pipeline-dto-guide.md) for field-by-field com
 | `--offset (N) must be a multiple of --limit (M)` | Client-side pagination guard. Use offsets of 0, M, 2M, … |
 | `project get` 404s / `Project <id> not found.` | Project UUID stale — re-run `connection projects` (or re-sync) and pick again |
 | `repo project-files` returns 0 rows | Wrong `--reference`, or the repo holds no automation project. Verify with `repo branches` |
-| `pipeline processes` returns 0 candidates | No process is published in the active runtime environment. Direct the user to publish one first (`uip solution publish` — see `uipath-platform`) and re-run |
+| `pipeline processes` returns 0 candidates | No process is published in the active runtime environment. Direct the user to pack, publish and deploy a Solution first (see `uipath-solution`), then re-run |
 | `Not logged in.` on any verb | `uip login` and retry once |
 | Failure naming the StudioAdmin SourceControl / CICD service | The organization lacks the service, or no runtime environment is selected. Both are fixed in the StudioAdmin UI — report to the user, do not retry |
