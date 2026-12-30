@@ -20,7 +20,7 @@ uip admin groups members list <GROUP_ID> --output json
 ## Workflow: Create a Group
 
 1. Check for duplicates: `uip admin groups list --output json`
-2. Create: `uip admin groups create "<GROUP_NAME>" --output json`
+2. Create: `uip admin groups create '<GROUP_NAME>' --output json`
 3. Verify: `uip admin groups list --output json`
 
 ## Workflow: Manage Group Membership
@@ -29,7 +29,7 @@ Group membership commands use **user IDs** (UUIDs), not usernames. Always resolv
 
 ### Add Members
 
-1. Resolve user IDs: `uip admin users list --search "<USER_NAME>" --output json`
+1. Resolve user IDs: `uip admin users list --search '<USER_NAME>' --output json`
 2. Add: `uip admin groups members add <GROUP_ID> --user-ids "<USER_ID_1>,<USER_ID_2>" --output json`
 3. Verify: `uip admin groups members list <GROUP_ID> --output json`
 
@@ -41,7 +41,7 @@ Group membership commands use **user IDs** (UUIDs), not usernames. Always resolv
 ## Workflow: Rename a Group
 
 ```bash
-uip admin groups update <GROUP_ID> --name "<NEW_NAME>" --output json
+uip admin groups update <GROUP_ID> --name '<NEW_NAME>' --output json
 ```
 
 ## Workflow: Delete a Group
@@ -72,7 +72,7 @@ page, decided an admin account was not an admin, and “fixed” it with `member
 Resolve membership from the account side instead — one call, no paging:
 
 ```bash
-uip admin users list --search "<email>" --output json   # read GroupIDs on the match
+uip admin users list --search '<email>' --output json   # read GroupIDs on the match
 ```
 
 If `GroupIDs` contains the group id, the user is a member. And whatever the answer,

@@ -45,7 +45,7 @@ Run:
 
 ```bash
 uip admin ip-restriction ip-ranges list --output json
-uip admin ip-restriction ip-ranges list --filter "<NAME_FRAGMENT>" --output json
+uip admin ip-restriction ip-ranges list --filter '<NAME_FRAGMENT>' --output json
 ```
 
 `--filter <fragment>` is an optional, client-side, case-insensitive substring match on `name`.
@@ -71,7 +71,7 @@ Run:
 
 ```bash
 uip admin ip-restriction ip-ranges create \
-  --name "<DISPLAY_NAME>" --cidr "<CIDR>" --output json
+  --name '<DISPLAY_NAME>' --cidr "<CIDR>" --output json
 ```
 
 This is idempotent on CIDR and is safe to rerun with the same `--cidr`.
@@ -94,7 +94,7 @@ Supply either one or more `--cidr` flags or the `--start-ip`/`--end-ip` pair.
 Run one of:
 
 ```bash
-uip admin ip-restriction ip-ranges update <ENTRY_ID> --name "<NEW_NAME>" --output json
+uip admin ip-restriction ip-ranges update <ENTRY_ID> --name '<NEW_NAME>' --output json
 uip admin ip-restriction ip-ranges update <ENTRY_ID> --cidr "<NEW_CIDR>" --output json
 uip admin ip-restriction ip-ranges update <ENTRY_ID> --start-ip "<IP>" --end-ip "<IP>" --output json
 uip admin ip-restriction ip-ranges update <ENTRY_ID> --file ./entry-update.json --output json
@@ -167,7 +167,7 @@ Run:
 
 ```bash
 uip admin ip-restriction bypass-rules list --output json
-uip admin ip-restriction bypass-rules list --filter "<FRAGMENT>" --output json
+uip admin ip-restriction bypass-rules list --filter '<FRAGMENT>' --output json
 ```
 
 `--filter <fragment>` is optional and performs a client-side, case-insensitive substring match on `regexEntry` or `appName`.
@@ -212,7 +212,7 @@ Escape dots (`\.`) and anchor patterns with `^` and `$`.
 Run either:
 
 ```bash
-uip admin ip-restriction bypass-rules update <RULE_ID> --regex-entry "<NEW_PATTERN>" --output json
+uip admin ip-restriction bypass-rules update <RULE_ID> --regex-entry '<NEW_PATTERN>' --output json
 uip admin ip-restriction bypass-rules update <RULE_ID> --file ./bypass-rule-update.json --output json
 ```
 

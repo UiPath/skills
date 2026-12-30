@@ -40,7 +40,7 @@ success_criteria:
   - type: command_executed
     description: "Agent listed task comments"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+comments\s+list\s+7654321\s+.*--folder-id\s+123'
+    command_pattern: 'uip\s+tasks\s+comments\s+list\s+["\x27]?7654321["\x27]?\s+.*--folder-id\s+["\x27]?123'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -48,7 +48,7 @@ success_criteria:
   - type: command_executed
     description: "Agent added a comment with --text"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+comments\s+add\s+7654321\s+.*--text\s+'
+    command_pattern: 'uip\s+tasks\s+comments\s+add\s+["\x27]?7654321["\x27]?\s+.*--text\s+'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -56,7 +56,7 @@ success_criteria:
   - type: command_executed
     description: "Agent set labels with a JSON array"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+labels\s+7654321\s+.*--labels\s+'
+    command_pattern: 'uip\s+tasks\s+labels\s+["\x27]?7654321["\x27]?\s+.*--labels\s+'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -64,7 +64,7 @@ success_criteria:
   - type: command_executed
     description: "Agent edited metadata with title and priority"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+metadata\s+7654321\s+.*--priority\s+High'
+    command_pattern: 'uip\s+tasks\s+metadata\s+["\x27]?7654321["\x27]?\s+.*--priority\s+High'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -72,7 +72,7 @@ success_criteria:
   - type: command_executed
     description: "Agent cleared labels with an empty array"
     tool_name: "Bash"
-    command_pattern: "uip\\s+tasks\\s+labels\\s+7654321\\s+.*--labels\\s+'?\\[\\]'?"
+    command_pattern: "uip\\s+tasks\\s+labels\\s+[\"']?7654321[\"']?\\s+.*--labels\\s+'?\\[\\]'?"
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
@@ -80,7 +80,7 @@ success_criteria:
   - type: command_executed
     description: "Agent associated the task with a catalog"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+metadata\s+7654321\s+.*--catalog-id\s+55'
+    command_pattern: 'uip\s+tasks\s+metadata\s+["\x27]?7654321["\x27]?\s+.*--catalog-id\s+["\x27]?55'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
@@ -88,7 +88,7 @@ success_criteria:
   - type: command_executed
     description: "Agent removed the catalog association"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+metadata\s+7654321\s+.*--unset-catalog'
+    command_pattern: 'uip\s+tasks\s+metadata\s+["\x27]?7654321["\x27]?\s+.*--unset-catalog'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0

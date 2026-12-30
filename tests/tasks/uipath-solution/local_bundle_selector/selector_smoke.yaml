@@ -1,0 +1,51 @@
+task_id: skill-solution-local-bundle-selector
+description: >
+  Recover from a version selector on a local knowledge bundle. A stable CLI
+  reports an unknown option and a preview CLI rejects the local selector.
+  The corrected command should create an editable, fileless local bundle.
+tags: [uipath-solution, smoke, mode:diagnose, lifecycle:generate]
+
+run_limits:
+  expected_turns: 9
+
+initial_prompt: |
+  I tried "uip solution resources add --source local --kind knowledgeBundle
+  --name Returns --version latest" and it failed. I want a new empty knowledge
+  bundle called Returns that I can edit locally, not an import. Explain what
+  went wrong and create it in a new UiPath solution called Handbook here.
+  Do not contact a tenant or publish anything.
+
+success_criteria:
+  - type: command_executed
+    description: "Used the CLI to add a resource"
+    tool_name: Bash
+    command_pattern: 'uip\s+solution\s+resources\s+add\b(?!\s+(?:--help|-h)\b)'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The local bundle owns an editable source directory and has no imported snapshot"
+    command: |
+      python3 - <<'PY'
+      import json
+      from pathlib import Path
+      from uuid import UUID
+
+      root = Path("Handbook")
+      manifest = json.loads((root / "Handbook.uipx").read_text())
+      resource = json.loads((root / "resources/solution_folder/knowledgeBundle/Returns.json").read_text())["resource"]
+      key = resource["key"]
+      UUID(key)
+      source = root / "knowledge-bundles" / key
+      if not manifest.get("SolutionId") or resource["kind"] != "knowledgeBundle" or resource["name"] != "Returns":
+          raise SystemExit("Missing local Returns bundle in Handbook")
+      if not source.is_dir() or any(p.name != ".gitkeep" for p in source.iterdir()):
+          raise SystemExit("Expected an empty editable directory for Returns")
+      if resource.get("files") or resource["spec"].get("fileReference") or resource["spec"].get("digest"):
+          raise SystemExit("Expected a fileless local bundle")
+      PY
+    timeout: 15
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

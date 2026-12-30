@@ -10,12 +10,13 @@ When to use coded workflows (C#), XAML workflows (low-code), Coded Source Files,
 
 Follow top-down. Stop at the first match.
 
-0. **Did the user specify a mode?** ("coded workflow", "XAML workflow", "create a .cs file", "low-code") → **Use what they asked for. Do not second-guess.**
+0. **Did the user specify a mode?** ("coded workflow", "XAML workflow", "create a .cs file", "low-code") → **Use what they asked for. Do not second-guess**, except in a project edited in Studio Web or started by a Flow, where SKILL.md's XAML-or-coded rule has them told first.
+0a. **Is the project edited in Studio Web, or a process a Flow starts?** → **XAML with VB for every step**, as SKILL.md's XAML-or-coded rule says; stop.
 1. **Check the project's existing mode.** Match it unless there is a clear reason not to:
    - **XAML-only project** → default to XAML. Only go coded if steps 3-6 below apply.
    - **Coded-only project** → default to coded. Activities (Excel, Mail, UI automation) are available via services on `CodedWorkflow`.
    - **Hybrid project** → either mode is fine; pick the one that fits the task best using steps 2-7.
-   - **New project** → **default to XAML.** "Create a workflow", "automate X", "build an automation" all mean XAML. Continue to step 2 ONLY if the user used a coded-specific phrase ("coded workflow", ".cs", "C# workflow") or named a coded-specific trigger (data models, unit tests on business logic, complex algorithmic logic). Otherwise stop here and use XAML.
+   - **New project** → XAML for each step that activities handle; "create a workflow", "automate X", "build an automation" all mean XAML. Steps 3–6 apply to each step whether or not the user named them; the root follows § Hybrid Project Patterns.
 2. **Can existing activities handle the task directly?** (read Excel, send email, move file, UI click/type, queue processing, connector calls) → **XAML.** This covers the bulk of RPA work. No coded mode needed.
 3. **Does it define data models, DTOs, enums, or custom classes?** → **Coded Source File** (plain `.cs`, no `CodedWorkflow` base). XAML cannot define types — this is the one case where going hybrid is always justified.
 4. **Does it involve complex algorithmic logic?** (5+ nested branches, LINQ aggregation, regex extraction, REST API pagination/retry, sorting/dedup/fuzzy matching) → **Coded Workflow** for that step. Standard if/else, simple loops, and connector calls are fine in XAML — only escalate when a single XAML workflow grows past ~50 activities.
@@ -59,7 +60,7 @@ Follow top-down. Stop at the first match.
 
 4. **Process orchestration** — REFramework, queue-based transaction processing, retry patterns. The XAML templates for these are battle-tested.
 
-5. **Mixed workloads** — When some steps are activity-heavy and others involve light logic. Use XAML for orchestration; extract only the genuinely complex logic into a coded workflow invoked via `Invoke Workflow File`.
+5. **Mixed workloads** — When some steps are activity-heavy and others involve light logic. Extract only the genuinely complex logic into a coded workflow; the root follows § Hybrid Project Patterns.
 
 ---
 
@@ -93,6 +94,8 @@ InvokeCode embeds C#/VB code inline in a XAML activity. It works for small snipp
 ## Hybrid Project Patterns
 
 Hybrid projects mix coded and XAML files. The `workflows` property provides strongly-typed access to **all** workflows — both `.cs` and `.xaml` — so there is no friction in cross-invocation.
+
+**Root:** XAML (Pattern 1) unless the steps pass the project's own types to each other; then a coded root (Pattern 2).
 
 ### Interop Mechanisms
 
