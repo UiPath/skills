@@ -13,7 +13,7 @@ How to author an Integration Service connector activity (HTTP Request, Gmail, Ou
 
 <!--skill-flavor:discovery-flow:start-->
 ```
-1. uip api-workflow registry resolve "<keyword>" --output json     -> candidate GUIDs
+1. uip api-workflow registry resolve '<keyword>' --output json     -> candidate GUIDs
 2. (IntSvc only) use read-only uip is list/describe/ping commands -> connector, resource, and healthy connection data
 3. uip api-workflow registry stub <activity-type-id> [...] --output json -> ready-to-paste activity
 4. Insert Data.Activity into /solution/<projectName>/Workflow.json; fill required fields and replace placeholders.

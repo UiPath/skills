@@ -24,12 +24,12 @@ Determine which area the symptom belongs to based on user description:
 Before any deeper investigation, resolve the named user/app/robot to its ID:
 
 ```bash
-uip admin users list --search "<USER_EMAIL_OR_NAME>" --output json
+uip admin users list --search '<USER_EMAIL_OR_NAME>' --output json
 ```
 
 For robot accounts:
 ```bash
-uip admin robot-accounts list --search "<ROBOT_NAME>" --output json
+uip admin robot-accounts list --search '<ROBOT_NAME>' --output json
 ```
 
 For external apps:
@@ -115,7 +115,7 @@ uip admin tenants services list --tenant-id "<TENANT_ID>" --output json
 
 Compare actual config against expected. For SMTP, run a test:
 ```bash
-uip admin smtp test --recipient "<TEST_EMAIL>" --output json
+uip admin smtp test --recipient '<TEST_EMAIL>' --output json
 ```
 
 ## Outputs

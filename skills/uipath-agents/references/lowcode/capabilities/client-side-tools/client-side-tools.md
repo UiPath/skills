@@ -104,10 +104,10 @@ Standard JSON Schema keywords (`title`, `description`, `enum`, `oneOf`, `default
 #    matching expression contentToken. See ../../prompting/agent-prompting-guide.md.
 
 # 4. Refresh — regenerates entry-points.json and bindings_v2.json.
-uip agent refresh "<AgentName>" --output json
+uip agent refresh '<AgentName>' --output json
 
 # 5. Validate — strict, read-only. Confirm Status: "Valid".
-uip agent validate "<AgentName>" --output json
+uip agent validate '<AgentName>' --output json
 ```
 
 ## Runtime Sequence
