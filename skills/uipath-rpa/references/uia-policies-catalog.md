@@ -5,13 +5,15 @@ This skill's conditional UIA policies, one entry each. Read by entry, never end-
 | Entry | Read when |
 |---|---|
 | § Running UI Automation Workflows (with its profiling and selector-recovery subsections) | before the first run or debug of a UIA workflow, and at a runtime selector failure |
-| § Headless Browser Window Size | a browser card runs headless (`WebDriverMode` `DevToolsHeadless` or `Headless`), or a page looks compact or misses elements only in a headless run |
 | § Placeholder-Selector Stub Pattern | a workflow must ship WITHOUT live app access: app not installed, no GUI, capture deferred, or the UIA package cannot be installed (Rule 7a fallback); a migration's recorded targets are not stubs (Rule 7) |
 | § Object Repository as a Published UI Library | the task publishes or consumes shared Object Repository descriptors |
 
 ## Running UI Automation Workflows
 
 **Always use `uip rpa debug start`** (not `uip rpa run`) when running workflows with UI automation. A debug session pauses on error instead of tearing down the application, leaving the UI state available for inspection. The command returns as soon as that happens — `DebugState: "Suspended"` with the exception and locals in `DebugDetails` — so act on the response instead of waiting for the run to end (see [debugging.md § The stable-state debug loop](debugging.md#the-stable-state-debug-loop-headless)).
+
+> **Headless browser: page looks compact, or elements are missing only in headless runs.** Chrome and Edge start headless at 800x600. Before changing selectors, set the launch arguments of the Object Repository screen's target app to `--window-size=1920,1080 --screen-info={1920x1080}` (both, no space inside the braces), keeping any already there.
+> `WindowResize` `Maximize` and Window Operation do not resize a headless browser. Syntax: the package's Object Repository guide, routed from `ui-automation-guide.md` § Documentation.
 
 **Every debug run** must follow this procedure to prevent stale windows from accumulating or being reused in a dirty state:
 
@@ -59,25 +61,6 @@ When a workflow fails at runtime with a selector error:
 Repeat until the workflow completes successfully. Each failure advances the app to the next problematic state, making recovery self-correcting.
 
 **Recovery circuit breaker — two attempts per element.** When the SAME element fails at runtime after two recovery cycles, do not run a third: elements that keep failing recovery typically remount (dialogs, popups, re-rendered panes), and selector hardening cannot converge on them. Re-route that one element instead: re-run the capture flow for it with the CV/semantic fallback enabled (the capture flow's fallback chain owns the mechanics), re-link, and continue the run loop. Count attempts per element, not per run — three failures of one element across runs is the same signal.
-
-## Headless Browser Window Size
-
-A headless Chrome or Edge starts with an 800x600 screen. Responsive sites then render their compact layout: tiles, table rows or columns are missing, with no error from the browser. Size the browser before changing selectors or adding workarounds.
-
-**Fix:** set both of these as the launch arguments of the screen's target app:
-
-```text
---window-size=1920,1080 --screen-info={1920x1080}
-```
-
-- Pass both. `--window-size` alone leaves the page reporting an 800x600 screen; `--screen-info` alone gives a window only half as wide as the screen.
-- Write `--screen-info` without spaces. `--screen-info={0,0 1920x1080}` makes the browser fail to launch.
-- Leave `WindowResize` at `None`. In headless mode `Maximize` fails the card with "does not support this kind of operation". A Window Operation activity (`Move` or `Maximize`) does not help either: in a headless browser it reports success and the page keeps its size.
-- The arguments apply only when the card opens a new browser. With `OpenMode` `IfNotOpen`, a browser left open by an earlier run keeps its old size.
-
-Store them on the Object Repository screen with the OR CLI, by updating the screen's target app; activities linked to the screen need no relink. Steps and syntax: the package's Object Repository guide and CLI reference, routed from `ui-automation-guide.md` § Documentation. When the installed package's CLI has no option for the launch arguments, upgrade the package. An update replaces the stored value, so include any argument the screen already has.
-
-Capture and verify targets at the size the workflow runs with: a responsive page can have different elements at another size.
 
 ## Placeholder-Selector Stub Pattern
 
