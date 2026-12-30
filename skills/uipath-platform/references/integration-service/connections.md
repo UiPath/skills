@@ -180,7 +180,17 @@ uip is connections base-url "<connection-id>" --output json
 
 Use this to compose a relative `url` for `http-request` or Managed HTTP Request in connector mode. See [http-request.md](http-request.md).
 
+## Whose Access a Data Fabric Connection Uses
+
+In an unattended job, Data Fabric activities (`uipath-uipath-dataservice`) run as the account the job runs as, not the connection's `Owner`. Any user can create the connection; do not sign in as the robot account to create it.
+
+- Give the account the job runs as Data Fabric role `DataReader`, plus `DataWriter` to write (Data Fabric > **Manage Access**). Without them, activities fail with `403` and `You don't have permission to access the entity, field or record`. Fix the role, not the connection.
+- A run under your own account does not test the robot account's access. Check `OrchestratorUserIdentity` in `uip or jobs get <JOB_KEY> --output json`.
+- Data Fabric triggers differ: they use the connection user's access. Events are delivered only if that user can read the entity and its protected fields.
+
 ## Scope-Related Errors
+
+For a Data Fabric `403` in an unattended job, check [the running account's role](#whose-access-a-data-fabric-connection-uses) first.
 
 `Enabled` does not guarantee optional OAuth scopes. Missing scopes typically cause **403 Forbidden** during execute. Symptoms: ping succeeds with `State: Enabled`; execute returns 403 or a vendor-specific insufficient-permissions error; the operation works with a broader-scoped connection.
 
