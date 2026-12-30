@@ -111,10 +111,10 @@ Query-string parameters are not delivered. Headers include the authentication he
 A flow started by a Slack button click cannot open a modal. `views.open` needs the click's `trigger_id`, which Slack expires after 3 seconds. The flow starts later than that, so Slack returns `expired_trigger_id`. If the user asks for a modal, say so before you build, and offer one of these:
 
 - A message only the clicker sees: `POST /chat.postEphemeral` with the clicker's user id, through the Slack connection ([http.md](http.md#managed-authentication), `targetConnector`).
-- A reply in the message's thread: `POST /chat.postMessage` with `thread_ts`.
+- A reply in the message's thread: the connector's `send-message-to-channel` with `thread_ts` set to the message's timestamp.
 - The payload's `response_url`, valid for 30 minutes and 5 uses. It is on `hooks.slack.com`, so call it with managed `http()` and no connection. The Slack connection reaches only `slack.com/api`.
 
-A real modal needs an app that answers Slack within the 3 seconds. Slack reports these failures inside an HTTP 200: check `ok` ([http.md](http.md#a-failure-inside-a-200)).
+A real modal needs an app that answers Slack within the 3 seconds. A failed `slack.com/api` call still returns HTTP 200: check `ok` ([http.md](http.md#a-failure-inside-a-200)).
 
 ## Filter operators
 

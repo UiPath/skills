@@ -125,7 +125,7 @@ Use the plain method, not an `admin.*` variant, unless asked:
 
 ## A failure inside a 200
 
-Slack answers a failed call with HTTP 200 and `{ "ok": false, "error": "<code>" }` in the body. The step succeeds, `.onError()` does not fire, and the run ends `Completed` although nothing happened. After such a call, declare `returns: { ok: 'boolean', error: 'string' }`, branch on ``js`${out('post', 'body.ok')} === true` ``, and return `out('post', 'body.error')` on the other path. Other APIs do the same with their own field.
+Slack answers a failed call with HTTP 200 and `{ "ok": false, "error": "<code>" }` in the body. The step succeeds, `.onError()` does not fire, and the run ends `Completed` although nothing happened. After such a call, declare `returns: { ok: 'boolean', error: 'string' }`, add a `.branch()` ([branch.md](branch.md)) on ``js`${out('post', 'body.ok')} === true` `` (`post` is the HTTP step), and return `out('post', 'body.error')` on the other path. Other APIs do the same with their own field.
 
 ## Dotted keys in the body
 
