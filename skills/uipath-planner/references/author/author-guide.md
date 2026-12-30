@@ -38,13 +38,6 @@ Accept anything from one sentence to several pages. Do not ask the user to elabo
 
 - **Contradictions:** name the specific conflict among Step 8's questions. Do not guess which requirement wins.
 - **Existing documents (SOP, PDD, process map, transcript, TO-BE):** treat the document as the description. A PDD is read with the [pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) sections § Read Plan names; it is input only — the planner never writes a PDD.
-- **A document of more than about a page** (an SDD, a PDD, an SOP) is also numbered, so the genome can be checked against every line of it (Step 10). The numbered reading is what is read. A PDF's table can come out with a row's cells on several lines: settle such a row from what the rest of the document says of it, or from the page itself where the host shows it. Pictures the command counts, and a scan it finds no text in, are read in the document ([pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) § Supported Input Formats and § Handling Screenshots):
-
-  ```bash
-  node "<SKILL_DIR>/scripts/source-reading.mjs" read --document "<FILE | FOLDER>" … --out "<WORK_DIR>"
-  ```
-
-  `<WORK_DIR>` is a scratch folder outside the genome's folder. A document the command cannot read (it says why) is read as it is and compared with the genome by hand.
 - **An agreed SDD** (`## Planner Handoff` with `Status: ready`, or an SDD the planner did not write that the request calls agreed): the SDD is the design — Step 3.
 - **A goal, not a process** (a self-paced workshop, a demo, trying a product or an application): propose scenarios first (Step 2); the picked scenario is the description.
 
@@ -126,7 +119,7 @@ A value a Configuration Question carries with a default (a path, an address, a t
 
 ## Step 9 — Generate
 
-Write every genome file in one message with the file-write tool, since a shell can refuse a command of that length, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)), with every template section populated per the format guide's population matrix. The file is the draft: decide what a section states while writing it. From a numbered document (Step 1), every line that states something the document says ends with the lines it rests on, `{@12-18,40}`, table rows included; a line the genome adds or infers has none. Document lines the genome leaves out go to `<WORK_DIR>/left-out.txt` as `<LINES>: <reason>`: the document's own history and approvals, a rationale, an alternative rejected, a picture's labels and a table's headings its text repeats. That the document already says it is no reason, since the build reads the genome alone. Build With rows come from Step 7 and the skill mapping guide, one skill per step. Business rules and error handling attach to the step where they fire. The Transactional Shape classifies those rules and handlers into per-item outcomes, describes the as-is roles, store and coordination, and lists the split options for the unit of work and each alternative unit, with what each requires and changes and the evidence — or carries its stub ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)). Acceptance criteria derive one-to-one from steps, rules, transformations, and handlers.
+Write every genome file in one message with the file-write tool, since a shell can refuse a command of that length, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)), with every template section populated per the format guide's population matrix. The file is the draft: decide what a section states while writing it. Everything a document says of the automation has a statement, since the build reads the genome alone. Left out are the document's own history and approvals, a rationale, an alternative rejected, and a picture's labels and a table's headings its text repeats. Build With rows come from Step 7 and the skill mapping guide, one skill per step. Business rules and error handling attach to the step where they fire. The Transactional Shape classifies those rules and handlers into per-item outcomes, describes the as-is roles, store and coordination, and lists the split options for the unit of work and each alternative unit, with what each requires and changes and the evidence — or carries its stub ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)). Acceptance criteria derive one-to-one from steps, rules, transformations, and handlers.
 
 Process genomes: the process file (Components table, Process Map, Handoffs), and each component genome with its `Part of:` line and an Interface matching the Handoffs row.
 
@@ -134,23 +127,15 @@ Interface by component type ([genome-format-guide.md § Interface](../shared/gen
 
 ## Step 10 — Write, then offer edits
 
-From an agreed SDD the planner wrote, first write that SDD's Action Required section again from the genome ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md) item 6), since the strict check compares the two; again in each round below that changes an entry or a question. Then run [SKILL.md § Check](../../SKILL.md#check) on the genome. A genome written from a numbered document runs these instead, which include it:
+From an agreed SDD the planner wrote, first write that SDD's Action Required section again from the genome ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md) item 6), since the strict check compares the two; again in each round below that changes an entry or a question. Then run [SKILL.md § Check](../../SKILL.md#check) on the genome.
 
-```bash
-node "<SKILL_DIR>/scripts/source-reading.mjs" trace "<WORK_DIR>" "<GENOME_MD>"   # what the genome lacks of the document
-node "<SKILL_DIR>/scripts/source-reading.mjs" close "<GENOME_MD>"                # after the last round: removes the references, runs the strict check
-```
+**A genome written from a document of more than about a page is compared with it in the first round**, section by section and each table row by row: write what no statement carries, and correct a statement that says otherwise. A name, value, target, setting or open point the document gives is carried also when the build could choose another, and a text of the automation that it quotes is written as spelled.
 
-- `OPEN` names a document line no statement carries: write what it says where it belongs, or give the reason in `left-out.txt`. A name, value, target, setting or open point the document gives is carried also when the build could choose another.
-- `WIDE` names lines that only one statement on many of them carries: confirm that it says what each of them says, else write the missing statements.
-- `Table lines no statement names` lists a table's rows beside one that is named: confirm each belongs to it, else write its statement.
-- `TEXT` names a text the document quotes that the genome does not hold as spelled: write it so, or leave it when it is no text of the automation.
-
-In the first round, follow the runs of [genome-questions-guide.md § What no single step shows](../shared/genome-questions-guide.md#what-no-single-step-shows). With the output in view, settle what no script sees: an open entry or a Configuration Question the request answers is a fact; a rule that only repeats a substep, a composite action with no contract, code wording, or a rule with no criterion breaks [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md). Fix everything in one message and run the command again, three rounds at most; `close` then runs whatever is left.
+In the same round, follow the runs of [genome-questions-guide.md § What no single step shows](../shared/genome-questions-guide.md#what-no-single-step-shows). With the output in view, settle what no script sees: an open entry or a Configuration Question the request answers is a fact; a rule that only repeats a substep, a composite action with no contract, code wording, or a rule with no criterion breaks [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md). Fix everything in one message and run the check again, three rounds at most.
 
 **The check ends by naming each open question.** An attended run asks them now, as Step 8 asks, applies the answers ([edit-guide.md § Applying the Answers](../edit/edit-guide.md)) and asks again until none is open, the rest are another person's, or the user leaves the rest open. An SDD whose `Execution autonomy` is `autonomous` waives the wait for edits, not these questions. For a request that names no build they are listed once, as what would hold one.
 
-With no SDD, write none. Then offer edits ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)), naming the genome, that it is ready to build or each question still open with the role that answers it, and every `OPEN` or `FAIL` left after the third round. With no SDD and items open, the same message names `interview <GENOME_MD>` for them and, for answerers who are not in the session, offers to write the SDD ([edit-guide.md](../edit/edit-guide.md), "Write the SDD"). From an SDD whose `Execution autonomy` is `autonomous`, the edits are offered in the closing summary without waiting for them ([genome-from-sdd-guide.md](genome-from-sdd-guide.md) item 2). Edits: [edit-guide.md](../edit/edit-guide.md).
+With no SDD, write none. Then offer edits ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)), naming the genome, that it is ready to build or each question still open with the role that answers it, and every `FAIL` left after the third round. With no SDD and items open, the same message names `interview <GENOME_MD>` for them and, for answerers who are not in the session, offers to write the SDD ([edit-guide.md](../edit/edit-guide.md), "Write the SDD"). From an SDD whose `Execution autonomy` is `autonomous`, the edits are offered in the closing summary without waiting for them ([genome-from-sdd-guide.md](genome-from-sdd-guide.md) item 2). Edits: [edit-guide.md](../edit/edit-guide.md).
 
 ## Step 11 — Hand the genome to the build
 

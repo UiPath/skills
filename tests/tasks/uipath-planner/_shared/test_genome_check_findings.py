@@ -1833,14 +1833,12 @@ def linked(link, target):
     subprocess.run(["node", "-e", "require('fs').symlinkSync(process.argv[1], process.argv[2], 'junction')", str(target), str(link)], check=True)
 
 
-@pytest.mark.parametrize("script, says", [("check-genome.mjs", "missing section"), ("source-reading.mjs", "Strict check: FAIL")])
-def test_a_script_run_through_a_linked_skill_folder_still_checks(tmp_path, script, says):
+def test_a_check_run_through_a_linked_skill_folder_still_checks(tmp_path):
     linked(tmp_path / "skill", SCRIPT.parent.parent)
     genome = tmp_path / "sample-genome.md"
     genome.write_text(COMPONENT.replace("## Tags", "## Labels", 1), encoding="utf-8")
-    command = ["component", genome, "--profile", "strict"] if script == "check-genome.mjs" else ["close", genome]
-    done = subprocess.run(["node", str(tmp_path / "skill" / "scripts" / script), *map(str, command)], capture_output=True, text=True, encoding="utf-8")
-    assert done.returncode == 1 and says in done.stdout, done.stdout + done.stderr
+    done = subprocess.run(["node", str(tmp_path / "skill" / "scripts" / SCRIPT.name), "component", str(genome), "--profile", "strict"], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 1 and "missing section" in done.stdout, done.stdout + done.stderr
 
 
 def test_an_absolute_glob_finds_its_file(tmp_path):

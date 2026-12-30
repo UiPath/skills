@@ -1,23 +1,23 @@
 # UiPath RPA Signals Guide
 
-What the lines of an RPA project's reading mean for the genome. Read the sections whose artifact type the inventory holds.
+What the files of an RPA project mean for the genome. Read the sections whose artifact type the inventory holds.
 
 ## Signals — XAML
 
-- **`note=`** (the author's annotation) states intent; **a `BusinessRuleException`** thrown is a Business Rule, its message the reason wording; any other throw or catch is Error Handling.
-- **`var` lines** are data flow hints, never in the genome body. A default other than empty or zero is a value the run starts from.
+- **`AnnotationText`** (the author's annotation) states intent; **a `BusinessRuleException`** thrown is a Business Rule, its message the reason wording; any other throw or catch is Error Handling.
+- **`Variable` elements** are data flow hints, never in the genome body. A default other than empty or zero is a value the run starts from.
 - **`isPausable`, `requiresUserInteraction`, `isAttended`** and the other `runtime:` keys of the manifest decide how the process runs; **`excludedLoggedData`** lists the keywords in an activity's name that keep its values out of Verbose logs → Deployment, or a standalone component's Interface and Business Rules.
-- **`NApplicationCard`, `OpenBrowser`, `OpenApplication`**: one application session: browser type, whether the step opens a window or works in the one already open (`OpenMode`), and whether it leaves the window open or closes it (`CloseMode`). State all three at each session a library workflow holds, since its callers rely on them. `TargetApp Url=` or a `url=` in the window selector gives the target system's base address → a Configuration Question. An activity's `on {…}` names the control and its window; the genome names both in words, never the selector.
+- **`NApplicationCard`, `OpenBrowser`, `OpenApplication`**: one application session: browser type, whether the step opens a window or works in the one already open (`OpenMode`), and whether it leaves the window open or closes it (`CloseMode`). State all three at each session a library workflow holds, since its callers rely on them. `TargetApp Url=` or a `url=` in the window selector gives the target system's base address → a Configuration Question. An activity's target (`TargetAnchorable`, its selectors) names the control and its window; the genome names both in words, never the selector.
 - **`DelayBefore`, `DelayAfter`, `WaitForReady`, `Timeout`, `EmptyFieldMode`** on a UI activity → behaviour in its step ("waits for the dialog to settle", "replaces the pre-filled value"), never the attribute name.
 - **`SearchSteps=SemanticSelector`** with its description: the control is found by a natural-language description, usually for want of a stable selector → a Source Map note.
 - **`NCheckState`** waits up to its timeout for the control to appear or, with `Mode=WaitDisappear`, to go (`WindowNotActive`: for its window to stop being the active one). `IfExists` holds what runs when that happened, `IfNotExists` what runs when it did not. Its `Exists` output says whether the control is there (`WindowNotActive`: whether its window is still the active one), which a later condition may read. With no branch and no output read it only waits.
-- **`ConnectorActivity`** and any `ConnectionId`: an Integration Service call; `Configuration={…}` names connector, object, operation and call.
+- **`ConnectorActivity`** and any `ConnectionId`: an Integration Service call; its decoded `Configuration` names connector, object, operation and call ([uipath-source-guide.md § Reading the Project](uipath-source-guide.md#reading-the-project)).
 
 ### REFramework projects
 
-A project built on the Robotic Enterprise Framework template has a `Main.xaml` state machine (Init, Get Transaction Data, Process Transaction, End Process) beside a `Framework/` folder. The framework **is** the Transactional Shape ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)), unless `Framework/GetTransactionData.xaml` is the template's linear-process shape: one item it builds itself when `in_TransactionNumber` is 1, `Nothing` after — a framework run once, no unit of work (that guide's rule 10). The business logic is the Workflow. The reading gives what the framework does as shipped once, in numbered lines, then only what the project changed in each framework file.
+A project built on the Robotic Enterprise Framework template has a `Main.xaml` state machine (Init, Get Transaction Data, Process Transaction, End Process) beside a `Framework/` folder. The framework **is** the Transactional Shape ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)), unless `Framework/GetTransactionData.xaml` is the template's linear-process shape: one item it builds itself when `in_TransactionNumber` is 1, `Nothing` after — a framework run once, no unit of work (that guide's rule 10). The business logic is the Workflow. Read every framework file whole and state what this project's own files do, never what the template is known to do: a project changes them.
 
-**The framework's numbered lines are source lines like any other.** The outcomes, the retry and the consecutive limit go in the Transactional Shape; the start, a failed start, the closing or killing of the applications and the job's final state in Error Handling § Global. State each with the project's own configuration values filled in: a limit of 0 or an empty setting decides what the line comes to. A line the project added or changed replaces the shipped behaviour it sits in; a shipped line that change overturns goes to the left-out lines. Which file feeds which row:
+**What the framework files do is source behaviour like any other.** The outcomes, the retry and the consecutive limit go in the Transactional Shape; the start, a failed start, the closing or killing of the applications and the job's final state in Error Handling § Global. State each with the project's own configuration values filled in: a limit of 0 or an empty setting decides what the behaviour comes to. Which file feeds which row:
 
 | Source | Feeds |
 |---|---|
@@ -50,7 +50,7 @@ The template's own sample values and test cases survive customisation: they are 
 
 ## Signals — Project settings
 
-The `.settings` lines hold the project's value per activity package, group and property. An activity that sets the property itself overrides it; every activity that leaves it unset takes it. The reading shows the `Release` profile, a published or unattended run's; `Debug` applies when debugging from Studio, and `Design` holds what Studio writes into an activity when it is added.
+The `.settings/` files hold the project's value per activity package, group and property. An activity that sets the property itself overrides it; every activity that leaves it unset takes it. Read the `Release` profile, a published or unattended run's; `Debug` applies when debugging from Studio, and `Design` holds what Studio writes into an activity when it is added.
 
 | Setting group | Genome |
 |---|---|

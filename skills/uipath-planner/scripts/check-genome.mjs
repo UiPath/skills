@@ -11,8 +11,6 @@
 //                                    [--shape-checks gate|advisory]  advisory: Transactional Shape findings
 //                                    are graded by the strict profile only (a task that tests something else)
 //                                    [--processes <inventory.json> --recordsets <recordsets.json>]
-//                                    [--source-references]  the genome is still being written: its lines may
-//                                    end with references to the source reading (`{@12-18}`), else a finding
 //                                    [--part]  the genome is one part of an extraction: what only the reconciliation
 //                                    of the parts settles (a rule without its ID, a `{{ref:…}}`) is a NOTE, never a FAIL
 //
@@ -286,10 +284,7 @@ function decode(path) {
   try { raw = readFileSync(path); } catch (e) { throw new InputError(`${posix(String(path))}: cannot be read (${e.code ?? e.message})`); }
   try { return [raw, UTF8.decode(raw)]; } catch { throw new InputError(`${posix(String(path))}: not valid UTF-8`); }
 }
-const SOURCE_REFERENCE = /[ \t]*\{@\s*\d[\d\s,–-]*\}/g; // a line's reference to the numbered source reading, `{@12-18}`
-const MISSPELT_REFERENCE = /\{@\s*(?:lines?\s*|L|#)?\d[^}\n]{0,60}\}?/i; // one that `source-reading.mjs close` does not take for a reference: `{@L12}`
-const referring = new Set(); // the files read that still hold one
-const read = (path) => decode(path)[1].replace(/\r\n?/g, "\n").replace(SOURCE_REFERENCE, () => { referring.add(posix(String(path))); return ""; });
+const read = (path) => decode(path)[1].replace(/\r\n?/g, "\n");
 /** A Markdown link's path as a file path: `<my design.pdf>` and `my%20design.pdf` name `my design.pdf`. */
 function linkPath(link) {
   const bare = link.replace(/^<(.*)>$/, "$1");
@@ -507,8 +502,6 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
     // `in_Folder`, `in_strPath`, never "login_page" or a record's field `in_reply_to`, which the genome spells as the source does
     if (tok.endsWith("_") ? new RegExp(`\\b${esc(tok)}\\w*[A-Z]`).test(searched) : searched.includes(tok)) r.strict(`code-level token '${tok}' in the genome body (outside Source Map)`);
   }
-  const misspelt = text.match(MISSPELT_REFERENCE);
-  if (misspelt) r.strict(`a reference to the source reading that is misspelt, so nothing removes it: ${misspelt[0]} — written {@12-18,40}, or taken out`);
   const unfilled = text.match(UNFILLED_REFERENCE);
   if (unfilled) r.reconciled(path, `${unfilled.length} cross-part reference(s) left unfilled, first: ${unfilled[0]}`);
   for (const [, num, question] of sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. (.*)$/gm)) {
@@ -1446,7 +1439,7 @@ const HELP = `${USAGE}
   component|process <genome>  check a genome: [--profile core|strict] [--expect TOKEN ...] [--source-map TOKEN ...]
                               [--skills SKILL ...] [--shape transactional|stub] [--flows N] [--unit TOKEN ...]
                               [--shape-checks gate|advisory] [--min-criteria N]
-                              [--processes <inventory.json> --recordsets <recordsets.json>] [--source-references] [--part]
+                              [--processes <inventory.json> --recordsets <recordsets.json>] [--part]
   tokens <pattern>            --expect TOKEN ... [--min FRACTION] [--files N]
   skills                      JSON of the skill names a genome may cite
 
@@ -1486,8 +1479,6 @@ function parse(argv) {
         if (!Number.isFinite(number)) throw new UsageError(`argument ${arg}: invalid float value: '${value}'`);
       }
       a[key] = number ?? value;
-    } else if (arg === "--source-references" && inline === null) {
-      a.sourceReferences = true;
     } else if (arg === "--part" && inline === null) {
       a.partNotes = [];
     } else if (inline !== null) {
@@ -1546,7 +1537,6 @@ function run(argv, out) {
     }
     notes.push(...(a.partNotes ?? []));
   }
-  if (!a.sourceReferences) for (const file of referring) errors.push(`${file}: holds references to its source reading ({@…}); source-reading.mjs close removes them`);
   for (const e of errors) out(`FAIL: ${e}`);
   for (const n of notes) out(`NOTE: ${n}`);
   if (!errors.length) out(`OK (${a.level !== "tokens" ? a.profile : "tokens"}): ${paths.map(posix).join(", ")}`);

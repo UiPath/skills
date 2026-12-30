@@ -1,6 +1,6 @@
 # Extraction Guide — genome from an existing automation
 
-Read the source once as one numbered reading, write each genome from it with every statement naming the source lines it rests on, then let the script and a fresh reader compare the two. The genome reads as authored: behavioural, generalized, replication-grade, provenance confined to the Source Map. Content rules: [genome-format-guide.md](../shared/genome-format-guide.md).
+Read the source once and whole, write each genome from it, then let the strict check and fresh readers compare the two. The genome reads as authored: behavioural, generalized, replication-grade, provenance confined to the Source Map. Content rules: [genome-format-guide.md](../shared/genome-format-guide.md).
 
 ## Verb Rules
 
@@ -15,28 +15,28 @@ The writing rules of [genome-format-guide.md § Writing Rules](../shared/genome-
 
 ## Read Plan
 
-Every row's files go out in one message, with the row's command where it has one.
+Every row's files go out in one message.
 
 | Phase | Condition | Read |
 |---|---|---|
 | start | — | [extracted-genome-guide.md](../shared/extracted-genome-guide.md) and [genome-questions-guide.md](../shared/genome-questions-guide.md) whole; [genome-format-guide.md](../shared/genome-format-guide.md) whole but § Design Links, read when the run has a preferences file or an agreed SDD; the [component template](../../assets/templates/component-genome-template.md) |
-| start | the source is a UiPath project or solution | [uipath-source-guide.md](uipath-source-guide.md) whole, and the inventory command (Step 2) |
+| start | the source is a UiPath project or solution | [uipath-source-guide.md](uipath-source-guide.md) whole |
 | start | the source is another framework's export | [source-frameworks-guide.md](source-frameworks-guide.md) whole, then the pack's source guide it names |
-| the inventory is printed | — | every reading (Step 4), with the rows below that apply |
-| the inventory is printed | it lists a XAML or coded C# project | [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md), the § Signals sections of what the inventory holds, § REFramework projects with a `Framework/` folder or queue items only, § Signals — Test projects with registered test cases only |
-| the inventory is printed | it lists a Flow, BPMN, case, agent, API workflow, function or coded app | [uipath-non-rpa-signals-guide.md](uipath-non-rpa-signals-guide.md), the § Signals sections of those kinds |
-| the inventory is printed | two or more projects, or one that § Component Detection splits into several components | [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) and the [process template](../../assets/templates/process-genome-template.md) |
-| the inventory is printed, or later when a line read shows it | per-item work: a `work per item` line that takes or adds queue items, or loops over rows, files or mails; a `Framework/` folder; a work list read; a loop over items a reading holds | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) whole, or, where a loop is all there is, its § Applicability and roles first and the rest once that finds a unit of work; [transactional-cases-guide.md](../shared/transactional-cases-guide.md), the section whose condition that guide states and the source meets |
-| the inventory is printed | a component receives, returns or changes something another reads: every library and every process genome | [genome-interface-guide.md](../shared/genome-interface-guide.md) |
-| the inventory is printed | the extraction runs in parts (Step 3) | [extraction-parts-guide.md](../shared/extraction-parts-guide.md) |
-| the readings or the bindings show a Data Fabric entity | — | [genome-data-model-objects-guide.md](../shared/genome-data-model-objects-guide.md) whole |
+| the inventory is made (Step 2) | — | every source file (Step 4), with the rows below that apply |
+| the inventory is made | it lists a XAML or coded C# project | [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md), the § Signals sections of what the inventory holds, § REFramework projects with a `Framework/` folder or queue items only, § Signals — Test projects with registered test cases only |
+| the inventory is made | it lists a Flow, BPMN, case, agent, API workflow, function or coded app | [uipath-non-rpa-signals-guide.md](uipath-non-rpa-signals-guide.md), the § Signals sections of those kinds |
+| the inventory is made | two or more projects, or one that § Component Detection splits into several components | [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) and the [process template](../../assets/templates/process-genome-template.md) |
+| the inventory is made, or later when a file read shows it | per-item work: an activity or call that takes or adds queue items; a loop over rows, files, mails or other items; a `Framework/` folder; a work list read | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) whole, or, where a loop is all there is, its § Applicability and roles first and the rest once that finds a unit of work; [transactional-cases-guide.md](../shared/transactional-cases-guide.md), the section whose condition that guide states and the source meets |
+| the inventory is made | a component receives, returns or changes something another reads: every library and every process genome | [genome-interface-guide.md](../shared/genome-interface-guide.md) |
+| the inventory is made | the extraction runs in parts (Step 3) | [extraction-parts-guide.md](../shared/extraction-parts-guide.md) |
+| the source or the bindings show a Data Fabric entity | — | [genome-data-model-objects-guide.md](../shared/genome-data-model-objects-guide.md) whole |
 | the first suspected source defect | — | [defect-verification-guide.md](../shared/defect-verification-guide.md) |
 | a component's skill is not settled by § Component Detection, a step of a hybrid component belongs to another skill, or a target differs from the source's own product | — | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) § Rules and § Decision Tree for Ambiguous Steps |
 | the user gives a deployed folder or an export of one, or the bindings name a folder the signed-in tenant has | — | [uipath-deployed-state-guide.md](uipath-deployed-state-guide.md) |
 | the user names a preferences file | — | the file itself, whole |
-| the reading script does not run (Step 2) | — | [reading-without-the-script-guide.md](reading-without-the-script-guide.md) |
 | an object the plan asked for arrives after the reading (Step 3) | — | [partial-re-extraction-guide.md](partial-re-extraction-guide.md) |
 | the refactor questions (Step 10); in an unattended run, before Step 8 writes their answers | the request is not a documentation request | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products the Target options name |
+| Step 11 | the host has no subagents | [genome-reader-task.md](genome-reader-task.md) |
 | Step 12 | the request asks for the SDD | [sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md), whose § Read Plan names the rest |
 | Step 12 | the request asks for a PDD | [pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md), whose § Read Plan names the rest |
 | Step 12 | the run is attended and the genome holds open items | [interview-guide.md](../interview/interview-guide.md) § Verb Rules, § Asking, § After Writing and § Where Answers Go; answered, [edit-guide.md](../edit/edit-guide.md) § Extracted genomes, § Applying the Answers and § Review after every edit |
@@ -47,7 +47,7 @@ A UiPath source is read with [uipath-source-guide.md](uipath-source-guide.md). A
 
 ## Pipeline
 
-`SCRIPT` below is `node "<SKILL_DIR>/scripts/source-reading.mjs"`; `<WORK_DIR>` a scratch folder outside the genome's folder and the source, kept until edits are offered.
+`<WORK_DIR>` below is a scratch folder outside the genome's folder and the source, kept until edits are offered.
 
 ### Step 1 — Detect and ask
 
@@ -72,32 +72,25 @@ Never search for resources or preferences the user did not give. A preferences f
 
 ### Step 2 — Inventory
 
-One command writes the readings and prints the inventory: projects, readings with their sizes and line numbers, entry points and those named but not there, workflows no entry point reaches, calls whose workflow the source lacks or whose path is computed at run time, projects a solution lists outside `<SOURCE_ROOT>`, files it could not read.
+List the source's files with their sizes, leaving out what [uipath-source-guide.md § Reading the Project](uipath-source-guide.md#reading-the-project) lists as no behaviour, and write the text of every `.xaml`, `.flow` and workbook into `<WORK_DIR>` as that section says. From the manifests and a search of the calls, name: the projects, the entry points and those named but not there, the workflows no entry point reaches, the calls whose workflow the source lacks or whose path is computed at run time, and the projects a solution lists outside `<SOURCE_ROOT>`. Another framework: the per-object renderings its source guide says to read, written for every object by one command loop into `<WORK_DIR>`.
 
-```bash
-SCRIPT read "<SOURCE_ROOT>" --out "<WORK_DIR>"                      # a UiPath source
-SCRIPT read --rendering "<FOLDER>" --out "<WORK_DIR>"                # another framework: the per-object renderings its source guide says to read, written for every object by one command loop into this folder, which holds nothing else
-```
-
-Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts, and `(secret, not shown)` can stand over a plain code (`Account key: 1000-200`): open the file for the rest, a sheet or a data file of which a reading holds the first rows included, where a rule or a table rests on it. A README or an instruction file (`AGENTS.md`) beside the source is evidence for the Overview and for how failures are handled.
-
-**The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md).
+A README or an instruction file (`AGENTS.md`) beside the source is evidence for the Overview and for how failures are handled.
 
 ### Step 3 — Plan the reading
 
-The sizes printed decide level, components and whether the reading runs in parts. **Parts are mandatory when the readings exceed one part's budget, about 400 KB (100K tokens)** ([extraction-parts-guide.md](../shared/extraction-parts-guide.md)). Settle what each genome leaves out:
+The sizes of the files to read, a `.xaml`, a `.flow`, a workbook and another framework's object by its text in `<WORK_DIR>`, decide level, components and whether the reading runs in parts. **Parts are mandatory when they exceed one part's budget, about 400 KB (100K tokens)** ([extraction-parts-guide.md](../shared/extraction-parts-guide.md)). Settle what each genome leaves out:
 
-1. **Unused parts** — enabled objects no entry point reaches: a library workflow no step is built from, a workflow, page, method, helper or node no caller invokes. Written or left out as the Unused parts answer says ([extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md)). Where the inventory lists a call computed at run time, a workflow no entry point reaches may be what it runs: find the values the path takes before calling one unused. An entry point or test case is never one: its caller (a trigger, a schedule, a person, another solution) can sit outside the export.
+1. **Unused parts** — enabled objects no entry point reaches: a library workflow no step is built from, a workflow, page, method, helper or node no caller invokes. Written or left out as the Unused parts answer says ([extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md)). Where the path of a call is computed at run time, a workflow no entry point reaches may be what it runs: find the values the path takes before calling one unused. An entry point or test case is never one: its caller (a trigger, a schedule, a person, another solution) can sit outside the export.
 2. **Never extracted:** disabled and commented-out steps, objects reached only through disabled calls, a duplicate of an object the genome carries, a workflow nothing calls that the source itself says it no longer uses (a comment, its README), a branch whose conditions prove it dead (Step 5), and what the source guide's call-graph rules call dead.
 3. **Another framework's unused action that only works a technology** UiPath's activities cover — a file, a workbook, a mail, a document, a database, an application's screens — with no business rule of its own is left out under every Unused parts answer, even where no single activity does what it does; the Source Map names it. Unused business logic (a rule, calculation, mapping or check over the business's data) follows the answer.
 
-State the plan in one message and go on without waiting, unless the reading runs in parts and the host lets the lead agent choose their model: that question ([extraction-parts-guide.md § Running in Parts](../shared/extraction-parts-guide.md) item 7) is asked with the plan, and an unattended run takes its first option. The plan holds the level and components; the readings with their sizes; the unused parts and which of them are taken; for a reading in parts, the parts, their model, how many run at once, the reads each repeats and that consumption is a multiple of the total. The message names every object the source calls that the export does not hold, and an attended run asks once for its export: a callee is source, asked for and never searched for. One given later is read as [partial-re-extraction-guide.md](partial-re-extraction-guide.md) states; one never given is written as [genome-format-guide.md § Workflow](../shared/genome-format-guide.md) states for an automation the source does not hold.
+State the plan in one message and go on without waiting, unless the reading runs in parts and the host lets the lead agent choose their model: that question ([extraction-parts-guide.md § Running in Parts](../shared/extraction-parts-guide.md) item 7) is asked with the plan, and an unattended run takes its first option. The plan holds the level and components; the files with their sizes; the unused parts and which of them are taken; for a reading in parts, the parts, their model, how many run at once, the reads each repeats and that consumption is a multiple of the total. The message names every object the source calls that the export does not hold, and an attended run asks once for its export: a callee is source, asked for and never searched for. One given later is read as [partial-re-extraction-guide.md](partial-re-extraction-guide.md) states; one never given is written as [genome-format-guide.md § Workflow](../shared/genome-format-guide.md) states for an automation the source does not hold.
 
 ### Step 4 — Read
 
 **Another framework's rendering is tested first**, by the source guide's renderer self-test when it has one; a value the rendering does not show is read from the source object before it is written.
 
-**Read every reading whole and once**, all of them in one message, a file above the host's read limit as consecutive ranges in that message. No sampling, no "the helpers are similar". Use `show` only for a line the reading cuts short or a defect to verify. What each kind of line feeds:
+**Read every source file whole and once**, a `.xaml`, a `.flow` and a workbook by its text in `<WORK_DIR>` and another framework's object by its rendering there, all of them in one message, a file above the host's read limit as consecutive ranges in that message. No sampling, no "the helpers are similar". What each kind of content feeds:
 
 | Source | Genome |
 |---|---|
@@ -161,9 +154,9 @@ Count only the rows that apply: the composite UI row is left out for a component
 
 ### Step 8 — Write
 
-Write every genome file in one message with the file-write tool, since a shell can refuse a command of that length, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)): the process genome when there is one, then each component genome, every template section present; a set too long for one reply goes in several. The readings are the draft: settle what a section states and write it in the file, with no list or draft made first.
+Write every genome file in one message with the file-write tool, since a shell can refuse a command of that length, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)): the process genome when there is one, then each component genome, every template section present; a set too long for one reply goes in several. The source is the draft: settle what a section states and write it in the file, with no list or draft made first.
 
-**Every line that states source behaviour ends with the source lines it rests on**, `{@12-18,40}`: steps and substeps, never a `#` heading, rules, handlers, table rows, Configuration Questions, the evidence policy and the Source Map rows of dead and unused code. A line resting on several places names them all; a statement no single line shows has none. A fact the source leaves unreadable is written from the best evidence, flagged `*[Inferred]*` and named in the Source Map; a number or a value nothing shows is named as not readable, never filled with a plausible one. Write each statement from its lines at that moment — every condition, operand, boundary, default and literal they hold ([extracted-genome-guide.md § Source values](../shared/extracted-genome-guide.md)) — since the reference is the claim that nothing in them was lost. A step also says what its lines mean together and none of them shows: what follows when what it reads is empty, missing, malformed or several; what nothing checks, a record or file of an earlier run included; what a failure or a repeat leaves behind; what it receives and never uses. A numbered line the genome rightly leaves out goes to `<WORK_DIR>/left-out.txt` as `<LINES>: <reason>`, written in the same message: a value no step reads, an argument handed on unchanged, a wrapper with no content, a part Step 3 leaves out. A new `read` into the same folder sets the file aside, since its numbers no longer hold.
+Write each statement from the source text at that moment — every condition, operand, boundary, default and literal it holds ([extracted-genome-guide.md § Source values](../shared/extracted-genome-guide.md)). A fact the source leaves unreadable is written from the best evidence, flagged `*[Inferred]*` and named in the Source Map; a number or a value nothing shows is named as not readable, never filled with a plausible one. A step also says what its activities mean together and none of them shows: what follows when what it reads is empty, missing, malformed or several; what nothing checks, a record or file of an earlier run included; what a failure or a repeat leaves behind; what it receives and never uses. Every action, condition and setting of the source that changes what the automation does has a statement; left out are a value no step reads, an argument handed on unchanged, a wrapper with no content and what Step 3 leaves out.
 
 Beside the format guides' section rules:
 
@@ -178,9 +171,8 @@ Beside the format guides' section rules:
 
 Fill every row [extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md) lists. The call graph gives the source objects; a caller, and a callee that is a step of its own, go to the step's Notes. Every Workflow step has exactly one step-table row, and every source object and data set a row names exists in the source under that name:
 
-- a UiPath source: Step 11's command names each step-table path and data set no file has and each entry point, public library workflow or registered test case no genome names; it is named in its row or in `Not covered`;
-- an edit with no reading at hand: search the source for each name and path the edited rows hold;
-- a framework export: take the names from the source guide's inventory, run into `<WORK_DIR>`; pass the two files the pack's `data` command writes to Step 11's and Step 12's commands (`--processes`, `--recordsets`), which resolve every step table against them.
+- a UiPath source, and an edit with no source file open: a file search checks each name and path the rows hold, and that each entry point, public library workflow and registered test case is named, in its row or in `Not covered`;
+- a framework export: take the names from the source guide's inventory, run into `<WORK_DIR>`; pass the two files the pack's `data` command writes to the strict check (`--processes`, `--recordsets`), which resolves every step table against them.
 
 ### Step 10 — Refactor questions
 
@@ -198,38 +190,17 @@ The answers are the genome's target design: each kept component's Build With / C
 
 ### Step 11 — Check each genome against its source
 
-```bash
-SCRIPT trace "<WORK_DIR>" "<GENOME_MD>"        # the process genome, its component genomes included, or the one component genome
-```
-
-One run prints everything a script can find, the strict check of [SKILL.md § Check](../../SKILL.md#check) included:
-
-| Printed | Do |
-|---|---|
-| `OPEN` — source lines no statement names | Write what they do, or give the reason in `left-out.txt`. A reference added to a statement that does not carry the line is a false claim |
-| `TEXT` — a text the source writes, shows or compares that no genome holds as spelled | Write it as spelled; leave it when the genome quotes it with the inserted values named in braces, or the text embeds an activity name or path: then quote it in its step's Source Map row |
-| `WIDE` — lines that only a statement on more than 15 lines names | Confirm it says what each line does, else write what it leaves out |
-| `NOT READ` — files the script could not read | Read and compare each yourself |
-| `REFERENCE`, `STEP TABLE`, `ENTRY` | Fix the reference, or the row (Step 9) |
-| `FAIL` | Fix the form |
-| `UNSOURCED` — steps, rules and handlers that name no source line; the other sections are not looked at | Each is an answer, a decision or what follows from several lines: name its lines, its entry (`D3`) or take it out. What is left is judged once, by the readers in the first round and by you in a later one |
-| `TWICE` — files two projects hold, numbered in the first alone | The genome of each project says what they do there, or names the component that does it: no `OPEN` line shows that one is missing |
-| `CHECK <file>`, once no `OPEN`, `REFERENCE`, `STEP TABLE`, `ENTRY` or `FAIL` is left, whatever else is printed beside it; a part's notes get none | A reader for each file, below |
-| `CHANGED <file>`, in a later round | Read it yourself and judge each statement against its lines, a new one without a line against the source, since a fix can state something the source does not do |
+Run the strict check of [SKILL.md § Check](../../SKILL.md#check) and fix every `FAIL`.
 
 In the first round, follow the runs of [genome-questions-guide.md § What no single step shows](../shared/genome-questions-guide.md#what-no-single-step-shows). Settle in the same round what no script sees of [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md): code wording, a rule that only repeats a substep, a rule with no criterion, a composite action with no contract.
 
-**Fresh readers judge what no script can**: which statements are wrong, and what the lines mean together that no statement says. Where the host has subagents, start one per `CHECK` file, all in one message, on a smaller model of the lead agent's family, with this prompt alone: "Follow the instructions at the top of `<CHECK file>`." For another framework's export the prompt goes on: "First read the signal tables and the expression translation of `<SOURCE_GUIDE>`: an option's stored name does not always say what it does." Without subagents, read each `CHECK` file and judge it yourself. Confirm each point they return in the reading, or with `show`, before editing: a reader's verdict is a claim. An `UNSAID` point the lines prove goes into the step, rule or handler it belongs to, with its lines; one that turns on what a package or the platform does is written as its documentation states it, or `*[Inferred]*`. Wait for every reader's reply. One that ends without its lists is started again once; a file still without a verdict, and every file where the host starts no reader, you judge yourself before Step 12.
+**Fresh readers judge what no script can**: which statements are wrong, what the source does that no statement says, and what its parts mean together. Where the host has subagents, start two (one for a source of one file), in one message, each on one half of the source's files, a component's files kept together where its size allows and a project's manifest and `.settings/Release/` given to both, on a smaller model of the lead agent's family but never its smallest (none between: the lead agent's own), with this prompt alone: "Follow the instructions of `<SKILL_DIR>/references/extract/genome-reader-task.md`. Source files: `<PATHS>`. Genome files: `<PATHS>`." A `.xaml`, a `.flow` and a workbook are named by their text in `<WORK_DIR>`, and another framework's object by its rendering there, never by the export; the genome files are those written from the source files named, and the process genome. For another framework's export the prompt goes on: "First read the signal tables and the expression translation of `<SOURCE_GUIDE>`: an option's stored name does not always say what it does." Without subagents, compare each source file with the genome yourself, by the same instructions. Confirm each point they return in the source before editing: a reader's verdict is a claim. An `UNSAID` point the source proves goes into the step, rule or handler it belongs to; one that turns on what a package or the platform does is written as its documentation states it, or `*[Inferred]*`. Wait for every reader's reply. One that ends without its lists is started again once; what still has no verdict, and every file where the host starts no reader, you judge yourself before Step 12.
 
-All of a round's edits go out in one message; a rewritten line keeps or updates its references. Run the command again and judge its `CHANGED` file. Step 12 follows once every returned point and every verdict on a suspected source defect is edited in. At most three rounds, counted from the first that writes `CHECK` files, after at most three that clear what keeps them from being written; a `FAIL` or `OPEN` left then sends you to judge the genome against the readings yourself. What the last round leaves is named in the closing message. An extraction in parts: [extraction-parts-guide.md § What Extraction Adds](../shared/extraction-parts-guide.md) item 9.
+All of a round's edits go out in one message. Then judge each rewritten or added statement against the source yourself, since a fix can state something the source does not do, and run the strict check again. Step 12 follows once every returned point and every verdict on a suspected source defect is edited in. At most three rounds; a `FAIL` left then is named in the closing message. An extraction in parts: [extraction-parts-guide.md § What Extraction Adds](../shared/extraction-parts-guide.md) item 9.
 
 ### Step 12 — Close and offer edits
 
-```bash
-SCRIPT close "<GENOME_MD>"        # removes the references, then runs the strict check
-```
-
-Then write from the genome the PDD when the request asks for one ([pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md)), then the SDD when it asks for it ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)). An attended run then puts the genome's open items to the user ([interview-guide.md](../interview/interview-guide.md) § After Writing): as an offer on a documentation request, and as questions when the request goes on to a build, since an open one holds it: until none is open, or the rest are another person's. The answers are applied to the genome (§ Where Answers Go there), an SDD and a PDD beside it are written again, and the strict check runs after the last edit.
+Write from the genome the PDD when the request asks for one ([pdd-from-genome-guide.md](../shared/pdd-from-genome-guide.md)), then the SDD when it asks for it ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)). An attended run then puts the genome's open items to the user ([interview-guide.md](../interview/interview-guide.md) § After Writing): as an offer on a documentation request, and as questions when the request goes on to a build, since an open one holds it: until none is open, or the rest are another person's. The answers are applied to the genome (§ Where Answers Go there), an SDD and a PDD beside it are written again, and the strict check runs after the last edit.
 
 The closing message of every run, unattended included, names:
 
