@@ -153,6 +153,8 @@ ROW = "\n| Element | What it does |\n|---|---|\n| `{}` | {} |\n"
     ("a configurable reminder", "configurable"),
     ("the response window, to be bound at build", "to be bound"),
     ("the filing window per company policy", "per company policy"),
+    ("the ageing period, set in the tenant configuration", "set in the tenant configuration"),
+    ("the ageing period, per payer configuration [DEFAULT]", "per payer configuration"),
 ])
 def test_a_line_that_leaves_a_limit_to_configuration_fails_although_another_carries_it(check, deferred, phrase):
     rc, out = check([CASE_SDD + ROW.format("Collections_Wait", deferred)])
@@ -167,6 +169,7 @@ def test_a_line_that_leaves_a_limit_to_configuration_fails_although_another_carr
     "the ageing period, per payer configuration [SME REVIEW]",
     "the collections system, a connection to be bound at build",
     "the sign-in kept in Windows Credential Manager, no secret in configuration",
+    "the text of the reminder mail, kept in configuration",
 ])
 def test_a_line_that_gives_the_limit_or_leaves_none_open_passes(check, stated):
     rc, out = check([CASE_SDD + ROW.format("Collections_Start", stated)])

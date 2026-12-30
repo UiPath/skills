@@ -36,12 +36,11 @@ function limitKey(number, unit) {
   const [scale, factor] = UNIT_KEYS[u.startsWith("mi") ? "mi" : u.startsWith("mo") ? "mo" : u === "m" ? "mi" : u[0]];
   return `${value * factor}${scale}`;
 }
-// a rule ID's digits are no number: "BR-016 day" states no limit
 // a line that names a limit and says configuration or policy sets it; "Windows" is the operating system. A name in
 // backticks right after the phrase ("per configuration `InfoWindowDays`") is the setting whose own line gives the value.
 const LIMIT_NAME = /deadline|time[ -]?limit|timer|reminder|validity|\bSLA\b|due date|\bperiod\b/i;
 const WINDOW = /[Ww]indow(?!s)|\bwindows\b/;
-const DEFERRED = /(?:\b(?:per|by|from|in|to)\s+(?:the\s+)?(?:[\w-]+\s+){0,2}configuration|\bconfigurable|\bto be (?:bound|configured)|\bper\s+(?:[\w-]+\s+)?polic(?:y|ies))\b(?![^|`]{0,20}`)/i;
+const DEFERRED = /(?:\b(?:per|by|from|to|(?:set|given) in)\s+(?:the\s+)?(?:[\w-]+\s+){0,2}configuration|\bconfigurable|\bto be (?:bound|configured)|\bper\s+(?:[\w-]+\s+)?polic(?:y|ies))\b(?![^|`]{0,20}`)/i;
 // interface standards a source names for how a system exchanges data; an X12 or EDI transaction is one by its number
 const STANDARDS = [
   [/\b(?:ANSI[ -]?)?(?:X12|EDI)[ -]?(\d{3})\b/gi, (m) => `X12 ${m[1]}`],
@@ -53,6 +52,7 @@ const STANDARDS = [
 ];
 const standardsOf = (text) => new Set(STANDARDS.flatMap(([pattern, name]) => [...text.matchAll(pattern)].map(name)));
 
+// a rule ID's digits are no number: "BR-016 day" states no limit
 const statedLimits = (line) => [...line.replace(RULE_ID, " ").matchAll(STATED)].map((m) => ({ key: limitKey(m[1], m[2]), text: m[0] }));
 function writtenLimits(text) {
   const line = text.replace(RULE_ID, " ");
@@ -63,7 +63,7 @@ function writtenLimits(text) {
 
 // what a line puts in the place of a limit's value, or undefined
 const limitLeftTo = (line) =>
-  (LIMIT_NAME.test(line) || WINDOW.test(line)) && !writtenLimits(line).length && !/\[(?:DEFAULT|SME REVIEW)\b/.test(line) ? line.match(DEFERRED)?.[0] : undefined;
+  (LIMIT_NAME.test(line) || WINDOW.test(line)) && !writtenLimits(line).length && !/\[SME REVIEW\b/.test(line) ? line.match(DEFERRED)?.[0] : undefined;
 
 const sources = [];
 const sdds = [];
