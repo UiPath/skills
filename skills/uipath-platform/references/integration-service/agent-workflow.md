@@ -67,6 +67,14 @@ If the result is `Enabled`, proceed to Step 4. If it fails, run `is connections 
 
 ## Step 4: Discover Capabilities
 
+**Connector-specific overrides** — check this table first, before 4a; a match supersedes the Step 2 connection choice, 4b's missing-resource handling, and the "data does not exist" rule in [integration-service.md](integration-service.md) (Core Principle 4, Error Recovery). Read and follow its linked rules.
+
+| Connector key | Applies when | Action | Detail |
+|---|---|---|---|
+| `uipath-sap-odata` | Always — the linked file tells SAP S/4HANA connections (base URL ending in `/sap/opu/odata/sap/<SERVICE>/`) from others | S/4HANA connections only. One connection reaches one OData service: recommend or request the connection by service, and never report an object absent from one connection as missing from SAP. | [uipath-sap-odata.md → Object Discovery Override](connector-overrides/uipath-sap-odata.md#object-discovery-override) |
+
+To add an override, see [connector-overrides/README.md](connector-overrides/README.md).
+
 **4a. Check activities first** — run:
 
 ```bash
