@@ -37,6 +37,7 @@ OWNERS = {
     "CURATE": "testset_curation_by_label_build.yaml",
     "SCHEMA": "customfield_schema_multiscope_build.yaml",
     "CFIELD": "customfield_definition_crud_smoke.yaml",
+    "CFUSER": "customfield_user_value_integration.yaml",
     "TRIAGE": "failed_run_triage_diagnose.yaml",
     "TCLOG": "testcaselog_override_integration.yaml",
     "TCLOGRD": "testcaselog_read_smoke.yaml",
