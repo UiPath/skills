@@ -90,7 +90,7 @@ async function test() {
 
 ## Token from a login call
 
-The vendor trades the user name and password, or a key, for a token at its own endpoint, and it is not OAuth: for example `GET /login?user=…&pass=…`, then `?token=…` on every call. Use `basic` (or `apiKey` when there is one secret). `connect` makes the login call and puts only the token in `requestBase`, so the activities never send the password. `execute` is as above, plus `case 'refresh': return refresh();`.
+The vendor trades the user name and password, or a key, for a token at its own endpoint, and it is not OAuth: for example `GET /login?user=…&pass=…`, then `?token=…` on every call. Use `basic` (or `apiKey` when there is one secret). `connect` makes the login call and puts only the token in `requestBase`, so the activities never send the password. `execute` is as above, but answers 400 for an empty `username` or `password` (rule 1) and adds `case 'refresh': return refresh();`. A login host other than the `base.url` origin must be declared ([scripts.md](scripts.md), rule 8).
 
 ```javascript
 const login = () => intsvc.http({
@@ -247,7 +247,7 @@ OAuth rules:
 4. **`connectionIdentity`** is the account the vendor returns (`checked.body.email`) when the check gives one, else a fixed label.
 5. **A config value the vendor supplies is returned from `connect` only**: `config: { '<CONFIG_KEY>': checked.body.<FIELD> }`. Declare the key in `element.json` first (`state patch element.json/configuration/<CONFIG_KEY>`); an undeclared key is dropped. Never return an `auth.*` key.
 6. **A secret from `cfg.get` is a reference, not the value.** Send it or prefix it; do not read, split or encode it. For Basic use `intsvc.auth.basic`, never a hand-built base64.
-7. **Only `connect` returns `requestBase`** (for OAuth, `refresh` too). `test` answers with the check's result or an empty success; only its status is read.
+7. **`connect` and `refresh` return `requestBase`.** `test` answers with the check's result or an empty success; only its status is read.
 8. **Every other stage returns `intsvc.auth.unsupported()`.**
 9. **No hard-coded credential, and no credential in `connectionIdentity`, `config` or an error body.**
 
