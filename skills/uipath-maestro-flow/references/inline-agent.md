@@ -133,7 +133,7 @@ One file from a step: copy it to a `types.file` var and bind the var.
   returns: { total: 'string' }, tools: [{ kind: 'builtin', tool: 'analyzefiles' }] }))
 ```
 
-A list of files: the source cannot type it. After the last `compile`, edit `<source>/agent.json`: set the list's existing `inputSchema` property to `{ "type": "array", "items": { "$ref": "#/definitions/job-attachment" } }`, and copy `definitions` from `inputSchema` in the tool's `<source>/resources/<id>/resource.json` into the agent's `inputSchema`. The property has the compiled name, not the `inputs` key: `inputs: { docs: input('docs') }` is `start__output__docs`. Adding a `docs` property changes nothing. `compile` rewrites the file, so repeat the edit after each one.
+A list of files: compile cannot type it, even with `{ schema }`. Run the agent once per file: inside `.loop(...)`, a script step returns `{ file: $vars.<LOOP_ID>.currentItem }` and its `updates` copies that to a `types.file` var, bound as above. Do not type the list in the `agent.json` of the node's source folder: pack and debug rebuild that file from the node.
 
 ## Human escalation
 
