@@ -101,7 +101,7 @@ uip is resources describe "<connector-key>" "<resource>" \
 
 # 2. For each reference field, list the referenced object
 #    Use reference.objectName as the object name (including any query params)
-uip is resources run list "<connector-key>" "<reference.objectName>" \
+uip is resources run list "<connector-key>" '<reference.objectName>' \
   --connection-id "<id>" --output json
 
 # 3. Match the user's input against reference.lookupNames in the results
@@ -161,7 +161,7 @@ Reference fields on `4.0.0` activities (the activity's `configuration` JSON repo
 ```bash
 # 1. Describe with --activity-version 4.0.0 AND --operation <verb> — without --operation the
 #    response is an operation summary and carries no requestFields/reference blocks
-uip is resources describe "<connector-key>" "<object-name>" \
+uip is resources describe "<connector-key>" '<object-name>' \
   --activity-version 4.0.0 --operation <METHOD> --output json
 
 # 2. For each reference field, run its script against the bound connection
@@ -187,7 +187,7 @@ The response is the vendor's own answer, so the envelope differs from `run list`
 ```bash
 uip is resources run script --connection-id "<id>" \
   --connector-key "uipath-salesforce-slack" --script-ref "list_usergroups" --output json \
-  --output-filter "Body[?name=='<user input>'].id"
+  --output-filter 'Body[?name == `"<user input>"`].id'
 ```
 
 Match against every entry in `lookupNames`, resolving dotted paths (`profile.email` → `row.profile.email`). Zero matches, multiple matches, and failed calls follow the same rules as `run list`: ask with candidates, or stop and report — see [When the Lookup Call Fails](#when-the-lookup-call-fails-critical). There is no `Data.Pagination` block; the script returns its complete result set.
@@ -214,7 +214,7 @@ When picking a reference value for a curated cascade root field (e.g. `fields.is
 ### jq filter
 
 ```bash
-uip is resources run list "<connector>" "<reference-object>" \
+uip is resources run list "<connector>" '<reference-object>' \
   --connection-id "<id>" --output json \
 | jq '.Data | map(select(.scope == null or .scope.project.id == "<target-project-id>"))'
 ```
@@ -329,7 +329,7 @@ uip is resources run list "<connector-key>" "<resource-a>" \
 # → pick value
 
 # Step 2: Resolve Field B scoped to Field A's value
-uip is resources run list "<connector-key>" "<resource-a>/<resolved-value>/sub-resource" \
+uip is resources run list "<connector-key>" '<resource-a>/<resolved-value>/sub-resource' \
   --connection-id "<id>" --output json
 # → only values valid for this scope
 ```
@@ -381,7 +381,7 @@ When baking a **static value** for a field that has a `.reference` block (any co
 ### Resolving `displayName`
 
 ```bash
-uip is resources run list "<connector>" "<reference.objectName>" \
+uip is resources run list "<connector>" '<reference.objectName>' \
   --connection-id "<id>" --output json
 ```
 
@@ -396,7 +396,7 @@ Two-step resolution:
 1. **Pick the leaf object.** Take the last path segment singular form. For `/project/{fields.project.key}/issuetypes` use `issuetype` (drop trailing `s` if present).
 2. **List the leaf object and filter by scope.** Many connectors return both global (`scope: null`) and parent-scoped rows in the same listing:
    ```bash
-   uip is resources run list "<connector>" "<leaf-object>" \
+   uip is resources run list "<connector>" '<leaf-object>' \
      --connection-id "<id>" --output json
    ```
    - If your baked value resolves to a global entry, pick the row with `scope: null`.

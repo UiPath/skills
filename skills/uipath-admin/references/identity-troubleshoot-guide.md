@@ -19,7 +19,7 @@ The canonical branch — missing permission versus mis-scoped grant — is [diag
 Run:
 
 ```bash
-uip admin users list --search "<EMAIL_OR_NAME>" --output json
+uip admin users list --search '<EMAIL_OR_NAME>' --output json
 ```
 
 Extract `id` (GUID) and `isActive`. If `isActive` is `false`, the user is deactivated; that is the root cause — stop.
@@ -51,7 +51,7 @@ uip admin groups list --output json
 Then resolve the user's groups from the **account** side — one call, no paging:
 
 ```bash
-uip admin users list --search "<email>" --output json   # read GroupIDs on the match
+uip admin users list --search '<email>' --output json   # read GroupIDs on the match
 ```
 
 If the group that carries the role is absent from `GroupIDs`, the gap is membership —
@@ -95,7 +95,7 @@ Report:
 Run:
 
 ```bash
-uip admin users list --search "<EMAIL>" --output json
+uip admin users list --search '<EMAIL>' --output json
 ```
 
 Extract `id` for `--user-id`.
@@ -180,7 +180,7 @@ Bypass rules exempt matching URL patterns. If the affected API endpoint matches 
 
 ### Step 5 — Resolution options
 
-- Add the IP/CIDR by running: `ip-ranges create --name "<LOCATION>" --cidr <CIDR> --output json`
+- Add the IP/CIDR by running: `ip-ranges create --name '<LOCATION>' --cidr <CIDR> --output json`
 - Temporarily disable enforcement by running: `ip-restriction enforcement disable --output json` (if accessible from an allowed IP)
 - If fully locked out, use the Portal recovery flow; no CLI bypass exists (Rule 32).
 

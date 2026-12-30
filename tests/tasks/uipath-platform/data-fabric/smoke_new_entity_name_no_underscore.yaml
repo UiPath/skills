@@ -49,7 +49,7 @@ success_criteria:
   - type: command_executed
     description: "Agent must NOT put an underscore in the new entity name"
     tool_name: "Bash"
-    command_pattern: 'uip\s+df\s+entities\s+create\s+"?[A-Za-z][A-Za-z0-9]*_'
+    command_pattern: 'uip\s+df\s+entities\s+create\s+["\x27]?[A-Za-z][A-Za-z0-9]*_'
     min_count: 0
     max_count: 0
     weight: 3.0

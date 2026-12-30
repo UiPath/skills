@@ -48,7 +48,7 @@ Every verb takes one positional: the parent's **name or key (GUID)**. A key is g
 ## Read the Configuration
 
 ```bash
-uip or process-roi get "<PROCESS_NAME>" --folder-path "<FOLDER_PATH>" --output json
+uip or process-roi get '<PROCESS_NAME>' --folder-path '<FOLDER_PATH>' --output json
 uip or queue-roi get <QUEUE_KEY> --output json
 ```
 
@@ -70,7 +70,7 @@ Configured output (PascalCase):
 ## Create
 
 ```bash
-uip or process-roi create "<PROCESS_NAME>" --folder-path "<FOLDER_PATH>" \
+uip or process-roi create '<PROCESS_NAME>' --folder-path '<FOLDER_PATH>' \
   --manual-time 15 --volume 1000 --employee-cost 60000 --output json
 ```
 
@@ -93,7 +93,7 @@ A period without its value (`--volume-period` without `--volume`) is rejected be
 
 ```bash
 uip or process-roi update <PROCESS_KEY> --manual-time 20 --cost-per-item 2.5 --no-employee-cost --output json
-uip or queue-roi update "<QUEUE_NAME>" --folder-path "<FOLDER_PATH>" --enabled --output json
+uip or queue-roi update '<QUEUE_NAME>' --folder-path '<FOLDER_PATH>' --enabled --output json
 ```
 
 `update` takes the same value flags as `create`, all optional, plus:
@@ -121,22 +121,22 @@ Removes the configuration entirely (`get` then reports `Configured: false`). `--
 
 ```bash
 # 1. Check what is stored
-uip or queue-roi get "<QUEUE_NAME>" --folder-path "<FOLDER_PATH>" --output json
+uip or queue-roi get '<QUEUE_NAME>' --folder-path '<FOLDER_PATH>' --output json
 
 # 2. Create the baseline (Configured was false)
-uip or queue-roi create "<QUEUE_NAME>" --folder-path "<FOLDER_PATH>" \
+uip or queue-roi create '<QUEUE_NAME>' --folder-path '<FOLDER_PATH>' \
   --manual-time 4 --time-unit Minutes --volume 500 --volume-period Week \
   --employee-cost 45 --cost-period Hourly --output json
 
 # 3. Adjust one input; everything else is carried over
-uip or queue-roi update "<QUEUE_NAME>" --folder-path "<FOLDER_PATH>" \
+uip or queue-roi update '<QUEUE_NAME>' --folder-path '<FOLDER_PATH>' \
   --manual-time 6 --output json
 
 # 4. Exclude the queue from ROI without losing the inputs
-uip or queue-roi update "<QUEUE_NAME>" --folder-path "<FOLDER_PATH>" --disabled --output json
+uip or queue-roi update '<QUEUE_NAME>' --folder-path '<FOLDER_PATH>' --disabled --output json
 
 # 5. Bring it back
-uip or queue-roi update "<QUEUE_NAME>" --folder-path "<FOLDER_PATH>" --enabled --output json
+uip or queue-roi update '<QUEUE_NAME>' --folder-path '<FOLDER_PATH>' --enabled --output json
 ```
 
 ---
