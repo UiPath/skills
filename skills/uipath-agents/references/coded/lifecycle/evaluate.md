@@ -21,7 +21,7 @@ uip codedagent eval <ENTRYPOINT> evaluations/eval-sets/smoke-test.json --workers
 ## Prerequisites
 
 - `entry-points.json` exists (run `uip codedagent init`).
-- To report results to Studio Web: authenticated session and `UIPATH_PROJECT_ID` in `.env` (obtained by pushing the agent to Studio Web — see [file-sync.md](file-sync.md)). Use `--no-report` to skip both. There is no `--report` flag. See [Running Evaluations § Integration with UiPath Cloud](evaluations/running-evaluations.md#integration-with-uipath-cloud).
+- To report results to Studio Web: authenticated session and `UIPATH_PROJECT_ID` in `.env` (obtained by pushing the agent to Studio Web — see [file-sync.md](file-sync.md)). See [Running Evaluations § Integration with UiPath Cloud](evaluations/running-evaluations.md#integration-with-uipath-cloud).
 
 ## Reference Navigation
 
@@ -100,5 +100,4 @@ When `example_calls` are needed, provide ≥1 `ExampleCall` per decorated functi
 | `typing.Any must be a subclass of BaseEvaluatorConfig` | Invalid `evaluatorTypeId` in evaluator JSON | Check [evaluators.md](evaluations/evaluators.md) for valid type IDs |
 | `target_output_key: Input should be a valid string` | ContainsEvaluator missing required config | Set `target_output_key` to the output field name in the evaluator JSON |
 | `UIPATH_PROJECT_ID environment variable not set. Results will not be reported to Studio Web.` | Warning, not a failure: the evaluation still runs locally | To report, set `UIPATH_PROJECT_ID` in `.env` (see [file-sync.md](file-sync.md)); otherwise pass `--no-report` |
-| `No such option '--report'` | The flag does not exist; reporting is the default | Remove `--report` |
 | LLM evaluator fails at runtime | Missing or empty `model` in evaluator JSON | Set `"model"` in `evaluatorConfig` to a model available in your tenant |

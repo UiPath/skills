@@ -122,9 +122,9 @@ uip codedagent eval <entrypoint> <eval-file> --workers 4
 
 - The run is recorded under the Studio Web project that `UIPATH_PROJECT_ID` names. The agent runs locally, so Orchestrator shows no job for it.
 - Without `UIPATH_PROJECT_ID` the evaluation still runs, prints a warning, and reports nothing.
-- A failed report does not fail the evaluation. Look for `Cannot report progress to SW` in the output, and pass `--output-file` to keep a local copy of the results.
+- With `UIPATH_PROJECT_ID` set, `eval` needs a valid login even with `--no-report`; without one it exits 1 before running any case. Once it runs, a failed reporting call does not fail the evaluation. Look for `Cannot report progress to SW` in the output, and pass `--output-file` to keep a local copy of the results.
 
-For local-only evaluations (no cloud connection needed), use `--no-report`:
+For local-only evaluations, use `--no-report`:
 
 ```bash
 uip codedagent eval <entrypoint> <eval-file> --no-report
