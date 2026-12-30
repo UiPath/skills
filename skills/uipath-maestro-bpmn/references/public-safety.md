@@ -21,46 +21,46 @@ An unescaped `<FOLDER_KEY>` typed into an XML attribute by hand breaks the file.
 
 The scrub-specific parts of that edit:
 
-- **Decompile with `--keep-unused-bindings --connectors verbatim`**, and give the same two flags to every later brownfield step that takes decompile options.
-  `--keep-unused-bindings` keeps the binding rows nothing reads, so you scrub them instead of losing them; `--connectors verbatim` keeps every connector task as written, so the scrub changes only the values you replace.
-  `uip` 1.205.0, 1.206.0-preview.294 and earlier refuse both flags with `unknown option`, and so does `@uipath/maestro-builder-sdk` 6.91.2 behind any `uip` (builder-sdk#1916).
-  On a `uip` that answers `unknown option`, drop both flags and run the rest of the steps.
-  An unused binding that `decompile` drops is then gone from the merged file too, private value and all.
+- **Decompile with `-o` and `--style nested` only.** `uip` refuses `--keep-unused-bindings` and `--connectors` with `unknown option`, even though `decompile` prints a hint to pass the first.
 - **Keep private copies outside the workspace.** Write every intermediate `.bpmn` the brownfield steps produce, such as the compiled baseline, into a scratch directory, `S=$(mktemp -d)`. A baseline is compiled before the edit, so it holds the private values.
 - **Write the result over the export,** because a scrub request usually asks for the file in place. If the user wants to keep the original, copy it first (`cp Export.bpmn Export.public.bpmn`) and run every step on the copy.
 - **Stop at the first step that fails,** fix it through the [validation loop](../SKILL.md#validation-loop), and go on only when that step passes.
-  Keep `$S` until `validate` has passed and the check below finds nothing; a fix may need its baseline again.
+  One exception: once a connection is a placeholder, `refresh` fails with `default must be a GUID` and `validate` reports `MISSING_BINDING` on its task. Do not put the real id back; tell the user and go on.
+  Keep `$S` until `validate` reports nothing else and the check below finds nothing; a fix may need its baseline again.
 
 ### Check that no private value is left
 
 `merge` copies from the original every part the `.bpmn.ts` does not carry, so a private value there comes back unchanged.
-These parts are:
+These parts include:
 
 - data objects and data stores, which the `.bpmn.ts` lists only in its `// DATA ELEMENTS LEFT TO THE ORIGINAL` header comment;
+- `bpmn:documentation` text, pool and lane names, text annotations and XML comments, even on an element you edit;
 - extension content the builder does not model, such as `caseManagement`;
+- binding rows `decompile` reports as dropped: `merge` keeps them unless your edit changes the process's bindings;
+- in a connector task written as `.connector()`, the `metadata` row and the output schemas, even after you edit that task;
 - the diagram section, `bpmndi:BPMNDiagram`, including its labels.
 
 Build the list of values to search for in two steps:
 
 1. Take every private value you replaced in the `.bpmn.ts`.
-2. Read those kept parts of the original export and add each private value you find there. You never saw these values in the `.bpmn.ts`, so step 1 misses them.
+2. Read the whole merged `Export.bpmn`, those kept parts above all, and add every private value still in it. Step 1 misses them.
 
-The XML stores some characters escaped, so a raw search misses them: `Smith & Co` is `Smith &amp; Co` in the file, and `"x"` in an attribute is `&quot;x&quot;`.
-For each value, search the raw form and the XML-escaped form, with `&` as `&amp;`, `<` as `&lt;`, `>` as `&gt;`, `"` as `&quot;` and `'` as `&apos;`.
+The file stores some characters escaped, in more than one way: `&` can be `&amp;` or `&#38;`, `"` can be `&quot;` or `&#34;`, `'` can be `&apos;` or `&#39;`, and inside a JSON body `"` is `\"` and `\` is `\\`.
+So for a value with `&`, `<`, `>`, `"`, `'`, `\` or a line break, search its longest part without those characters: `Smith` for `Smith & Co`. Search any other value whole.
 Search both files that hold process text, the merged `Export.bpmn` and the left-behind `Export.bpmn.ts` with its header comment:
 
 ```bash
-grep -n -F -e 'Smith & Co' -e 'Smith &amp; Co' Export.bpmn Export.bpmn.ts   # one -e per form of each value
+grep -n -F -e 'Smith' -e '<OTHER_VALUE>' Export.bpmn Export.bpmn.ts   # one -e per value
 ```
 
-No output means the check passed.
-For each hit:
+No output means the check passed. A hit on a plain part can be harmless text; read it and skip it when it is not the private value.
+For each other hit:
 
 - **In `Export.bpmn.ts`:** replace the value in the source or the header comment.
 - **In `Export.bpmn`, in a part the source carries:** fix it in the source, then run the brownfield steps after the edit again, through `validate`.
-- **In `Export.bpmn`, in a part `merge` kept from the original:** edit that value in `Export.bpmn` directly, XML-escaped (`&lt;FOLDER_KEY&gt;`), then run `uip maestro bpmn validate Export.bpmn --output json` again.
+- **In `Export.bpmn`, in a part `merge` kept from the original:** edit that value in `Export.bpmn` directly, XML-escaped (`&lt;FOLDER_KEY&gt;`) except inside `<![CDATA[…]]>`, where it stays raw (`<FOLDER_KEY>`), then run `uip maestro bpmn validate Export.bpmn --output json` again.
 
-Run the search again until it prints nothing. Only then delete the scratch directory, which still holds the private values:
+Run the search again until no private value is left. Only then delete the scratch directory, which still holds the private values:
 
 ```bash
 rm -rf "$S"
