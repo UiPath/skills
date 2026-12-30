@@ -79,7 +79,7 @@
               "run": {
                 "script": {
                   "language": "javascript",
-                  "code": "const out = $context.outputs.getNewestEmail_1; const raw = out && (out.content !== undefined ? out.content : out); const body = (typeof raw === 'string') ? JSON.parse(raw) : raw; const item = body && Array.isArray(body.value) ? body.value[0] : body; return { subject: (item && (item.subject || item.Subject)) || '' };",
+                  "code": "const out = $context.outputs.getNewestEmail_1; const raw = out && (out.content !== undefined ? out.content : out); const body = (typeof raw === 'string') ? JSON.parse(raw) : raw; const item = Array.isArray(body) ? body[0] : body; return { subject: (item && (item.subject || item.Subject)) || '' };",
                   "arguments": "${{ \"$context\": $context, \"$workflow\": $workflow, \"$input\": $input }}"
                 }
               },
