@@ -1223,7 +1223,7 @@ def test_operations_guide_read_and_write_rules():
     t = operations_guide()
     for needle in ("export default async function defineOperation(", "Promise<void>", "`name: T | null`",
                    "`Promise<{ … } | undefined>` is refused", "must fit the registered kind", "COMPILE_OUTPUTS_REFUSED",
-                   "asks for 200 rows", "1 to 999", "COMPILE_CHAIN_REFUSED", "One write per run", "its key field",
+                   "asks for 200 rows", "at most 999", "COMPILE_CHAIN_REFUSED", "One write per run", "its key field",
                    "`{ rowsAffected, traceId }`", "`{ columns, rows, rowCount, traceId }`", "Await every query or return it",
                    "@param"):
         assert needle in t, needle

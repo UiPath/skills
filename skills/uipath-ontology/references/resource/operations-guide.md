@@ -57,7 +57,7 @@ All take `--ontology <name>` (the `mock-records` commands take the ontology as t
 | `uip ont files add <name> "<SOLUTION_DIR>/ontology/<name>/operations/<op>.ts" ... --local` | Replaces each registered operation's source in the zip with the file, keeping its kind, label and description. A file with no entry fails `OperationNotRegistered`; one outside `ontology/<name>/operations/` fails `OperationSourceOutside`; one refusal attaches nothing |
 | `uip ont operations list --local` | The operations with kind, state (below), label and description. Takes `--limit` and `--offset`. `--folder-path` lists the deployed operations instead |
 | `uip ont operations get <name> --local` | Kind, state, label, description, source path and zip entry. Remote: the deployed declaration |
-| `uip ont operations run <name> --local --input '<json>'` | Type-checks and compiles the source with its registered kind, then mock-runs it over `sample-records.json`, printing each statement and the result, and saves what a write changed to that file. The first run installs the operations compiler into `~/.uipath`; later runs reuse it. `--input` is the JSON object itself, at most 1 MiB |
+| `uip ont operations run <name> --local --input '<json>'` | Type-checks and compiles the source with its registered kind, then mock-runs it over `sample-records.json`, printing each statement and the result, and saves what a write changed to that file. The first run installs the operations compiler into `~/.uipath`; later runs reuse it. `--input` is the JSON object itself |
 | `uip ont operations delete <name> --local --yes` | Rebuilds the zip without the operation, then removes the source; without `--yes` it fails `ConfirmationRequired` |
 | `uip ont files remove <name> operations/<op>.ts --local` | Removes the operation from the zip and keeps its source |
 | `uip ont mock-records generate <name> --local [--count <n>] [--object <Object>] [--dir <folder> [--empty]] [--yes]` | Makes rows for every object, keys lined up across objects, into `sample-records.json`; with `--dir`, writes one `<Object>.csv` per object instead, and with `--empty` the header row only |
@@ -86,7 +86,7 @@ Run every command with `--ontology <Name> --local --solution-folder "<SOLUTION_D
 3. `uip ont operations create <name> --kind READ|WRITE [--label '<LABEL>'] [--description '<DESCRIPTION>'] --local` for each operation the user wants. Pick `WRITE` only when the operation changes data; the label and description are what the user calls it and what it does.
 4. Edit `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts` to do what was asked: no import, the inputs are the parameters after `ctx`, a READ's return type is its rows, and a WRITE returns `Promise<void>` and names its record by its key field. Await every call.
 5. Make the rows the operation runs over, as [mock-data-guide.md](mock-data-guide.md) says: `uip ont mock-records generate <ontology> --local` when its even spread is enough, otherwise linked rows written as `mock/<Object>.csv` files and loaded with `mock-records import <ontology> --local --dir ... --yes`.
-6. `uip ont operations run <name> --local --input '<json>'`. On `OperationCheckFailed` (a `TSnnnn` type error or a file-level `COMPILE_*` code) or `OperationCompileFailed` (a `COMPILE_*` code, fixed as [errors-guide.md](errors-guide.md#compile-codes) says), read `Data.problems` (`file`, `line`, `code`, `reason`), fix those lines and run again. Check the statement's SQL and the result against what the user asked for. Stop after 5 rounds on the same operation and show the problems.
+6. `uip ont operations run <name> --local --input '<json>'`, once for each path the user asked for: an input that answers rows or saves, and an input for each refusal the operation throws (a closed record, an amount over a limit, a record that does not exist), checking that the refusal's message is the one the operation writes and that `Data.Changed` is 0. On `OperationCheckFailed` (a `TSnnnn` type error or a file-level `COMPILE_*` code) or `OperationCompileFailed` (a `COMPILE_*` code, fixed as [errors-guide.md](errors-guide.md#compile-codes) says), read `Data.problems` (`file`, `line`, `code`, `reason`), fix those lines and run again. Check the statement's SQL and the result against what the user asked for. Stop after 5 rounds on the same operation and show the problems.
 7. `uip ont files add <ontology> "<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts" ... --local` with every operation. `files add` does not compile; the ontology service does at install, so every operation has passed its mock run first.
 8. `uip ont operations list --local` shows every operation `current`, except an `external` one (a `.ttl` operation the CLI does not author): leave it alone. Then pack.
 
@@ -141,8 +141,8 @@ A query is one SELECT built from steps, in any order: `where`, `select`, `orderB
 - Await every query or return it: `return SalesOrder.select(...).run()`, or `await` it. A call whose answer is thrown away is refused, and so is one kept in a name that nothing reads, because the platform fails a run whose operation returns with a call still open.
 - Conditions combine with `a.and(b)`, `a.or(b)` and `a.not()`. `where()` skips `undefined` conditions, which suits optional inputs.
 - Field methods follow the field's shape: the operators of `ont:filter`, `asc` and `desc` for `ont:sort`, `groupBy` for `ont:group`, and the totals of `ont:aggregate`.
-- **A read with no `limit()` asks for 200 rows and fails when more match.** Write `limit(n)` for as many rows as the operation needs (a whole number from 1 to 2147483646), page with `offset(n)` (0 to 2147483646), or narrow the query with `where()`.
-- A query that selects every field of the object, with no `where()`, needs a constant `limit(n)` with `n` from 1 to 999: the platform reads one row more than `limit()` asks for, and the query service refuses such a query above 1000 rows. A `limit()` of 1000 or more, one given as the operation runs, or none is refused (`COMPILE_CHAIN_REFUSED`). `select()` the fields the operation uses, or add a `where()`, to lift the bound.
+- **A read with no `limit()` asks for 200 rows and fails when more match.** Write `limit(n)` for as many rows as the operation needs, page with `offset(n)`, or narrow the query with `where()`. A `limit` or `offset` out of range is refused (`COMPILE_CHAIN_REFUSED`), and the reason gives the range.
+- A query that selects every field of the object, with no `where()`, needs a `limit(n)` of at most 999: the platform reads one row more than `limit()` asks for, and the query service answers such a query with at most 1000 rows. The type check and the compile let a larger one through; the run fails (`OperationRunFailed` in a mock run), and the reason names the bound. `select()` the fields the operation uses, or add a `where()`, to lift it.
 - A field with `ont:required` needs an `eq()` or `in()` in `where()` on every read of its object.
 - Group and count (an operation body; it needs `ont:group true` and `ont:sort true` on `status` and `ont:aggregate ( "count" )` on `orderNumber`, and the return type `Promise<{ status: string | null; orders: Integer }[]>`):
 
@@ -227,7 +227,20 @@ It prints `Statements` (the SQL, its parameters as `:p1`, `:p2`, …, rows read 
 
 It fails `OperationRunFailed` on what only running shows, with the platform's code in `Data.error.code`: `MISSING_REQUIRED_PARAM` (a required input left out), `MALFORMED_REQUEST` (an input of another type, or an empty list), `SCRIPT_FAILED` (a thrown error, a read with no `limit()` over more than 200 sample rows, or a call left un-awaited), `RECORD_NOT_FOUND` / `MORE_THAN_ONE_RESULT` (a one-row read matching no record or several), `WRITE_KEY_NOT_UNIQUE` (a write by a key several sample records share).
 
-Returned rows are checked as on the tenant (a required column missing, empty or of another type fails), and a run that reads more than 2 MB of records fails. The message says how to fix it. A file with no entry fails `OperationNotRegistered` before anything compiles. The first run installs the operations compiler; when that fails it reports `OperationsSdkInstallFailed` with npm's error, and the next run tries again. It proves the operation's logic and the SQL it produces, not the tenant's data.
+Returned rows are checked as on the tenant (a required column missing, empty or of another type fails). The message says how to fix it. A file with no entry fails `OperationNotRegistered` before anything compiles. The first run installs the operations compiler; when that fails it reports `OperationsSdkInstallFailed` with npm's error, and the next run tries again. It proves the operation's logic and the SQL it produces, not the tenant's data.
+
+### Run limits
+
+A run, mock or on the tenant, stops with `SCRIPT_FAILED` when it passes one of the platform's limits. Plan the operation within them: a few reads, each selecting only the fields it uses.
+
+| Limit | Value |
+|---|---|
+| Reads and writes one run sends | 25 |
+| Calls waiting for their answer at once | 5 |
+| Memory the operation uses | 16 MiB |
+| CPU time | 10 s |
+| Size of the answer | 1 MiB |
+| Size of the records its reads answer | 2 MiB |
 
 ## After deploy
 

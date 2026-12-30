@@ -1,6 +1,6 @@
 # Mock data for operations
 
-Mock data is the rows a mock run (`uip ont operations run <name> --local`) reads, one table per object, in `<SOLUTION_DIR>/ontology/<ontology>/sample-records.json`. Write it so the operation's joins return rows and each branch of its code runs at least once.
+Mock data is the rows a mock run (`uip ont operations run <name> --local`) reads, one table per object, in `<SOLUTION_DIR>/ontology/<ontology>/sample-records.json`. Write it so the operation's joins return rows and each branch of its code runs at least once, the refusals included: beside the records the operation accepts, one record each of its checks refuses, such as a closed record or one whose limit an input can pass.
 
 ## What `generate` does and does not do
 

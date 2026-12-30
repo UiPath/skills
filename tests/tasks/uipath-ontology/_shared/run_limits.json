@@ -1,0 +1,14 @@
+{
+  "Source": "RUN_LIMITS of @uipath/ontology-operations-sdk",
+  "Data": {
+    "version": "0.3.0",
+    "RUN_LIMITS": {
+      "maxStatements": 25,
+      "maxWaitingCalls": 5,
+      "memoryBytes": 16777216,
+      "cpuTimeMs": 10000,
+      "maxResultBytes": 1048576,
+      "maxBytesRead": 2097152
+    }
+  }
+}

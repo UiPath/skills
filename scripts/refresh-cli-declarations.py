@@ -64,6 +64,7 @@ class Declaration:
 
 
 CASE_SHARED = REPO / "tests" / "tasks" / "uipath-maestro-case" / "_shared"
+ONTOLOGY_SHARED = REPO / "tests" / "tasks" / "uipath-ontology" / "_shared"
 
 DECLARATIONS: tuple[Declaration, ...] = (
     Declaration(
@@ -94,6 +95,15 @@ DECLARATIONS: tuple[Declaration, ...] = (
             "tests/tasks/uipath-planner/_shared/sdd_check.py (STAGE_ENTRY, TASK_ENTRY, … gate sets)",
         ),
         notes=(CASE_SHARED / "rule_types.py", "unused"),
+    ),
+    Declaration(
+        name="operation run limits",
+        command="RUN_LIMITS of @uipath/ontology-operations-sdk@latest",
+        module=ONTOLOGY_SHARED / "run_limits.py",
+        significant="limits",
+        snapshot=ONTOLOGY_SHARED / "run_limits.json",
+        tests=(str(ONTOLOGY_SHARED / "test_run_limits.py"),),
+        copies=("skills/uipath-ontology/references/resource/operations-guide.md (§ Run limits table)",),
     ),
 )
 
