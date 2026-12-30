@@ -58,7 +58,7 @@ Body fields:
 | `url` | Full URL to call |
 | `headers` | Optional request headers (object) |
 | `query` | Optional query parameters (object) |
-| `body` | Optional request body (for POST/PUT/PATCH) |
+| `body` | Optional request body (for POST/PUT/PATCH), JSON as text, not an object: `"{\"a\":1}"` |
 
 ---
 
