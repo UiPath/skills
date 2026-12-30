@@ -26,7 +26,7 @@ Scripts first, then link. `activity create` fails if a method has no script or t
 #    v4compatibility and v4Auth in element.json. The key is design-{org}-{slug},
 #    the same as on the legacy route.
 uip is connectors builder init --name '<CONNECTOR_NAME>' --v4 \
-  --base-url <BASE_URL> --auth <AUTH_TYPE>
+  --base-url '<BASE_URL>' --auth <AUTH_TYPE>
 
 # 2. Step 1 created app/element/v4/scripts/auth.js as a skeleton. Fill it in now: auth-script.md.
 
@@ -62,7 +62,7 @@ uip is connectors versions --help
 
 # 1. Read the published versions. Use the published key: the folder's key with
 #    design- replaced by custom- (design-acme-widgets -> custom-acme-widgets).
-uip is connectors versions custom-<ORG>-<SLUG> --output json
+uip is connectors versions 'custom-<ORG>-<SLUG>' --output json
 
 # 2. Ask the user, then publish.
 uip is connectors publish --wait                           # Data is []: first publish
@@ -100,7 +100,7 @@ uip is connections ping <CONNECTION_ID>
 
 # 3. Run one script per call. Inputs: --query for query inputs, --body for request fields.
 uip is resources run script --connection-id <CONNECTION_ID> \
-  --connector-key <CONNECTOR_KEY> --script-ref <SCRIPT_NAME> \
+  --connector-key <CONNECTOR_KEY> --script-ref '<SCRIPT_NAME>' \
   --query '<KEY>=<VALUE>' --body '<JSON>' --output json
 ```
 
@@ -170,7 +170,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 8. **A method that returns a file needs `--response-type file`**, on `activity create` or `activity method set`. It adds the response field `Response` (`type: octet-stream`, display name `File`) that makes the output a file; the script returns the vendor result unchanged ([scripts.md](scripts.md), "Download"). On `activity create` it needs `--methods` and applies to every method named there.
 9. **A method that takes a file needs a `multipart` parameter.** Create the method first, then add the file input:
    ```bash
-   uip is connectors builder activity param create --resource <NAME> --method POST \
+   uip is connectors builder activity param create --resource '<NAME>' --method POST \
      --name file --type multipart --data-type file --required
    ```
    It writes `dataType: file`, a display name from the parameter name (`file` gives `File`, `csv_file` gives `Csv File`) and `design.position: primary`; pass `--display-name` or `--design-position` to change them. The other inputs stay request fields. The script reads the file as `context.attachments.file` ([scripts.md](scripts.md), "Upload").

@@ -163,7 +163,7 @@ This file is consumed by `deploy` to resolve the app name automatically. **Do no
 An app is **the same app** (its re-publish bumps the version, and its deploy upgrades it) when the request asks to update or redeploy an existing app, or when `.uipath/app.config.json` in its folder names it. Anything else is **a new app**. Before a new app's first publish, check that its name is free across the org:
 
 ```bash
-uip codedapp validate --path-name <name> --output json
+uip codedapp validate --path-name '<name>' --output json
 ```
 
 - `Data.Available` is `true`: publish under that name.
@@ -421,8 +421,8 @@ uip codedapp deploy -n my-webapp --folder-key "$FOLDER_KEY"
 
 | Delete | Command |
 |--------|---------|
-| Deployed app (one folder) | `uip codedapp delete --display-name "<DISPLAY_NAME>" --folder-path "<FOLDER_PATH>" --yes --output json` |
-| Published package | `uip or packages delete "<PACKAGE_ID>:<VERSION>" --yes --output json` |
+| Deployed app (one folder) | `uip codedapp delete --display-name '<DISPLAY_NAME>' --folder-path '<FOLDER_PATH>' --yes --output json` |
+| Published package | `uip or packages delete '<PACKAGE_ID>:<VERSION>' --yes --output json` |
 
 `<PACKAGE_ID>` is the id in the `.nupkg` file name (`.uipath/<PACKAGE_ID>.<VERSION>.nupkg`). List versions with `uip or packages versions <PACKAGE_ID> --output json`. For a package published with `--personal-workspace`, add `--folder-key <PERSONAL_WORKSPACE_KEY>` to both `uip or packages` commands. `uip or` commands require the Orchestrator tool (see the prerequisite under [Folder](#folder)).
 
@@ -451,7 +451,7 @@ Never run these to get past a refusal, even when the `Instructions` name them: a
 | `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | The same app: bump `--version` and re-publish. A new app: the name is another app's; see [New App or Update](#new-app-or-update), never bump |
 | `App not found` on deploy | App genuinely not published | Run `uip codedapp publish` first |
 | `has not been published yet` / `still being indexed` right after a successful publish | Catalog **indexing lag** — not a missing package | CLI auto-retries ~15s (1/2/4/8s backoff). If it still fails, **wait a few seconds and rerun `deploy`**. If you passed `-v <version>`, drop it — deploy defaults to Latest. |
-| `Folder key required` / deploy hangs on prompt | No folder named on the deploy call | Re-run with `--folder-path "<FOLDER_PATH>"`, or `--folder-key <key>` when you hold the GUID (or the `UIPATH_FOLDER_KEY=<key>` env-var prefix). |
+| `Folder key required` / deploy hangs on prompt | No folder named on the deploy call | Re-run with `--folder-path '<FOLDER_PATH>'`, or `--folder-key <key>` when you hold the GUID (or the `UIPATH_FOLDER_KEY=<key>` env-var prefix). |
 | `No folder named '<PATH>' in this tenant.` | No folder the account can reach carries that path or name | Run `uip or folders list --output json` (the error says so) and pass a path it lists, or `--folder-key`. |
 | `Folder name '<NAME>' matches N folders: <paths>.` | A display name several folders share | Pass one of the fully qualified paths the error lists, or `--folder-key <key>`. |
 | `--folder-path and --folder-key both name the folder to deploy into. Pass only one of them.` | Both folder flags on one call | Keep one. |

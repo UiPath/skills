@@ -48,8 +48,8 @@ Create a new policy.
 
 ```bash
 uip gov aops-policy create \
-  --name "<POLICY_NAME>" \
-  --product-name "<PRODUCT_NAME>" \
+  --name '<POLICY_NAME>' \
+  --product-name '<PRODUCT_NAME>' \
   --input "<SESSION_DIR>/aops-policy-data.json" \
   --output json
 ```
@@ -76,9 +76,9 @@ Update an existing policy. **Full replacement, not a patch** — every field you
 ```bash
 uip gov aops-policy update \
   --identifier "<POLICY_IDENTIFIER>" \
-  --name "<POLICY_NAME>" \
-  --product-name "<PRODUCT_NAME>" \
-  --description "<DESCRIPTION>" \
+  --name '<POLICY_NAME>' \
+  --product-name '<PRODUCT_NAME>' \
+  --description '<DESCRIPTION>' \
   --priority <N> \
   --input "<SESSION_DIR>/aops-policy-data.json" \
   --output json
@@ -199,7 +199,7 @@ Per-product failures are collected and do not abort; the command exits non-zero 
 Fetch a single product's template (update flow — product already known). The positional argument takes the product `name` or `identifier` (GUID).
 
 ```bash
-uip gov aops-policy template get <PRODUCT_NAME> \
+uip gov aops-policy template get '<PRODUCT_NAME>' \
   --output-form-data "<DIR>/form-data.json" \
   --output-template-locale-resource "<DIR>/form-template-locale-resource.json" \
   --output json \
@@ -283,20 +283,20 @@ Apply assignments non-interactively via `--input`. **FULL-REPLACE, not merge** �
 
 ```bash
 uip gov aops-policy deployment user configure "<USER_ID>" \
-  --user "<USER_DISPLAY_NAME>" \
-  --email "<USER_EMAIL>" \
+  --user '<USER_DISPLAY_NAME>' \
+  --email '<USER_EMAIL>' \
   --source "<IDP_SOURCE>" \
   --input "<SESSION_DIR>/user-policies.json" \
   --output json
 
 uip gov aops-policy deployment group configure "<GROUP_ID>" \
-  --group "<GROUP_DISPLAY_NAME>" \
+  --group '<GROUP_DISPLAY_NAME>' \
   --source "<IDP_SOURCE>" \
   --input "<SESSION_DIR>/group-policies.json" \
   --output json
 
 uip gov aops-policy deployment tenant configure "<TENANT_ID>" \
-  --tenant-name "<TENANT_NAME>" \
+  --tenant-name '<TENANT_NAME>' \
   --input "<SESSION_DIR>/tenant-policies.json" \
   --output json
 ```
@@ -333,7 +333,7 @@ Remove a tenant's assignment for a single product (optionally one license type).
 
 ```bash
 uip gov aops-policy deployment tenant remove "<TENANT_ID>" \
-  --product-name "<PRODUCT_NAME>" \
+  --product-name '<PRODUCT_NAME>' \
   --output json
 ```
 
@@ -351,7 +351,7 @@ Return the single effective deployed policy for a `(license type, product, tenan
 
 ```bash
 uip gov aops-policy deployed-policy get \
-  "<LICENSE_TYPE>" "<PRODUCT_NAME>" "<TENANT_ID>" \
+  "<LICENSE_TYPE>" '<PRODUCT_NAME>' "<TENANT_ID>" \
   --output json
 ```
 
@@ -389,7 +389,7 @@ List every policy that applies to a `(license type, product, tenant)` for the ca
 
 ```bash
 uip gov aops-policy deployed-policy list \
-  "<LICENSE_TYPE>" "<PRODUCT_NAME>" "<TENANT_ID>" \
+  "<LICENSE_TYPE>" '<PRODUCT_NAME>' "<TENANT_ID>" \
   --output json
 ```
 
@@ -407,7 +407,7 @@ Interactive OAuth — default for all commands.
 
 ```bash
 uip login                                          # production (opens browser)
-uip login --authority "<AUTHORITY_URL>"           # non-default host (Automation Suite, dedicated)
+uip login --authority '<AUTHORITY_URL>'           # non-default host (Automation Suite, dedicated)
 uip login status --output json                     # verify logged-in state
 ```
 
