@@ -15,10 +15,10 @@
   mkdir -p "$E"
   uip maestro bpmn registry pull --output json > "$E/pull.json"
   uip maestro bpmn registry list --limit -1 --output json > "$E/list.json"
-  uip maestro bpmn registry search <TERM> --output json > "$E/search-<TERM>.json"
-  uip maestro bpmn registry get <TYPE_NAME> --output json > "$E/get-<TYPE_NAME>.json"
+  uip maestro bpmn registry search '<TERM>' --output json > "$E/search-1.json"
+  uip maestro bpmn registry get '<TYPE_NAME>' --output json > "$E/get-1.json"
   ```
-  Run `get` for every needed type, then stop and report found names. Preserve a response with `"Result": "Failure"` exactly and report it; never fabricate JSON.
+  Number the files, and keep search terms and type names out of file names. Run `get` for every needed type, then stop and report found names. Preserve a response with `"Result": "Failure"` exactly and report it; never fabricate JSON.
 
 <!-- RULE:bpmn.activity.two-registries -->
 - `uip maestro bpmn registry` serves `uipath:*` extension types; `uip maestro registry` serves Integration Service operations. A connector key passed to the first correctly yields `Extension type not found`; caches are separate. See [`connectors.md`](connectors.md).

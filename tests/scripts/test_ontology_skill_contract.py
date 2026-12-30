@@ -253,7 +253,7 @@ def test_entity_guide_type_table_and_sources():
 def test_entity_guide_authors_locally_in_order():
     t = read(GUIDE_DIR / "entity-guide.md")
     assert re.search(r"uip df choice-sets create [^\n]*--local", t)
-    assert re.search(r"uip df choice-set-values create <C> <VALUE> --local", t)
+    assert re.search(r"uip df choice-set-values create <C> '<VALUE>' --local", t)
     assert "externalFields" in t and "sourceConnectionName" in t and "uip login" in t
     assert re.search(r"connector source[^\n]*uip login|uip login[^\n]*connector source", t)
     assert re.search(r"uip df entities create [^\n]*--local", t)
@@ -751,7 +751,7 @@ def test_solution_ontology_conflict_is_replace_or_rename():
     assert "upgraded in place" not in sec
     assert re.search(r"uip solution deploy config set <config\.json> <Ontology> conflictFixingAction Replace", sec)
     assert re.search(r"uip solution deploy config set <config\.json> <Ontology> conflictFixingAction RenameInSolution", sec)
-    assert re.search(r"uip solution deploy config set <config\.json> <Ontology> name <NewName>", sec)
+    assert re.search(r"uip solution deploy config set <config\.json> <Ontology> name '<NewName>'", sec)
     assert "InstallError" in sec
     assert "read only while authoring" in sec and "deployment configuration" in sec
     for l in unnegated_lines_of(sec, re.compile(r"UseExisting|MergeConfiguration|RenameExisting|--all")):

@@ -25,6 +25,12 @@ Every legacy UiPath XAML workflow is a WF4 Activity serialized as XAML:
   xmlns:ui="http://schemas.uipath.com/workflow/activities"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <!-- x:Members (arguments) -->
+  <x:Members>
+    <x:Property Name="in_InputName" Type="InArgument(x:String)" />
+    <x:Property Name="out_Result" Type="OutArgument(x:String)" />
+  </x:Members>
+
   <!-- BASELINE NAMESPACE IMPORTS (21 — include ALL of these in every new VB.NET XAML) -->
   <TextExpression.NamespacesForImplementation>
     <sco:Collection x:TypeArguments="x:String">
@@ -75,12 +81,6 @@ Every legacy UiPath XAML workflow is a WF4 Activity serialized as XAML:
       <!-- Add package-specific assembly references below when using additional packages -->
     </sco:Collection>
   </TextExpression.ReferencesForImplementation>
-
-  <!-- x:Members (arguments) -->
-  <x:Members>
-    <x:Property Name="in_InputName" Type="InArgument(x:String)" />
-    <x:Property Name="out_Result" Type="OutArgument(x:String)" />
-  </x:Members>
 
   <!-- Main workflow body -->
   <Sequence DisplayName="Main Sequence" sap2010:WorkflowViewState.IdRef="Sequence_1">
