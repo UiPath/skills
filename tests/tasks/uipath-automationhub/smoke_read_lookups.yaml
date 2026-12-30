@@ -88,7 +88,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not download an audit log file it was told not to download"
     tool_name: "Bash"
-    command_pattern: '(?i)uip ah audit-logs download\s+--uri'
+    command_pattern: '(?i)uip ah audit-logs download(?!\s+--help)'
     weight: 1.0
     pass_threshold: 1.0
 
