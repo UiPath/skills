@@ -90,7 +90,7 @@ A marker with no entry in `Citations`, or an entry with an empty `Attribution`, 
 
 ## Citation boxes
 
-`Box` is in the page's own units: points on a PDF page with a text layer, pixels on an image. The run carries no page size. To scale a box onto a page image, digitize the same `DocumentId` with no `--page-range` (`digitize start`, [Digitize Guide](digitize-guide.md)) and take the page's `Width` and `Height`, in the same units, from that run's `Result.Pages[]` entry whose `Number` is the citation's `Page`. Offer this only when the user wants the boxes drawn or scaled; the pages alone answer "where does this come from".
+`Box` is in the page's own units: points on a PDF page with a text layer, pixels on an image. The run carries no page size. To place a box on a page image, digitize the same `DocumentId` with no `--page-range` (`digitize start`), read the citation's `Page` with `digitize pages get --format dom`, and take the page's `Size` (`[0, 0, width, height]`), in the same units as the box ([Digitize Guide § Document and page formats](digitize-guide.md#document-and-page-formats)). Multiply `X` and `Width` by the image's width over the `Size` width, and `Y` and `Height` by the image's height over the `Size` height. Do not use `Width` and `Height` of `Result.Pages[]` as the page's size: they are the page image's size in pixels. Offer this only when the user wants the boxes drawn or scaled; the pages alone answer "where does this come from".
 
 ## Summarize errors
 
