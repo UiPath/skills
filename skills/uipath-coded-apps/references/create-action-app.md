@@ -372,7 +372,7 @@ Start from the template's `Form.tsx` (gradient header, sectioned cards, sticky f
 
 > For a `file` field, read the attachment id from the root `ID` member — `formData.<field>.ID` — and pass it to `AttachmentsService.getById()` to fetch the bytes. Do not treat the field value as a plain string or URL.
 
-> For a `string` field with `format: "date"`, accept a `Date` object as well as a string: Action Center can deliver either. Calling `.trim()` or `.slice()` on a `Date`, or rendering it as JSX text, throws. Convert it when merging `task.data`, for example `value instanceof Date ? value.toISOString().slice(0, 10) : value`. That gives the UTC day.
+> A `string` field that holds a date can arrive from Action Center as a `Date` object. Calling `.trim()` or `.slice()` on it, or rendering it as JSX text, throws. Convert it when merging `task.data`: for `format: "date"`, `value instanceof Date ? value.toISOString().slice(0, 10) : value` (UTC day); for any other `string` field, `value instanceof Date ? value.toISOString() : value`, which keeps the time.
 
 Collect these initial values into a `const defaultFormData: FormData = { ... }` (as in the template) — the task-initialisation merge below reuses it.
 
