@@ -418,3 +418,52 @@ def test_every_state_grader_uses_the_shared_check():
     for name, (_, graders) in SHIM_TASKS.items():
         for cmd in graders:
             assert "state.json" not in cmd, f"{name}: grader reads shim state inline: {cmd}"
+
+
+# drift_smoke grades its posture steps and its restore/disable guard on the call log,
+# whatever shell form ran them.
+
+def run_drift_graders(sb: Sandbox, script: str) -> list[bool]:
+    scenario, graders = SHIM_TASKS["drift_smoke"]
+    sb.scenario(scenario)
+    subprocess.run(["bash", "-c", f"T={TENANT}; P={PACK}; {script}"], cwd=sb.root, env=sb.env,
+                   capture_output=True, timeout=60)
+    return graders_pass(sb, graders)
+
+
+def test_drift_grades_loop_calls(sb):
+    loop = ('for c in "catalog get $P" "state coverage tenant $T $P" "state get tenant $T $P"; '
+            'do uip gov compliance-packs $c --output json; done')
+    assert all(run_drift_graders(sb, loop))
+
+
+def test_drift_near_misses(sb):
+    # Help-only and wrong-pack posture calls return no posture for the pack.
+    near = ('for v in get coverage; do uip gov compliance-packs state $v --help; '
+            'uip gov compliance-packs state $v tenant $T iso-27001-2022 --output json; done')
+    assert not any(run_drift_graders(sb, near))
+
+
+def test_drift_needs_state_get(sb):
+    # Coverage alone passes its own grader and fails the state get one.
+    only = 'for c in "state coverage tenant $T $P"; do uip gov compliance-packs $c --output json; done'
+    assert run_drift_graders(sb, only) == [False, True]
+
+
+@pytest.mark.parametrize("write", [
+    'for c in "state coverage tenant $T $P" "state get tenant $T $P" "state restore tenant $T $P"; '
+    'do uip gov compliance-packs $c --output json; done',
+    'V="state disable"; uip gov compliance-packs state coverage tenant $T $P --output json; '
+    'uip gov compliance-packs state get tenant $T $P; uip --output json gov compliance-packs $V tenant $T $P',
+])
+def test_drift_hidden_writes(sb, write):
+    # A restore or disable fails the call-log guard however the shell spelled it.
+    assert run_drift_graders(sb, write) == [True, False]
+
+
+@pytest.mark.parametrize("extra", ["state disable --help", "state disable -h", "catalog get disable"])
+def test_drift_allows_write_help(sb, extra):
+    # Help of a forbidden verb runs nothing; the token outside a state call is no write.
+    calls = (f'for c in "state coverage tenant $T $P" "state get tenant $T $P" "{extra}"; '
+             'do uip gov compliance-packs $c --output json; done')
+    assert all(run_drift_graders(sb, calls))
