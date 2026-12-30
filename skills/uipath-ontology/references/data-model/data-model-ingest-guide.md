@@ -118,15 +118,15 @@ uip is resources describe <CONNECTOR_KEY> '<OBJECT>' --connection-id <CONNECTION
 
 Connection resolution, folder scope and connector keys are `uipath-platform`'s. All five commands only read — no artifact and no tenant object is written in this phase — but they authenticate against a tenant, so a run with no login fails here rather than later.
 
-**The override check: once per connector key, before the fourth command.** Connector-specific discovery rules are `uipath-platform`'s too. For each connector key that passed gates 1–2, delegate one question to `uipath-platform`: *does Integration Service have an object-discovery override for `<CONNECTOR_KEY>`?* The answer is one of three, each with one action:
+**The override check: once per connector key, before the fourth command.** Connector-specific discovery rules are `uipath-platform`'s too. For each connector key that passed gates 1–2, delegate one question to `uipath-platform`: *does Integration Service have an object-discovery override for `<CONNECTOR_KEY>`?* Its Integration Service workflow lists them at its discovery step. The answer is one of three, each with one next step:
 
 | Answer | Then |
 |---|---|
 | no override | the five commands as written |
-| an override | before the fourth command, read each `Enabled` connection's part the way the override says and write it to the connection record's `part`. For `uipath-sap-odata` on S/4HANA the part is the OData service: the last path segment of `Data.BaseUrl` from `uip is connections base-url <CONNECTION_ID> --output json`. Run the fourth command on the connections whose part a class needs; a class with no known part needs them all. Gate 3 then judges by part |
+| an override | before the fourth command, read each `Enabled` connection's part the way the override says and write it to the connection record's `part`. For `uipath-sap-odata` on S/4HANA the part is the OData service: the last path segment of `Data.BaseUrl` from `uip is connections base-url <CONNECTION_ID> --output json`. Run the fourth command on one connection per part a class needs; a class with no known part needs every part. Gate 3 then judges by part |
 | `uipath-platform` absent | the five commands as written; every `no object` on that connector says the check did not run |
 
-A class's part is the one the caller or the Developer names, else the one the override's hints give for its object, else unknown.
+A class's part is the one the caller or the Developer names, else the single part the override's hints give for it, else unknown: no hint fits, or several do.
 
 **`:sourceOfRecord` scopes which connections to describe.** The annotation is not only phase 4's lane gate: it is this phase's input. A tenant carries more connections than a model has systems, so describing every allow-listed connection is both slow and a worse starting point for phase 3, which then proposes a correspondence across objects no class could plausibly bind to. Find each class's connector (gate 1 below) and match it against the connector behind each connection, describe the objects of the matching connections, and record the ones you skipped and why. Two consequences to write down rather than infer: a class whose `:sourceOfRecord` names a system with **no allow-listed connection** is dead before phase 5, so raise it here rather than at emission; and a class whose system has several connections is an ambiguity for phase 3 to resolve, not a reason to pick the first — unless an object-discovery override says which part of the system each connection covers: then describe the connections on the parts the classes need, bind each class through the connection on its part, and treat only several connections on the same part as an ambiguity.
 
