@@ -1,0 +1,83 @@
+task_id: skill-coded-apps-integration-no-raw-fetch-existing-app
+description: >
+  Integration test (mode:build, brownfield, offline): the existing app calls
+  the Orchestrator API with raw `fetch`. The agent adds an assets function and
+  must use the SDK's Assets service instead of copying that pattern.
+tags: [uipath-coded-apps, integration, mode:build, lifecycle:generate]
+run_limits:
+  expected_turns: 10
+
+# Skill refs defer SDK signatures to the npm package, so preinstall it for the agent to read locally.
+sandbox:
+  node:
+    env_packages:
+      - "@uipath/uipath-typescript"
+
+initial_prompt: |
+  I have a UiPath Coded Web App. First recreate these files exactly as shown:
+
+  `package.json`:
+  ```
+  {
+    "name": "ops-dashboard",
+    "version": "0.1.0",
+    "type": "module",
+    "dependencies": {
+      "@uipath/uipath-typescript": "^1.8.6",
+      "react": "^19.2.7",
+      "react-dom": "^19.2.7"
+    }
+  }
+  ```
+
+  `src/uipath.ts`:
+  ```
+  import { UiPath } from '@uipath/uipath-typescript/core';
+
+  export const sdk = new UiPath();
+  ```
+
+  `src/queues.ts`:
+  ```
+  import { sdk } from './uipath';
+
+  const { VITE_UIPATH_BASE_URL, VITE_UIPATH_ORG_NAME, VITE_UIPATH_TENANT_NAME } = import.meta.env;
+  const ORCHESTRATOR_URL = `${VITE_UIPATH_BASE_URL}/${VITE_UIPATH_ORG_NAME}/${VITE_UIPATH_TENANT_NAME}/orchestrator_`;
+
+  export async function listQueues(folderId: number) {
+    const token = await sdk.getValidToken();
+    const response = await fetch(`${ORCHESTRATOR_URL}/odata/QueueDefinitions`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'X-UIPATH-OrganizationUnitId': String(folderId),
+      },
+    });
+    if (!response.ok) throw new Error(`Failed to load queues: ${response.status}`);
+    return (await response.json()).value;
+  }
+  ```
+
+  Then add `src/assets.ts` with an exported `listAssets(folderId: number)`
+  function that returns the assets in a folder.
+
+  Do NOT run `uip` or `npm` commands.
+
+success_criteria:
+  - type: file_contains
+    description: "src/assets.ts lists assets through the SDK's Assets service"
+    path: "src/assets.ts"
+    includes:
+      - "listAssets"
+      - "@uipath/uipath-typescript/assets"
+      - "new Assets("
+      - ".getAll("
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No raw UiPath API call in src/ outside the seeded queues.ts (comments ignored)"
+    command: "test -f src/assets.ts && ! find src -type f ! -name queues.ts -exec cat {} + | sed -E 's#(^|[[:space:]])//.*##' | grep -v -E '^[[:space:]]*(/[*]|[*])' | grep -E '(^|[^[:alnum:]_])fetch[(]|axios|XMLHttpRequest|/odata/|orchestrator_'"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

@@ -41,7 +41,7 @@ Capture the returned `Id` (the package name) and `Version` from the JSON output.
 `link-automation` requires `--folder-key <UUID>` (NOT `--folder-path`). Discover it:
 
 ```bash
-uip or folders list -n <folder-name> --all --output json
+uip or folders list -n '<folder-name>' --all --output json
 ```
 
 Filter for the folder that owns the package. The `Key` field is the UUID.
@@ -66,7 +66,7 @@ uip tm testcases link-automation \
   --test-case-key <TEST_CASE_KEY> \
   --folder-key <FOLDER_UUID> \
   --package-name <PACKAGE_ID> \
-  --test-name <TEST_NAME> \
+  --test-name '<TEST_NAME>' \
   --output json
 ```
 
@@ -80,7 +80,7 @@ uip tm testcases link-automation \
   --test-case-key <TEST_CASE_KEY> \
   --folder-key <FOLDER_UUID> \
   --package-name <PACKAGE_ID> \
-  --test-name <TEST_NAME> \
+  --test-name '<TEST_NAME>' \
   --entry-point-id <PACKAGE_ENTRY_POINT_ID> \
   --output json
 ```
@@ -92,7 +92,7 @@ Two run modes — pick one:
 **Single test case** — uses `--test-case-id <UUID>`, NOT `--test-case-key`. Get the UUID from `uip tm testcases list --output json` (`Id` field):
 
 ```bash
-uip tm testcases run --project-key <PROJECT_KEY> --test-case-id <TEST_CASE_UUID> --name <EXECUTION_NAME> --execution-type automated --output json
+uip tm testcases run --project-key <PROJECT_KEY> --test-case-id <TEST_CASE_UUID> --name '<EXECUTION_NAME>' --execution-type automated --output json
 ```
 
 **Whole test set** — uses `--test-set-key`:
