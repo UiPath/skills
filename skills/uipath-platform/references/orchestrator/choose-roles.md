@@ -59,8 +59,8 @@ Source for names and permissions: [Orchestrator default roles — Standard roles
 ### Step 1: Find the principal and read current roles
 
 ```bash
-uip or users list --username "<USERNAME>" --output json
-uip or roles user-roles list "<USERNAME>" --output json
+uip or users list --username '<USERNAME>' --output json
+uip or roles user-roles list '<USERNAME>' --output json
 ```
 
 `users list` returns the user key (`Key`; `--username` is a contains match, so pick the exact `UserName`). `roles user-roles list` returns one row per assignment — `Scope` (`Tenant` or `Folder`), `FolderPath`, `Role` (the role name). For a robot account, a group, or an external application, pass `--type Robot`, `--type Group`, or `--type ExternalApplication`. Note every role already held at the scope you change.
@@ -87,7 +87,7 @@ uip or users assign-roles <USER_KEY> --role-keys <TENANT_ROLE_KEYS> --output jso
 ### Step 4: Assign the folder role
 
 ```bash
-uip or users assign --user-key <USER_KEY> --folder-path "<FOLDER_PATH>" --role-keys <FOLDER_ROLE_KEYS> --output json
+uip or users assign --user-key <USER_KEY> --folder-path '<FOLDER_PATH>' --role-keys <FOLDER_ROLE_KEYS> --output json
 ```
 
 `--folder-key <FOLDER_KEY>` works in place of `--folder-path`. `uip or roles assign` takes the same options. `<FOLDER_ROLE_KEYS>`: the new folder role plus every role the principal already holds in that folder. Repeat per folder.
@@ -95,8 +95,8 @@ uip or users assign --user-key <USER_KEY> --folder-path "<FOLDER_PATH>" --role-k
 ### Step 5: Check effective permissions
 
 ```bash
-uip or roles user-permissions list "<USERNAME>" --output json
-uip or roles user-permissions list "<USERNAME>" --folder-path "<FOLDER_PATH>" --output json
+uip or roles user-permissions list '<USERNAME>' --output json
+uip or roles user-permissions list '<USERNAME>' --folder-path '<FOLDER_PATH>' --output json
 ```
 
 Without a folder option: tenant-level roles and permissions. With one: roles and permissions in that folder. Expected permission missing → recheck Step 3–4 payloads before considering a custom role.
@@ -121,8 +121,8 @@ Without a folder option: tenant-level roles and permissions. With one: roles and
 4. Create a small custom role holding **only** the missing permissions, and assign it **on top of** the standard role — a principal's permissions are the union of its roles, so the standard role keeps its UiPath-maintained grants:
 
    ```bash
-   uip or roles create --name "<ROLE_NAME>" --type Folder --output json
-   uip or roles update <CUSTOM_ROLE_KEY> --add-permissions "<PERMISSION_NAMES>" --output json
+   uip or roles create --name '<ROLE_NAME>' --type Folder --output json
+   uip or roles update <CUSTOM_ROLE_KEY> --add-permissions '<PERMISSION_NAMES>' --output json
    ```
 
    `--type Tenant` for a tenant permission. `roles update` refuses a permission whose scope does not fit the role type.

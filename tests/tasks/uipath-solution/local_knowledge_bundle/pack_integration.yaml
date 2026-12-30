@@ -1,0 +1,35 @@
+task_id: skill-solution-local-knowledge-bundle
+description: >
+  Check that editing a local knowledge bundle changes what the next solution
+  package carries while preserving the original package and editable source.
+tags: [uipath-solution, integration, mode:build, lifecycle:generate]
+
+run_limits:
+  expected_turns: 14
+
+reference:
+  directory: .
+
+initial_prompt: |
+  Create a local UiPath solution called PolicyDocs with a new knowledge
+  bundle called Policy. Its rules.md should contain one line, "Returns within 14 days".
+  Pack solution version 1.0.0, then change that line to "Returns within 30 days"
+  and pack version 2.0.0. Keep both deployment ZIPs in ./out next to ./PolicyDocs
+  and leave the updated document editable. Do everything locally without publishing.
+
+success_criteria:
+  - type: command_executed
+    description: "Packed the solution using the CLI"
+    tool_name: Bash
+    command_pattern: 'uip\s+solution\s+pack\b(?!\s+(?:--help|-h)\b)'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Both packages carry the intended rules and the editable file matches version 2"
+    command: 'python3 "$REFERENCE_DIR/check_packages.py"'
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

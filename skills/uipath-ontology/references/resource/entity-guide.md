@@ -12,8 +12,7 @@ For field options beyond this table, delegate to `uipath-platform` (Data Fabric)
 
 | Schema range | Field type | Note |
 |---|---|---|
-| `xsd:string` | `STRING` | `MULTILINE_TEXT` for long free text |
-| `xsd:anyURI` | `STRING` | |
+| `xsd:string` | `STRING` | URLs too, never `xsd:anyURI`. `MULTILINE_TEXT` for long free text |
 | `xsd:decimal`, `xsd:double`, `xsd:float` | `DECIMAL` | set `decimalPrecision` when known |
 | `xsd:integer`, `xsd:int`, `xsd:long` | `DECIMAL` | `decimalPrecision: 0` |
 | `xsd:boolean` | `BOOLEAN` | |
@@ -82,7 +81,7 @@ Entity names are unique across the solution. A matching definition is reused. A 
 
 ```bash
 uip df choice-sets create OrderStatus --local --display-name 'Order status' --output json
-uip df choice-set-values create <C> <VALUE> --local --output json
+uip df choice-set-values create <C> '<VALUE>' --local --output json
 ```
 
 Run `choice-set-values create` once per value, in order (`Open`, `Shipped`, `Cancelled`).
