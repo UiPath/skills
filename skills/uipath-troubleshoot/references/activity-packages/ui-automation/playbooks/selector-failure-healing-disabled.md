@@ -34,6 +34,7 @@ What can cause it:
    - Count navigation activities (`NGoToUrl`, `NavigateBrowser`, `OpenBrowser`, `NGoToUrlX`) inside the scope wrapper before the failing activity
    - **Wrong-page-scope is confirmed** when ALL of these hold: parent `TargetApp.Url` ≠ child `Target.BrowserURL`, navigation activity count = 0, and the closest-match list confirms a different page
 7. **Only conclude "stale selector / UI changed"** when wrong-page scope has been ruled out (or marked unverified because no source was supplied) AND the closest matches contain elements with similar `aaname`/`class` from the intended page
+   - A selector that keys on one attribute (e.g. `id`) whose closest matches are same-tag elements with that attribute blank or absent also qualifies: the attribute was removed or renamed on the target page. In this case a shared tag alone does not show a different page — conclude UI changed instead of leaving it open.
 
 ## Resolution
 
@@ -49,6 +50,7 @@ Branch by what the investigation identified:
 - Re-indicate the element in Studio and update the Object Repository descriptor
 - Prefer stable attributes (role, automationId, aria-label) over numeric/generated suffixes
 - Add a FuzzySelector and/or anchor
+- Rebuild and republish the package so the deployed process runs the updated selector
 
 **Always:**
 - Enable Healing Agent on the process so future drift is captured automatically.
