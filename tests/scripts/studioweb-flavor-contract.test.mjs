@@ -447,12 +447,12 @@ test("the studioweb uipath-rules and uipath-solution skills create a BusinessRul
   const output = buildStudioweb(t);
 
   const rules = readFileSync(join(output, "uipath-rules", "SKILL.md"), "utf8");
-  assert.match(rules, /^uip rules init <\w+>$/m, "uipath-rules must scaffold with `uip rules init`");
+  assert.match(rules, /^uip rules init '<\w+>'$/m, "uipath-rules must scaffold with `uip rules init`");
 
   const solution = readFileSync(join(output, "uipath-solution", "SKILL.md"), "utf8");
   const rows = solution.split("\n").filter((line) => /^\|[^|]*\bBusinessRules\b[^|]*\|/.test(line));
   assert.equal(rows.length, 1, "the uipath-solution project-type table must have one BusinessRules row");
-  assert.ok(rows[0].includes(`\`${RULES_INIT} <`), "the BusinessRules row must create the project with `uip rules init`");
+  assert.ok(rows[0].includes(`\`${RULES_INIT} '<`), "the BusinessRules row must create the project with `uip rules init`");
 
   const bans = markdownFiles(output)
     .filter((file) => RULES_INIT_BAN.test(readFileSync(file, "utf8")))
