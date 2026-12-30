@@ -61,7 +61,8 @@ legacy app.
 <!-- RULE:case.app.version -->
 1. Write `.caseAppVersion('modern')` in either of these situations:
    - This run creates the case and its Case App is not stated off. Do it with
-     nothing stated about the Case App, and in *Build it* for a draft too.
+     nothing stated about the Case App. For a draft, do it in *Build it*,
+     never in the skeleton.
    - The modern Case App or case roles are asked for on an existing case. One
      exception: roles asked for on a `'custom'` case. Keep `'custom'`, which has
      roles too, and add only the roles.
