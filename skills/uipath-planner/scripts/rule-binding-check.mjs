@@ -45,7 +45,23 @@ for (const sddPath of sdds) {
   const base = dirname(resolve(sddPath));
   const where0 = basename(sddPath);
   const block = sdd.match(/<!-- rule-reuse:start -->([\s\S]*?)<!-- rule-reuse:end -->/);
-  if (!block) continue;                       // no rules-project block: nothing to check here
+  // §4's rule projects, one `#### Rule: <name>` heading each. Each needs a row of the rules-project block:
+  // without the row a build has the decisions and no step to call them from, so it packages the rule
+  // projects and wires none.
+  const ruleHeadings = [...sdd.matchAll(/^####\s+(Rule:\s+.+?)\s*$/gm)].map((m) => m[1]);
+  if (!block) {
+    if (ruleHeadings.length) {
+      const shown = ruleHeadings.slice(0, 3).map((h) => `"${h}"`).join(", ");
+      fails.push(`${where0}: §4 has ${ruleHeadings.length} rule project${ruleHeadings.length === 1 ? "" : "s"} (${shown}${ruleHeadings.length > 3 ? ", …" : ""}) and no Business Rules Projects block — generate it with rule-reuse-block.mjs, passing every rule project folder and one --called-from <project>=<step> each, so a build knows which step calls which rule`);
+    }
+    continue;
+  }
+  const linkedAnchors = new Set([...block[1].matchAll(/\]\(#([^)]+)\)/g)].map((m) => m[1]));
+  for (const heading of ruleHeadings) {
+    if (!linkedAnchors.has(slug(heading))) {
+      fails.push(`${where0}: §4's "${heading}" has no row in the Business Rules Projects block — regenerate the block with rule-reuse-block.mjs, including that project and the step that calls it`);
+    }
+  }
 
   const found = block[1].match(BINDINGS);
   if (!found) { fails.push(`${where0}: the rule-reuse block has no <!-- rule-bindings: [...] --> comment — regenerate it with rule-reuse-block.mjs`); continue; }
@@ -63,6 +79,10 @@ for (const sddPath of sdds) {
     if (!project || project.startsWith("<")) continue;     // an unfilled template row
     if (bindings.length && !named.has(project)) {
       fails.push(`${where0} row "${project}": no rule-bindings entry — regenerate the block with rule-reuse-block.mjs`);
+    }
+    const calledFrom = (cells[2] ?? "").replace(/`/g, "");
+    if (!calledFrom || calledFrom.startsWith("<")) {
+      fails.push(`${where0} row "${project}": Called from names no step — regenerate the block with --called-from ${project}=<the step that evaluates it>, or ${project}=— when no step of this design evaluates it`);
     }
     const link = (cells[3] ?? "").match(/\]\(([^)]+)\)/);
     if (!link) { fails.push(`${where0} row "${project}": Source is not a link into this document`); continue; }

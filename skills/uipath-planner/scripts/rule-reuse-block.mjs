@@ -80,6 +80,17 @@ for (const dir of dirs) {
 // the anchor of §4's `#### Rule: <name>` heading, as GitHub and pandoc slugify it
 const anchor = (name) => `rule-${name.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-")}`;
 
+// §4's own heading for a project, when the SDD has one. A host that compiles §4 (Cartographer) titles a rule by
+// its display name ("Rule: Authorization requirement") while the project is `authorizationRequirement`, so the
+// link goes to the heading that differs from the project name only in case, spaces and punctuation.
+const lettersOnly = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+const sddText = existsSync(sddPath) ? readFileSync(sddPath, "utf8") : "";
+const ruleHeadings = [...sddText.matchAll(/^####\s+Rule:\s+(.+?)\s*$/gm)].map((m) => m[1]);
+const sourceLink = (projectName) => {
+  const headingName = ruleHeadings.find((name) => lettersOnly(name) === lettersOnly(projectName)) ?? projectName;
+  return `[Rule: ${headingName}](#${anchor(headingName)})`;
+};
+
 // JSON for an HTML comment: a project name or path holding `-->` would end the comment and spill the
 // rest into the rendered document. \uXXXX escapes are plain JSON, so JSON.parse gives the value back.
 const comment = (value) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -89,7 +100,7 @@ if (fails.length) { for (const f of fails) console.log(`FAIL: ${f}`); process.ex
 const block = [
   "| Project | Decisions | Called from | Source |",
   "|---|---|---|---|",
-  ...rows.map((r) => `| \`${r.name}\` | ${r.decisions} | ${r.node} | [Rule: ${r.name}](#${anchor(r.name)}) |`),
+  ...rows.map((r) => `| \`${r.name}\` | ${r.decisions} | ${r.node} | ${sourceLink(r.name)} |`),
   `<!-- rule-bindings: ${comment(rows.map((r) => r.binding))} -->`,
 ].join("\n");
 
