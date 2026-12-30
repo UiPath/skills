@@ -74,7 +74,7 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
 | `.codedworkflows/`, `.local/.codedworkflows/` | generated coded support (`ConnectionsFactory.cs`, `ISConnections.cs`; `ObjectRepository.cs`, `CodedWorkflow.cs`, `WorkflowRunnerService.cs`) |
 | `.entities/EntitiesStore.json` | Data Fabric entity manifest: committed, the source of truth for bound entities, managed by `uip rpa data-fabric-entities install`; the compiled assemblies in `.local/.entities/` regenerate on demand |
 | `.local/` | restored packages, `docs/packages/` activity docs, generated files |
-| `.objects/` | Object Repository (applications, screens, UI element descriptors): committed, nothing regenerates it |
+| `.objects/` | Object Repository: applications, screens, UI element descriptors (Rule 2) |
 | `.project/JitCustomTypesSchema.json` | JIT custom type definitions |
 | `.storage/.design/<bucket>/`, `.storage/.runtime/<bucket>/` | activity resources: design-time only (not packed), or packed into the package |
 | `.variations/` | data-driven test parameters (Tests projects) |
