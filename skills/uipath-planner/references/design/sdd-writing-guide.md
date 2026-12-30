@@ -76,7 +76,7 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
 14. **What the signed-in tenant holds is not a fact about the customer.** It counts as the customer's only under the condition of [platform-availability-guide.md](../shared/platform-availability-guide.md) § Resolving the Delivery Model: the request says the automation runs there, or nothing names another customer, environment or platform; a tenant that carries the customer's name is no proof. Otherwise:
    - the delivery model and the Environments rows are not filled from the login;
    - existing assets read "not checked in the customer's tenant", never "none found", "no connection exists" or a hit from the session's tenant;
-   - one `[SME REVIEW]` item asks for that check in the customer's tenant. It may say which tenant the design session searched and what it found there.
+   - one `[SME REVIEW]` item, in place of those the estate sweep and the tenant library search ask for, asks whether the signed-in tenant is the customer's and, if not, for that check in the customer's tenant. Default: the design builds new; the item is default-carried. It may say which tenant the design session searched and what it found there.
 
 ## SDD Skeleton
 
