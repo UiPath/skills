@@ -10,7 +10,7 @@ What this looks like:
 - HTTP 404 from an Integration Service call
 - Maestro incident code `102001`
 - Error message: `Request to Integration Services failed with status code '404'`
-- Sometimes seen with a related text like `Invalid Element Instance Id provided.` or `Missing instance` (Data Fabric writes)
+- Sometimes seen with a related text like `Invalid Element Instance Id provided.` or `Missing instance` (Data Fabric writes, or a connection looked up in the wrong folder)
 
 What can cause it:
 - Connector or action was deleted/renamed since publish
@@ -34,7 +34,7 @@ What to look for:
 1. Get the incident: `uip maestro <type> instance incidents <instance-id> -f <folder-key> --output json`
 2. Identify the failing connector activity: `uip maestro <type> instance element-executions <instance-id> -f <folder-key> --output json`
 3. Check the IS connection: Orchestrator UI → **Integration Service > Connections** — verify exists, not expired
-4. Compare the folder the process stores with the connection's own: `OverwriteProperties.folderKey` of the `Connection` row in `uip or processes resources <process-key> --output json`, against `FolderKey` for the same connection `Id` in `uip is connections list --all-folders --output json`. `ValidationResult: Success` does not rule out a difference
+4. Find the process `Key`: `uip or processes list --folder-key <folder-key> --output json`. Run `uip or processes resources <process-key-guid> --output json`. On the `Connection` row with `IsOverwritten: true`, compare `OverwriteProperties.folderKey` with `FolderKey` for the same connection `Id` in `uip is connections list --all-folders --output json`. `ValidationResult: Success` does not rule out a difference
 5. Confirm IS is enabled on the tenant
 6. For Data Fabric writes, verify the target entity/instance exists in the destination folder and the robot has permission
 
