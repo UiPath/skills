@@ -89,6 +89,8 @@ uip maestro registry search retrieve --connector <CONNECTOR_KEY> --limit 50 --ou
 
 Read each row's field reference; rerun with `--limit <TOTAL>` when `Data.Total` is higher. If none exists, each lookup is an open question: ask the user, or, when the request says nobody will answer, choose one of that lookup's listed values and put it on the final report's `Assumed:` line.
 
+Slack's `send_as` is a lookup over a fixed vocabulary (`available_tokens`: `bot`, `user`), and that collection holds no record on a connection that has only a bot token. When `prepare` reports it exhausted with 0 records, keep the field and write the value as a literal: `send_as: 'bot'`, or the sender the request names. `check` warns (`LOOKUP_LITERAL_ID`) and `compile` passes. Such a connection has no user credential, so when the request names the user as the sender, say in the final report that the connection lists no user token and that the message can post as the bot. This exception is for this fixed vocabulary only: an empty collection of records (users, channels) is an absent value.
+
 `--object`, `--resolve`, and `-f NAME=VALUE` compose in one invocation, for example:
 
 ```bash
@@ -98,7 +100,7 @@ uip maestro registry prepare uipath-atlassian-jira --action create-issue \
 
 `prepare` discovers the connection (`--connection` or `--connection-folder` selects among several), writes `./.flow-sdk/bindings.json` using source names, and writes schemas/recorded ids under `./.flow-sdk/connectors-local/` despite help naming `./bindings.json` and `./connectors-local/`.
 
-When `--resolve` reports no matching record, the value is absent on that connection only. Re-run the same `prepare` with `--connection-id <ID>` (or `--connection-folder`) for each other Enabled connection (its error lists them; else `uip is connections list`); treat the value as absent (ask the user, or `Assumed:` as above) only after every one misses. `prepare` scans every page. Never decide a value is absent from `uip is resources run list`: it returns one page, and `Data.Pagination.HasMore: true` means more records exist.
+When `--resolve` reports no matching record, the value is absent on that connection only (the one exception is the empty `send_as` vocabulary above). Re-run the same `prepare` with `--connection-id <ID>` (or `--connection-folder`) for each other Enabled connection (its error lists them; else `uip is connections list`); treat the value as absent (ask the user, or `Assumed:` as above) only after every one misses. `prepare` scans every page. Never decide a value is absent from `uip is resources run list`: it returns one page, and `Data.Pagination.HasMore: true` means more records exist.
 
 Re-run `check` and compile from the directory you ran `prepare` in. `compile` reads `.flow-sdk/bindings.json` and both read `.flow-sdk/connectors-local/`, relative to the current directory, not beside the source; elsewhere `compile` writes a stand-in connection id. When you must run from elsewhere, pass the paths explicitly:
 

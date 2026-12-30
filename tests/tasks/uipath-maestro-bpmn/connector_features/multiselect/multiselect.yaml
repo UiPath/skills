@@ -27,28 +27,38 @@ run_limits:
 
 sandbox:
   template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 reference:
   directory: ../..
 
+# A tenant that cannot name the one Enabled Slack connection of the folder is an
+# ERROR, not a FAILURE. The record holds a hash of the connection id, and the
+# connection criterion reads it: the id differs on each tenant.
+pre_run:
+  - command: 'python3 "_setup/record_folder_connection.py" uipath-salesforce-slack Shared/uipath-maestro-flow .slack-connection-record.json'
+    timeout: 200
+
 # Each recipient must match exactly ONE Slack user, exact case, on the
-# connection the prompt names (Shared/uipath-maestro-flow = connection
-# 849e85d8-1aa9-4d52-8bbd-20041c8f05d8), or the 3-entry check below cannot
-# pass:
+# connection the prompt names (Shared/uipath-maestro-flow; on alpha codereval
+# its id is 849e85d8-1aa9-4d52-8bbd-20041c8f05d8), or the 3-entry check below
+# cannot pass:
 #   "Coder Evals"             profile.real_name  -> U0BAW1WQT0F
 #   IS-sandboxes@uipath.com   profile.email      -> U02EBQA5AD9
 #   "E2E-Testing"             profile.real_name  -> U0A1U64L5EG
 #
-# Do not take names from another Slack connection. "Coder Eval Test" and "E2E
-# Nightly Summary" live on 2bbc2253 (folder Shared), a different workspace;
-# neither exists on 849e85d8.
+# Do not take names from another Slack connection. On alpha codereval, "Coder
+# Eval Test" and "E2E Nightly Summary" live on 2bbc2253 (folder Shared), a
+# different workspace; neither exists on 849e85d8.
 #
-# 849e85d8 is a bring-your-own-account connection. If it is re-pointed to
-# another workspace, these names break again. Re-verify before changing a
+# The connection is a bring-your-own-account connection. If it is re-pointed
+# to another workspace, these names break again. Re-verify before changing a
 # name, or after the connection changes (read-only):
 #   uip is resources run list uipath-salesforce-slack curated_users \
-#     --connection-id 849e85d8-1aa9-4d52-8bbd-20041c8f05d8 --output json
-# The ids and the connection pin assume the CI tenant (alpha, codereval).
+#     --connection-id <SHARED_FLOW_SLACK_CONNECTION_ID> --output json
+# The ids assume the is-sandboxes workspace.
 initial_prompt: |
   Create a UiPath Maestro BPMN process to create a Slack group direct message
   between Coder Evals, IS-sandboxes@uipath.com and E2E-Testing.
