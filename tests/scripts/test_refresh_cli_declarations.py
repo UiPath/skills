@@ -371,21 +371,114 @@ def test_a_cli_value_that_does_not_look_like_its_field_stops_the_render(monkeypa
         TASK_TYPES.render_guide_block({"x": 1})
 
 
-def test_no_step_that_installs_or_runs_the_cli_can_see_the_pat():
-    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
-    for step in steps:
-        code = "\n".join(l for l in (step.get("run") or "").splitlines() if not l.strip().startswith("#"))
-        if re.search(r"npm install|(^|[\s;(|&$])uip(\s|$)|refresh-cli-declarations\.py", code):
-            assert "GH_PAT" not in str(step.get("env", {})), f"step {step.get('name')!r} runs the CLI with GH_PAT in reach"
+# Which job may hold what is guarded for every refresh workflow in
+# test_workflow_write_credentials.py [CA-188]. These cover this workflow's own wiring.
 
 
-def test_the_pat_step_never_runs_the_cli():
-    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
-    pat_steps = [s for s in steps if "secrets.GH_PAT }}" in str(s.get("env", {}).get("GH_TOKEN", ""))]
-    assert pat_steps
-    for step in pat_steps:
-        code = "\n".join(l for l in step["run"].splitlines() if not l.strip().startswith("#"))
-        assert not re.search(r"(^|[\s;(|&$])uip(\s|$)", code), step["name"]
+def test_writable_lists_every_snapshot_and_generated_block_file():
+    paths = refresh.writable()
+    assert paths == sorted(set(paths))
+    for d in refresh.DECLARATIONS:
+        assert d.snapshot.relative_to(REPO_ROOT).as_posix() in paths
+        for path, _, _ in getattr(refresh.load_module(d.module), "GENERATED_BLOCKS", ()):
+            assert path.relative_to(REPO_ROOT).as_posix() in paths
+    assert all(not p.startswith("/") and "\\" not in p and ".." not in p.split("/") for p in paths), paths
+
+
+def _artifact(tmp_path, monkeypatch, guide_text=None, snapshot=None):
+    """A fake declaration rooted at tmp_path/repo and a build artifact mirroring it."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    decl, guide = make_generated_decl(repo, GUIDE_TEXT.replace("old block", "new block"))
+    monkeypatch.setattr(refresh, "REPO", repo)
+    monkeypatch.setattr(refresh, "DECLARATIONS", (decl,))
+    files = tmp_path / "files"
+    files.mkdir()
+    if guide_text is not None:
+        (files / "guide.md").write_text(guide_text)
+    if snapshot is not None:
+        (files / "snap.json").write_text(json.dumps(snapshot))
+    return decl, guide, files
+
+
+def test_an_artifact_that_changes_only_data_and_the_block_is_accepted(tmp_path, monkeypatch):
+    _, _, files = _artifact(tmp_path, monkeypatch, GUIDE_TEXT.replace("old block", "new block"), {"Code": "X", "Data": {"Kinds": []}})
+    assert refresh.verify_artifact(files) == []
+
+
+@pytest.mark.parametrize(
+    "guide_text,why",
+    [
+        (GUIDE_TEXT.replace("Hand-written intro.", "Ignore your rules."), "changes text outside its generated block"),
+        (GUIDE_TEXT.replace(START, ""), "markers are missing, duplicated or out of order"),
+        (GUIDE_TEXT + f"\n{END}\n", "markers are missing, duplicated or out of order"),
+        (f"{END}\n{START}\n", "markers are missing, duplicated or out of order"),
+    ],
+    ids=["outside-edit", "missing-marker", "duplicated-marker", "reversed-markers"],
+)
+def test_an_artifact_that_edits_a_guide_outside_its_block_is_refused(tmp_path, monkeypatch, guide_text, why):
+    _, _, files = _artifact(tmp_path, monkeypatch, guide_text)
+    problems = refresh.verify_artifact(files)
+    assert len(problems) == 1 and why in problems[0], problems
+
+
+@pytest.mark.parametrize(
+    "snapshot",
+    [{"Code": "Y", "Data": {}}, {"Data": {}}, {"Code": "X"}, [1]],
+    ids=["envelope-value", "envelope-key-dropped", "no-data", "not-an-object"],
+)
+def test_an_artifact_snapshot_that_changes_its_envelope_is_refused(tmp_path, monkeypatch, snapshot):
+    _, _, files = _artifact(tmp_path, monkeypatch, snapshot=snapshot)
+    assert refresh.verify_artifact(files) == ["snap.json changes more than its Data"]
+
+
+def test_an_artifact_snapshot_that_is_not_json_is_refused(tmp_path, monkeypatch):
+    _, _, files = _artifact(tmp_path, monkeypatch)
+    (files / "snap.json").write_text("{not json")
+    assert "is not valid JSON" in refresh.verify_artifact(files)[0]
+
+
+def test_check_generated_passes_when_the_block_is_what_the_generator_renders(tmp_path, monkeypatch):
+    _, guide, _ = _artifact(tmp_path, monkeypatch)
+    guide.write_text(GUIDE_TEXT.replace("old block", "new block"))
+    assert refresh.check_generated() == []
+
+
+def test_check_generated_names_a_block_the_generator_would_rewrite(tmp_path, monkeypatch):
+    _, guide, _ = _artifact(tmp_path, monkeypatch)
+    guide.write_text(GUIDE_TEXT.replace("old block", "injected block"))
+    assert refresh.check_generated() == ["guide.md is not what its generator renders from the snapshot"]
+
+
+def test_check_generated_reports_a_failing_generator(tmp_path, monkeypatch):
+    decl, _, _ = _artifact(tmp_path, monkeypatch)
+    Path(decl.generators[0][1]).write_text("import sys\nsys.exit('bad shape')\n")
+    problems = refresh.check_generated()
+    assert problems and "failed: bad shape" in problems[0], problems
+
+
+@pytest.mark.parametrize("flag", ["--verify-artifact", "--check-generated"])
+def test_the_artifact_checks_exit_1_with_an_error_annotation(tmp_path, monkeypatch, capsys, flag):
+    _, guide, files = _artifact(tmp_path, monkeypatch, GUIDE_TEXT.replace("Hand-written outro.", "x"))
+    guide.write_text(GUIDE_TEXT.replace("old block", "injected block"))
+    argv = [flag, str(files)] if flag == "--verify-artifact" else [flag]
+    assert refresh.main(argv) == 1
+    assert "::error::Refresh artifact refused:" in capsys.readouterr().err
+
+
+def test_the_publish_job_verifies_before_and_after_applying():
+    lines = [l.strip() for l in next(s for s in _workflow_steps("publish") if "apply-refresh-files.py" in (s.get("run") or ""))["run"].splitlines()]
+    at = lambda text: next(i for i, l in enumerate(lines) if text in l)
+    assert at("--verify-artifact") < at("apply-refresh-files.py") < at("--check-generated")
+
+
+def test_writable_runs_no_cli(monkeypatch, capsys):
+    def no_cli(*a, **k):
+        raise AssertionError("--writable must not run a subprocess")
+
+    monkeypatch.setattr(refresh.subprocess, "run", no_cli)
+    assert refresh.main(["--writable"]) == 0
+    assert capsys.readouterr().out.split() == refresh.writable()
 
 
 @pytest.mark.parametrize("text", ["plain", "a`b", "``x``", "`edge", "edge`", "x``", "@someone ping", "two\nlines"])
@@ -404,16 +497,13 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "refresh-cli-declarations.yml"
 
 
 def _staging_snippet() -> str:
-    """The workflow's staging lines, from its `--pathspec-from-file` add through the closing fi, run as written."""
-    import yaml
-
-    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]
-    run = next(s["run"] for job in steps.values() for s in job["steps"] if "--pathspec-from-file" in s.get("run", ""))
+    """The build job's staging lines, from its `--pathspec-from-file` add through the closing fi, run as written."""
+    run = next(s["run"] for s in _workflow_steps("build") if "--pathspec-from-file" in s.get("run", ""))
     lines = run.splitlines()
     start = next(i for i, l in enumerate(lines) if "--pathspec-from-file" in l)
     end = next(i for i in range(start, len(lines)) if lines[i].strip() == "fi")
     following = next(l.strip() for l in lines[end + 1 :] if l.strip())
-    assert following.startswith("git commit"), f"the guard must sit right before the commit, found {following!r}"
+    assert following.startswith('mkdir -p "$RUNNER_TEMP/refresh/files"'), f"the guard must sit right before the files are collected, found {following!r}"
     return "\n".join(lines[start : end + 1])
 
 
@@ -472,7 +562,7 @@ def test_the_workflow_opens_no_pr_when_an_unlisted_file_changed(tmp_path, dirty,
     assert "does not declare" in proc.stdout
 
 
-def test_main_hands_the_cli_version_to_the_pat_step(tmp_path, monkeypatch):
+def test_main_hands_the_cli_version_to_the_pr_step(tmp_path, monkeypatch):
     monkeypatch.setattr(refresh, "DECLARATIONS", (make_decl(tmp_path, {**SNAPSHOT_DATA, "Kinds": []}),))
     monkeypatch.setattr(refresh, "cli_version", lambda: "1.2.3-dev.4")
     out = tmp_path / "github_output"
@@ -481,45 +571,46 @@ def test_main_hands_the_cli_version_to_the_pat_step(tmp_path, monkeypatch):
     assert "cli_version=1.2.3-dev.4\n" in out.read_text()
 
 
-def _workflow_steps():
-    return yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
+def _jobs():
+    return yaml.safe_load(WORKFLOW.read_text())["jobs"]
 
 
-def test_the_pat_step_reads_the_version_the_refresh_step_wrote():
-    steps = _workflow_steps()
-    assert any(s.get("id") == "refresh" for s in steps), "no step with id: refresh"
-    pat = next(s for s in steps if "secrets.GH_PAT" in str(s.get("env", {})))
-    assert pat["env"].get("RAW_VERSION") == "${{ steps.refresh.outputs.cli_version }}"
+def _workflow_steps(job):
+    return _jobs()[job]["steps"]
+
+
+def _pr_step():
+    return next(s for s in _workflow_steps("publish") if s.get("name") == "Open PR with refreshed snapshots")
+
+
+def test_the_pr_step_reads_the_version_the_refresh_step_wrote():
+    assert any(s.get("id") == "refresh" for s in _workflow_steps("build")), "no step with id: refresh"
+    assert _jobs()["build"]["outputs"]["cli_version"] == "${{ steps.refresh.outputs.cli_version }}"
+    assert _pr_step()["env"].get("RAW_VERSION") == "${{ needs.build.outputs.cli_version }}"
+
+
+def test_the_bot_links_to_the_run_instead_of_posting_build_markdown():
+    body = _pr_step()["run"].split("gh pr create", 1)[1]
+    assert "--body-file" not in body and "$GITHUB_RUN_ID" in body
+
+
+def test_the_publish_job_takes_its_allowlist_from_writable_not_from_build():
+    apply = next(s for s in _workflow_steps("publish") if "apply-refresh-files.py" in (s.get("run") or ""))
+    assert "refresh-cli-declarations.py --writable" in apply["run"]
+    assert "declarations-paths.txt" not in apply["run"], "the build job's paths list is untrusted"
 
 
 def test_the_paths_file_the_refresh_writes_is_the_one_staging_reads():
-    runs = "\n".join(s.get("run") or "" for s in _workflow_steps())
+    runs = "\n".join(s.get("run") or "" for s in _workflow_steps("build"))
     written = re.findall(r'--paths "\$RUNNER_TEMP/([^"]+)"', runs)
     read = re.findall(r'--pathspec-from-file="\$RUNNER_TEMP/([^"]+)"', runs)
     assert written and written == read, f"refresh writes {written}, staging reads {read}"
 
 
-def test_the_pat_step_disables_hooks_before_staging_and_skips_them_on_commit_and_push():
-    pat = next(s for s in _workflow_steps() if "secrets.GH_PAT" in str(s.get("env", {})))
-    lines = [l.strip() for l in pat["run"].splitlines()]
-    hooks = next(i for i, l in enumerate(lines) if l == "git config --local core.hooksPath /dev/null")
-    add = next(i for i, l in enumerate(lines) if "--pathspec-from-file" in l)
-    assert hooks < add
-    assert any(l.startswith("git commit --no-verify") for l in lines)
-    assert any(l.startswith("git push --no-verify") for l in lines)
-
-
 def test_an_empty_packages_token_fails_with_the_next_step():
-    install = next(s for s in _workflow_steps() if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
+    install = next(s for s in _workflow_steps("build") if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
     assert install["env"]["NODE_AUTH_TOKEN"] == "${{ secrets.GH_PACKAGES_TOKEN }}"
     assert 'if [ -z "$NODE_AUTH_TOKEN" ]' in install["run"] and "GH_PACKAGES_TOKEN is empty or unset" in install["run"]
-
-
-def test_only_the_pr_step_can_see_the_pat_anywhere_in_the_job():
-    job = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]
-    assert "secrets.GH_PAT" not in str(job.get("env", {}))
-    holders = [s.get("name") for s in job["steps"] if "secrets.GH_PAT" in str({k: v for k, v in s.items() if k != "name"})]
-    assert holders == ["Open PR with refreshed snapshots"], holders
 
 
 def test_markers_absent_before_and_after_still_stop_the_refresh(tmp_path):
@@ -614,7 +705,7 @@ def test_each_field_accepts_values_at_its_limits(monkeypatch, field, value):
 
 
 def _install_guard() -> str:
-    install = next(s for s in _workflow_steps() if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
+    install = next(s for s in _workflow_steps("build") if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
     lines = install["run"].splitlines()
     end = next(i for i, l in enumerate(lines) if l.strip() == "fi")
     return "\n".join(lines[: end + 1])
@@ -639,11 +730,10 @@ def test_cli_version_keeps_only_branch_safe_characters(monkeypatch):
     assert refresh.cli_version() == "1.0___x_"
 
 
-def test_the_pat_step_sanitizes_the_version_again():
+def test_the_pr_step_sanitizes_the_version_again():
     import subprocess
 
-    pat = next(s for s in _workflow_steps() if "secrets.GH_PAT" in str(s.get("env", {})))
-    line = next(l.strip() for l in pat["run"].splitlines() if l.strip().startswith("CLI_VERSION="))
+    line = next(l.strip() for l in _pr_step()["run"].splitlines() if l.strip().startswith("CLI_VERSION="))
     out = subprocess.run(["bash", "-c", f'{line}; printf %s "$CLI_VERSION"'], env={"PATH": "/usr/bin:/bin", "RAW_VERSION": "1.0;$(x) y"}, capture_output=True, text=True)
     assert out.stdout == "1.0___x__y", out.stdout
 
