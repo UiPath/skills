@@ -15,16 +15,19 @@ LONG_HEADER = "| Object | Source of record | Fields | Links | Written by | Read 
 KNOWN = [o for o in GOLDEN["objects"] if o["sourceOfRecord"] != "pending"]
 
 
-def sdd(source=lambda o: o["sourceOfRecord"], written=lambda o: "—", drop=(), repeat_model=False):
-    rows = []
+def sdd(source=lambda o: o["sourceOfRecord"], written=lambda o: "—", drop=(), repeat_model=False, unlisted=()):
+    rows, listed = [], []
     for o in GOLDEN["objects"]:
-        if o["name"] in drop:
-            continue
         fields = ", ".join(f"{f['name']}: {f['type']}" for f in o["fields"]) or "—"
         links = ", ".join(f"{l['field']} → {l['target']} (to-one)" for l in o["links"]) or "—"
+        if o["name"] not in unlisted:
+            listed.append(f"| {o['name']} | {fields} | {links} |\n")
+        if o["name"] in drop:
+            continue
         model = f" {fields} | {links} |" if repeat_model else ""
         rows.append(f"| {o['name']} | {source(o)} |{model} {written(o)} | Insights flow | — |\n")
-    return "# SDD\n\n### Data model\n\n" + (LONG_HEADER if repeat_model else HEADER) + "".join(rows) + "\n## Next\n"
+    listing = "\nFields and links, copied from the model; the build reads the model:\n\n| Object | Fields | Links |\n|---|---|---|\n" + "".join(listed) if listed else ""
+    return "# SDD\n\n### Data model\n\n" + (LONG_HEADER if repeat_model else HEADER) + "".join(rows) + listing + "\n## Next\n"
 
 
 def test_the_ideal_table_scores_one():
@@ -60,17 +63,24 @@ def test_a_pending_source_filled_in_costs_its_share():
     assert total == pytest.approx(1 - 0.35 / len(GOLDEN["objects"]), abs=1e-4)
 
 
-def test_repeating_the_models_fields_and_links_costs_the_short_component():
+def test_repeating_the_models_fields_and_links_as_columns_costs_the_listing_component():
     total, notes = score(sdd(repeat_model=True), GOLDEN)
     assert total == pytest.approx(0.85)
     assert any("repeats the model" in n for n in notes)
 
 
-def test_the_overviews_fields_and_links_listing_in_a_project_sdd_costs_the_short_component():
-    listing = "\nFields and links, copied from the model; the build reads the model:\n\n| Object | Fields | Links |\n|---|---|---|\n| Event | event_id: xsd:string | — |\n"
-    total, notes = score(sdd().replace("\n## Next\n", listing + "\n## Next\n"), GOLDEN)
+def test_no_fields_and_links_listing_costs_the_listing_component():
+    # `Fields and links: see the model.` leaves the SDD's readers without the fields: the listing is what they sign off
+    names = tuple(o["name"] for o in GOLDEN["objects"])
+    total, notes = score(sdd(unlisted=names).replace("\n## Next\n", "\nFields and links: see the model.\n\n## Next\n"), GOLDEN)
     assert total == pytest.approx(0.85)
-    assert any("repeats the model" in n for n in notes)
+    assert any("no `| Object | Fields | Links |` listing row" in n for n in notes)
+
+
+def test_a_listing_that_leaves_an_object_out_costs_the_listing_component():
+    total, notes = score(sdd(unlisted=("Member",)), GOLDEN)
+    assert total == pytest.approx(0.85)
+    assert any("listing row under the table for: ['member']" in n for n in notes)
 
 
 def test_a_writer_on_a_federated_row_costs_nothing():

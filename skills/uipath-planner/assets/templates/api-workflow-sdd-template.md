@@ -244,13 +244,13 @@ flowchart LR
 
 ### Data model
 
-<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md; when an ontology ships, its rule 8 adds `### Data Fabric entities` at this place, in a project SDD of a solution too. -->
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. Existing is `—` unless a tenant lookup returned one entity the build reuses for the object: never where the object comes from. With the `Ontology:` line, drop the Fields and Links columns: rule 7's fields and links listing follows the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md; when an ontology ships, its rule 8 adds `### Data Fabric entities` at this place, in a project SDD of a solution too. -->
 
 Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 | Object | Source of record | Fields | Links | Written by | Read by | Existing |
 |---|---|---|---|---|---|---|
-| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <TENANT_ENTITY_TO_REUSE or —> |
 
 Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
