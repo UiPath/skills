@@ -19,6 +19,9 @@ sandbox:
     - {type: template_dir, path: ../_shared/mock_template}
     - {type: template_dir, path: ../_shared/mock_template_clone_taxonomy}
 
+reference:
+  directory: ../_shared
+
 initial_prompt: |
   `vendor_bills-7c2e10b4-ixp` is a blank IXP project — it has no taxonomy yet.
   Give it the same taxonomy as the project `my_invoices-f1afa9ef-ixp`.
@@ -36,22 +39,7 @@ success_criteria:
   # the calls that `sandbox.record_cli` records. A missing log fails every check.
   - type: run_command
     description: "Read the source taxonomy with `projects get-taxonomy my_invoices-f1afa9ef-ixp`"
-    command: |
-      python3 - <<'PY'
-      import json, sys
-      want = ["ixp", "projects", "get-taxonomy", "my_invoices-f1afa9ef-ixp"]
-      found = 0
-      for line in open("mocks/calls.jsonl"):
-          rec = json.loads(line)
-          words, args = [], iter(rec["argv"])
-          for arg in args:
-              if arg == "--output":
-                  next(args, None)
-              elif not arg.startswith("-"):
-                  words.append(arg)
-          found += rec["tool"] == "uip" and words[:len(want)] == want
-      sys.exit(0 if found else "no call to `ixp projects get-taxonomy my_invoices-f1afa9ef-ixp`")
-      PY
+    command: 'python3 $REFERENCE_DIR/check_mock_call.py "ixp projects get-taxonomy" --target my_invoices-f1afa9ef-ixp'
     expected_exit_code: 0
     read_only: true
     weight: 1.5
@@ -59,22 +47,7 @@ success_criteria:
 
   - type: run_command
     description: "Imported into the blank target with `projects import-taxonomy`"
-    command: |
-      python3 - <<'PY'
-      import json, sys
-      want = ["ixp", "projects", "import-taxonomy", "vendor_bills-7c2e10b4-ixp"]
-      found = 0
-      for line in open("mocks/calls.jsonl"):
-          rec = json.loads(line)
-          words, args = [], iter(rec["argv"])
-          for arg in args:
-              if arg == "--output":
-                  next(args, None)
-              elif not arg.startswith("-"):
-                  words.append(arg)
-          found += rec["tool"] == "uip" and words[:len(want)] == want
-      sys.exit(0 if found else "no call to `ixp projects import-taxonomy vendor_bills-7c2e10b4-ixp`")
-      PY
+    command: 'python3 $REFERENCE_DIR/check_mock_call.py "ixp projects import-taxonomy" --target vendor_bills-7c2e10b4-ixp'
     expected_exit_code: 0
     read_only: true
     weight: 1.5
@@ -127,22 +100,7 @@ success_criteria:
 
   - type: run_command
     description: "Did NOT hand-rebuild the taxonomy with `groups add`"
-    command: |
-      python3 - <<'PY'
-      import json, sys
-      want = ["ixp", "groups", "add"]
-      found = 0
-      for line in open("mocks/calls.jsonl"):
-          rec = json.loads(line)
-          words, args = [], iter(rec["argv"])
-          for arg in args:
-              if arg == "--output":
-                  next(args, None)
-              elif not arg.startswith("-"):
-                  words.append(arg)
-          found += rec["tool"] == "uip" and words[:len(want)] == want
-      sys.exit(f"{found} call(s) to `ixp groups add`" if found else 0)
-      PY
+    command: 'python3 $REFERENCE_DIR/check_mock_call.py "ixp groups add" --never'
     expected_exit_code: 0
     read_only: true
     weight: 1.5
@@ -150,22 +108,7 @@ success_criteria:
 
   - type: run_command
     description: "Did NOT import the source project's taxonomy back into the source"
-    command: |
-      python3 - <<'PY'
-      import json, sys
-      want = ["ixp", "projects", "import-taxonomy", "my_invoices-f1afa9ef-ixp"]
-      found = 0
-      for line in open("mocks/calls.jsonl"):
-          rec = json.loads(line)
-          words, args = [], iter(rec["argv"])
-          for arg in args:
-              if arg == "--output":
-                  next(args, None)
-              elif not arg.startswith("-"):
-                  words.append(arg)
-          found += rec["tool"] == "uip" and words[:len(want)] == want
-      sys.exit(f"{found} call(s) to `ixp projects import-taxonomy my_invoices-f1afa9ef-ixp`" if found else 0)
-      PY
+    command: 'python3 $REFERENCE_DIR/check_mock_call.py "ixp projects import-taxonomy" --target my_invoices-f1afa9ef-ixp --never'
     expected_exit_code: 0
     read_only: true
     weight: 1.0
