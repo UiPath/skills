@@ -88,8 +88,10 @@ Always pass `--all-folders` when discovering connections; otherwise only the act
 A connection created with `uip is connections create` in the browser is named after the user's email, so several connections end up with the same name. Users cannot tell them apart in a list, and a solution deploy links a connection by name, so two of the same connector in one folder are ambiguous. If the connection you just created has the email as its name, rename it after its connector and tell the user the new name:
 
 ```bash
-uip is connections rename "<connection-id>" --name "Outlook 365" --output json
+uip is connections rename "<connection-id>" --name 'Outlook 365' --output json
 ```
+
+Name an HTTP connection (`uipath-uipath-http`) after the vendor it calls, such as `Apify`: [For HTTP Fallback](#for-http-fallback) finds it by that name.
 
 If another connection already has that name, add what sets this one apart, such as `Outlook 365 - Finance`. Ask before renaming a connection that existed before this session: others may use its name.
 
@@ -127,7 +129,7 @@ Surface connector-specific OAuth-app setup from the trigger's `design.textBlocks
 1. List connections for `uipath-uipath-http`.
 2. Find connections whose **Name** contains the target vendor using a case-insensitive substring match.
 3. Present matches; let the user choose if multiple.
-4. If none match, present all HTTP connections and ask the user to choose or offer to create one.
+4. If none match, present all HTTP connections and ask the user to choose or offer to create one, then [name it](#name-a-new-connection) after the vendor.
 
 Name matching is best-effort; if names do not follow vendor conventions, present all HTTP connections.
 
