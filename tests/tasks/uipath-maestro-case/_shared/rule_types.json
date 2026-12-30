@@ -13,6 +13,12 @@
             "Type": "selected-tasks-completed"
           },
           {
+            "Type": "task-exited"
+          },
+          {
+            "Type": "milestones-recorded"
+          },
+          {
             "Type": "wait-for-connector"
           },
           {
@@ -43,6 +49,12 @@
             "Type": "selected-stage-completed"
           },
           {
+            "Type": "selected-tasks-completed"
+          },
+          {
+            "Type": "milestones-recorded"
+          },
+          {
             "Type": "wait-for-connector"
           },
           {
@@ -63,6 +75,9 @@
         "RuleTypes": [
           {
             "Type": "selected-tasks-completed"
+          },
+          {
+            "Type": "task-exited"
           },
           {
             "Type": "wait-for-connector"
@@ -109,6 +124,12 @@
             "Type": "selected-stage-exited"
           },
           {
+            "Type": "selected-tasks-completed"
+          },
+          {
+            "Type": "milestones-recorded"
+          },
+          {
             "Type": "wait-for-connector"
           },
           {
@@ -132,6 +153,12 @@
           },
           {
             "Type": "selected-stage-completed"
+          },
+          {
+            "Type": "selected-tasks-completed"
+          },
+          {
+            "Type": "milestones-recorded"
           },
           {
             "Type": "wait-for-connector"
