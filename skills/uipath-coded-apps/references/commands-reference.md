@@ -301,7 +301,7 @@ The environment variables are public configuration the app reads with `env` from
 Delete a **deployed** coded app from one folder. Published package and deployments in other folders are not affected.
 
 ```bash
-uip codedapp delete --display-name "<DISPLAY_NAME>" --folder-path "<FOLDER_PATH>" --yes --output json
+uip codedapp delete --display-name '<DISPLAY_NAME>' --folder-path '<FOLDER_PATH>' --yes --output json
 ```
 
 | Option | Description | Default |

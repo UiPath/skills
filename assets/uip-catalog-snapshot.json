@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-28T04:08:52Z",
-  "cli_version": "1.211.0-dev.11085",
+  "generated_at": "2026-12-30T04:08:15Z",
+  "cli_version": "1.211.0-dev.11096",
   "verbs": [
     "admin",
     "admin audit",
@@ -518,6 +518,7 @@
     "eval run",
     "eval run get",
     "eval run list",
+    "eval run reevaluate",
     "eval run results",
     "eval schedule",
     "eval schedule create",
@@ -1998,6 +1999,7 @@
     "tm schedules list",
     "tm schedules next-runs",
     "tm schedules update",
+    "tm search",
     "tm test-environments",
     "tm test-environments create",
     "tm test-environments delete",

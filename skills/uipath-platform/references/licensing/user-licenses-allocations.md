@@ -108,7 +108,7 @@ uip platform users licenses available --output json
 ### Inspect a User's Current Leases
 
 ```bash
-uip platform users licenses get "<USER_NAME_OR_EMAIL_PREFIX>" --output json
+uip platform users licenses get '<USER_NAME_OR_EMAIL_PREFIX>' --output json
 ```
 
 ```json
@@ -147,7 +147,7 @@ Validation rules:
 Apply it:
 
 ```bash
-uip platform users licenses set "<USER_NAME_OR_EMAIL_PREFIX>" --input ./user-licenses.json --output json
+uip platform users licenses set '<USER_NAME_OR_EMAIL_PREFIX>' --input ./user-licenses.json --output json
 ```
 
 ```json
@@ -211,10 +211,10 @@ One command answers "who in group X holds which bundle". Do not reconstruct that
 *direct* leases, loses the `orphan` and `quota` fields entirely, and costs one call per user.
 
 ```bash
-uip platform groups rules details "<GROUP_NAME_PREFIX>" --output json
+uip platform groups rules details '<GROUP_NAME_PREFIX>' --output json
 
 # Page through users
-uip platform groups rules details "<GROUP_NAME_PREFIX>" --limit 100 --offset 0 --output json
+uip platform groups rules details '<GROUP_NAME_PREFIX>' --limit 100 --offset 0 --output json
 ```
 
 Read the rule and its members from the JSON envelope: `Data` is an object containing `GroupId`, `GroupName`, `UseExternalLicense`, `Bundles`, and `Users`. `Data.Bundles` holds the entitled bundles and quota totals. `Data.Users` contains one row per `(user, bundle leased)`; users with no bundle leased have one row with `BundleCode: null`. The command no longer writes a rule summary to stderr.
@@ -270,7 +270,7 @@ Validation rules:
 Apply it:
 
 ```bash
-uip platform groups rules set "<GROUP_NAME_PREFIX>" --input ./group-rule.json --output json
+uip platform groups rules set '<GROUP_NAME_PREFIX>' --input ./group-rule.json --output json
 ```
 
 ```json
