@@ -140,9 +140,9 @@ Playwright tests get neither `testsets run --input-path` parameters nor bindings
 1. Store each secret as a `Secret` asset in the execution folder (asset commands: `/uipath:uipath-platform`). `Text`, `Integer` and `Bool` assets work too. A `Credential` asset, or an asset that is not in that folder, leaves the variable unset without an error.
 2. Create the environment. Each field name becomes the variable name; an `OrchestratorAsset` field takes the asset's **name**, never the secret:
 ```bash
-uip tm test-environments create --project-key <PROJECT_KEY> --name <ENV_NAME> \
+uip tm test-environments create --project-key <PROJECT_KEY> --name '<ENV_NAME>' \
     --field "BASE_URL:Text" --field "SHOP_PASSWORD:OrchestratorAsset" \
-    --variation-name Staging --parameter "BASE_URL=<url>" --parameter "SHOP_PASSWORD=<ASSET_NAME>" --output json
+    --variation-name Staging --parameter 'BASE_URL=<url>' --parameter 'SHOP_PASSWORD=<ASSET_NAME>' --output json
 ```
 3. Bind it to the test set (`<TEST_SET_ID>` is the `Id` from `uip tm testsets list`) and read `VariationId`:
 ```bash
