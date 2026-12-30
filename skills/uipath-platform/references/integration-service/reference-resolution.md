@@ -62,7 +62,7 @@ Say the resolve failed. Reporting a substituted value as "resolved" hides the fa
 
 ## Reference Fields (CRITICAL)
 
-Entries in the describe `requestFields` AND `parameters` (query/path parameters) can have a `reference` section — their value must be looked up from another resource before executing. Scan both arrays: on some connectors the activity's primary input is a path parameter with a reference, and scanning only `requestFields` misses it.
+Entries in the describe `requestFields` AND `parameters` (path, query and header parameters) can have a `reference` section — their value must be looked up from another resource before executing. Scan both arrays: on some connectors the activity's primary input is a path parameter with a reference, and scanning only `requestFields` misses it.
 
 ### Reference structure
 

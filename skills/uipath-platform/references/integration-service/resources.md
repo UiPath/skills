@@ -52,7 +52,7 @@ Returns the full field breakdown for the specified operation:
 | Field | Description |
 |---|---|
 | **`operation`** | Operation info — `method`, `name`, `description`, `path`, `curated` display name |
-| **`parameters`** | Path and query parameters (NOT body fields) — each with `name`, `type` (path/query), `dataType`, `required`, `defaultValue`, `reference` |
+| **`parameters`** | Path, query and header parameters (NOT body fields) — each with `name`, `type` (path/query/header), `dataType`, `required`, `defaultValue`, `reference` |
 | **`requestFields`** | Fields to send in `--body` — each with `name`, `type`, `displayName`, `required`, `description`, `reference`, `enum` |
 | **`responseFields`** | Fields returned in the response — each with `name`, `type`, `displayName` |
 
@@ -160,12 +160,14 @@ Do not drop the picker field and retry when the lookup fails: a design action wi
 
 | Verb | Description | `--body` | `--query` |
 |---|---|---|---|
-| `create` | Create a new record | Yes | No |
+| `create` | Create a new record | Yes | Only for listed `parameters` |
 | `list` | Retrieve multiple records | No | Optional (`limit=10&offset=0`) |
 | `get` | Get a single record by ID | No | Yes (`id=<RECORD_ID>`) |
 | `update` | Partial update (PATCH) | Yes | Yes (`id=<RECORD_ID>`) |
 | `delete` | Delete a record | No | Yes (`id=<RECORD_ID>`) |
 | `replace` | Full replacement (PUT) | Yes | Yes (`id=<RECORD_ID>`) |
+
+`--query` fills the path, query and header entries of the describe `parameters`, each by its `name`: `--query 'projectIdOrKey=<PROJECT_KEY>'` for `/project/{projectIdOrKey}/components`, `--query 'folderkey=<FOLDER_KEY>'` for Orchestrator `jobs` Create. Never write a value into the object name. If the connector asks for a header that describe does not list, do not retry; tell the user a newer `uip` may support it.
 
 > **Update** (PATCH) = change specific fields. **Replace** (PUT) = overwrite entire record. Default to **Update** unless the user says "replace" or "overwrite".
 
@@ -386,7 +388,7 @@ Connectors with key `uipath-uipath-http` do NOT use the `elements-*` pagination 
 
 When an execute command fails, the CLI returns:
 - **`Message`**: HTTP status (e.g., `400 Bad Request`)
-- **`Instructions`**: The raw vendor error response body as JSON
+- **`Instructions`**: The vendor's error response body as text, sometimes followed by CLI advice. Not always valid JSON.
 
 ### How to diagnose failures
 
