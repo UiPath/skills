@@ -74,7 +74,7 @@ uip or processes create --name "MyProcess" \
 | `--specific-priority <1-100>` | Numeric override, mutually exclusive with `--job-priority`; orders jobs within a bucket. |
 | `--robot-size <Small\|Standard\|Medium\|Large>` | Cloud serverless size; omit for `Automatic` (stored as no size). Also supported by `processes update`. |
 | `--input-arguments <json>` | Default arguments, merged with per-job inputs. |
-| `--environment-variables <pairs>` | Newline-separated `KEY=VALUE` pairs, not JSON; merged with per-job variables. |
+| `--environment-variables <pairs>` | Newline-separated `KEY=VALUE` pairs, not JSON; a job that sets its own variables gets only those. |
 | `--tags <list>` | Comma-separated filter tags. |
 | `--hidden-for-attended` / `--visible-for-attended` | Toggle attended-user visibility. |
 | `--auto-create-triggers` / `--no-auto-create-triggers` | Auto-create connected triggers on deploy. |
@@ -128,7 +128,7 @@ uip or jobs start <process-key> --folder-path "Production" \
 - `--user-keys <guids>` / `--machine-keys <guids>` are comma-separated GUIDs. With `ModernJobsCount` they restrict candidates; with `Specific`, `--user-keys` is required and `--machine-keys` is refused.
 - `--healing-agent` enables Autopilot for Robots for this job regardless of the process setting.
 - `--reference <text>` attaches a free-form external correlation reference.
-- `--environment-variables <pairs>` accepts newline-separated `KEY=VALUE`, not JSON; it merges over folder/process values and rejects malformed lines before submission.
+- `--environment-variables <pairs>` accepts newline-separated `KEY=VALUE`, not JSON; it replaces the process's whole set for that job, so repeat every variable the job needs. Malformed lines are rejected before submission.
 - `--run-as-me` uses the caller identity instead of an unattended robot account.
 - `--wait-for-completion` with `--timeout <seconds>` (default 300) and `--poll-interval <seconds>` (default 5) polls to a terminal state.
 - With `--wait-for-completion`, the CLI downloads `OutputFile` to `--output-dir <path>`; use `--no-download` to opt out.
