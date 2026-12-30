@@ -59,4 +59,4 @@ Securely store and load usernames and passwords.
 - This activity is only supported on Windows.
 - The `Credential` output is a `PasswordCredentials` object with `Username`, `SecurePassword` and `Password`. `Password` is plain text, so prefer `SecurePassword`.
 - When `CredentialsSource` is `Orchestrator`, provide `OrchestratorCredentialName` to identify the asset.
-- Hidden properties (`CredentialName`, `OrchestratorCredentialName`, `OrchestratorFolderPath`) are not visible in the Designer panel by default.
+- `OrchestratorCredentialName` and `OrchestratorFolderPath` are not visible in the Designer panel by default.

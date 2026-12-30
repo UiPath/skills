@@ -24,7 +24,7 @@ Initiates any type of job (Agent, Agentic process, RPA workflows, API workflow, 
 | Name | Display Name | Type | Default | Description |
 |------|-------------|------|---------|-------------|
 | `ExecutionMode` | Execution mode | `JobExecutionMode` | `JobExecutionMode.Busy` | Determines how the initiated job is processed. See Valid Configurations below. |
-| `FailWhenFaulted` | Continue when job fails (inverted) | `bool` | `true` | When `True`, a faulted job causes this activity to throw an error. When `False`, a faulted job is ignored and execution continues. Read-only when `ExecutionMode` is `None`. |
+| `FailWhenFaulted` | Continue when job fails | `bool` | `true` | When `True`, a faulted job causes this activity to throw an error. When `False`, a faulted job is ignored and execution continues. Read-only when `ExecutionMode` is `None`. |
 | `FolderPath` | Folder Path | `string` | — | The Orchestrator folder containing the process. Leave empty to use the folder of the current process. |
 
 ### Output
@@ -64,7 +64,7 @@ The behavior and available properties depend on the `ExecutionMode` value:
     ExecutionMode="Busy"
     TimeoutMS="[600000]"
     FailWhenFaulted="True"
-    Job="{x:Reference jobData}" />
+    Job="[jobData]" />
 ```
 
 ```xml
