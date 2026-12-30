@@ -66,7 +66,7 @@ Per entry:
 | `Key` | Release Key GUID. Used as `referenceKey` in the agent resource and as the argument to step 2. |
 | `Name` | Process display name → `properties.processName` and binding `name`. |
 | `Kind` | `"Process"` on remote rows, `"process"` on local rows — compare case-insensitively. |
-| `Type` | Maps 1:1 to the agent resource `type`: `"process"` / `"agent"` / `"api"` / `"processOrchestration"` / `"flow"`. A deployed Maestro Flow returns `"Flow"` (capital F) — write `"flow"` in `resource.json`. |
+| `Type` | Maps 1:1 to the agent resource `type`: `"process"` / `"agent"` / `"api"` / `"function"` / `"processOrchestration"` / `"flow"`. Always write it with a lowercase first letter: `"Flow"` → `"flow"`, `"Function"` → `"function"`. |
 | `Folder` | Literal folder path → `properties.folderPath` and binding `folderPath`. Local resources typically return `"solution_folder"` (their declared folder in the solution); external resources return the literal Orchestrator folder (e.g., `"Shared/Sales"`). Refresh resolves RCS by `(name, folderPath)`, so this disambiguates same-named processes. |
 | `FolderKey` | Folder GUID. Refresh handles folder resolution; you don't pass it yourself. |
 
@@ -87,7 +87,7 @@ Response wrapper: `{Result, Code: "ResourceConfiguration", Data: {...}}`. `Data`
 | Field | Use as |
 |-------|--------|
 | `name` | Display name. |
-| `type` | PascalCase here (`Process` / `Agent` / `Api` / `ProcessOrchestration` / `Flow`); lowercase the first letter when copying into the agent-level `resource.json` (`ProcessOrchestration` → `processOrchestration`). |
+| `type` | PascalCase here (`Process` / `Agent` / `Api` / `Function` / `ProcessOrchestration` / `Flow`); lowercase the first letter when copying into the agent-level `resource.json` (`ProcessOrchestration` → `processOrchestration`). |
 | `package.name` / `package.key` | Package identity. Refresh writes the package decl from this. |
 | `entryPointUniqueId` / `entryPointName` | Entry point IDs. Refresh embeds these in the solution-level decl. |
 | `inputArgumentsSchemaV2` | JSON Schema string (Agent / API / Agentic / deployed Flow). Parse → agent-level `inputSchema`. |
@@ -147,7 +147,7 @@ Wrapper changes to `Code: "ResourceConfigurations"` with `Data.resources[]` cont
 
 | Field | Source | Same rule for local & external |
 |---|---|---|
-| `type` | `Type` from `resource list`, copied as returned — except `Flow` → `flow` and `Function` → `function` | yes |
+| `type` | `Type` from `resource list`, first letter lowercase | yes |
 | `referenceKey` | lowercase `Key` GUID from `resource list` | yes |
 | `properties.folderPath` | literal `Folder` from `resource list` | yes |
 | `properties.exampleCalls` | required (can be `[]`) | yes |
@@ -161,12 +161,8 @@ Copy the process's `input` / `output` schemas into the tool's `inputSchema` / `o
 
 `type: "function"` follows the same steps as the other subtypes. Two things to know:
 
-- The function project needs its `entry-points.json` first: the tool's schemas are copied from it. The `init` step of the uipath-functions skill writes it.
+- The function project needs its `entry-points.json` first: the tool's schemas are copied from it. In the uipath-functions skill, the `init` step writes it for Python and the `pack` step for JS/TS.
 - The agent can send `null` for an optional input it leaves out, so a Python default such as `repeat: int | None = 1` is not applied. Handle `None` in the function.
-
-### Debug a tool that runs a project of the same solution
-
-When `uip agent debug` faults with `Could not start process for tool '<name>'` and `The job's associated process could not be found`, that run could not start the project from source. Deploy the solution, with the user's consent, and test the agent through its deployed process. The agent and the tool's `resource.json` need no change.
 
 ## Maestro Flow as a Tool
 
@@ -238,7 +234,7 @@ For in-solution agents already registered with the parent solution — auto-regi
 | `ProcessOrchestration` | `processOrchestration` | `ProcessOrchestration` | `process/processOrchestration/` |
 | `Flow` | `flow` | `Flow` | `process/flow/` |
 
-**Hand-authoring fallback** — when refresh cannot run (offline, missing RCS match, custom deployment), see [solution-files.md](solution-files.md) for the full Templates A (RPA) and B (Agent / API / Agentic), package declaration, and debug_overwrites templates. Maestro Flow declarations have no hand-authoring template — only refresh writes them. If refresh cannot run for a Flow tool, stop and tell the user it is required; do not adapt Template B.
+**Hand-authoring fallback** — when refresh cannot run (offline, missing RCS match, custom deployment), see [solution-files.md](solution-files.md) for the full Templates A (RPA) and B (Agent / API / Agentic), package declaration, and debug_overwrites templates. Maestro Flow and function declarations have no hand-authoring template — only refresh writes them. If refresh cannot run for either, stop and tell the user it is required; do not adapt Template B.
 
 ## Walkthrough
 
@@ -253,7 +249,7 @@ uip solution resources list --solution-folder <SOLUTION_DIR> --source local --ou
 # Parse .Data[]. Each entry: Source, Key, Name, Kind, Type, Folder, FolderKey.
 # Source: "Local" → location: "solution". "Remote" → location: "external".
 # Use Key as referenceKey, Name as processName, Type for the agent-level type
-# (copied as returned, except a deployed Maestro Flow's "Flow" → "flow"),
+# (first letter lowercase: "Flow" → "flow", "Function" → "function"),
 # Folder as properties.folderPath.
 
 # 3. Pull the full configuration
@@ -266,7 +262,7 @@ uip solution resources get <KEY> --output json
 #   package.name / package.key, entryPointUniqueId / entryPointName
 ```
 
-Then create the agent-level resource file at `<AGENT_NAME>/resources/<TOOL_NAME>/resource.json` per § Tool resource.json Shape. Set `location` from the row's `Source`, `type` from `Type` (`Flow` → `flow`), `folderPath` from `Folder`, `referenceKey` from `Key`, schemas from `Data.spec.inputArgumentsSchemaV2` / `outputArgumentsSchemaV2` (or raw .NET arrays for RPA, or `Data.Spec.EntryPoints` for Local projects), copied exactly per [Copy the process schema exactly](#copy-the-process-schema-exactly). For a local Flow project, build the schemas from the Flow's variables per [§ Maestro Flow as a Tool](#maestro-flow-as-a-tool).
+Then create the agent-level resource file at `<AGENT_NAME>/resources/<TOOL_NAME>/resource.json` per § Tool resource.json Shape. Set `location` from the row's `Source`, `type` from `Type` (first letter lowercase), `folderPath` from `Folder`, `referenceKey` from `Key`, schemas from `Data.spec.inputArgumentsSchemaV2` / `outputArgumentsSchemaV2` (or raw .NET arrays for RPA, or `Data.Spec.EntryPoints` for Local projects), copied exactly per [Copy the process schema exactly](#copy-the-process-schema-exactly). For a local Flow project, build the schemas from the Flow's variables per [§ Maestro Flow as a Tool](#maestro-flow-as-a-tool).
 
 ```bash
 # 4. Configure agent.json (system prompt, model, schemas)
