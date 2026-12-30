@@ -30,13 +30,14 @@ This file is the canonical home for **Level 1**; **Levels 1.75 and 2.5 Part B** 
 
 ## Constraint Gate
 
-The delivery model (asked or detected at Phase 1 Step 1) and any user-stated product exclusions filter every candidate **before** any level recommends it. Run the gate at Level 1 (before presenting the primary scope), at Level 1.75 Pass A (before composing the option list), and at Level 3 (before flagging a capability add-on).
+The delivery model (asked or detected at Phase 1 Step 1), any user-stated product exclusions and the design's Business Rules decisions (item 5) filter every candidate **before** any level recommends it. Run the gate at Level 1 (before presenting the primary scope), at Level 1.75 Pass A (before composing the option list), and at Level 3 (before flagging a capability add-on).
 
 1. **Look each candidate product up in [platform-availability-guide.md](platform-availability-guide.md)** under the customer's delivery model column.
 2. **Not available → BLOCK.** Remove the product from the recommendation and from Level 1.75 Pass A options. Recommend the matrix's documented alternative instead. Record the block in the `Decisions Made` row 1 and in the Recommended Scope summary (`Blocked by platform:` line). Row 1 is emitted even when nothing is blocked — it then reads `<delivery model>; no products blocked`.
 3. **Partial / uncertain → WARN.** Keep the product but attach an explicit warning line naming what is limited or unverified, and apply the verification rule in [platform-availability-guide.md](platform-availability-guide.md) before finalizing the SDD.
 4. **User exclusions are blocks.** When the user excludes a product ("we don't want Maestro"), treat it exactly like a matrix block for the rest of the session: never re-offer it at any level or revision, record the exclusion and its reason in the Recommended Scope summary.
-5. **Never silently substitute.** A blocked product's alternative changes the architecture — present the substitution and its consequence in the summary, not buried in a section.
+5. **A Business Rules decision needs a BPMN, Case or RPA host.** A Flow has no Business Rules node: BLOCK it as the primary, user-named or not, only when the Flow itself would evaluate the decision, and put BPMN in its place (Case when the case signals hold), running the Flow as its component. A decision with `uipath:fromDocument` inputs needs BPMN or Case: RPA has no Extract document node ([business-rules-guide.md § A decision runs in Business Rules](../design/business-rules-guide.md#a-decision-runs-in-business-rules)).
+6. **Never silently substitute.** A blocked product's alternative changes the architecture — present the substitution and its consequence in the summary, not buried in a section.
 
 > Delivery model `unspecified` (user picked "Not sure") gates nothing — proceed assuming Automation Cloud, and carry an `[SME REVIEW]` row stating the assumption and which recommended products would be affected if the customer is actually on Automation Suite or standalone.
 
@@ -114,7 +115,7 @@ The note carries no `## Planner Handoff` header and no `planner-handoff:v1` mark
 >
 > - judgment / reasoning not expressible as fixed rules, or dynamic tool planning → **Agents**
 > - a fixed generative step inside a known path → **LLM activity in the host workflow**, not an Agent
-> - field extraction from documents of a known kind → **IXP / Document Understanding** (a component via the placement table; standalone IXP project only when extraction is the entire deliverable)
+> - field extraction from documents of a known kind → **IXP / Document Understanding** (a component via the placement table; standalone IXP project only when extraction is the entire deliverable), except a business rule's `uipath:fromDocument` inputs: a Flow's Extract document nodes, per the placement table
 > - a user-facing screen as the deliverable → **Coded Apps**
 > - headless system-to-system integration, no UI, no bot → **API Workflows**
 > - a staged case lifecycle with SLA / approvals (potentially ad-hoc tasks) → **Case Management**

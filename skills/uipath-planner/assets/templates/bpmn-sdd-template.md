@@ -292,6 +292,14 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 |---|---|---|
 | `<API_WORKFLOW_NAME>` | `<NODE_KEY>` | <PURPOSE> |
 
+### Maestro Flows Invoked
+
+<!-- A Flow still to be built that extracts a rule's document inputs (business-rules-guide.md § 1) is a row, built by uipath-maestro-flow before the process. Rule Document Inputs: one Extract document node of the Flow per entry of `uip rules inputs list --format taxonomy`, so one row per entry, holding one `<RULES_PROJECT>: <SOURCE>` line per rules project that reads it, the source exactly as the rule's `uipath:fromDocument` `source` (nothing after the colon when its inputs name none); `—` on a row that extracts no rule input. OPTIONAL subsection — omit entirely when the process runs no Flow (exempt from the template-superset check). -->
+
+| Flow Name | Called From Node | Rule Document Inputs | Purpose |
+|---|---|---|---|
+| `<FLOW_NAME>` | `<NODE_KEY>` | <RULES_PROJECT>: <SOURCE><br><RULES_PROJECT>: <SOURCE> | <PURPOSE> |
+
 ### Integration Service Connectors
 
 | Connector | Called From Node | Operation |
@@ -331,7 +339,7 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ### Business Rules Projects
 
-<!-- One row per rule project of §4, listing the decisions its Rule steps call. One project per rule, whatever the number of decisions in it; it is built by uipath-rules and deployed BEFORE the process, and is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision (exempt from the template-superset check). -->
+<!-- One row per rule project of §4, listing the decisions its Rule steps call. One project per rule, whatever the number of decisions in it; it is built by uipath-rules and deployed BEFORE the process, and is also a row of §11 Solution / Project Breakdown. Required when the PDD links decision models (`.dmn` projects): br-coverage.mjs reads them from this table. Otherwise OPTIONAL — omit entirely when §4 has no decision (exempt from the template-superset check). -->
 
 | Rules Project | Decisions | Called From Node |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 *Commands: `uip maestro flow extraction check` and `extraction models list`, then the SDK loop (`decompile`, `check`, `compile` or `merge`) and `uip maestro flow validate`. Exact factory signature: `dynamicExtract()` ([document-pipeline.md](document-pipeline.md)).*
 
-Add this node to a new flow only when the user names it ([Which extraction node the user wants](#which-extraction-node-the-user-wants)). "We don't have a trained model yet" does not name it; that request goes to [ixp.md](ixp.md).
+Add this node to a new flow only when the user names it or a `.dmn` file in the task has `uipath:fromDocument` inputs ([Which extraction node the user wants](#which-extraction-node-the-user-wants)). "We don't have a trained model yet" does not name it; that request goes to [ixp.md](ixp.md).
 
 An Extract document node (`uipath.ixp.extract-document-builder`) extracts named fields using taxonomy embedded in the `.flow`; it has no trained model or IXP project. In source it is one `dynamicExtract()` step. Add, wire, and validate it; design taxonomy in [extract-document-taxonomy.md](extract-document-taxonomy.md).
 
@@ -27,9 +27,11 @@ Read the installed version before blaming the SDK (`npm ls -g @uipath/maestro-bu
 
 ## Which extraction node the user wants
 
-A verb such as "extract", a list of invoice, receipt, or contract fields, and "no trained model yet" are not opt-in. Before adding `dynamicExtract()`, identify the user's explicit request for this node; without it, do not add one, even headless. `extraction check: Available` proves capability, not consent. If no suitable published model exists, follow the IXP project route below.
+A verb such as "extract", a list of invoice, receipt, or contract fields, and "no trained model yet" are not opt-in. Before adding `dynamicExtract()`, identify the user's explicit request for this node, or `uipath:fromDocument` inputs in a `.dmn` file that is part of the task, which opt in as the user does; fields the user lists are never such inputs. Without either, do not add one, even headless. `extraction check: Available` proves capability, not consent. If no suitable published model exists, follow the IXP project route below; a rule's document inputs never take it.
 
-In a new flow, document extraction is a published IXP model, covered in [ixp.md](ixp.md): the IXP project is built and deployed first, and the flow then runs against it. That holds when no model exists yet ([ixp.md](ixp.md#resource-identity)). Add the Extract document node to a new flow only when the user asks for it by name, or offer it when `uipath-ixp` reports IXP not enabled. In an existing flow, keep the extraction node it has (each node's `type` in the `.flow`; decompile writes this one as `dynamicExtract()`); a builder node or its inline taxonomy stays on this guide. A published-model taxonomy belongs to `uipath-ixp`.
+For a rule's document inputs, add one node per entry that `uip rules inputs list --dmn <DMN> --from document --format taxonomy` prints, with its taxonomy from that output ([extract-document-taxonomy.md, The loop](extract-document-taxonomy.md#the-loop)) and the `modelConfig.execution_mode` that command's `--help` names, and return each node's result as [Returning the result](#returning-the-result) says.
+
+In a new flow, document extraction is a published IXP model, covered in [ixp.md](ixp.md): the IXP project is built and deployed first, and the flow then runs against it. That holds when no model exists yet ([ixp.md](ixp.md#resource-identity)). Add the Extract document node to a new flow only when the user asks for it by name or a `.dmn` file in the task has `uipath:fromDocument` inputs (above), or offer it when `uipath-ixp` reports IXP not enabled. In an existing flow, keep the extraction node it has (each node's `type` in the `.flow`; decompile writes this one as `dynamicExtract()`); a builder node or its inline taxonomy stays on this guide. A published-model taxonomy belongs to `uipath-ixp`.
 
 | Node | Node type | Where covered |
 | --- | --- | --- |
@@ -96,7 +98,7 @@ No other CLI command answers this question. `registry search` reports `Available
   { label: 'Extract invoice' })
 ```
 
-The step name is the node id; the `label` sets the canvas name and the processor's name. Name the document and fields, not "Extract", since flows often have two extraction nodes. Pass no `model`: compile gives the node its working model defaults (`inputs.modelConfig`), an empty taxonomy with the six built-in field types when `schema` is omitted, a minted extraction identifier (`inputs.source`), the processor (`inputs.processorKey` and `inputs.processorName`; where its resource is created: [Making it actually extract](#making-it-actually-extract)), and the named `output` and `error` ports for downstream reads.
+The step name is the node id; the `label` sets the canvas name and the processor's name. Name the document and fields, not "Extract", since flows often have two extraction nodes. Pass no `model` (a rule's document inputs set only `modelConfig.execution_mode`: [Which extraction node the user wants](#which-extraction-node-the-user-wants)): compile gives the node its working model defaults (`inputs.modelConfig`), an empty taxonomy with the six built-in field types when `schema` is omitted, a minted extraction identifier (`inputs.source`), the processor (`inputs.processorKey` and `inputs.processorName`; where its resource is created: [Making it actually extract](#making-it-actually-extract)), and the named `output` and `error` ports for downstream reads.
 
 Keep `modelName`, `folderKey`, and other deployment fields out of the step. They identify a trained IXP deployment and belong to [ixp.md](ixp.md); this node requires only `fileRef`.
 
@@ -135,7 +137,7 @@ Declare an output and return the extracted values from the step:
 .return({ extractedData: out('extractInvoice', 'result.output') })
 ```
 
-Compile writes the End node's `outputs.extractedData`, whose `source` reads `$vars.extractInvoice.output.result.output`. There is no `variableUpdates` block on an End node; validation rejects that shape. For a subset or reshaped result, put a `script()` between the extract step and the return and return that script's output ([return.md](return.md)).
+Compile writes the End node's `outputs.extractedData`, whose `source` reads `$vars.extractInvoice.output.result.output`. There is no `variableUpdates` block on an End node; validation rejects that shape. For a subset or reshaped result, put a `script()` between the extract step and the return and return that script's output ([return.md](return.md)). For a business rule's document inputs, never add a script: return each node's `result.output` unchanged, as its own output named after the entry's `Source` in letters and digits (`Purchase invoice` → `purchaseInvoice`; `documentInputs` when `Source` is null). A key starting with a digit gets the prefix `doc` (`2024 claim form` → `doc2024ClaimForm`); when two entries give the same key (after the prefix, so `doc2024ClaimForm` can clash too), the first in `uip rules inputs list --dmn <DMN_FILE> --from document --format taxonomy` output keeps it and later ones add 2, 3, and so on (`claimForm2`). The rule task then reads each input at `<output>.<Path>` from the entry's `Bindings`.
 
 ## Validating
 
@@ -229,7 +231,7 @@ After writing the `.flow`, check that its `inputs.modelConfig` has the chosen va
 
 ## When Extract document is not available
 
-`uipath-ixp` reporting IXP not enabled is not this case; `extraction check` decides. Report the reason from `Data.Reason` or the deploy/run message, even when it names something this guide does not describe. Never add the node anyway, and never substitute a placeholder when working extraction was requested.
+`uipath-ixp` reporting IXP not enabled is not this case; `extraction check` decides. Report the reason from `Data.Reason` or the deploy/run message, even when it names something this guide does not describe. Never add the node anyway, and never substitute a placeholder when working extraction was requested. For a business rule's document inputs, skip the IXP model search and stop as the last paragraph below says.
 
 **First, look for a published IXP model:**
 

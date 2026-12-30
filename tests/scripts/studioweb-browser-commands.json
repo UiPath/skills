@@ -1063,7 +1063,13 @@
     "ceiling": {}
   },
   "uipath-planner": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "assets/templates/flow-sdd-template.md",
+        "command": "rules inputs extract",
+        "reason": "`uip rules inputs extract` (UiPath/cli#6858) is in the cli-browser bundle but not yet in assets/uip-browser-commands-snapshot.json, generated 2026-12-15 before it shipped; the template names it as how uipath-rules checks a rule's Extract document nodes on samples. Remove this entry when the snapshot lists it."
+      }
+    ],
     "ceiling": {
       "codedapp deploy": 1,
       "codedapp init": 1,

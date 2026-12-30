@@ -143,12 +143,12 @@ flowchart LR
 
 ### Nodes Inventory
 
-<!-- List every step in execution order: one row per step, one kind of work per row. Step Kind says what the step does; the Flow node that performs it is uipath-maestro-flow's choice, never named here. A step that does two kinds of work is two rows with two keys.
+<!-- List every step in execution order: one row per step, one kind of work per row. Step Kind says what the step does; the Flow node that performs it is uipath-maestro-flow's choice, never named here, except a step that extracts a rule's document inputs: one Extract document node per entry of `uip rules inputs list --format taxonomy`, its Notes naming the rule and the source (business-rules-guide.md § 1). A step that does two kinds of work is two rows with two keys.
      - Start (one row per way the flow starts: manual, scheduled, event, HTTP)
      - Decide (routes on a condition and produces nothing: a value a later step needs is produced by a Compute row before it)
      - Repeat (works a list item by item; Notes names the steps it repeats)
      - Compute (derives, converts, ranks or assembles values the flow already holds)
-     - Call (invokes one component of §7 — a process, agent, API workflow, connector operation, rules project, function or extraction model — and names it)
+     - Call (invokes one component of §7 — a process, agent, API workflow, connector operation, function or extraction model — and names it)
      - Human (a person decides, corrects or supplies data; the flow waits for them)
      - Subflow call (runs one subflow of §11)
      - End (returns the flow's outputs and nothing else: closing a record or sending a result is a Call row before it) -->
@@ -178,17 +178,9 @@ flowchart LR
 
 ### Decision Tables
 
-<!-- business-rules-guide.md → Decision tables. Runs in: the Rule node, its table a row of § Business Rules Projects. Empty: `None. No rule decides an outcome.` -->
+<!-- A design with a decision is a BPMN or Case SDD that runs this flow (product-selection-guide.md § Constraint Gate). -->
 
-#### DT1 — <DECISION_NAME>
-**Hit policy:** <UNIQUE / FIRST / COLLECT>
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
-**Runs in:** <RUNS_IN>
-
-| # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
-|---|---|---|---|---|
-| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
+None. No rule decides an outcome.
 
 ### Rules Applied in the Flow
 
@@ -327,12 +319,12 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<NODE_KEY>` | <DOCUMENT_TYPES_AND_FORMATS> | <FIELDS_TO_EXTRACT> |
 
-<!-- Taxonomy: one row per field of each document class the model tells apart. Every class the source names has a row: a class with no fields (one the model only recognises, to route it or set it aside) is one row with `—` for the field, read by the step that routes on the class. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+<!-- Taxonomy: one row per field of each document class the model tells apart. Every class the source names has a row: a class with no fields (one the model only recognises, to route it or set it aside) is one row with `—` for the field, read by the step that routes on the class. Read By: the step that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
 
 | Model / Project | Document Class | Field | Type | Read By | Review Below |
 |---|---|---|---|---|---|
-| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<NODE_KEY_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
-| `<IXP_PROJECT_NAME>` | <CLASS_WITH_NO_FIELDS> | — | — | `<NODE_KEY_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
+| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<NODE_KEY>` | <CONFIDENCE_CUT_OFF> |
+| `<IXP_PROJECT_NAME>` | <CLASS_WITH_NO_FIELDS> | — | — | `<NODE_KEY>` | <CONFIDENCE_CUT_OFF> |
 
 ### Coded Functions
 
@@ -341,14 +333,6 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 | Function | Called From Node | Input → Output (typed) | Purpose / Dependencies |
 |---|---|---|---|
 | `<FUNCTION_NAME>` | `<NODE_KEY>` | `<INPUT_MODEL>` → `<OUTPUT_MODEL>` | <PURPOSE_AND_DEPENDENCIES> |
-
-### Business Rules Projects
-
-<!-- One row per rule project the flow evaluates (§4 Decision Tables), listing the decisions its nodes call: one project per rule, whatever the number of decisions in it, built by uipath-rules and deployed BEFORE the flow, and a row of Solution / Project Breakdown. That a flow node can call one is a Build Assumptions row, with the Coded Function it falls back on. OPTIONAL subsection — omit entirely when no rule is in scope (exempt from the template-superset check). -->
-
-| Rules Project | Decisions | Called From Node |
-|---|---|---|
-| `<RULES_PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | `<NODE_KEYS>` |
 
 ---
 
@@ -410,7 +394,7 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ### Extraction and Intake Tests
 
-<!-- OPTIONAL subsection — include when the design has an extraction model or is started by a message (a mail, a fax, an upload); omit entirely otherwise (exempt from the template-superset check). Model accuracy: one row per document class, its sample set and who supplies it, and the accuracy each field must reach as the source states it; no samples or no target is an `[SME REVIEW]` item each. Intake: keep the five rows below for a design a message starts. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
+<!-- OPTIONAL subsection — include when the design has an extraction model or is started by a message (a mail, a fax, an upload); omit entirely otherwise (exempt from the template-superset check). Model accuracy: one row per document class, its sample set and who supplies it, and the accuracy each field must reach as the source states it; no samples or no target is an `[SME REVIEW]` item each. A rule's Extract document nodes are checked on the samples with `uip rules inputs extract`. Intake: keep the five rows below for a design a message starts. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
 
 | Test | Applies To | Setup | Expected Outcome |
 |---|---|---|---|
