@@ -134,7 +134,7 @@ uip is connections list <CONNECTOR_KEY> --all-folders --refresh --output json
 ```
 
 - **A row has `State: Enabled`** (the **Publish and Test** option leaves one): nothing to do.
-- **No row has `State: Enabled`**: set the connection up with the user now, before going back to the flow. Follow the numbered steps of "No connection yet" in [/uipath:uipath-maestro-flow](/uipath:uipath-maestro-flow), `references/bindings.md`. They create the connection, end the turn with the link, confirm it is `Enabled`, and bind it into the flow.
+- **No row has `State: Enabled`**: go back to the flow and follow the whole section "No connection yet" in [/uipath:uipath-maestro-flow](/uipath:uipath-maestro-flow), `references/bindings.md`. It builds the nodes that need no connection first, then creates the connection, ends the turn with the link, confirms it is `Enabled`, and binds it into the flow.
 
 When the user does not finish the setup, or nobody can answer (headless), say in your report that `<CONNECTOR_KEY>` is published and has no connection yet. The flow keeps its connector node and lists the connection under `Needs:`. A missing connection is never a reason to call the API with `http()` instead, or to report that the flow does.
 

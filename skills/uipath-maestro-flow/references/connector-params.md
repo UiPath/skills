@@ -137,7 +137,7 @@ A connector published to one tenant (key `custom-<ORG>-<NAME>`, built with `uip 
    uip maestro flow registry search '<CONNECTOR_KEY>' --output json
    ```
 
-   Just after a publish, the tenant catalog may not list the new connector yet. When the search finds nothing for a connector published in this session, run `uip maestro flow registry pull --force` once and search again. When it still finds nothing, finish the other nodes and report this step as waiting for the registry to list the connector. An empty search here is not a reason for `http()`.
+   Just after a publish, the tenant catalog may not list the new connector yet. When the search finds nothing for a connector published in this session, run `uip maestro flow registry pull --force` once and search again. When it still finds nothing, finish the other nodes and report this step as waiting for the registry to list the connector: keep a labelled `mock()` in its place, such as `.step('listVoices', mock(), { label: 'List voices (waiting for the registry)' })`, and list it under `Needs:`. An empty search here is not a reason for `http()`.
 
 2. Prepare each operation the flow uses, from the project folder.
 
