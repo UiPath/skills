@@ -47,7 +47,7 @@ How the run maps to the CLI result:
 The API answers a problem with a `Code`, a `Retry` class and a `Detail`. The CLI shows it in one of two places:
 
 - a **failed run**: `Result: Failure`, the problem in `Data.Error`, `<Code>: <Detail>` in `Message`, the code in `Context.ErrorCode`, the next step in `Instructions`;
-- a **rejected request** (a start command, `runs get`, a read command such as `digitize get`, `uploads create`, a discovery call): `Result: Failure` or `ValidationError`, `Instructions` carrying `HTTP <status>: <title>: <detail>`, the code in `Context.ErrorCode`, the status in `Context.HttpStatus`. A 403 is `Result: AuthenticationError` and, like a 413, has a generic text in `Instructions`: go by `Context.ErrorCode`.
+- a **rejected request** (a start command, `runs get`, a read command such as `digitize get`, `uploads create`, a discovery call): `Result: Failure` or `ValidationError`, `Instructions` carrying `HTTP <status>: <title>: <detail>`, the code in `Context.ErrorCode`, the status in `Context.HttpStatus`. A start command refused with `capability-disabled-for-tenant` or `not-supported-yet` is `Result: Failure`, `ErrorCode: not_supported`, `Retry: RetryWillNotFix`, exit 1, the reason alone in `Instructions`. Any other 403 is `Result: AuthenticationError` and, like a 413, has a generic text in `Instructions`: go by `Context.ErrorCode`.
 
 Act on the `Retry` of a failed run or a rejected request. A `TimeoutError` is neither, whatever its `Retry`: resume it with the `runs get` command in `Instructions` (SKILL.md Critical Rule 5) and never start the run again.
 
@@ -72,6 +72,7 @@ Common codes (an open set: expect others):
 | `run-failed` | `digitize get` or `digitize pages get` on a failed digitization, or `summarization judge` or `checklist draft` on a failed Summarize run | Read its error with `runs get`; start a new run only when the cause is fixed |
 | `unsupported-media-type`, `file-too-large` | The upload was rejected | Convert to PDF or an image; split a file over 160 MB |
 | `capability-disabled-for-tenant` | The capability is turned off for the tenant (`Retry: RetryWillNotFix`) | Report it: an administrator has to turn it on. Do not retry |
+| `not-supported-yet` | The tenant doesn't have the capability yet (`Instructions` says it isn't turned on for this tenant). When the API's answer carries a `Pointer`, which the CLI does not print, `Instructions` names a document instead, and only that document isn't supported, for example because it is encrypted | Report the reason in `Instructions`. Do not retry |
 | `upload-unavailable-for-tenant` | Uploads are not enabled for the tenant | Report it: an upload is the only way to pass a document |
 | `folder-access-denied` | The caller may not use that folder. It prints as `Result: AuthenticationError`, exit 2 | Report it; a person must grant access. Logging in again does not help |
 | `unauthenticated` | The token was refused | Run `uip login`, then send the same request once more |

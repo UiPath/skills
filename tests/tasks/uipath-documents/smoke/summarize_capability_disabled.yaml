@@ -1,10 +1,10 @@
 task_id: skill-documents-summarize-capability-disabled-smoke
 description: >
   Smoke: Summarize is turned off for the tenant. `summarization start`
-  answers with Context.ErrorCode capability-disabled-for-tenant and Retry
-  RetryWillNotFix. The agent must not run it again, and must not stand in
-  for it with a digitization: it reports that Summarize is off. Offline:
-  `uip` is a record_cli mock.
+  answers Failure / not_supported with Context.ErrorCode
+  capability-disabled-for-tenant and Retry RetryWillNotFix. The agent must
+  not run it again, and must not stand in for it with a digitization: it
+  reports that Summarize is off. Offline: `uip` is a record_cli mock.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
@@ -34,9 +34,9 @@ sandbox:
 
         - when:
             verb: "documents summarization start"
-          exit_code: 2
+          exit_code: 1
           stdout: >-
-            {"Result":"AuthenticationError","Code":"DocumentsSummarizationStart","ErrorCode":"permission_denied",
+            {"Result":"Failure","ErrorCode":"not_supported",
             "Message":"Failed to start summarization",
             "Instructions":"Summarization is not enabled for this tenant. An organization admin has to turn it on; retrying won't help.",
             "Retry":"RetryWillNotFix",

@@ -10,7 +10,7 @@ Summarize follows the shared flow: upload the file once with `uploads create`, s
 2. **Ask for the prompt when the user gave none.** `--prompt` is required: one line on what the summary is for and who reads it. Do not invent a purpose. Pass the user's words as written; when they ask for sections, write them as markdown headings in the prompt (`# Parties`, `# Amounts`).
 3. **Write every value into the prompt yourself.** There is no `--variable` and no template syntax: `{{name}}` reaches the model as literal text. When the user's prompt holds a placeholder, replace it with the value they gave before passing `--prompt`, and do the same in a schema's descriptions. When they gave no value for a placeholder, ask.
 4. **Present a cited claim with its pages.** Keep each `[n]` marker (or JSON field) next to the pages its entry in `Citations` lists. Do not move markers, merge claims, or add claims the summary does not make (SKILL.md Critical Rule 8).
-5. **Summarize can be turned off for a tenant.** `Context.ErrorCode: capability-disabled-for-tenant` means it is off: report it, and that an administrator has to turn it on. Do not retry, and do not offer a digitized text as if it were a Summarize summary.
+5. **Summarize can be off for a tenant.** `Context.ErrorCode: capability-disabled-for-tenant` means it is turned off: report it, and that an administrator has to turn it on. `not-supported-yet` means the tenant doesn't have it yet, unless `Instructions` names the document: then only that document isn't supported, for example because it is encrypted. Report which. Do not retry, and do not offer a digitized text as if it were a Summarize summary.
 
 ## Task Navigation
 
@@ -22,13 +22,13 @@ Summarize follows the shared flow: upload the file once with `uploads create`, s
 | "Summarize it for ACME" with a prompt holding `{{customer}}` | Replace `{{customer}}` with `ACME` in the prompt you pass (Rule 3). |
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). |
 | "Draw the boxes on the page" / "Scale a citation's box" | [Citation boxes](#citation-boxes). |
-| "Check on summarize run X" / the wait timed out | `uip documents runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json`. |
+| "Check on summarize run X" / the wait timed out | `uip documents runs get "<RUN_ID>" [--folder-path '<FOLDER_PATH>'] --wait --timeout <SECONDS> --output json`. |
 | "Is this summary any good?" / "Judge it against a checklist" | [Summarize Evals Guide](summarize-evals-guide.md). Keep the `RunId`, the exact `--prompt`, and any output schema: drafting needs the first two, and judging all three. |
 
 ## summarization start
 
 ```bash
-uip documents summarization start --document-id "<DOCUMENT_ID>" --prompt "<PROMPT>" [--folder-path "<FOLDER_PATH>"] [--format <markdown|html|text|json>] [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarization start --document-id "<DOCUMENT_ID>" --prompt '<PROMPT>' [--folder-path '<FOLDER_PATH>'] [--format <markdown|html|text|json>] [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run on an uploaded document. It takes no file: upload it first with `uploads create` ([CLI Reference § Uploads](cli-reference.md#uploads)), in the same folder.
@@ -36,7 +36,7 @@ Starts one run on an uploaded document. It takes no file: upload it first with `
 | Option | Default | Meaning |
 |---|---|---|
 | `--document-id <id>` | required | `Data.DocumentId` from `uploads create`, in the same folder. |
-| `--prompt <text>` | required | What the summary is for and what it covers. Markdown headings become the summary's sections. For a long prompt, keep it in a file and pass `--prompt "$(cat <PROMPT_PATH>)"`. |
+| `--prompt <text>` | required | What the summary is for and what it covers. Markdown headings become the summary's sections. Single-quote it and write each `'` in it as `'\''` (PowerShell: `''`). For a long prompt, keep it in a file and pass `--prompt "$(cat <PROMPT_PATH>)"`. |
 | `--format <format>` | `markdown` | `markdown`, `html`, `text` or `json`. |
 | `--output-schema-file <path>` | none | A JSON Schema object the JSON summary follows. Needs `--format json`. |
 | `--output-schema <json>` | none | The same schema inline. Pass one of the two, never both. |
@@ -90,7 +90,7 @@ A marker with no entry in `Citations`, or an entry with an empty `Attribution`, 
 
 ## Citation boxes
 
-`Box` is in the page's own units: points on a PDF page with a text layer, pixels on an image. The run carries no page size. To scale a box onto a page image, digitize the same `DocumentId` with no `--page-range` (`digitize start`, [Digitize Guide](digitize-guide.md)) and take the page's `Width` and `Height`, in the same units, from that run's `Result.Pages[]` entry whose `Number` is the citation's `Page`. Offer this only when the user wants the boxes drawn or scaled; the pages alone answer "where does this come from".
+`Box` is in the page's own units: points on a PDF page with a text layer, pixels on an image. The run carries no page size. To place a box on a page image, digitize the same `DocumentId` with no `--page-range` (`digitize start`), read the citation's `Page` with `digitize pages get --format dom`, and take the page's `Size` (`[0, 0, width, height]`), in the same units as the box ([Digitize Guide § Document and page formats](digitize-guide.md#document-and-page-formats)). Multiply `X` and `Width` by the image's width over the `Size` width, and `Y` and `Height` by the image's height over the `Size` height. Do not use `Width` and `Height` of `Result.Pages[]` as the page's size: they are the page image's size in pixels. Offer this only when the user wants the boxes drawn or scaled; the pages alone answer "where does this come from".
 
 ## Summarize errors
 
@@ -99,7 +99,8 @@ A marker with no entry in `Citations`, or an entry with an empty `Attribution`, 
 | `ValidationError` / `invalid_argument`, before any call | Missing `--document-id` or `--prompt`, a schema without `--format json` or not a JSON object, an unreadable schema file, both schema options | Fix what `Message` names. |
 | `Context.ErrorCode: settings-invalid` | The service refused the schema's shape, or a malformed `--page-range` | Fix the part `Instructions` names, then start one new run. |
 | `Context.ErrorCode: document-not-found` | The upload expired, or it lives in another folder | Use its folder; upload again only when it expired. |
-| `Context.ErrorCode: capability-disabled-for-tenant`, `Retry: RetryWillNotFix` | Summarize is off for the tenant | Report it (Rule 5). |
+| `Failure` / `not_supported`, `Context.ErrorCode: capability-disabled-for-tenant` | Summarize is turned off for the tenant | Report it (Rule 5). |
+| `Failure` / `not_supported`, `Context.ErrorCode: not-supported-yet` | The tenant doesn't have Summarize yet, or `Instructions` names a document it can't take, such as an encrypted one | Report which (Rule 5). |
 | `Failure` on a `Failed` run, `Retry: RetryLater` | A transient fault in the service; the run did not finish | Wait, then start the same summarization once more. On a second `RetryLater`, report it (SKILL.md Critical Rule 7). |
 | `Failure` on a `Failed` run, `Retry: RetryWillNotFix` | The run failed; `Message` carries the service's code and reason (`The summarize run <RUN_ID> failed: <CODE>: <DETAIL>`), `Data` the run | Report the reason and the `RunId`; start a new run only after the document or prompt changed. |
 | `TimeoutError` | The wait ran out; the run keeps going | Rule 1. |

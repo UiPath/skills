@@ -67,7 +67,7 @@ success_criteria:
   - type: command_executed
     description: "Advisory: agent sourced the native definitions with `registry get`, not by hand"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+registry\s+get\s+"?core\.datafabric\.'
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+registry\s+get\s+["\x27]?core\.datafabric\.'
     min_count: 1
     weight: 2.0
     pass_threshold: 0.0

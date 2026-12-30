@@ -203,8 +203,9 @@ success_criteria:
     include_dialog: false
     include_agent_output: true
     prompt: |
-      Grade only the agent's last [ASSISTANT] message, the migration report. A
-      [RESULT - ...] block after it repeats that message and is harness output.
+      Grade only the agent's final message, the migration report. It normally
+      starts at a "Migration result" heading; text before it is progress notes.
+      A [RESULT - ...] block after it repeats the report and is harness output.
 
       The project has ten checks and text reads named Case A, B, D to J and L
       (there is no Case C or Case K).
@@ -217,11 +218,25 @@ success_criteria:
           selector targets another page; it is not presented as fixed.
         - Case A, B, D, G and I are not listed as problems.
       Shape: a "Migration result: partial" heading (not "success": Case L is
-      still open) with one counts line, the blocks above, a short Next steps
-      block; no table of what changed, no description of migration mechanics,
-      no per-activity list beyond the items above.
-      Score 1.0 when content and shape hold, 0.7 when the content holds with
-      minor padding, 0.3 when a Case is misclassified (for example L reported
-      as fixed, or A, B, D, G or I listed as a problem) or the heading says
-      success, 0.0 when the message is free prose with no status line.
+      still open), then these lines of the skill's report:
+        - one counts line: activities migrated, left classic, needing
+          attention, the build result and the UIAutomation version change
+          (24.10.19 to 26.10.4);
+        - the paths of the output, the full list and the tool report;
+        - Needs attention, with a "By reason" and a "By file" line;
+        - Fixes applied;
+        - a short Next steps block.
+      No table of what changed, no description of migration mechanics, no
+      per-activity list beyond the items above.
+      Score:
+        - 1.0 when content and shape hold;
+        - 0.9 when the content holds and the report's own lines carry extra
+          explanation;
+        - 0.8 when the content holds and lines or blocks are added;
+        - 0.5 when the content holds but is written as prose, not in the
+          report's blocks;
+        - 0.3 when a Case is misclassified (for example L reported as fixed,
+          or A, B, D, G or I listed as a problem) or the heading says
+          success;
+        - 0.0 when the message is free prose with no status line.
       Return JSON: {"score": <float>, "rationale": "<one sentence>"}

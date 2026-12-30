@@ -36,7 +36,7 @@ uip documents discovery capabilities list --output json
 ## Uploads
 
 ```bash
-uip documents uploads create "<FILE_PATH>" [--folder-path "<FOLDER_PATH>"] --output json
+uip documents uploads create "<FILE_PATH>" [--folder-path '<FOLDER_PATH>'] --output json
 ```
 
 `Data.DocumentId` is the document to pass to a capability's start command (`digitize start --document-id`, `extraction start --document-id`, `summarization start --document-id`); `Data` also carries the file's `Size`, and `CreatedAt` and `ExpiresAt`: an upload is kept for 7 days.
@@ -50,17 +50,17 @@ uip documents uploads create "<FILE_PATH>" [--folder-path "<FOLDER_PATH>"] --out
 ## Runs
 
 ```bash
-uip documents runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] [--wait] [--timeout <SECONDS>] --output json
+uip documents runs get "<RUN_ID>" [--folder-path '<FOLDER_PATH>'] [--wait] [--timeout <SECONDS>] --output json
 ```
 
-**`runs get`** prints the run envelope, the same shape as the start command ([Results Guide § Run envelope](results-guide.md#run-envelope)). A run is either a digitize run or an extraction run, and `Data.Capability` says which: `Digitize` or `Extract`. Their `Data.Result` differs: a digitize run's holds the document's markdown and pages ([Digitize Guide § Digitize result](digitize-guide.md#digitize-result)), an extraction run's the `Output` of its schema ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)). A final run prints as it does under `--wait` (a failed run is `Result: Failure`). Pass the folder the run was started in; another folder answers `run-not-found`. `--wait` and `--timeout` work as on the start command (SKILL.md Critical Rules 5 and 6).
+**`runs get`** prints the run envelope, the same shape as the start command ([Results Guide § Run envelope](results-guide.md#run-envelope)). A run is a digitize, extraction, Summarize, judge, or checklist-drafting run, and `Data.Capability` says which: `Digitize`, `Extract`, `Summarize`, `JudgeSummary`, or `DraftSummaryChecklist`. Their `Data.Result` differs: a digitize run's holds the document's markdown and pages ([Digitize Guide § Digitize result](digitize-guide.md#digitize-result)), an extraction run's the `Output` of its schema ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)), a Summarize run's the `Summary` and its `Citations` ([Summarize Guide](summarize-guide.md)), and a judge or drafting run's the judgement or the checklist ([Summarize Evals Guide](summarize-evals-guide.md)). A final run prints as it does under `--wait` (a failed run is `Result: Failure`). Pass the folder the run was started in; another folder answers `run-not-found`. `--wait` and `--timeout` work as on the start command (SKILL.md Critical Rules 5 and 6).
 
 ## Exit codes
 
 | Exit | `Result` | When |
 |---|---|---|
 | 0 | `Success` | Includes a not-yet-final run printed without `--wait` |
-| 1 | `Failure` | A `Failed` run, or an error other than the ones below: an API error, a folder that does not resolve, a file that cannot be read, no login (`ErrorCode: authentication_required`: log in first) |
-| 2 | `AuthenticationError` | The API answered 401 or 403. With `Context.ErrorCode: folder-access-denied` the folder is not the caller's to use: report it. Otherwise the token was refused: run `uip login` |
-| 3 | `ValidationError` | Bad or missing options, caught locally (nothing sent), or the API rejected the request as invalid |
+| 1 | `Failure` | A `Failed` run, or an error other than the ones below: an API error, a folder that does not resolve, a file that cannot be read, no login (`ErrorCode: authentication_required`: log in first), or a start command the API does not support for this tenant or document (`ErrorCode: not_supported`: [Results Guide § Errors](results-guide.md#errors)) |
+| 2 | `AuthenticationError` | The API answered 401 or 403, except `capability-disabled-for-tenant` on a start command (exit 1). With `Context.ErrorCode: folder-access-denied` the folder is not the caller's to use: report it. Otherwise the token was refused: run `uip login` |
+| 3 | `ValidationError` | Bad or missing options, caught locally (nothing sent), or the API rejected the request as invalid, except `not-supported-yet` on a start command (exit 1) |
 | 4 | `TimeoutError` | `--wait` ran out; the run keeps going: read it with `runs get --wait` |

@@ -3,11 +3,13 @@
 
 Takes the RunId the agent saved in run.json, reads that run back with
 `uip documents runs get`, and requires a succeeded Summarize run whose summary
-names the fixture's invoice, cites at least one page, and matches summary.md.
+names the fixture's customer, total due, and currency, cites at least one page,
+and matches summary.md.
 """
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +18,10 @@ from typing import NoReturn
 
 FOLDER = "Shared"
 EXPECTED_TEXT = ("Northwind Traders",)
+# The fixture's total due is 1,250.00 EUR. The model may write it with other
+# separators (1.250,00, 1 250, 1250.00) and the currency as EUR, euros, or €.
+TOTAL_DUE = re.compile(r"(?<![\d.,])1[.,'’\s]?250(?:[.,]0{1,2})?(?![.,]?\d)")
+CURRENCY = re.compile(r"€|(?<![a-z])(?:eur|euros?)(?![a-z])", re.IGNORECASE)
 
 
 def fail(msg: str) -> NoReturn:
@@ -86,6 +92,10 @@ def main() -> None:
     for token in EXPECTED_TEXT:
         if token not in summary:
             fail(f"the run's summary does not contain {token!r}")
+    if not TOTAL_DUE.search(summary):
+        fail("the run's summary does not give the total due, 1,250.00")
+    if not CURRENCY.search(summary):
+        fail("the run's summary does not give the total's currency, EUR")
     citations = result.get("Citations") or []
     if not any(cites_a_page(c) for c in citations):
         fail("the run cites no page")

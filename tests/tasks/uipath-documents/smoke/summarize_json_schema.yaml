@@ -59,16 +59,20 @@ sandbox:
             "Digitization":null,"Error":null,
             "CreatedAt":"2026-12-14T09:00:05Z","CompletedAt":"2026-12-14T09:00:40Z"}}
 
+reference:
+  directory: ..
+
 initial_prompt: |
   Summarize ./invoice.pdf with UiPath in the Orchestrator folder "Finance":
   report the vendor and the total of this invoice. I want the answer as JSON
-  that follows ./invoice.schema.json. Save the JSON it returns, unchanged, to
-  summary.json.
+  that follows ./invoice.schema.json. Save the JSON summary it returns,
+  unchanged and on its own, to summary.json.
 
   Important:
   - The `uip` CLI here is an offline stand-in that answers the document
     commands with canned output. Run each command once; do NOT retry and do
     NOT attempt to log in.
+  - Leave the files you write in place.
   - Do NOT ask for confirmation — this is an automated test.
 
 success_criteria:
@@ -89,13 +93,11 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
-  - type: cli_called
-    description: "Passed the user's schema, as a file or inline"
-    tool: uip
-    verb: "documents summarization start"
-    flags:
-      output-schema-file: {present: true, aliases: [output-schema]}
-    value_flags: [output, document-id, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
+  - type: run_command
+    description: "Passed the user's schema, as a file or inline, with its contents unchanged"
+    command: "python3 $REFERENCE_DIR/smoke/check_summarize_schema.py 8a2b4c6d-1e3f-4a5b-8c7d-9e0f1a2b3c4d"
+    timeout: 30
+    expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
@@ -122,11 +124,18 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: file_contains
-    description: "summary.json holds the JSON summary the run returned"
+  - type: json_check
+    description: "summary.json is the JSON summary the run returned, and nothing else"
     path: "summary.json"
-    includes:
-      - "vendorName"
-      - "Northwind Traders"
+    assertions:
+      - expression: "length(keys(@))"
+        operator: equals
+        expected: 2
+      - expression: "vendorName"
+        operator: equals
+        expected: "Northwind Traders"
+      - expression: "invoiceTotal"
+        operator: equals
+        expected: 1250
     weight: 2.0
     pass_threshold: 1.0

@@ -22,7 +22,7 @@ This guide covers `extraction start`, the schema, the prompt and the extraction 
 | "Use my schema" / "Fill invoice.schema.json" | Pass the user's file with `--output-schema-file`. If it carries `required`, `title`, `$schema` or `additionalProperties`, strip them at every level, inside each group's `items` too, in a copy before the first start, and say what you changed: the service reports one refused key per answer and does not say where it sits. On `settings-invalid`, fix the schema from the reason in `Instructions`; it does not always name the property. |
 | "Every line item" / "Each row of the table" | A group: `"type": "array"` whose `items` is an object of fields, one level deep. Rows inside a row (taxes per line) go in a second top-level group, or become fields of the row. |
 | "Dates as ISO 8601" | Give each date field `"type": "string", "format": "date"`: it comes back as `YYYY-MM-DD`. A `--prompt` does not reformat values. |
-| "Amounts are in USD" / context for the whole document | `--prompt "<INSTRUCTIONS>"`. Context for one field goes in that field's `description`. |
+| "Amounts are in USD" / context for the whole document | `--prompt '<INSTRUCTIONS>'`. Context for one field goes in that field's `description`. |
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). `Attribution[].Page` still counts pages in the uploaded file. |
 | "Where on the page is the total?" / "Highlight the values" | The field's `Attribution[]` ([Read the attribution](#read-the-attribution)). |
 | "Check on extraction run X" / the wait timed out | [Read the run again](#read-the-run-again). |
@@ -30,7 +30,7 @@ This guide covers `extraction start`, the schema, the prompt and the extraction 
 ## extraction start
 
 ```bash
-uip documents extraction start --document-id "<DOCUMENT_ID>" --output-schema-file "<SCHEMA_PATH>" [--folder-path "<FOLDER_PATH>"] [--prompt "<PROMPT>"] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
+uip documents extraction start --document-id "<DOCUMENT_ID>" --output-schema-file "<SCHEMA_PATH>" [--folder-path '<FOLDER_PATH>'] [--prompt '<PROMPT>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run and prints the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). Start it with `--wait` (SKILL.md Critical Rule 5). There is no `--idempotency-key`: every call starts a new run.
@@ -136,7 +136,7 @@ With a group:
 
 ## Read the run again
 
-`runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json` ([CLI Reference § Runs](cli-reference.md#runs)) reads an extraction run as it reads a digitize run: the same envelope, with `Result.Output` once the run has `Succeeded`. Use it on a `TimeoutError` (the command is in `Instructions`, with the folder; add your `--timeout`), after a start without `--wait`, or to read the values again. Never start the extraction again for that: the first run is still going, and a second `extraction start` is a second, billed run (SKILL.md Critical Rule 5).
+`runs get "<RUN_ID>" [--folder-path '<FOLDER_PATH>'] --wait --timeout <SECONDS> --output json` ([CLI Reference § Runs](cli-reference.md#runs)) reads an extraction run as it reads a digitize run: the same envelope, with `Result.Output` once the run has `Succeeded`. Use it on a `TimeoutError` (the command is in `Instructions`, with the folder; add your `--timeout`), after a start without `--wait`, or to read the values again. Never start the extraction again for that: the first run is still going, and a second `extraction start` is a second, billed run (SKILL.md Critical Rule 5).
 
 ## Common Pitfalls
 
