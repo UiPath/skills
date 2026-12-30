@@ -168,6 +168,17 @@ def test_a_slack_step_that_did_not_complete_fails():
         checker.assert_outcome(_process(), CASE, _debug(slack_status="Faulted"), _variables())
 
 
+def test_constant_js_user_identity_passes():
+    user = BPMN_TEXT.replace('{"send_as":"user"}', '{"send_as":"=js:\'user\'"}')
+    checker.assert_outcome(_process(user), CASE, _debug(), _variables())
+
+
+def test_constant_js_bot_identity_fails():
+    bot = BPMN_TEXT.replace('{"send_as":"user"}', '{"send_as":"=js:\'bot\'"}')
+    with pytest.raises(checker.CheckFailure, match="as 'user'"):
+        checker.assert_outcome(_process(bot), CASE, _debug(), _variables())
+
+
 def test_bot_identity_fails():
     bot = BPMN_TEXT.replace('{"send_as":"user"}', '{"send_as":"bot"}')
     with pytest.raises(checker.CheckFailure, match="as 'user'"):

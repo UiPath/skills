@@ -1541,3 +1541,20 @@ def test_require_operations_ignores_method_case() -> None:
     ]
     bpmn_check.require_operations(_item_requests("getbyid"), operations, "item")
     bpmn_check.require_operations(_http_item_requests(("get", "/v2/p/items/5")), operations, "item")
+
+
+@pytest.mark.parametrize(
+    ("value", "literal"),
+    [
+        ('=js:"user"', "user"),
+        ("=js:'user'", "user"),
+        ("user", "user"),
+        ('=js:""', ""),
+        ('=js:"us" + vars.x', '=js:"us" + vars.x'),
+        ("=js:'user\"", "=js:'user\""),
+        ("=js:vars.sendAs", "=js:vars.sendAs"),
+        ('"user"', '"user"'),
+    ],
+)
+def test_js_constant(value: str, literal: str) -> None:
+    assert bpmn_check.js_constant(value) == literal
