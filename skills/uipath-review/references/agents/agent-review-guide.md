@@ -79,7 +79,7 @@ For guardrails, running the guardrail workflow is **mandatory** whenever `guardr
 Before merging, give every finding its `rule_id`: take it from the CLI JSON, else from the catalog rule that covers it, and check it per Critical Rule 3. A Critical with no rule gets `—`. Every row has three columns:
 
 ```text
-| W-D-006 | `LC_TOOL_OVERLAP` | `resources/<tool>/resource.json`: same purpose and inputs as `<other tool>`. Merge the two, or say in each description when to use it. |
+| W-D-006 | `LC_CONTEXT_SOURCE_OVERLAP` | `resources/<context>/resource.json`: nothing says when to search it instead of `<other context>`. Say in each description what it covers. |
 ```
 
 Merge one row per finding into the Step 5 severity tables using `C-D-`, `W-D-`, or `I-D-` prefixes as described in [rule-format.md](../rule-format.md).
