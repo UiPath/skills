@@ -166,6 +166,15 @@ describe("command line", () => {
         }
     });
 
+    test("pick reads versions from stdin without launching npm", () => {
+        const result = run(["pick", "@uipath/rpa-tool", "1.204.", "dev", "-"], {
+            input: JSON.stringify(SPLIT_FEED),
+            npmRc: 1,
+        });
+        assert.equal(result.status, 0, result.stderr);
+        assert.equal(result.stdout, "1.204.0-dev.9000\n");
+    });
+
     test("pick exit codes: 0 version, 3 nothing to install, 4 lagging, 5 lookup error", () => {
         const feed = JSON.stringify(SPLIT_FEED);
         let result = run(["pick", "@uipath/maestro-tool", "1.204.", "dev"], { npmOut: feed });

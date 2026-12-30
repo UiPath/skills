@@ -75,7 +75,7 @@ uip eval execute-and-evaluate \
   --eval-set-id <guid> \
   [--batch-size <n>] \
   [--folder-key <folder-guid>] \
-  [--tenant <tenant-name>] \
+  [--tenant '<tenant-name>'] \
   --output json
 ```
 
@@ -100,7 +100,7 @@ uip eval execute-and-evaluate \
   [--eval-set-id <guid>] \
   [--batch-size <n>] \
   [--folder-key <folder-guid>] \
-  [--tenant <tenant-name>] \
+  [--tenant '<tenant-name>'] \
   --output json
 ```
 
@@ -163,7 +163,7 @@ uip eval simulatable-components list \
   --process-key <guid> \
   [--process-type <type>] \
   [--process-version <version>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -205,7 +205,7 @@ CRUD for evaluators scoped by process key.
 ### evaluator list
 
 ```bash
-uip eval evaluator list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant <tenant>] --output json
+uip eval evaluator list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant '<tenant>'] --output json
 ```
 
 Output code: `EvaluatorList`. Fields: EvaluatorId, ExternalId, WorkloadId, Name, Description, EvaluatorTypeId, Version, CreatedAt. Includes `Pagination` field.
@@ -215,7 +215,7 @@ Output code: `EvaluatorList`. Fields: EvaluatorId, ExternalId, WorkloadId, Name,
 ### evaluator get
 
 ```bash
-uip eval evaluator get <evaluator-id> --process-key <guid> [--tenant <tenant>] --output json
+uip eval evaluator get <evaluator-id> --process-key <guid> [--tenant '<tenant>'] --output json
 ```
 
 Output code: `EvaluatorDetails`.
@@ -227,12 +227,12 @@ uip eval evaluator create \
   --process-key <guid> \
   --workload-id <guid> \
   --folder-key <guid> \
-  --name <name> \
-  --description <text> \
+  --name '<name>' \
+  --description '<text>' \
   --evaluator-type-id <id> \
   --evaluator-config <json> \
   [--version <version>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -262,7 +262,7 @@ uip eval evaluator import \
   --workload-id <guid> \
   --folder-key <guid> \
   --input <file-or-directory...> \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -281,12 +281,12 @@ Output code: `EvaluatorsImported`, one row per file with `EvaluatorId`, `Externa
 ```bash
 uip eval evaluator update <evaluator-id> \
   --process-key <guid> \
-  [--name <name>] \
-  [--description <text>] \
+  [--name '<name>'] \
+  [--description '<text>'] \
   [--evaluator-type-id <id>] \
   [--evaluator-config <json>] \
   [--version <version>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -297,7 +297,7 @@ Output code: `EvaluatorUpdated`.
 ### evaluator delete
 
 ```bash
-uip eval evaluator delete <evaluator-id> --process-key <guid> --yes [--tenant <tenant>] --output json
+uip eval evaluator delete <evaluator-id> --process-key <guid> --yes [--tenant '<tenant>'] --output json
 ```
 
 `--yes` is required: the delete is irreversible, and without it the command fails with `confirmation_required`. Confirm the target with the user before passing it.
@@ -313,7 +313,7 @@ CRUD for eval sets (dataset containers) scoped by process key.
 ### eval-set list
 
 ```bash
-uip eval eval-set list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant <tenant>] --output json
+uip eval eval-set list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant '<tenant>'] --output json
 ```
 
 Output code: `EvalSetList`. Fields: EvalSetId, Name, WorkloadId, Description, Version, BatchSize, EvaluatorRefs, CreatedAt. Includes `Pagination` field.
@@ -321,7 +321,7 @@ Output code: `EvalSetList`. Fields: EvalSetId, Name, WorkloadId, Description, Ve
 ### eval-set get
 
 ```bash
-uip eval eval-set get <eval-set-id> --process-key <guid> [--tenant <tenant>] --output json
+uip eval eval-set get <eval-set-id> --process-key <guid> [--tenant '<tenant>'] --output json
 ```
 
 Output code: `EvalSetDetails`.
@@ -333,12 +333,12 @@ uip eval eval-set create \
   --process-key <guid> \
   --workload-id <guid> \
   --folder-key <guid> \
-  --name <name> \
-  [--description <text>] \
+  --name '<name>' \
+  [--description '<text>'] \
   [--batch-size <n>] \
   [--timeout-minutes <n>] \
   [--evaluator-refs <refs...>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -360,12 +360,12 @@ Output code: `EvalSetCreated`.
 ```bash
 uip eval eval-set update <eval-set-id> \
   --process-key <guid> \
-  [--name <name>] \
-  [--description <text>] \
+  [--name '<name>'] \
+  [--description '<text>'] \
   [--batch-size <n>] \
   [--timeout-minutes <n>] \
   [--evaluator-refs <refs...>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -376,7 +376,7 @@ Output code: `EvalSetUpdated`.
 ### eval-set delete
 
 ```bash
-uip eval eval-set delete <eval-set-id> --process-key <guid> --yes [--tenant <tenant>] --output json
+uip eval eval-set delete <eval-set-id> --process-key <guid> --yes [--tenant '<tenant>'] --output json
 ```
 
 `--yes` is required: the delete is irreversible, and without it the command fails with `confirmation_required`. Confirm the target with the user before passing it.
@@ -397,7 +397,7 @@ uip eval evaluation list \
   --eval-set-id <guid> \
   [--limit <n>] \
   [--offset <n>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -409,7 +409,7 @@ Output code: `EvaluationList`. Fields: EvaluationId, EvalSetId, Name, Inputs, Ex
 uip eval evaluation get <evaluation-id> \
   --process-key <guid> \
   --eval-set-id <guid> \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -422,14 +422,14 @@ uip eval evaluation create \
   --process-key <guid> \
   --eval-set-id <guid> \
   --folder-key <guid> \
-  --name <name> \
+  --name '<name>' \
   --inputs <json> \
   [--expected-output <json>] \
-  [--expected-behavior <text>] \
+  [--expected-behavior '<text>'] \
   [--evaluation-criterias <json>] \
   [--simulations <json>] \
   [--process-type <type>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -456,14 +456,14 @@ Output code: `EvaluationCreated`.
 uip eval evaluation update <evaluation-id> \
   --process-key <guid> \
   --eval-set-id <guid> \
-  [--name <name>] \
+  [--name '<name>'] \
   [--inputs <json>] \
   [--expected-output <json>] \
-  [--expected-behavior <text>] \
+  [--expected-behavior '<text>'] \
   [--evaluation-criterias <json>] \
   [--simulations <json>] \
   [--process-type <type>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -478,7 +478,7 @@ uip eval evaluation delete <evaluation-id> \
   --process-key <guid> \
   --eval-set-id <guid> \
   --yes \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
@@ -554,7 +554,7 @@ Query eval run results by process key.
 ### run list
 
 ```bash
-uip eval run list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant <tenant>] --output json
+uip eval run list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant '<tenant>'] --output json
 ```
 
 Output code: `EvalSetRunList`. Fields: EvalSetRunId, EvalSetId, Status, Score, EvalsExecuted, Duration, CreatedAt. Includes `Pagination` field.
@@ -562,7 +562,7 @@ Output code: `EvalSetRunList`. Fields: EvalSetRunId, EvalSetId, Status, Score, E
 ### run get
 
 ```bash
-uip eval run get <eval-set-run-id> --process-key <guid> [--tenant <tenant>] --output json
+uip eval run get <eval-set-run-id> --process-key <guid> [--tenant '<tenant>'] --output json
 ```
 
 Output code: `EvalSetRunDetails`.
@@ -570,7 +570,7 @@ Output code: `EvalSetRunDetails`.
 ### run results
 
 ```bash
-uip eval run results <eval-set-run-id> --process-key <guid> [--tenant <tenant>] --output json
+uip eval run results <eval-set-run-id> --process-key <guid> [--tenant '<tenant>'] --output json
 ```
 
 Output code: `EvalRunResults`. Fields: EvalRunId, DataPoint, Status, Result, CreatedAt.
@@ -590,7 +590,7 @@ uip eval schedule create \
   --cron <expression> \
   [--workload-id <guid>] \
   [--folder-key <guid>] \
-  [--tenant <tenant>] \
+  [--tenant '<tenant>'] \
   --output json
 ```
 
