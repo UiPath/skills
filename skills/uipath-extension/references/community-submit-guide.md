@@ -9,7 +9,7 @@ For a first registration, obtain the security contact email. Only for `uipath.<n
 ## Preview and approve
 
 ```bash
-uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json
+uip extension submit --security-contact '<SECURITY_CONTACT_EMAIL>' --dry-run --output json
 ```
 
 Omit the contact on later versions unless required. Check `Data.Index`, `Data.Id`, `Data.Version`, `Data.Action`, branch, `Data.Fork` (including any fork creation), registration path, files, removals, skipped paths and reasons, maintainers, warnings and `Data.Checks`. If a required file is missing or the destination differs, stop. Show the plan and wait for explicit approval. Only then repeat the same command without `--dry-run`. A changed plan needs new approval. Verify the resulting PR URL.

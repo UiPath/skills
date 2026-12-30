@@ -37,7 +37,7 @@ What to look for:
    uip traces spans get <trace-id> --output json
 
    # or
-   uip traces spans get --job-key <job-key> --folder-path "<folder-path>" --output json
+   uip traces spans get --job-key <job-key> --folder-path '<folder-path>' --output json
    ```
 
 2. Pull the failing `agentRun` span error:

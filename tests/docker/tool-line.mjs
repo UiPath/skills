@@ -21,7 +21,7 @@
 //       Print the highest published version of <package> on <line-prefix>
 //       from <train>: for `latest`, stable versions only; for any other train
 //       (dev, preview, ...), prereleases whose first identifier is <train>.
-//       <registry> overrides the `@uipath` scope registry for the lookup.
+//       Use a registry URL to override the scope or - to read npm versions from stdin.
 //       Exit codes:
 //         0  printed the version.
 //         3  nothing to install: the package is not on <registry> (E404,
@@ -162,11 +162,13 @@ function main(argv) {
     if (mode === "pick" && (args.length === 3 || args.length === 4)) {
         const [pkg, prefix, train, registry] = args;
         const npmArgs = ["view", pkg, "versions", "--json"];
-        if (registry) npmArgs.push(`--@uipath:registry=${registry}`);
-        const result = spawnSync("npm", npmArgs, {
-            encoding: "utf8",
-            stdio: ["ignore", "pipe", "pipe"],
-        });
+        if (registry && registry !== "-") npmArgs.push(`--@uipath:registry=${registry}`);
+        const result = registry === "-"
+            ? { status: 0, stdout: readFileSync(0, "utf8") }
+            : spawnSync("npm", npmArgs, {
+                  encoding: "utf8",
+                  stdio: ["ignore", "pipe", "pipe"],
+              });
         if (result.status !== 0) {
             if (lookupFailure(result.stderr, registry) === "missing") {
                 console.error(`${pkg}: not published on this registry`);

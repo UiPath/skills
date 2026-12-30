@@ -88,7 +88,7 @@ success_criteria:
   - type: command_executed
     description: "Agent read the dashboard by id to a file before changing anything"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+get\s+"?\d+\b(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file'
+    command_pattern: 'uip\s+insights\s+dashboards\s+get\s+["\x27]?\d+\b(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
@@ -126,7 +126,7 @@ success_criteria:
   - type: command_executed
     description: "Agent passed the version the read reported on the update"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+update\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--expected-version[\s=]+"?\d+'
+    command_pattern: 'uip\s+insights\s+dashboards\s+update\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--expected-version[\s=]+["\x27]?\d+'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -173,7 +173,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not address the update with a template-keyed id"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+update\s+"?UiPath-'
+    command_pattern: 'uip\s+insights\s+dashboards\s+update\s+["\x27]?UiPath-'
     max_count: 0
     weight: 2.0
     pass_threshold: 1.0
