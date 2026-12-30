@@ -27,6 +27,7 @@ Key flags (`trigger create`):
 - `--id-field <field>` — primary key (defaults to `Id`).
 - `--date-format <mask>` / `--created-date-format <mask>` — timestamp mask (created defaults to updated).
 - `--event-types <csv>` — defaults to `CREATED,UPDATED,DELETED`.
+- `--event-display-name '<type>=<name>'` / `--event-description '<type>=<text>'` — label one event type, e.g. `'CREATED=Issue Opened'` (repeatable; default names `Record Created` / `Record Updated` / `Record Deleted`). Pass them on every run: a re-run without them restores the defaults.
 - `--polling-url <url>` — explicit; auto-generated from the GET path when omitted.
 - `--date-timezone <tz>` — default `GMT`.
 - `--polling-resource-label <label>` — label in `elementMetadata.pollingResources`.
