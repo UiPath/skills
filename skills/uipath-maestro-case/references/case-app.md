@@ -47,7 +47,61 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
      aiSummary: true,
    })
    ```
-6. Never write `caseAppVersion` or `caseAppCreatedVersion`: platform-owned.
+6. Never write `caseAppCreatedVersion`: platform-owned. Write
+   `.caseAppVersion(...)` only as [Version and roles](#version-and-roles) says.
+
+## Version and roles
+
+A case with no version stated gets the V1 app. V2 ("Case app (Modern)") adds
+roles: what each group of people may see and do in the case.
+
+<!-- RULE:case.app.version -->
+1. Write `.caseAppVersion('v2')` only when V2, the modern Case App or case roles
+   are asked for, or an SDD `### Personas` table has `Scope` and `Permissions`
+   columns and at least one row. Otherwise leave the version out, and never
+   suggest V2 as a default: not every tenant has it, and neither the SDK nor
+   `uip` can tell. When you write it, say in the final report that the target
+   tenant needs the modern Case App.
+2. Version calls go after `.caseApp()`, which must be on. A plan that already
+   has `.caseAppVersion(...)` or `.caseRole(...)` calls: edit those, keep each
+   role's `id`, `isDefault` and `solutionResourceKey` as decompiled.
+3. V2 needs at least one role. One `.caseRole(name, options)` per stated role or
+   Personas row, names as written:
+   ```ts
+   .caseApp()
+   .caseAppVersion('v2')
+   .caseRole('Claims Handler', {
+     description: 'Works claims from intake to payment.',
+     permissions: ['View', 'Edit', 'Close', 'RunAdhocTasks'],
+   })
+   .caseRole('Fraud Reviewer', { permissions: ['View'], stages: ['Investigation'] })
+   ```
+4. Grant what is stated and nothing more, by these names:
+
+   | To let the role | Grant |
+   |---|---|
+   | see cases, the summary, the logs | `View`, `ViewSummary`, `LogsView` |
+   | start, edit, close, reopen a case | `Create`, `Edit`, `Close`, `Reopen` |
+   | change deadlines, start on-demand tasks, choose the next stage | `ManageSLA`, `RunAdhocTasks`, `SelectStage` |
+   | assign the case (tenant-gated) | `Assign` |
+   | work with tasks (tenant-gated) | `TasksView`, `TasksCreate`, `TasksEdit`, `TasksDelete` |
+   | assign tasks to others, or to themselves (tenant-gated) | `TaskAssignment` + `View`, `Create`, `Edit`, `Delete`; `TaskSelfAssignment` + `Create`, `Edit`, `Delete` |
+   | see insights (tenant-gated) | `ViewOperationsInsights`, `ViewActionsInsights`, `ViewCaseInsights` |
+
+   Any other action also needs `View`. Never grant `Manage`: retired. Report each
+   tenant-gated grant: it works only on a tenant that has the feature.
+5. `stages: [<stage name>, ...]` limits a role to the time one of those stages
+   is active. Only `View`, `Assign`, `ManageSLA` and `RunAdhocTasks` work there.
+   A stage-limited role that needs more: split it into a stage role and a
+   case-wide one, and report the split.
+6. V2 asked for with no roles stated: add one `Case Owner` with `View`, `Create`,
+   `Edit`, `Close`, `Reopen`, `ManageSLA`, `RunAdhocTasks`, `SelectStage`,
+   `ViewSummary`, `LogsView`, and report it as assumed.
+7. Roles deploy empty. People and groups are added to them in UiPath after
+   deploy; no SDK call or `uip` command does it. Always say so in the final
+   report, and never write member names into the plan.
+8. V2 stated off, or V1 stated → `.caseAppVersion('v1')` if the plan has a
+   version call, and remove its `.caseRole(...)` calls. Otherwise write nothing.
 
 ## Limits
 
@@ -59,7 +113,12 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
   check the count, and the Designer still opens and saves a plan with more.
 - Stated settings past either limit, on any SDK: stop and report the counts to
   the user. Never trim, merge or split sections to fit.
+- Role names: unique ignoring case, at most 64 characters, none of `< > " % ; & '`.
+  Descriptions: at most 500 characters. `case check` reports both.
+- `CASE_APP_ROLES_IGNORED`: roles without `.caseAppVersion('v2')`. Add the
+  version, or drop the roles when V2 was not asked for.
 <!--skill-flavor:case-app-sdk-floor:start-->
 - `aiSummary` needs SDK 6.74.10+. Type or compile error on `aiSummary`: run
   `npm install -g @uipath/maestro-builder-sdk@latest`, then compile again.
+- `caseAppVersion` and `caseRole` need SDK 6.142.0+; same fix.
 <!--skill-flavor:case-app-sdk-floor:end-->
