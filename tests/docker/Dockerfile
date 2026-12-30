@@ -68,7 +68,12 @@ ARG LAGGING_TOOLS_OK="@uipath/explorer-engine-tool"
 # CLI, sync would try to re-align tools through the release-channel path (which
 # can't resolve `-dev` tool builds — see below) and would undo the plugins baked
 # here. Belt-and-suspenders with the eval harness env.
+#
+# UIPATH_TRAFFIC_TYPE labels every `uip` telemetry item from this image as eval
+# traffic (MST-20848). It is set here because a container does not inherit the
+# job env unless each experiment lists the variable.
 ENV UIPATH_CLI_DISABLE_VERSION_SYNC=1 \
+    UIPATH_TRAFFIC_TYPE=eval \
     PREVIEW_FLOW_SDK_ROOT=/opt/preview-flow-sdk \
     PREVIEW_FLOW_SDK_ASSETS_ROOT=/opt/preview-flow-sdk-assets \
     UIP_MAESTRO_REGISTRY_HOME=/opt/preview-flow-sdk-assets/registry \

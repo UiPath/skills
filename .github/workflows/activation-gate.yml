@@ -86,6 +86,10 @@ jobs:
     runs-on: uipath-ubuntu-latest
     name: ${{ matrix.skill }}
     timeout-minutes: 30
+    # Labels every `uip` telemetry item from this job as eval traffic, so it
+    # does not count as real use (MST-20848).
+    env:
+      UIPATH_TRAFFIC_TYPE: eval
     strategy:
       fail-fast: false
       matrix:
