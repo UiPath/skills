@@ -38,7 +38,7 @@ When the check itself cannot run, the single `Data.Warnings` line starts `Could 
 
 A runtime is not enough. An unattended job also needs an identity in the folder: a robot account, or a user with unattended rights. The deploy does not check this, so `Data.Warnings` stays empty. A new top-level folder usually holds only the person who deployed, as Folder Administrator. Unless that person has unattended rights, starting a job there fails with `HTTP 409: Couldn't find any user with unattended robot permissions in the current folder.` (`1671`), and a trigger fires without starting a job.
 
-After a deploy whose processes start from triggers or `jobs start`, check the folder. Skip this for a Personal Workspace and its subfolders: jobs there can run as the workspace owner although the list is empty.
+After a deploy to a folder outside a Personal Workspace, when a trigger or `jobs start` will run its processes unattended, check the folder. In a Personal Workspace, jobs can run as the workspace owner although the list is empty.
 
 ```bash
 uip or users list-in-folder --folder-path '<FOLDER_PATH>' --include-inherited --all-fields --limit 1000 --output-filter "[].{Name: UserEntity.UserName, Type: UserEntity.Type, Unattended: UserEntity.MayHaveUnattended, Active: UserEntity.IsActive}" --output json
@@ -50,10 +50,10 @@ Always pass `--include-inherited`: a subfolder often gets its robot account from
 - **No such row, but there is a `DirectoryGroup`:** unknown. A group can show `false` although a member has the rights. Say so, and do not report the folder as broken.
 - **No such row and no group:** expect jobs to be refused. Tell the user that the deploy succeeded but its unattended jobs cannot run yet. Offer to assign a robot account the tenant already has, or to create one. Do either only after they agree, because both change who can act in the folder.
 
-To assign an existing one, take its key from `uip or users list --output json` (`Type: DirectoryRobot`) and the key of the `Automation User` role from `uip or roles list --output json`:
+To assign an existing one, take its key from `uip or users list --limit 1000 --output json` (`Type: DirectoryRobot`) and the key of the `Automation User` role from `uip or roles list --limit 1000 --output json`:
 
 ```bash
 uip or users assign --user-key "<ROBOT_USER_KEY>" --folder-path '<FOLDER_PATH>' --role-keys "<ROLE_KEY>" --output json
 ```
 
-`users assign` replaces the roles the account already has in that folder, so pass those role keys too. To create and import a robot account, load `uipath-platform`; if it is not available, tell the user to add one in Orchestrator under Tenant > Manage Access. Do not deploy again: the folder is what needs the fix.
+To create and import a robot account, load `uipath-platform`; if it is not available, tell the user to add one in Orchestrator under Tenant > Manage Access. Do not deploy again: the folder is what needs the fix.

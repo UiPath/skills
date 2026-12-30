@@ -208,7 +208,7 @@ Use `Data.OrchestratorUrl` for the deployment overview and `Data.FolderUrl` for 
 
 Newer CLIs check after install that the deployment folder has a runtime for unattended jobs of RPA processes, test cases, and MCP servers. A missing runtime appears in `Data.Warnings` while deploy succeeds: do not redeploy; assign a machine to the folder. See [Folder runtime check](deploy-folder-runtimes.md).
 
-The CLI does not check who the jobs run as. Without a robot account or a user with unattended rights in the folder, unattended jobs are refused although the deploy reports success. After a deploy to a folder outside a Personal Workspace, run the check in [Who the jobs run as](deploy-folder-runtimes.md#who-the-jobs-run-as) before you say the automation is ready.
+The CLI does not check who the jobs run as. Without a robot account or a user with unattended rights in the folder, unattended jobs are refused although the deploy reports success. After a deploy to a folder outside a Personal Workspace, when a trigger or `jobs start` will run its processes unattended, run the check in [Who the jobs run as](deploy-folder-runtimes.md#who-the-jobs-run-as) before you say the automation is ready.
 
 ### A deploy that stops in `Draft`
 
