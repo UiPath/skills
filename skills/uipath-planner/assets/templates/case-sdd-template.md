@@ -77,7 +77,7 @@ Example: the heading `### Stage 1: Intake (`stage_1`)` links as `#stage-1-intake
 missing → derive them (case-data-and-time-guide.md § Naming rules, Default) and record the provenance. Case SLA `—` when none — then OMIT the SLA
 Title row entirely. SLA Type: platform persists condition-based whenever ≥1 SLA rule carries a non-empty
 expression; condition-based requires the Variable SLA Rules table. Defaults recorded with provenance:
-Case App Disabled, Task-output passing Direct, SLA Type time-based, SLA Title `SLA Rule 1`. -->
+Case App Enabled, Task-output passing Direct, SLA Type time-based, SLA Title `SLA Rule 1`. -->
 
 | Property | Value |
 |----------|-------|

@@ -12,8 +12,10 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
    when its Case App is enabled (newer seeds start enabled). Replace that
    call; never add a second (last call wins, so a leftover one silently
    overrides).
-2. Nothing stated about the Case App: leave the seed's call as is.
-3. Case App stated off or disabled → `.caseApp(false)`, in place of the seed's
+2. Nothing stated about the Case App: leave the seed's call as is. A new case
+   still gets its [version and roles](#version-and-roles).
+3. Case App stated off or disabled → `.caseApp(false)`, with no version and no
+   roles, in place of the seed's
    call (`.caseApp(false)` after a configured call leaves its settings in the
    plan). Settings stated alongside it are not built: say so in the final report.
    "AI summary off" is not this rule: it is a rule 5 setting.
@@ -52,24 +54,30 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
 
 ## Version and roles
 
-A case with no version stated gets the V1 app. V2 ("Case app (Modern)") adds
-roles: what each group of people may see and do in the case.
+A new case gets the modern Case App ("Case app (Modern)"). It has roles: what
+each group of people may see and do in the case. A case with no version gets the
+legacy app.
 
 <!-- RULE:case.app.version -->
-1. Write `.caseAppVersion('v2')` only when V2, the modern Case App or case roles
-   are asked for, or an SDD `### Personas` table has `Scope` and `Permissions`
-   columns and at least one row. Otherwise leave the version out, and never
-   suggest V2 as a default: not every tenant has it, and neither the SDK nor
-   `uip` can tell. When you write it, say in the final report that the target
-   tenant needs the modern Case App.
-2. Version calls go after `.caseApp()`, which must be on. A plan that already
-   has `.caseAppVersion(...)` or `.caseRole(...)` calls: edit those, keep each
-   role's `id`, `isDefault` and `solutionResourceKey` as decompiled.
-3. V2 needs at least one role. One `.caseRole(name, options)` per stated role or
-   Personas row, names as written:
+1. Write `.caseAppVersion('modern')` in either of these situations:
+   - This run creates the case and its Case App is not stated off. Do it with
+     nothing stated about the Case App, and in *Build it* for a draft too.
+   - The modern Case App or case roles are asked for on an existing case.
+
+   Any other edit leaves the version as it is: the case may be in use with the
+   legacy app, and new roles start with no members. When you write the version,
+   say in the final report that the target tenant needs the modern Case App:
+   neither the SDK nor `uip` can check it.
+2. Version calls go after `.caseApp()`, which must be on: add it when the seed
+   has none. A plan that already has `.caseAppVersion(...)` or `.caseRole(...)`
+   calls: edit those, keep each role's `id`, `isDefault` and
+   `solutionResourceKey` as decompiled.
+3. The modern app needs at least one role. One `.caseRole(name, options)` per
+   stated role, or per row of an SDD `### Personas` table that has `Scope` and
+   `Permissions` columns, names as written:
    ```ts
    .caseApp()
-   .caseAppVersion('v2')
+   .caseAppVersion('modern')
    .caseRole('Claims Handler', {
      description: 'Works claims from intake to payment.',
      permissions: ['View', 'Edit', 'Close', 'RunAdhocTasks'],
@@ -94,14 +102,33 @@ roles: what each group of people may see and do in the case.
    is active. Only `View`, `Assign`, `ManageSLA` and `RunAdhocTasks` work there.
    A stage-limited role that needs more: split it into a stage role and a
    case-wide one, and report the split.
-6. V2 asked for with no roles stated: add one `Case Owner` with `View`, `Create`,
-   `Edit`, `Close`, `Reopen`, `ManageSLA`, `RunAdhocTasks`, `SelectStage`,
-   `ViewSummary`, `LogsView`, and report it as assumed.
+6. No roles stated (a Personas table with no rows, or without those two columns,
+   states none): add the four roles the Case Designer gives a new case, and
+   report them as assumed:
+   ```ts
+   .caseRole('Owner', {
+     description: 'Full access to view, create, edit, close, reopen, and manage cases and their SLAs.',
+     permissions: ['View', 'Create', 'Edit', 'Close', 'Reopen', 'ManageSLA', 'RunAdhocTasks', 'SelectStage', 'ViewSummary', 'LogsView'],
+   })
+   .caseRole('Worker', {
+     description: 'Handles case work with permission to view, edit, and close cases, run ad hoc tasks, and view case summaries and logs.',
+     permissions: ['View', 'Edit', 'Close', 'RunAdhocTasks', 'ViewSummary', 'LogsView'],
+   })
+   .caseRole('Observer', {
+     description: 'Provides view access to cases without edit permissions.',
+     permissions: ['View', 'ViewSummary', 'LogsView'],
+   })
+   .caseRole('Auditor', {
+     description: 'Provides view access to cases, case summaries, and execution logs for audit and compliance review.',
+     permissions: ['View', 'ViewSummary', 'LogsView'],
+   })
+   ```
 7. Roles deploy empty. People and groups are added to them in UiPath after
    deploy; no SDK call or `uip` command does it. Always say so in the final
    report, and never write member names into the plan.
-8. V2 stated off, or V1 stated → `.caseAppVersion('v1')` if the plan has a
-   version call, and remove its `.caseRole(...)` calls. Otherwise write nothing.
+8. Legacy Case App stated → no `.caseAppVersion(...)` and no `.caseRole(...)`
+   on a new case. On a case that has a version call: `.caseAppVersion('legacy')`,
+   and remove its `.caseRole(...)` calls.
 
 ## Limits
 
@@ -115,8 +142,8 @@ roles: what each group of people may see and do in the case.
   the user. Never trim, merge or split sections to fit.
 - Role names: unique ignoring case, at most 64 characters, none of `< > " % ; & '`.
   Descriptions: at most 500 characters. `case check` reports both.
-- `CASE_APP_ROLES_IGNORED`: roles without `.caseAppVersion('v2')`. Add the
-  version, or drop the roles when V2 was not asked for.
+- `CASE_APP_ROLES_IGNORED`: roles without `.caseAppVersion('modern')`. Add
+  the version, or drop the roles when the legacy app is stated.
 - `View...Insights` permissions need `uip` 1.209.0+: an older one deploys the role
   without them. Check `uip --version`; when older, report it.
 <!--skill-flavor:case-app-sdk-floor:start-->

@@ -1,6 +1,6 @@
-"""check_case_app_v2_roles.py against the task's own fixture plan with the roles added.
+"""check_case_app_modern_roles.py against the task's own fixture plan with the roles added.
 
-    cd tests && uv run -q --with pytest python -m pytest -q tasks/uipath-maestro-case/case_app_v2_roles_from_request
+    cd tests && uv run -q --with pytest python -m pytest -q tasks/uipath-maestro-case/case_app_modern_roles_from_request
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parent
 FIXTURE = HERE.parent / "case_app_config_from_request" / "fixtures" / "ClaimSummaryCase" / "ClaimSummaryCase" / "caseplan.case"
-spec = importlib.util.spec_from_file_location("check_case_app_v2_roles_under_test", HERE / "check_case_app_v2_roles.py")
+spec = importlib.util.spec_from_file_location("check_case_app_modern_roles_under_test", HERE / "check_case_app_modern_roles.py")
 grader = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
 spec.loader.exec_module(grader)

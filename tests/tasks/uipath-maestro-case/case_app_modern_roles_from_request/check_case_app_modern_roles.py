@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ClaimSummaryCase: the V2 Case App and the two roles the request states reach the plan.
+"""ClaimSummaryCase: the modern Case App and the two roles the request states reach the plan.
 
 `metadata.caseAppVersion` is "v2" and `metadata.caseRoles` holds Claims Handler
 (whole case: View, Edit, Close) and Fraud Reviewer (View, only in the Review
@@ -49,7 +49,7 @@ def check(plan: dict) -> str:
         fail(f"Fraud Reviewer is not limited to the Review stage: scope {reviewer.get('scope')!r}, stageIds {reviewer.get('stageIds')!r}")
     if reviewer.get("actions") != [CASES + "View"]:
         fail(f"Fraud Reviewer grants {reviewer.get('actions')}, not only view")
-    return "V2 Case App with the two stated roles"
+    return "modern Case App with the two stated roles"
 
 
 if __name__ == "__main__":

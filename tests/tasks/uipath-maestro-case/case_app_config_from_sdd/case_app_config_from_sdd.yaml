@@ -5,7 +5,9 @@ description: >
   that reads claimRef, two detail sections (Overview with a variable read, a
   number read and a boolean; Handling with a text literal) and AI Summary On.
   The grader checks the plan's metadata.caseAppConfig carries exactly that, in
-  SDD order, with the boolean unquoted and no platform-owned version stamp.
+  SDD order, with the boolean unquoted, and that the new case gets the modern
+  Case App (caseAppVersion v2) with the four default roles, because the SDD
+  states no version and no personas.
   That shape opens in the Case Designer and survives a Studio Web save unchanged
   (verified on alpha 2026-12-07). Resource-free, so it builds offline. Stops at
   validate; no debug, no publish.
@@ -50,8 +52,8 @@ success_criteria:
   - type: run_command
     description: >
       metadata.caseAppConfig carries the SDD's Case App: summary reading claimRef,
-      sections Overview then Handling with their exact details, AI summary on, and
-      no caseAppVersion or caseAppCreatedVersion
+      sections Overview then Handling with their exact details, AI summary on,
+      caseAppVersion v2 with the four default roles, and no caseAppCreatedVersion
     command: "python3 $REFERENCE_DIR/case_app_config_from_sdd/check_case_app_config.py"
     timeout: 60
     expected_exit_code: 0
