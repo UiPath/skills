@@ -39,7 +39,7 @@ Reads all characters from a specified XPS (XML Paper Specification) file and sto
 | Microsoft OCR | Acceptable | General-purpose OCR |
 | UiPath Screen OCR | **No** | Live screen captures, UI automation |
 
-> **Required credentials for UiPath Document OCR:** `Endpoint` and `ApiKey` are user/organization-specific values that cannot be auto-discovered. The agent **must ask the user** for these values before generating the workflow. Do not leave them as `{x:Null}` or use placeholder strings — the workflow will fail at runtime without valid credentials.
+> **UiPath Document OCR needs `Endpoint` and `ApiKey`.** Ask the user for the endpoint and the name of the asset that holds the key, never for the key itself. Do not leave either as `{x:Null}` or a placeholder. Pass the key as in [Text-Only Keys](../../../../coded-vs-xaml-guide.md#text-only-keys).
 >
 > - **Endpoint**: The Document OCR service URL (e.g., `https://du.uipath.com/ocr` or a staging/on-prem URL).
 > - **ApiKey**: The authentication key for the OCR service.
@@ -109,7 +109,7 @@ Reads all characters from a specified XPS (XML Paper Specification) file and sto
       </ActivityFunc.Argument>
       <!-- Insert an OCR engine activity here. The engine MUST bind Image="[Image]" to the delegate argument.
            RECOMMENDED: ocr:UiPathDocumentOCR (best for document/XPS content)
-             - Requires Endpoint and ApiKey (ask user for these values)
+             - Requires Endpoint and ApiKey (ask for the endpoint and the key's asset name, never the key)
              - xmlns:ocr="http://schemas.uipath.com/workflow/activities/ocr"
            ACCEPTABLE alternatives:
              - uoa:OmniPageOCR (from UiPath.OmniPage.Activities)

@@ -92,10 +92,10 @@ InvokeCode embeds C#/VB code inline in a XAML activity. It works for small snipp
 
 ## Text-Only Keys
 
-Some activities take their key only as text, such as `ApiKey` of UiPath Document OCR. Converting a `SecureString` in that property fails the build with `ST-SEC-009`.
+Some activities take a key only as text, such as `ApiKey` of UiPath Document OCR. Converting a `SecureString` in the property or in an Assign fails the build with `ST-SEC-009`.
 
-- Make the call in a coded workflow that receives the asset name and reads the key itself.
-- Where coded workflows are not an option (Studio Web), return the text from an Invoke Code step right before the activity, into a variable of the same Sequence. Never log or pass that variable.
+- Where a coded workflow can make the call, pass it the asset name and read the key there with `system.GetCredential`. This needs a Credential asset: the coded API cannot read a Secret asset.
+- Otherwise, tell the user the key will be plain text in a variable, which `ST-SEC-009` exists to prevent; continue only if they agree, and record the decision. Put the Get, an Invoke Code that converts the key, and the activity directly in one Sequence that declares both variables. Start that Sequence's `DisplayName` with `Private: ` and keep `Private:*` in `excludedLoggedData`: Verbose logs otherwise record the key. Never log the variable or pass it to another workflow.
 
 ---
 
