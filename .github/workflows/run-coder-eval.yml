@@ -273,6 +273,9 @@ jobs:
     # host ~/.uipath, so keep this setting. Mirrors daily.sh.
     env:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
+      # Labels every `uip` telemetry item from this job as eval traffic, so it
+      # does not count as real use (MST-20848).
+      UIPATH_TRAFFIC_TYPE: eval
       # The `secrets` context is NOT available in any `if:`, so the gate is
       # laundered through the job env. A boolean, not the secret, so the
       # credential stays in the one step that uploads.
@@ -1062,6 +1065,9 @@ jobs:
     # Mirrors daily.sh.
     env:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
+      # Labels every `uip` telemetry item from this job as eval traffic, so it
+      # does not count as real use (MST-20848).
+      UIPATH_TRAFFIC_TYPE: eval
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
