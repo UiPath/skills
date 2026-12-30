@@ -137,7 +137,7 @@
       "connectorKey": "uipath-sap-odata",
       "docsUrl": "https://api.sap.com/content-type/API/apis/ODATA",
       "dynamic": true,
-      "notes": "SAP S/4HANA + C4C OData v2 (not v4). Service path /sap/opc/odata/sap/<SERVICE>/ varies by tenant-activated service. Tenant custom OData services + Z-fields/custom entities not in standard docs. $filter (OData v2 operators eq/ne/gt/substringof), $select/$expand/$orderby; pagination $top/$skip + $inlinecount=allpages or __next link. CSRF: GET with X-CSRF-Token: Fetch before writes. Auth: Basic or OAuth2."
+      "notes": "SAP S/4HANA + C4C OData v2 (not v4). Service path /sap/opu/odata/sap/<SERVICE>/ varies by tenant-activated service. Tenant custom OData services + Z-fields/custom entities not in standard docs. $filter (OData v2 operators eq/ne/gt/substringof), $select/$expand/$orderby; pagination $top/$skip + $inlinecount=allpages or __next link. CSRF: GET with X-CSRF-Token: Fetch before writes. Auth: Basic or OAuth2."
     },
     "vertex": {
       "connectorKey": "uipath-google-vertex",

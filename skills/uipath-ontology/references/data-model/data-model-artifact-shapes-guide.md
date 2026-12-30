@@ -184,6 +184,7 @@ Illustrative. `DispatchTriage` reads work orders with their account and asset in
 | | `connectionId` | string | yes | the tenant connection id. It survives a tenant rename, so it is how a rerun tells a rename from a different connection |
 | | `allowListed` | boolean | yes | whether `uip df connectors list` returned the connector. **False means no federated entity can ever be backed by it** |
 | | `state` | string | yes | the connection state, verbatim. Independent of `allowListed` — require both |
+| | `part` | string \| null | no | the part of the system the connection covers, where an Integration Service object-discovery override applies to its connector (`uipath-sap-odata` on S/4HANA: the OData service, e.g. `API_BUSINESS_PARTNER`). Absent or `null` where no override applies or the check did not run. Gate 3 judges by it (ingest guide phase 2 § The override check) |
 | | `objects` | object[] | yes | one record per object described |
 | object | `id` | id | yes | `obj:<CONNECTION_RESOURCE_NAME>/<OBJECT_NAME>` |
 | | `of` | id | yes | the `con:` it was described on |
