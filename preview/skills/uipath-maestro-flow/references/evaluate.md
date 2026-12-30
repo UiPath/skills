@@ -109,7 +109,7 @@ uip maestro flow eval runs compare <eval-set-run-id> --compare-to <eval-set-run-
   --set "Smoke Tests" --path ./MySolution/MyFlow --output json
 ```
 
-`runs start --wait` blocks until the run ends, then prints the score and one row per data point. It prints a separate JSON document for each stage, so do not parse its output as one; the first holds `Data.EvalSetRunId`. It waits 600 seconds unless `--timeout <seconds>` says otherwise. `Evaluation timed out after <n> seconds` ends only the wait, although the message says the run failed to start: the run continues, so poll `runs status` with its id and never start a second one. Without `--wait`, `runs start` returns at once; poll `runs status` until settled, then read `runs results`.
+`runs start --wait` blocks until the run ends, then prints the score and one row per data point. It prints a separate JSON document for each stage, so do not parse its output as one; the first holds `Data.EvalSetRunId`. It waits 600 seconds unless `--timeout <seconds>` says otherwise. A timeout ends only the wait: the run continues, so poll `runs status` with its id and never start a second one. Without `--wait`, `runs start` returns at once; poll `runs status` until settled, then read `runs results`.
 
 `runs results --verbose` adds each evaluator's justification; `--only-failed` keeps the failing data points. `runs compare` takes both ids—the subject and `--compare-to`—to show whether a prompt or guidance change helped.
 
@@ -122,7 +122,7 @@ uip maestro flow instances list --from-date <run-start-iso-8601> --output json
 uip maestro flow instances variables <instance-id> --folder-key <folder-key> --output json
 ```
 
-`instances list` gives each instance's id and folder key. Take only instances started by this run, and match each to its data point by its input values, not by list order. Do not use `instances global-variables`: it returns 404 for eval-run instances.
+`instances list` gives each instance's id and folder key. Take only instances started by this run, and match each to its data point by its input values, not by list order.
 
 ## Never upload as part of an eval workflow
 
