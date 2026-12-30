@@ -23,7 +23,7 @@ What can cause the `'ExtractionModel'` form:
 
 What to look for:
 - The **model version is not a cause**: the lookup never reads it. Upgrading, pinning or re-tagging a version doesn't fix this error.
-- **Local `uip rpa run` / `uip rpa debug` (Helm)** passes no binding overrides. Only the literals in the XAML count; `bindings_v2.json` and `debug_overwrites.json` are ignored. In a deployed job, a binding override replaces the literals.
+- **Local runs from the CLI (Helm)** pass no binding overrides. Only the literals in the XAML count; `bindings_v2.json` and `debug_overwrites.json` are ignored. In a deployed job, a binding override replaces the literals.
 
 > **Different cause — do not apply this playbook:**
 > - `No IDP model named '<name>' was found...` / `More than one IDP model is named...` → the activity uses **IXP Model (Flow)** (`IdpModel`), a different resource.
@@ -39,10 +39,10 @@ What to look for:
    ```
 
    Compare `Name` with `ExtractionModel` and `Folder` with `FolderPath`, character by character. Check `Pagination.HasMore` before you conclude that an entry is missing.
-3. **If an entry matches,** read it, and check that `Data.Spec.ModelUrlName` has a value:
+3. **If an entry matches,** read it. Check that `ModelUrlName` has a value in `Data.LiveSpec` if present, otherwise in `Data.Spec` (`Spec` can be a stale local copy):
 
    ```bash
-   uip solution resources get <Key> --solution-folder <SOLUTION_DIR> --output json
+   uip solution resources get <KEY> --solution-folder <SOLUTION_DIR> --output json
    ```
 4. **If the entry matches and is complete,** check whether the job runs as another account or in another tenant than the CLI session.
 
