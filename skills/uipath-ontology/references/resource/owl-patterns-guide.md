@@ -224,7 +224,7 @@ AnnotationAssertion(rdfs:comment :SalesOrder.isPaid "Compare true/false, never 1
 | date only (no time) | `xsd:date` |
 | true/false, flag, enabled | `xsd:boolean` |
 | one of a fixed set of values (choice set) | `xsd:string` |
-| URL, link, URI | `xsd:anyURI` |
+| URL, link, URI | `xsd:string`, never `xsd:anyURI`: the ontology service refuses that range at deploy |
 
 Each range maps to a Data Fabric field type; see [`entity-guide.md`](entity-guide.md) for the mapping (for example `xsd:integer` is `DECIMAL` with `decimalPrecision: 0`, `xsd:dateTime` is `DATETIME_WITH_TZ`).
 

@@ -25,14 +25,14 @@ The steps are in [SKILL.md § Test Run](../SKILL.md#test-run). Beyond them:
 2. **Act.** Send one action at a time. Take each target from the screen the action before returned. Give each action a `--description` that says what it does for this step.
 
    ```bash
-   uip mobile elements tap <REF> --session <SESSION_NAME> --description "<DESCRIPTION>" --output json
+   uip mobile elements tap <REF> --session '<SESSION_NAME>' --description '<DESCRIPTION>' --output json
    ```
 
 3. **Judge.** Compare the expected result with the screen the last action returned. Open `Data.Screenshot` when the expected result is about something the table does not hold.
 4. **Close the step.**
 
    ```bash
-   uip mobile traces checkpoint --session <SESSION_NAME> --step <STEP_NUMBER> --result <Passed|Failed> --comment "<COMMENT>" --output json
+   uip mobile traces checkpoint --session '<SESSION_NAME>' --step <STEP_NUMBER> --result <Passed|Failed> --comment '<COMMENT>' --output json
    ```
 
    `Data.OpenStep` is the step that is open now.

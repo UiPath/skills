@@ -106,7 +106,7 @@ Run this sequence in order; run `registry prepare` only for what `check` names:
 uip maestro flow check .flow-sdk/<Name>.flow.ts
 # run each fix the check printed, with the exact command it prints, for example:
 uip maestro registry prepare <node type>
-uip maestro registry prepare <connector-key> --connection <name> --folder <name>
+uip maestro registry prepare <connector-key> --connection '<name>' --folder '<name>'
 uip maestro flow check .flow-sdk/<Name>.flow.ts    # re-check until clean
 uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow
 uip maestro flow validate <Name>.flow --output json
@@ -259,8 +259,8 @@ A completed envelope has no `incidents`; its `Data` carries `finalStatus`, `entr
 For direct-input evidence (a real run: [ask first](operate.md#debug--a-real-end-to-end-run)), refresh first and retain `Result`, status, instance, URL, failed executions, required declared outputs (`<Out>` is each `direction: out` global), and incidents:
 
 ```bash
-( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
-( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
+( cd '<Solution>' && uip solution resources refresh --solution-folder . --output json )
+( cd '<Solution>' && uip maestro flow debug <Name> --log-level error \
   --inputs @inputs.json \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
   --output json )

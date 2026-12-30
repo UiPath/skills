@@ -13,6 +13,8 @@ Applies to every coded app inside a solution: `project.uiproj` beside the app wi
    npm install @uipath/uipath-typescript@^1.8.5 --@uipath:registry=https://registry.npmjs.org
    ```
 
+   If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
+
 2. **`uip` `1.207.0` or newer** (`uip --version`) has `uip codedapp resources`, and its `uip solution pack` / `upload` add declared resources to the solution and derive `bindings_v2.json`. On an older CLI, tell the user to update it; never write `bindings_v2.json` to compensate.
 <!--skill-flavor:sdk-install:end-->
 
@@ -56,12 +58,12 @@ Run the steps from the solution root (folder holding the `.uipx`) or pass `--sol
 
    | Declared as | Command |
    |---|---|
-   | Existing tenant resource (has `folderPath`) | `uip solution resources add --source remote --kind <KIND> --name "<NAME>" --folder-path "<FOLDER_PATH>" --output json` |
-   | Folder-scoped entity (created in a folder, e.g. `uip df entities create --folder-key`) | `uip solution resources add --source remote --kind Entity --name "<ENTITY_NAME>" --folder-path "<FOLDER_PATH>" --output json` |
+   | Existing tenant resource (has `folderPath`) | `uip solution resources add --source remote --kind <KIND> --name '<NAME>' --folder-path '<FOLDER_PATH>' --output json` |
+   | Folder-scoped entity (created in a folder, e.g. `uip df entities create --folder-key`) | `uip solution resources add --source remote --kind Entity --name '<ENTITY_NAME>' --folder-path '<FOLDER_PATH>' --output json` |
    | Tenant-scoped entity (created without a folder) | Do not add: it is not a solution resource. The destination tenant must already hold an entity with the same name and schema (fields and SQL types); the solution does not provision it. |
    | Connection | `uip solution resources add --source remote --kind Connection --cloud-key <CONNECTION_ID> --output json` |
 <!--skill-flavor:local-stub-row:start-->
-   | Resource the solution creates (asset/bucket/queue without `folderPath`) | `uip solution resources add --source local --kind <KIND> --name "<NAME>" --output json` (asset: add `--type <ASSET_TYPE>`) |
+   | Resource the solution creates (asset/bucket/queue without `folderPath`) | `uip solution resources add --source local --kind <KIND> --name '<NAME>' --output json` (asset: add `--type <ASSET_TYPE>`) |
 <!--skill-flavor:local-stub-row:end-->
 
    Remote `<KIND>`: `Asset`, `Bucket`, `Queue`, `Process`. Local `<KIND>`: `Asset`, `Bucket`, `Queue` — a process the solution creates is its own project, already listed. A local asset starts with an empty value, which deploy refuses: give it a value before deploy, or tell the user.

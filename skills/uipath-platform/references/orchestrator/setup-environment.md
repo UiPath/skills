@@ -136,10 +136,10 @@ uip or roles list --limit 1000 --output json
 uip or roles permissions list --limit 1000 --output json
 
 # Effective permissions for one user (tenant + folder roles merged)
-uip or roles user-permissions list <username> --folder-path "Finance" --output json
+uip or roles user-permissions list '<username>' --folder-path "Finance" --output json
 
 # Roles assigned to a user (tenant + folder)
-uip or roles user-roles list <username> --output json
+uip or roles user-roles list '<username>' --output json
 
 # Manage user assignments on a single role (add/remove users at the role level)
 uip or roles users set <role-key> --add-user-keys <user-key-1>,<user-key-2> --output json
@@ -200,7 +200,7 @@ Optional one-shot folder assignment:
 
 - `--folder-path <path>` / `--folder-key <key>` + `--role-keys <guids>` — Imports the principal **and** assigns folder roles in a single call. Pass both together; pass neither for an import-only call.
 
-Save the `Key` from the response (returned via `users list --username "<imported-name>"` once import succeeds) — that's the **Orchestrator user-key** you'll use in `users assign`, `users assign-roles`, `roles assign`, and similar commands.
+Save the `Key` from the response (returned via `users list --username '<imported-name>'` once import succeeds) — that's the **Orchestrator user-key** you'll use in `users assign`, `users assign-roles`, `roles assign`, and similar commands.
 
 ### Step 4b: Inspect / Edit / Unassign / Remove Users
 
@@ -218,7 +218,7 @@ uip or users list-available --folder-path "Finance" --search "jane" --output jso
 uip or users update <user-key-guid> \
   --allow-unattended \
   --license-type Unattended \
-  --unattended-username "DOMAIN\\jane.doe" --unattended-password "<secret-or-cred-store-name>" \
+  --unattended-username "DOMAIN\\jane.doe" --unattended-password '<secret-or-cred-store-name>' \
   --output json
 
 # Remove from a single folder (does NOT delete the principal in IS)

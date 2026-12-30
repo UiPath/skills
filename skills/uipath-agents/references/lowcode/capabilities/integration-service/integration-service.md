@@ -296,7 +296,7 @@ Note the connector `Name` and image URL.
 ### Step 6 — Get activity metadata
 
 ```bash
-uip is resources describe "<connector-key>" "<object-name>" \
+uip is resources describe "<connector-key>" '<object-name>' \
   --connection-id "<connection-id>" --operation Create --output json
 ```
 
@@ -329,10 +329,10 @@ Build the `resource.json` from the metadata. See § Agent-Level Resource Shape a
 
 ```bash
 # Refresh — regenerates entry-points.json and bindings_v2.json.
-uip agent refresh "<AGENT_NAME>" --output json
+uip agent refresh '<AGENT_NAME>' --output json
 
 # Validate — read-only check.
-uip agent validate "<AGENT_NAME>" --output json
+uip agent validate '<AGENT_NAME>' --output json
 
 # Refresh solution resources — auto-generates solution-level connection
 # resources and debug_overwrites from bindings_v2.json

@@ -253,7 +253,7 @@ def test_entity_guide_type_table_and_sources():
 def test_entity_guide_authors_locally_in_order():
     t = read(GUIDE_DIR / "entity-guide.md")
     assert re.search(r"uip df choice-sets create [^\n]*--local", t)
-    assert re.search(r"uip df choice-set-values create <C> <VALUE> --local", t)
+    assert re.search(r"uip df choice-set-values create <C> '<VALUE>' --local", t)
     assert "externalFields" in t and "sourceConnectionName" in t and "uip login" in t
     assert re.search(r"connector source[^\n]*uip login|uip login[^\n]*connector source", t)
     assert re.search(r"uip df entities create [^\n]*--local", t)
@@ -317,7 +317,7 @@ DF_LOCAL_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_
     "NAME_RESERVED", "RELATIONSHIP_CYCLE", "ENTITY_NAME_TAKEN", "INVALID_NAME", "INVALID_FEDERATED_SOURCE", "INVALID_JOIN",
     "UNSUPPORTED_SOURCE_COLUMN")
 RECOVERY_IDS = PER_FILE_RULES + ("MAP-012",) + tuple(f"XF-{n:03d}" for n in range(1, 16) if n != 11) + \
-    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + DF_LOCAL_CODES + \
+    ("ZIP-001", "XF-017", "XF-019", "XF-022", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + DF_LOCAL_CODES + \
     ("Not logged in", "Ambiguous match", "Missing in the target folder", "InvalidArguments", "BLOCKED_AMBIGUITY")
 # Entities are created before the artifacts are written: ont probe < login < init < connection import
 # < choice sets / entities create < artifacts check < ont create < validate < pack.
@@ -407,6 +407,17 @@ def errors_guide() -> str:
 def test_recovery_table_lists_every_id():
     sec = errors_guide()
     assert [i for i in RECOVERY_IDS if not re.search(rf"\b{re.escape(i)}\b", sec)] == []
+
+
+def test_url_range_is_xsd_string():
+    """The service refuses the range xsd:anyURI at deploy, whatever the mapping says (UV-20534)."""
+    row = next(l for l in read(GUIDE_DIR / "owl-patterns-guide.md").splitlines() if l.startswith("| URL, link, URI |"))
+    assert row.split("|")[2].strip().startswith("`xsd:string`")
+    for guide in GUIDE_DIR.glob("*.md"):
+        for line in read(guide).splitlines():
+            if line.startswith("| `XF-022`"):
+                continue
+            assert "xsd:anyURI" not in line.replace("never `xsd:anyURI`", ""), f"{guide.name} offers xsd:anyURI: {line}"
 
 
 def test_recovery_rows_are_local_fixes():
@@ -740,7 +751,7 @@ def test_solution_ontology_conflict_is_replace_or_rename():
     assert "upgraded in place" not in sec
     assert re.search(r"uip solution deploy config set <config\.json> <Ontology> conflictFixingAction Replace", sec)
     assert re.search(r"uip solution deploy config set <config\.json> <Ontology> conflictFixingAction RenameInSolution", sec)
-    assert re.search(r"uip solution deploy config set <config\.json> <Ontology> name <NewName>", sec)
+    assert re.search(r"uip solution deploy config set <config\.json> <Ontology> name '<NewName>'", sec)
     assert "InstallError" in sec
     assert "read only while authoring" in sec and "deployment configuration" in sec
     for l in unnegated_lines_of(sec, re.compile(r"UseExisting|MergeConfiguration|RenameExisting|--all")):
