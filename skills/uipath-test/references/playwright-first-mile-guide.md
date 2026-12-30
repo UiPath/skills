@@ -117,6 +117,8 @@ Read response fields rather than assuming the shape. `Data.IsPlaywright: true` m
 
 ## Step 6 — Run
 
+If tests need values or secrets, follow [Values and secrets](#values-and-secrets) instead of `testsets run`.
+
 For a scoped run, run:
 ```bash
 uip tm testsets run --test-set-key <TEST_SET_KEY> \
@@ -135,21 +137,21 @@ Loop it, or run `uip tm executions get-stats` every 30–60 s, for at most 20 mi
 
 ### Values and secrets
 
-Playwright tests get neither `testsets run --input-path` parameters nor bindings from the package. Pass values and secrets as environment variables through a test environment; never put a secret in the package or the config. On `unknown command`, the CLI is too old, or it is the one inside Studio Web: tell the user to run these steps in a terminal with a current `uip`.
+Playwright tests get neither `testsets run --input-path` parameters nor bindings from the package. Pass values and secrets as environment variables through a test environment; never put a secret in the package or the config. These commands need `uip` 1.209 or later and are not in Studio Web. On `unknown command`, tell the user to run these steps in a terminal with that version.
 
-1. Store each secret as a `Secret` asset in the execution folder (asset commands: `/uipath:uipath-platform`). `Text`, `Integer` and `Bool` assets work too. A `Credential` asset, or an asset that is not in that folder, leaves the variable unset without an error.
+1. Ask the user to create each secret as a `Secret` asset in the execution folder, in Orchestrator, and to give you only its name. Never ask for the value or put it in a command. `Text`, `Integer` and `Bool` assets work too. A `Credential` asset, or an asset that is not in that folder, leaves the variable unset without an error.
 2. Create the environment. Each field name becomes the variable name; an `OrchestratorAsset` field takes the asset's **name**, never the secret:
 ```bash
 uip tm test-environments create --project-key <PROJECT_KEY> --name '<ENV_NAME>' \
     --field "BASE_URL:Text" --field "SHOP_PASSWORD:OrchestratorAsset" \
-    --variation-name Staging --parameter 'BASE_URL=<url>' --parameter 'SHOP_PASSWORD=<ASSET_NAME>' --output json
+    --variation-name Staging --parameter 'BASE_URL=<BASE_URL>' --parameter 'SHOP_PASSWORD=<ASSET_NAME>' --output json
 ```
-3. Bind it to the test set (`<TEST_SET_ID>` is the `Id` from `uip tm testsets list`) and read `VariationId`:
+3. Bind it to the test set (`<ENV_ID>` is `Data.Id` from step 2; `<TEST_SET_ID>` is the `Id` from `uip tm testsets list`) and read `VariationId`:
 ```bash
 uip tm testsets environment set --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --source-environment-id <ENV_ID> --output json
 uip tm testsets environment variations list --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --output json
 ```
-4. Run with this command **instead of** `testsets run`, which does not use the bound environment. Wait on each returned `Id`:
+4. Run with this command **instead of** `testsets run`, which does not use the bound environment. Each returned `Id` is an `<EXECUTION_ID>`: wait on it as above.
 ```bash
 uip tm testsets environment execute --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --variation-ids <VARIATION_ID> --output json
 ```
