@@ -73,7 +73,7 @@ A genome is extracted through a rendering of the source — a framework's invent
 15. **Which file, which field and which row**: the kind of each file the process reads or writes, by its extension (a workbook, not a text file), and which of several dates or fields a filter, sort or window uses (loaded or completed, created or updated). On a screen, which of several tables or lists is read, and whether past the page shown. Also the filter that selects the rows a value is taken from, as the code applies it and never a narrower one, with the row kept when several match (the first, the last, the highest).
 16. **Picks, handlers and written forms**: which of two entries with one key wins, and what a paged read counts its offset in. Then the errors a handler takes, any other failing the run, whether a call's answer or an action's effect on the screen is checked or taken for granted, whether an append or a create first looks for the same record, and what a failed write leaves behind (a cache cleared before or after it). Then how a value is written as text: non-ASCII characters escaped or kept, the quoting a message prints a value with, the characters a URL encoding leaves as they are, a written object's key order.
 
-Each is written in the statement whose source lines hold it, with the choice the code makes ([extract-guide.md](../extract/extract-guide.md) Steps 8 and 11).
+Each is written in the statement of the step, rule or handler it belongs to, with the choice the code makes ([extract-guide.md](../extract/extract-guide.md) Steps 8 and 11).
 
 ## Open values
 

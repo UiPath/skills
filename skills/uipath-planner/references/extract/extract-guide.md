@@ -5,7 +5,7 @@ Read the source once and whole, settle what only a person can say, write each ge
 - **Goes on to the build:** a migration, a refactor, a test suite of another framework. The build follows with the source at hand and reads it again.
 - **Documentation:** the automation is to be documented, recorded as built, or catalogued to be built again without the source. A request that names no purpose is one too, with the offer to go on.
 
-A **reading** or **rendering** is the text a script writes of one object's steps: `source-reading.mjs` for UiPath projects, the framework pack's script for an export.
+A **reading** or **rendering** is the text a command writes of one object's steps: the commands of [uipath-source-guide.md § Reading the Project](uipath-source-guide.md#reading-the-project) for a UiPath source, the framework pack's script for an export. A UiPath file no command rewrites is its own rendering.
 
 ## Verb Rules
 
@@ -25,27 +25,26 @@ A row's files and its command go out in one message.
 | Phase | Condition | Read |
 |---|---|---|
 | start | — | [extracted-genome-guide.md](../shared/extracted-genome-guide.md) and [genome-questions-guide.md](../shared/genome-questions-guide.md) whole; [genome-format-guide.md](../shared/genome-format-guide.md) whole but § Design Links, read when the run has a preferences file or an agreed SDD; the [template](../../assets/templates/genome-template.md) |
-| start | the source is a UiPath project or solution | [uipath-source-guide.md](uipath-source-guide.md) whole, and the inventory command (Step 2) |
+| start | the source is a UiPath project or solution | [uipath-source-guide.md](uipath-source-guide.md) whole |
 | start | it goes on to the build | [genome-approval-guide.md](../shared/genome-approval-guide.md) |
 | start | the source is another framework's export | [source-frameworks-guide.md](source-frameworks-guide.md) whole, then the pack's source guide it names |
-| the inventory is printed | — | every reading (Step 4), with the rows below that apply |
-| the inventory is printed | it lists a XAML or coded C# project | [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md), the § Signals sections of what the inventory holds, § REFramework projects with a `Framework/` folder or queue items only, § Signals — Test projects with registered test cases only |
-| the inventory is printed | it lists a Flow, BPMN, case, agent, API workflow, function or coded app | [uipath-non-rpa-signals-guide.md](uipath-non-rpa-signals-guide.md), the § Signals sections of those kinds |
-| the inventory is printed | two or more projects, or one that § Component Detection splits into several components | [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) |
-| the inventory is printed | it lists test cases that are what the genome documents, a library, a coded app or a business-rule project | [genome-component-kinds-guide.md](../shared/genome-component-kinds-guide.md), the sections of those kinds |
-| the inventory is printed, or later when a line read shows it | per-item work: a `work per item` line that takes or adds queue items, or loops over rows, files or mails; a `Framework/` folder; a work list read; a loop over items a reading holds | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) whole, or, where a loop is all there is, its § Applicability and roles first and the rest once that finds a unit of work; [transactional-cases-guide.md](../shared/transactional-cases-guide.md), the section whose condition that guide states and the source meets |
-| the inventory is printed | a component receives, returns or changes something another reads, or starts with a row of data: every library, every test-case group and every process genome | [genome-interface-guide.md](../shared/genome-interface-guide.md) |
-| the inventory is printed | the extraction runs in parts (Step 3) | [extraction-parts-guide.md](../shared/extraction-parts-guide.md) |
-| the inventory is printed | a documentation request, or an extraction in parts | [source-lines-guide.md](source-lines-guide.md) |
+| the inventory is made (Step 2) | — | every rendering (Step 4), with the rows below that apply |
+| the inventory is made | it lists a XAML or coded C# project | [uipath-rpa-signals-guide.md](uipath-rpa-signals-guide.md), the § Signals sections of what the inventory holds, § REFramework projects with a `Framework/` folder or queue items only, § Signals — Test projects with registered test cases only |
+| the inventory is made | it lists a Flow, BPMN, case, agent, API workflow, function or coded app | [uipath-non-rpa-signals-guide.md](uipath-non-rpa-signals-guide.md), the § Signals sections of those kinds |
+| the inventory is made | two or more projects, or one that § Component Detection splits into several components | [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) |
+| the inventory is made | it lists test cases that are what the genome documents, a library, a coded app or a business-rule project | [genome-component-kinds-guide.md](../shared/genome-component-kinds-guide.md), the sections of those kinds |
+| the inventory is made, or later when a file read shows it | per-item work: an activity or call that takes or adds queue items; a loop over rows, files, mails or other items; a `Framework/` folder; a work list read | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) whole, or, where a loop is all there is, its § Applicability and roles first and the rest once that finds a unit of work; [transactional-cases-guide.md](../shared/transactional-cases-guide.md), the section whose condition that guide states and the source meets |
+| the inventory is made | a component receives, returns or changes something another reads, or starts with a row of data: every library, every test-case group and every process genome | [genome-interface-guide.md](../shared/genome-interface-guide.md) |
+| the inventory is made | the extraction runs in parts (Step 3) | [extraction-parts-guide.md](../shared/extraction-parts-guide.md) |
+| the inventory is made | a documentation request, or an extraction in parts | [source-check-guide.md](source-check-guide.md) |
 | the source is read | it goes on to the build | [rebuild-questions-guide.md](rebuild-questions-guide.md) |
 | the source is read | the request asks what could be better than today, or to clean it up | [refactor-hotspots-guide.md](../shared/refactor-hotspots-guide.md) |
-| the readings or the bindings show a Data Fabric entity | — | [genome-data-model-objects-guide.md](../shared/genome-data-model-objects-guide.md) whole |
+| the source or the bindings show a Data Fabric entity | — | [genome-data-model-objects-guide.md](../shared/genome-data-model-objects-guide.md) whole |
 | the first suspected source defect | — | [defect-verification-guide.md](../shared/defect-verification-guide.md) |
 | a component's skill is not settled by § Component Detection, a step of a hybrid component belongs to another skill, or a target differs from the source's own product | — | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) § Rules and § Decision Tree for Ambiguous Steps |
 | the user gives a deployed folder or an export of one, or the bindings name a folder the signed-in tenant has | — | [uipath-deployed-state-guide.md](uipath-deployed-state-guide.md) |
 | the user names a preferences file | — | the file itself, whole |
 | the user asks to be interviewed before a rebuild | — | [interview-guide.md](../interview/interview-guide.md) § Verb Rules, § Asking and § Coverage |
-| the reading script does not run (Step 2) | — | [reading-without-the-script-guide.md](reading-without-the-script-guide.md) |
 | an object the plan asked for arrives after the reading (Step 3) | — | [partial-re-extraction-guide.md](partial-re-extraction-guide.md) |
 | the refactor questions (Step 10), before they are asked, or in an unattended run before their answers are written | it goes on to the build | [refactor-targets-guide.md](../shared/refactor-targets-guide.md) whole; [platform-availability-guide.md](../shared/platform-availability-guide.md), the rows of the products the Target options name |
 | Step 12 | the request asks for the SDD | [sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md), whose § Read Plan names the rest |
@@ -58,7 +57,7 @@ A UiPath source is read with [uipath-source-guide.md](uipath-source-guide.md). A
 
 ## Pipeline
 
-`SCRIPT` below is `node "<SKILL_DIR>/scripts/source-reading.mjs"`; `<WORK_DIR>` a scratch folder outside the genome's folder and the source, kept until edits are offered.
+`<WORK_DIR>` below is a scratch folder outside the genome's folder and the source, kept until edits are offered.
 
 ### Step 1 — Detect and ask
 
@@ -67,7 +66,7 @@ Run the source guide's Detection table against the given path. It settles:
 - **Level**, by the projects the rebuild needs ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md)): a solution or multi-project bundle → process genome; a single project or workflow → component genome, unless the source guide's § Component Detection maps its parts to two or more projects.
 - **Missing manifest**: proceed from the artifact files; every value the manifest would have given is `*[Inferred]*`.
 
-**An attended documentation run asks once, in one message, as soon as Step 2 has printed the inventory;** one that goes on to the build asks these points in the one list of Step 7, or, read in parts, asks the resources, the preferences file, the folder and where the rebuild runs now, since the parts write by them. Each question is skipped where the request or the inventory answers it: the two that take a path are lines of the message, the others one structured prompt. An unattended run takes the last column.
+**An attended documentation run asks once, in one message, as soon as Step 2 has made the inventory;** one that goes on to the build asks these points in the one list of Step 7, or, read in parts, asks the resources, the preferences file, the folder and where the rebuild runs now, since the parts write by them. Each question is skipped where the request or the inventory answers it: the two that take a path are lines of the message, the others one structured prompt. An unattended run takes the last column.
 
 | Question | Unattended |
 |---|---|
@@ -83,32 +82,25 @@ Never search for resources or preferences the user did not give. A preferences f
 
 ### Step 2 — Inventory
 
-One command writes the readings and prints the inventory: projects, readings with their sizes and line numbers, entry points and those named but not there, workflows no entry point reaches, calls whose workflow the source lacks or whose path is computed at run time, projects a solution lists outside `<SOURCE_ROOT>`, files it could not read.
+List the source's files with their sizes, leaving out what [uipath-source-guide.md § Reading the Project](uipath-source-guide.md#reading-the-project) lists as no behaviour, and write the text of every `.xaml`, `.flow` and workbook into `<WORK_DIR>` as that section says. From the manifests and a search of the calls, name: the projects, the entry points and those named but not there, the workflows no entry point reaches, the calls whose workflow the source lacks or whose path is computed at run time, and the projects a solution lists outside `<SOURCE_ROOT>`. Another framework: the per-object renderings its source guide says to read, written for every object by one command loop into `<WORK_DIR>`.
 
-```bash
-SCRIPT read "<SOURCE_ROOT>" --out "<WORK_DIR>"                      # a UiPath source
-SCRIPT read --rendering "<FOLDER>" --out "<WORK_DIR>"                # another framework: the per-object renderings its source guide says to read, written for every object by one command loop into this folder, which holds nothing else
-```
-
-Every line of a reading that states behaviour carries a number, one sequence over all readings. `SCRIPT show "<WORK_DIR>" 12-18,40` prints what stands behind numbered lines: the source's own text, secrets masked, or a rendering or a document's extracted text, which it says is not the source. What it cuts, it counts, and `(secret, not shown)` can stand over a plain code (`Account key: 1000-200`): open the file for the rest, a sheet or a data file of which a reading holds the first rows included, where a rule or a table rests on it. A README or an instruction file (`AGENTS.md`) beside the source is evidence for the Overview and for how failures are handled.
-
-**The script does not run,** on a path and project that are right → [reading-without-the-script-guide.md](reading-without-the-script-guide.md).
+A README or an instruction file (`AGENTS.md`) beside the source is evidence for the Overview and for how failures are handled.
 
 ### Step 3 — Plan the reading
 
-The sizes printed decide level, components and whether the reading runs in parts. **It runs in parts when the readings of the reached objects are more than one session can hold,** about 900 KB for a context of 1M tokens, in proportion for a smaller one or one already part full ([extraction-parts-guide.md](../shared/extraction-parts-guide.md)): agents read and write the genome in parts, and what they leave open is asked afterwards, in one list. Without subagents, this session goes on to the end and says so. Settle what each genome leaves out:
+The sizes of the renderings decide level, components and whether the reading runs in parts. **It runs in parts when the renderings of the reached objects are more than one session can hold,** about 900 KB for a context of 1M tokens, in proportion for a smaller one or one already part full ([extraction-parts-guide.md](../shared/extraction-parts-guide.md)): agents read and write the genome in parts, and what they leave open is asked afterwards, in one list. Without subagents, this session goes on to the end and says so. Settle what each genome leaves out:
 
-1. **Unused parts** — enabled objects no entry point reaches: a library workflow no step is built from, a workflow, page, method, helper or node no caller invokes. Written or left out as the Unused parts answer says ([extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md)). Where the inventory lists a call computed at run time, a workflow no entry point reaches may be what it runs: find the values the path takes before calling one unused. An entry point or test case is never one: its caller (a trigger, a schedule, a person, another solution) can sit outside the export.
+1. **Unused parts** — enabled objects no entry point reaches: a library workflow no step is built from, a workflow, page, method, helper or node no caller invokes. Written or left out as the Unused parts answer says ([extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md)). Where the path of a call is computed at run time, a workflow no entry point reaches may be what it runs: find the values the path takes before calling one unused. An entry point or test case is never one: its caller (a trigger, a schedule, a person, another solution) can sit outside the export.
 2. **Never extracted:** disabled and commented-out steps, objects reached only through disabled calls, a duplicate of an object the genome carries, a workflow nothing calls that the source itself says it no longer uses (a comment, its README), a branch whose conditions prove it dead (Step 5), and what the source guide's call-graph rules call dead.
 3. **An unused action that only works a technology** UiPath's activities cover — a file, a workbook, a mail, a document, a database, an application's screens — with no business rule of its own is left out under every Unused parts answer, even where no single activity does what it does; the Source Map names it. Unused business logic (a rule, calculation, mapping or check over the business's data) follows the answer.
 
-State the plan in one message and go on without waiting, unless the reading runs in parts and the host lets the lead agent choose their model: that question ([extraction-parts-guide.md § Running in Parts](../shared/extraction-parts-guide.md) item 7) is asked with the plan, and an unattended run takes its first option. The plan holds the level and components; the readings with their sizes; the unused parts and which of them are taken; for a reading in parts, the parts, their model, how many run at once, the reads each repeats and that consumption is a multiple of the total. The message names every object the source calls that the export does not hold, and an attended run asks once for its export: a callee is source, asked for and never searched for. One given later is read as [partial-re-extraction-guide.md](partial-re-extraction-guide.md) states; one never given is written as [genome-format-guide.md § Workflow](../shared/genome-format-guide.md) states for an automation the source does not hold.
+State the plan in one message and go on without waiting, unless the reading runs in parts and the host lets the lead agent choose their model: that question ([extraction-parts-guide.md § Running in Parts](../shared/extraction-parts-guide.md) item 7) is asked with the plan, and an unattended run takes its first option. The plan holds the level and components; the renderings with their sizes; the unused parts and which of them are taken; for a reading in parts, the parts, their model, how many run at once, the reads each repeats and that consumption is a multiple of the total. The message names every object the source calls that the export does not hold, and an attended run asks once for its export: a callee is source, asked for and never searched for. One given later is read as [partial-re-extraction-guide.md](partial-re-extraction-guide.md) states; one never given is written as [genome-format-guide.md § Workflow](../shared/genome-format-guide.md) states for an automation the source does not hold.
 
 ### Step 4 — Read
 
 **Read it yourself:** the questions and the rules come out of the steps, which a helper's summary leaves out. **Another framework's rendering is tested first**, by the source guide's renderer self-test when it has one; what the source guide says a genome or its Source Map holds is what the new automation has to do; a value the rendering does not show is read from the source object before it is written.
 
-**Read every reading whole and once**, all of them in one message, a file above the host's read limit as consecutive ranges in that message. No sampling, no "the helpers are similar". Use `show` only for a line the reading cuts short or a defect to verify. What each kind of line feeds:
+**Read every rendering whole and once**, all of them in one message, a file above the host's read limit as consecutive ranges in that message. No sampling, no "the helpers are similar". What each kind of content feeds:
 
 | Source | Genome |
 |---|---|
@@ -163,9 +155,9 @@ One component is one file; several are the process genome and a file for each ([
 
 ### Step 8 — Write
 
-Write every genome file in one message with the file-write tool, since a shell can refuse a command of that length, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)): the process genome when there is one, then each component genome, every template section present; a set too long for one reply goes in several. The readings are the draft: settle what a section states and write it in the file, with no list or draft made first.
+Write every genome file in one message with the file-write tool, since a shell can refuse a command of that length, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)): the process genome when there is one, then each component genome, every template section present; a set too long for one reply goes in several. The source is the draft: settle what a section states and write it in the file, with no list or draft made first.
 
-**A documentation request, or an extraction in parts:** each line that states source behaviour ends with the source lines it rests on, `{@12-18,40}` ([source-lines-guide.md § Writing](source-lines-guide.md)).
+**A documentation request, or an extraction in parts:** [source-check-guide.md § Writing](source-check-guide.md).
 
 A fact the source leaves unreadable is written from the best evidence, flagged `*[Inferred: D<n>]*` and named in the Source Map; a number or a value nothing shows is named as not readable, never filled with a plausible one.
 
@@ -190,9 +182,9 @@ Beside the format guides' section rules:
 
 Fill every row [extracted-genome-guide.md § Source Map](../shared/extracted-genome-guide.md) lists. The call graph gives the source objects; a caller, and a callee that is a step of its own, go to the step's Notes. Every Workflow step has exactly one step-table row, and every source object and data set a row names exists in the source under that name:
 
-- a UiPath source: each step-table path and data set exists, and each entry point, public library workflow and registered test case is named in its row or in `Not covered`. The `trace` command of [source-lines-guide.md](source-lines-guide.md) names each that is not; without source lines, compare the table with the inventory of Step 2;
+- a UiPath source: each step-table path and data set exists, and each entry point, public library workflow and registered test case is named in its row or in `Not covered`. Compare the table with the inventory of Step 2, and search the source for each name and path;
 - an edit with no reading at hand: search the source for each name and path the edited rows hold;
-- a framework export: take the names from the source guide's inventory, run into `<WORK_DIR>`; pass the two files the pack's `data` command writes to `trace` and `close` or to the check of [SKILL.md § Check](../../SKILL.md#check) (`--processes`, `--recordsets`), which resolve every step table against them.
+- a framework export: take the names from the source guide's inventory, run into `<WORK_DIR>`; pass the two files the pack's `data` command writes to the check of [SKILL.md § Check](../../SKILL.md#check) (`--processes`, `--recordsets`), which resolve every step table against them.
 
 Each component has one Verification row too: which passes were made on its suspected defects, or that none was suspected, and for a rendered source whether the rendering matched it.
 
@@ -212,7 +204,7 @@ The answers are the genome's target design: each kept component's Components row
 
 ### Step 11 — Check each genome against its source
 
-**A documentation request, or an extraction in parts:** [source-lines-guide.md § Checking](source-lines-guide.md), then its § Closing.
+**A documentation request, or an extraction in parts:** [source-check-guide.md § Checking](source-check-guide.md).
 
 **It goes on to the build,** read by one session: once every file is written and before the approval message, an agent that wrote none of it compares the genome with the source: the user approves what stands here, and its writer does not see its own misreading by looking again. It runs on a smaller model of this session's family, but never its smallest; with none between, on this session's own. One agent for each 250 KB or so of renderings, each with whole objects, at most two at once; without subagents, this session does it. The brief names <GENOME_FILES>, <RENDERINGS> with what made them, the pack's source guide, its signal tables, § Expression Translation and § Framework Pitfalls, <WORK_DIR>, and says: "You wrote none of it. What Decided holds is no difference, and neither is how a control is recognised. Correct nothing, ask nobody." Then what it compares, word for word:
 
