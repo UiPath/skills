@@ -346,7 +346,7 @@ Without SDK services there is no OAuth client, so **do not** write `uipath.json`
 
 - `src/index.css` — copy [assets/templates/action-app/index-template.css](../assets/templates/action-app/index-template.css) byte-for-byte. Carries the design system (light/dark tokens, fonts, accent palette). For brand/colour/font requests, edit the `:root` / `body.dark` token values **here** (token-first rule) — do not touch component CSS.
 - `src/App.css` — copy [assets/templates/action-app/app-template.css](../assets/templates/action-app/app-template.css) byte-for-byte (`app-shell` wrapper; no changes).
-- `src/main.tsx` — copy verbatim from the template's `src/main.tsx` section (Vite entry that imports `index.css`).
+- `src/main.tsx` — copy verbatim from the template's `src/main.tsx` section (Vite entry that imports `index.css` and wraps the app in an error boundary).
 
 ### `src/App.tsx`
 
@@ -371,6 +371,8 @@ Start from the template's `Form.tsx` (gradient header, sectioned cards, sticky f
 | `file` | `{ ID: string }` (the root `ID` member is the attachment id) | `{ ID: '' }` |
 
 > For a `file` field, read the attachment id from the root `ID` member — `formData.<field>.ID` — and pass it to `AttachmentsService.getById()` to fetch the bytes. Do not treat the field value as a plain string or URL.
+
+> A `string` field that holds a date can arrive from Action Center as a `Date` object. Calling `.trim()` or `.slice()` on it, or rendering it as JSX text, throws. Convert it when merging `task.data`: for `format: "date"`, `value instanceof Date ? value.toISOString().slice(0, 10) : value` (UTC day); for any other `string` field, `value instanceof Date ? value.toISOString() : value`, which keeps the time.
 
 Collect these initial values into a `const defaultFormData: FormData = { ... }` (as in the template) — the task-initialisation merge below reuses it.
 
