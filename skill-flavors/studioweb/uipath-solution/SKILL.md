@@ -85,11 +85,11 @@ The rest of this skill assumes the designer has a solution open at `/solution`. 
   uip solution init --output json
   ```
 
-  Pass a name (`uip solution init "<Name>"`) only when the user gave one. When the user's words name a location ("a cloud solution", "in the Cloud workspace", "local", "on my machine"), pass `--location cloud` or `--location local`; their words always win. Otherwise pass no location: Studio Web uses its default name and the location the user chose in Studio Web. Do not ask for either; Studio Web asks for a Local folder itself.
+  Pass a name (`uip solution init '<Name>'`) only when the user gave one. When the user's words name a location ("a cloud solution", "in the Cloud workspace", "local", "on my machine"), pass `--location cloud` or `--location local`; their words always win. Otherwise pass no location: Studio Web uses its default name and the location the user chose in Studio Web. Do not ask for either; Studio Web asks for a Local folder itself.
 - **To work on a solution that already exists, find it, then open it:**
 
   ```bash
-  uip solution list --search "<text>" --output json
+  uip solution list --search '<text>' --output json
   uip solution open <solution-id> --location <local|cloud> --output json
   ```
 

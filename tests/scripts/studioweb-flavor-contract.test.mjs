@@ -87,7 +87,7 @@ test("the studioweb solution skill creates or opens a solution when none is open
   const section = skill.match(NO_SOLUTION_SECTION)?.[0] ?? "";
 
   assert.match(section, /^ *uip solution init --output json$/m);
-  assert.match(section, /^ *uip solution list --search "<text>" --output json$/m);
+  assert.match(section, /^ *uip solution list --search '<text>' --output json$/m);
   assert.match(section, /^ *uip solution open <solution-id> --location <local\|cloud> --output json$/m);
   assert.match(section, /When none matches, tell the user and offer to create one; run `init` only if they agree/);
   assert.match(section, /only when the user gave one/);
