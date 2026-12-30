@@ -35,7 +35,7 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
-    description: "The Flow has a real action node, keeps no mock outline box, and validate reports Valid"
+    description: "The Flow is built (a real action node, or no mock box and Ends that return the output), keeps no mock outline box, and validate reports Valid"
     command: "python3 $REFERENCE_DIR/smoke/check_draft_word_build.py --no-outline-mocks"
     timeout: 180
     expected_exit_code: 0

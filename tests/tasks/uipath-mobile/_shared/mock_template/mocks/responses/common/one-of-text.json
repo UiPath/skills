@@ -1,0 +1,8 @@
+{
+  "Result": "ValidationError",
+  "Code": "__CODE__",
+  "ErrorCode": "invalid_argument",
+  "Message": "Pass exactly one of --text and --text-file.",
+  "Instructions": "Use --text for text that may be shown, and --text-file <path> for a password or another secret.",
+  "Retry": "RetryWillNotFix"
+}

@@ -85,18 +85,18 @@ The automation maintains a lightweight state file tracking the last known missio
 ## Business Rules
 
 ### Step 5: Detect changes
-- Milestone phases are ordered: Launch → Trans-Lunar Injection → Outbound Coast → Lunar Flyby → Return Coast → Reentry → Splashdown → Recovery. A transition is valid only when the new phase is later in the sequence, or is an anomaly override.
-- Anomaly keywords trigger a notification regardless of phase change: "anomaly", "delay", "hold", "abort", "contingency", "scrub", "off-nominal".
-- A detected phase outside the known sequence is reported as an anomaly with the raw phase text.
+- Milestone phases are ordered: Launch → Trans-Lunar Injection → Outbound Coast → Lunar Flyby → Return Coast → Reentry → Splashdown → Recovery. A transition is valid only when the new phase is later in the sequence, or is an anomaly override. (BR-01)
+- Anomaly keywords trigger a notification regardless of phase change: "anomaly", "delay", "hold", "abort", "contingency", "scrub", "off-nominal". (BR-02)
+- A detected phase outside the known sequence is reported as an anomaly with the raw phase text. (BR-03)
 
 ### Step 4: Fallback scrape
-- Activates only after 15+ minutes without new API data. If the scraped phase equals the stored phase, no action is taken.
+- Activates only after 15+ minutes without new API data. If the scraped phase equals the stored phase, no action is taken. (BR-04)
 
 ### Step 6: Filter duplicates
-- A reported event ID is never re-sent. The reported-events list is capped at 500 entries, oldest evicted first.
+- A reported event ID is never re-sent. The reported-events list is capped at 500 entries, oldest evicted first. (BR-05)
 
 ### Step 8: Send email
-- At most one email per 5-minute window, except anomaly alerts, which bypass the rate limit.
+- At most one email per 5-minute window, except anomaly alerts, which bypass the rate limit. (BR-06)
 
 ## Error Handling
 

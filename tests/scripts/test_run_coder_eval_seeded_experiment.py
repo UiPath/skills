@@ -1,4 +1,4 @@
-"""seed-nightly-experiment.py: the copy differs from nightly.yaml only in the login mount and the first pre_run."""
+"""Guard the login mount and first pre_run for Docker experiments and the seeded nightly copy."""
 
 from __future__ import annotations
 
@@ -15,6 +15,29 @@ SCRIPT = REPO / ".github/scripts/seed-nightly-experiment.py"
 WORKFLOW = REPO / ".github/workflows/run-coder-eval.yml"
 NIGHTLY = REPO / "tests/experiments/nightly.yaml"
 WRITABLE_MOUNT = "        - ~/.uipath:/.uipath:rw"
+
+
+def _docker_experiments():
+    # The runners rewrite nightly. The same-ground runner supplies its own login directory.
+    for path in sorted(NIGHTLY.parent.glob("*.yaml")):
+        if path.name in {"nightly.yaml", "same-ground-headtohead.yaml"}:
+            continue
+        defaults = yaml.safe_load(path.read_text(encoding="utf-8"))["defaults"]
+        if defaults.get("sandbox", {}).get("driver") == "docker":
+            yield pytest.param(path.name, defaults, id=path.name)
+
+
+@pytest.mark.parametrize("name,defaults", list(_docker_experiments()))
+def test_docker_experiments_seed_login_first(name, defaults):
+    mounts = defaults["sandbox"]["docker"]["extra_mounts"]
+    if name in {"flow-v2-preview.yaml", "use-case-tiers.yaml"}:
+        expected = ["$UIPATH_AUTH_SEED:/.uipath-host:ro"]
+        if name == "flow-v2-preview.yaml":
+            expected.append("$SKILLS_REPO_PATH:$SKILLS_REPO_PATH:ro")
+        assert mounts == expected
+    else:
+        assert [mount for mount in mounts if mount.startswith("~/.uipath:")] == ["~/.uipath:/.uipath-host:ro"]
+    assert defaults["pre_run"][0]["command"] == "seed-uipath-auth"
 
 
 def _seed(tmp_path: pathlib.Path, text: str) -> subprocess.CompletedProcess:

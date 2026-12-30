@@ -42,7 +42,7 @@
                             "recipients": [
                                 {
                                     "scope": "UserGroup",
-                                    "target": "<UNRESOLVED>",
+                                    "target": "7c1e5a2d-4b8f-4e3a-9d61-0f2c8a5b3e14",
                                     "value": "Case Owners"
                                 }
                             ]

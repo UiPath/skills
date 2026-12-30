@@ -1,0 +1,33 @@
+{
+  "name": "Acmewidgets",
+  "key": "design-acme-acmewidgets",
+  "isActive": true,
+  "image": "/elements/design-acme-acmewidgets/image",
+  "documentationUrl": "",
+  "description": "",
+  "hasNativeDiscovery": false,
+  "hasCustomObjectDiscovery": false,
+  "hasCustomFieldDiscovery": false,
+  "hasExtensions": false,
+  "isPrivate": true,
+  "vendorAPIType": "REST",
+  "appName": "Acmewidgets",
+  "vendorName": "Acmewidgets",
+  "lifecycleStage": "CUSTOM",
+  "discoveryType": "static",
+  "tags": "CUSTOM",
+  "hasObjectDiscovery": false,
+  "hasFieldDiscovery": false,
+  "shouldLocaliseOnlyCurated": true,
+  "hasEvents": false,
+  "dapCompatible": true,
+  "minimumDapVersion": null,
+  "activityColor": "#6B7882",
+  "hasHttpRequest": false,
+  "categories": [],
+  "unifiedTypesCompatible": true,
+  "latestVersion": "1.0.0",
+  "flags": {
+    "v4Compatible": true
+  }
+}

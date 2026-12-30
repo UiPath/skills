@@ -71,9 +71,10 @@ def _query_detail(representation: str, *, start: int, ascending: bool) -> dict:
     return detail
 
 
+@pytest.mark.parametrize("suffix", ["", "-preview-"])
 @pytest.mark.parametrize("representation", ["live", "sdk"])
 def test_smoke_query_accepts_both_filter_tree_locations(
-    tmp_path: Path, representation: str
+    tmp_path: Path, representation: str, suffix: str
 ) -> None:
     details = [
         _query_detail(representation, start=0, ascending=True),
@@ -85,7 +86,7 @@ def test_smoke_query_accepts_both_filter_tree_locations(
         {
             "nodes": [
                 {
-                    "type": "uipath.connector.uipath-uipath-dataservice.query-entity-records",
+                    "type": "uipath.connector.uipath-uipath-dataservice.query-entity-records" + suffix,
                     "inputs": {"detail": detail},
                 }
                 for detail in details
@@ -98,7 +99,8 @@ def test_smoke_query_accepts_both_filter_tree_locations(
     assert result.returncode == 0, result.stderr or result.stdout
 
 
-def test_smoke_query_rejects_runtime_text_without_contains_operator(tmp_path: Path) -> None:
+@pytest.mark.parametrize("suffix", ["", "-preview-"])
+def test_smoke_query_rejects_runtime_text_without_contains_operator(tmp_path: Path, suffix: str) -> None:
     details = [
         _query_detail("runtime-only", start=0, ascending=True),
         _query_detail("runtime-only", start=2, ascending=True),
@@ -109,7 +111,7 @@ def test_smoke_query_rejects_runtime_text_without_contains_operator(tmp_path: Pa
         {
             "nodes": [
                 {
-                    "type": "uipath.connector.uipath-uipath-dataservice.query-entity-records",
+                    "type": "uipath.connector.uipath-uipath-dataservice.query-entity-records" + suffix,
                     "inputs": {"detail": detail},
                 }
                 for detail in details

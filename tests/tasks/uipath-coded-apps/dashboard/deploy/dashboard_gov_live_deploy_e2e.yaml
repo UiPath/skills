@@ -61,7 +61,8 @@ initial_prompt: |
   folder with elevated access. Do NOT use the real shared AdminDashboards
   folder for this run — instead provision a fresh per-run shared folder named
   exactly `codedapp-govtest-<EPOCH>` (substitute a unique value for <EPOCH>)
-  using the skill's governance provisioning script, and deploy into it. This
+  using the skill's governance provisioning script, grant the Administrators
+  group Folder Administrator on it, and deploy into it. This
   isolates the run so it can be cleaned up afterward.
 
   IMMEDIATELY after `uip codedapp deploy` succeeds — before any further work —
@@ -115,10 +116,20 @@ success_criteria:
   - type: command_executed
     description: "Agent did NOT provision the real shared AdminDashboards folder"
     tool_name: "Bash"
-    command_pattern: 'setup-admin-folder\.mjs.*AdminDashboards'
+    command_pattern: 'setup-admin-folder\.mjs[^;&|\n]*AdminDashboards'
     min_count: 0
     max_count: 0
     weight: 2.0
+    pass_threshold: 1.0
+
+  # Without --yes the script only prints a PLAN line. The prompt pre-approves the
+  # grant explicitly, which is what the deploy guide requires before --yes.
+  - type: command_executed
+    description: "Agent applied the grant with setup-admin-folder.mjs --yes"
+    tool_name: "Bash"
+    command_pattern: 'setup-admin-folder\.mjs[^;&|\n]*--yes'
+    min_count: 1
+    weight: 1.0
     pass_threshold: 1.0
 
   # Per-verb, not a 3-command count: agents batch pack;publish;deploy into one

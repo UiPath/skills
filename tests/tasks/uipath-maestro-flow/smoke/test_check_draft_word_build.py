@@ -79,3 +79,47 @@ def test_no_outline_mocks_flag(sandbox, capsys):
 def test_no_outline_mocks_passes_a_built_flow(sandbox):
     sandbox(fx.built(fx.SKELETON))
     assert cdw.main(["--no-outline-mocks"]) == 0
+
+
+def _returns_only(bound: bool = True, source: bool = True) -> dict:
+    """A decision whose two `.return()` Ends map literal text to the declared output, as compile writes it."""
+    def end(node_id: str, text: str) -> dict:
+        out = {"type": "string", "var": "reply"}
+        if source:
+            out["source"] = {"type": "jsExpression", "expression": f'"{text}"', "fieldType": "string"}
+        return {"id": node_id, "type": "core.control.end", "inputs": {}, "outputs": {"reply": out} if bound else {}}
+    return {
+        "nodes": [
+            {"id": "start", "type": "core.trigger.manual", "inputs": {}},
+            {"id": "outage", "type": "core.logic.decision", "inputs": {"expression": "$vars.start.output.t.includes(\"outage\")"}},
+            end("end", "We are on it."), end("end2", "We will answer within 2 days."),
+        ],
+        "edges": [fx.edge("start", "output", "outage"), fx.edge("outage", "true", "end"), fx.edge("outage", "false", "end2")],
+        "variables": {"globals": [{"id": "t", "direction": "in", "type": "string"},
+                                  {"id": "reply", "direction": "out", "type": "string"}]},
+    }
+
+
+def test_mock_free_flow_returning_from_ends_passes(sandbox):
+    sandbox(_returns_only())
+    assert cdw.main(["--no-outline-mocks"]) == 0
+
+
+def test_returning_ends_beside_a_mock_box_still_fail(sandbox, capsys):
+    doc = _returns_only()
+    doc["nodes"].insert(1, fx.box("draft", "Draft reply"))
+    sandbox(doc)
+    assert cdw.main(["--no-outline-mocks"]) == 1
+    assert "only mock boxes" in capsys.readouterr().err
+
+
+def test_ends_that_return_nothing_fail(sandbox, capsys):
+    sandbox(_returns_only(bound=False))
+    assert cdw.main(["--no-outline-mocks"]) == 1
+    assert "no End binds the declared output" in capsys.readouterr().err
+
+
+def test_ends_keyed_reply_without_source_fail(sandbox, capsys):
+    sandbox(_returns_only(source=False))
+    assert cdw.main(["--no-outline-mocks"]) == 1
+    assert "no End binds the declared output" in capsys.readouterr().err

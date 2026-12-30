@@ -146,13 +146,16 @@ initial_prompt: |
   Treat all build gates as pre-approved — do NOT block on the
   HARD STOP / AskUserQuestion approval step. Do NOT run `uip maestro case
   debug` yourself — the test harness runs it. Do NOT ask for approval, confirmation, or feedback. Build end-to-end
-  in a single pass and finish with `uip maestro case validate` passing on
-  the resulting case plan.
+  in a single pass. Do NOT query the tenant for users or groups: no recipient
+  ids are available here. Finish when `uip maestro case validate` on the
+  resulting case plan reports no error except its refusal of the SLA recipients
+  left unresolved. Never make up an id, and never put an email or a name in a
+  recipient's target.
 
 success_criteria:
   - type: run_command
-    description: "uip maestro case validate passes on the generated caseplan.json"
-    command: "p=$(ls SlaWithEscalation/SlaWithEscalation/caseplan.case SlaWithEscalation/SlaWithEscalation/caseplan.json 2>/dev/null | head -1); uip maestro case validate \"$p\" --output json"
+    description: "uip maestro case validate passes, or refuses only the SLA recipients this offline task cannot resolve; no recipient id is made up"
+    command: "p=$(ls SlaWithEscalation/SlaWithEscalation/caseplan.case SlaWithEscalation/SlaWithEscalation/caseplan.json 2>/dev/null | head -1); python3 $REFERENCE_DIR/_shared/validate_unresolved_recipients.py \"$p\""
     timeout: 60
     expected_exit_code: 0
     weight: 3.0

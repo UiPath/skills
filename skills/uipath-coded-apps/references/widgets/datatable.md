@@ -14,7 +14,7 @@ Package: [`@uipath/ui-widgets-datatable`](https://www.npmjs.com/package/@uipath/
 
 1. **Peer versions are hard requirements.** `react >= 19.2.0`, `react-dom >= 19.2.0`, `@uipath/uipath-typescript >= 1.4.1`.
 2. **Import the stylesheet once** or the grid renders unstyled: `import '@uipath/ui-widgets-datatable/DataTable.css'`.
-3. **Body needs `light` or `dark` class** for theming.
+3. **Body needs `light` or `dark` class** for theming. Who sets it: [../create-web-app.md](../create-web-app.md) § Widget theme class.
 4. **`entityId` is the entity UUID, not the display name.** Resolve it via `new Entities(sdk).getAll()` at runtime or `uip df entities list --output json` at build time. Passing the friendly name fails. See [../sdk/data-fabric.md](../sdk/data-fabric.md).
 5. **Required scopes:** `DataFabric.Schema.Read DataFabric.Data.Read` to display; add `DataFabric.Data.Write` because the grid ships with editing enabled (commit/insert/delete/file upload 403 without it). See [../oauth-scopes.md](../oauth-scopes.md).
 6. **There is no global read-only prop.** To present a read-only grid, disable editing per column via `columnConfig` (`editable: false`) — otherwise users can edit cells and the commit fails or writes data you didn't intend.
@@ -31,7 +31,7 @@ From inside the scaffolded app directory:
 npm install @uipath/ui-widgets-datatable --@uipath:registry=https://registry.npmjs.org
 ```
 
-Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
+Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages). If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](../debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
 
 ## Key Props
 

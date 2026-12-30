@@ -1,0 +1,8 @@
+{
+  "Result": "Failure",
+  "Code": "ContextsSwitch",
+  "ErrorCode": "not_found",
+  "Message": "Session '__OPT:--session__' has no context named '__RE:context__'.",
+  "Instructions": "List its contexts with 'uip mobile contexts list --session __OPT:--session__', and switch to a name from that list. A web view is listed only while the app shows it: open its screen in the app first.",
+  "Retry": "RetryWillNotFix"
+}

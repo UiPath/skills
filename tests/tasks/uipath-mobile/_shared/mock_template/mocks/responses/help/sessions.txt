@@ -1,0 +1,20 @@
+Usage: uip mobile sessions [options] [command]
+
+Device sessions on an Appium server
+
+Options:
+  -h, --help                       display help for command
+
+Commands:
+  create [options] <session-name>  Create a device session on an Appium server
+                                   and save it in the state folder under a name
+  get [options] <session-name>     Get one session from the state folder: its
+                                   status, device platform, app, context and
+                                   usage counts
+  list [options]                   List the sessions in the state folder, newest
+                                   first
+  delete [options] [session-name]  End a device session on its Appium server,
+                                   which frees the device, and mark it closed in
+                                   the state folder; with --stale, every session
+                                   that has been idle
+  help [command]                   display help for command

@@ -2,13 +2,15 @@
 
 Use this when a low-code agent needs an attached UiPath memory space for dynamic few-shot retrieval or seeded memory items.
 
+**For inline agents, check the `.flow` node before discovery or declaration.** Only a shell node supports the CLI attachment steps below. When the node carries prompts ([§ Which file is the source](../inline-in-flow/inline-in-flow.md#which-file-is-the-source)), a newer `uip` refuses `memory add`, `list` and `remove` with `not_supported`. Skip those steps and attach the memory space in Studio Web instead; if that is not an option, stop and report it.
+
 ## Critical Rules
 
 1. **Use `uip agent memory` for memory features.** Do not hand-author `features/{Name}/feature.json` unless recovering from a broken project. The CLI updates the feature file; run `uip agent refresh` afterwards to regenerate derived files.
 2. **`uip agent memory add` attaches an existing memory space; it does not create the platform memory space.** Always attempt `uip solution resources list --kind MemorySpace` discovery before attaching, even when the user supplied an exact memory space name and folder. Treat provided values as search inputs and fallback values only if discovery is blocked by auth or connectivity.
 3. **Use folder paths, not folder keys.** `--folder-path` must be the literal folder path where the memory space exists, such as `Shared` or `Shared/Sales`.
 <!--skill-flavor:memory-solution-refresh-rule:start-->
-4. **Refresh, validate, and solution-refresh after memory changes.** Memory bindings are generated during `uip agent refresh`; do not edit `bindings_v2.json` directly. In a solution, always attempt `uip solution resources refresh --output json` from the solution root after refresh so the generated `memorySpace` binding is imported into solution resources.
+4. **Refresh, validate, and solution-refresh after memory changes.** Memory bindings are generated during `uip agent refresh`; do not edit `bindings_v2.json` directly. In a solution, always refresh the solution's resources with the `uipath-solution` skill after refresh so the generated `memorySpace` binding is imported into solution resources.
 <!--skill-flavor:memory-solution-refresh-rule:end-->
 5. **Seed only non-sensitive examples.** Memory items become agent project configuration. Do not store secrets, credentials, or raw PII as seed items.
 
@@ -19,7 +21,7 @@ Use this when a low-code agent needs an attached UiPath memory space for dynamic
 Always attempt discovery first, even when the user already provided the memory space name and folder. Use the provided name as the search term:
 
 ```bash
-uip solution resources list --source remote --kind MemorySpace --search "<MEMORY_SPACE_NAME>" --output json
+uip solution resources list --source remote --kind MemorySpace --search '<MEMORY_SPACE_NAME>' --output json
 ```
 
 Use the row's `Name` as `--memory-space` and `Folder` as `--folder-path`. If discovery fails because the local session is not authenticated or the network is unavailable, continue only when the user already provided both the memory space name and folder path; use those provided values and report that discovery was attempted.
@@ -27,12 +29,10 @@ Use the row's `Name` as `--memory-space` and `Folder` as `--folder-path`. If dis
 If the space is external to the solution and should be tracked as a solution resource:
 
 ```bash
-uip solution resources add \
-  --source remote \
-  --kind MemorySpace \
-  --name "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
-  --output json
+<!--skill-flavor:memory-space-declare:start-->
+# declare it in the solution with the uipath-solution skill: a remote
+# MemorySpace resource named "<MEMORY_SPACE_NAME>" in folder "<FOLDER_PATH>"
+<!--skill-flavor:memory-space-declare:end-->
 ```
 
 If no memory space exists, stop and ask the user to create or provide one. Do not invent a memory space name and continue silently.
@@ -41,8 +41,8 @@ If no memory space exists, stop and ask the user to create or provide one. Do no
 
 ```bash
 uip agent memory add SupportRecall \
-  --memory-space "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+  --memory-space '<MEMORY_SPACE_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --threshold 0.25 \
   --result-count 5 \
   --search-mode hybrid \
@@ -58,8 +58,8 @@ uip agent memory add SupportRecall \
 ```bash
 # inline agent: flow global userQuestion on trigger node "start"
 uip agent memory add SupportRecall \
-  --memory-space "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+  --memory-space '<MEMORY_SPACE_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --threshold 0.25 \
   --result-count 5 \
   --search-mode hybrid \
@@ -115,10 +115,10 @@ uip agent memory list --path "<AGENT_PROJECT_DIR>" --output json
 uip agent memory item list SupportRecall --path "<AGENT_PROJECT_DIR>" --output json
 uip agent refresh "<AGENT_PROJECT_DIR>" --output json
 uip agent validate "<AGENT_PROJECT_DIR>" --output json
-uip solution resources refresh --output json
+# refresh the solution's resources with the uipath-solution skill
 ```
 
-After refresh, inspect `<AGENT_PROJECT_DIR>/bindings_v2.json` only to verify that a `memorySpace` binding exists. Do not edit it. Run `uip solution resources refresh` from the solution root so the solution resource catalogue sees the memory binding. Do not skip refresh because the memory space name/folder were provided, because `bindings_v2.json` looks correct, or because publish/deploy is out of scope. If refresh fails due authentication, leave the generated files intact and report the failed refresh command.
+After refresh, inspect `<AGENT_PROJECT_DIR>/bindings_v2.json` only to verify that a `memorySpace` binding exists. Do not edit it. Refresh the solution's resources with the `uipath-solution` skill so the solution resource catalogue sees the memory binding. Do not skip refresh because the memory space name/folder were provided, because `bindings_v2.json` looks correct, or because publish/deploy is out of scope. If refresh fails due authentication, leave the generated files intact and report the refresh that failed.
 <!--skill-flavor:memory-verify-solution-refresh:end-->
 
 ## Remove
@@ -132,8 +132,8 @@ uip agent memory remove SupportRecall --path "<AGENT_PROJECT_DIR>" --output json
 Remove by memory space name only when you also pass the folder path:
 
 ```bash
-uip agent memory remove "<MEMORY_SPACE_NAME>" \
-  --folder-path "<FOLDER_PATH>" \
+uip agent memory remove '<MEMORY_SPACE_NAME>' \
+  --folder-path '<FOLDER_PATH>' \
   --path "<AGENT_PROJECT_DIR>" \
   --output json
 ```

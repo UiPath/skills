@@ -19,9 +19,7 @@ with `code` a number; there is no `statusCode`. Reading `output.code` needs
 (`HTTP_READ_UNKNOWN_FIELD`), so on it read neither field and route a status with
 `.onError()` + `err(step, 'status')`,
 <!--skill-flavor:http-code-sdk-upgrade:start-->
-or upgrade the copy `uip` uses:
-`npm install -g @uipath/maestro-builder-sdk@latest`, or
-`npm install --save-dev @uipath/maestro-builder-sdk@latest` for a workspace copy.
+or upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:http-code-sdk-upgrade:end-->
 A status check is an `.onError()` handler reading `err(step, 'status')`, not a
 `branches` condition on `statusCode`.
@@ -37,6 +35,13 @@ Signature: `http({ method?, url, managed, connection?, folder?, targetConnector?
 
 Connector auth needs both `connection` and `folder` from `.flow-sdk/bindings.json`; omit both bindings for manual/implicit mode.
 A `branch-<name>` side exit uses `.stepToList`.
+
+## No connector
+
+When `uip maestro registry search` returns `"total": 0` for an external service:
+
+- A public API that needs no auth uses managed `http()` without a connection, as [Managed authentication](#managed-authentication) says. Do not offer a connector build.
+- An API that needs credentials: if the `uipath-connector-builder` skill is available, first offer to build a connector for it as an extension (community route). If the user declines, or no one can answer (headless), use managed `http()` with a `uipath-uipath-http` connection, as [Managed authentication](#managed-authentication) says. In headless mode, also list the offer under Open questions. If no such connection exists, list it under `Needs:` and stop. Never put the token in `headers`.
 
 ## Choosing the node
 
@@ -92,9 +97,10 @@ Connection mode emits `authentication: "connector"`, targets
 configured base URL. Supplying only one of `connection` or `folder` is an error.
 
 A secret the call needs, such as a header token or basic credentials, belongs in
-that connection. The builder has no node that reads an Orchestrator asset or
-credential, so a token written into `headers` sits in the flow source as plain
-text.
+that connection or in an Orchestrator asset that `headers` reads
+(``js`'Bearer ' + ${asset('apiToken')}` `` after `.asset('apiToken', …)`; see
+[assets.md](assets.md)). A token written straight into `headers` sits in the flow source as
+plain text.
 
 For an HTTP fallback authenticated by another connector, set its connector key
 as `targetConnector`. The node remains the managed HTTP wrapper, while the

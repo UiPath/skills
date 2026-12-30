@@ -1,0 +1,38 @@
+task_id: skill-planner-check-sdd-case-rules
+description: >
+  The planner's Case SDD check finds decision rules that cannot change the
+  path: an exception row a general row above it already catches under FIRST,
+  and a decision output nothing reads. The agent runs the check on a Case SDD
+  and repairs what it reports. Guards MW-391 (an escalation row that never
+  fired, filing outputs nothing read): on a skill without the check it prints
+  OK and both defects stay.
+tags: [uipath-planner, smoke, lifecycle:generate]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+run_limits:
+  expected_turns: 14
+  task_timeout: 1500
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+initial_prompt: |
+  `warranty-claims-sdd.md` is a Case Management SDD written with the
+  uipath-planner skill. Load the skill. Run its Case SDD check on the file,
+  repair in the SDD everything the check reports, and run it again until it
+  passes. Change nothing the check does not report. Do not ask questions, do
+  not run `uip` commands, do not create a project.
+
+success_criteria:
+  - type: run_command
+    description: "The water-damage row can match, and the repair route is read or dropped"
+    command: "python3 $REFERENCE_DIR/check_case_rules.py warranty-claims-sdd.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

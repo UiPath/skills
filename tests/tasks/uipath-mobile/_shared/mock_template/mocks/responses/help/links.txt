@@ -1,0 +1,11 @@
+Usage: uip mobile links [options] [command]
+
+Links that open a screen of an app in a device session
+
+Options:
+  -h, --help            display help for command
+
+Commands:
+  open [options] <url>  Open a link in an app, as a deep link does, or in the
+                        page of a browser session, then return the new screen
+  help [command]        display help for command

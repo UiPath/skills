@@ -1,77 +1,21 @@
-# Dependency Allow List Guide
+# Function dependency allow lists
 
-A community node can depend only on packages that its index allows. When a package is not allowed, do not stop and do not write around it on your own. Ask the user once, and on a yes open a policy pull request.
+Use the live [index policy](https://github.com/UiPath/uipath-extensions/tree/main/policy) and [dependency procedure](https://github.com/UiPath/uipath-extensions/blob/main/docs/CONTRIBUTING.md#add-a-dependency). The official index is `UiPath/uipath-extensions`. Check `uip extension submit --help` before assuming a custom destination is supported. If the requested index cannot be selected, stop and explain. Never silently target another repository.
 
-This guide covers a JavaScript node, which is what this skill builds.
+## Triage
 
-## The Index
+- For JS/TS check `policy/allowed-dependencies.yaml`. An unlisted `@uipath/` package can also pass for publishers in `policy/trusted-uipath-publishers.yaml`. Check both before reporting a block. An npm alias or non-registry version error requires a proper registry version, not a policy change.
+- For Python functions check all direct and transitive PyPI packages in `uv.lock` except `uipath` against `policy/python-allowed-dependencies.yaml`. Check `python-allowed-stdlib.yaml`, `python-banned-apis.yaml` and `python-import-aliases.yaml` for imports. A local pass may omit these checks. Coded agents have separate dependency gates.
+- If the live list already allows a package, check the selected index, skipped policy reads and bundled gate version. Refresh the CLI if stale, then validate again. Avoid duplicate policy PRs. If access is unavailable, report what could not be verified.
 
-`<INDEX>` is the repository that `submit --index` names, or `UiPath/uipath-extensions` when the flag is absent. Resolve it once, before anything else, and use it for every read, check, clone and pull request below, and for every `submit` run.
+## Ask once
 
-The allow list is `policy/allowed-dependencies.yaml` in `<INDEX>`. Read the live file. Do not quote a package count from memory.
+For a check only, report the blocked packages and stop. Otherwise check each license on npm or PyPI. Ask once for all blocked packages, naming the node, packages, licenses and repository. Offer a draft policy PR, implementation without the packages, or stopping. Respect a refusal. Approval covers only that policy PR.
 
-## When to Use
+## Approved policy PR
 
-- `validate` or `submit` reports `dependency "<NAME>" is not on the allow list`.
-- `validate` or `submit` reports `dependency "<NAME>" needs a trusted @uipath publisher`.
-- The task needs a library and the live list does not hold it.
-
-A package passes when its name is on the list. An `@uipath/` package that is not on the list also passes when the publisher in the node's package name is in `policy/trusted-uipath-publishers.yaml`. Read both files before you call a package blocked.
-
-Two cases need no policy pull request.
-
-- The live list holds the package, but `validate` still reports it as not allowed. The SDK copy of the list is older than the index. An older SDK build stops `submit` on that miss, and a newer one reports it as a review finding and goes on. If `submit` stops, upgrade the SDK and run `validate` again.
-- The error says `is an npm alias` or `is not a registry version range or dist-tag`. The version in `package.json` is the problem, not the list. Use a plain registry version.
-
-## Prerequisites
-
-`gh` must be installed and signed in with access to `<INDEX>`. If it is not, say so, tell the user to run `gh auth login`, and stop.
-
-## Ask Once
-
-Check the license of each package on npm first. A license problem is also a `policy/` change, and the node pull request cannot carry it.
-
-Then call `AskUserQuestion` once. The question names the package or packages, the node, `<INDEX>` and the license. It says that a yes opens a draft policy pull request to `<INDEX>` and nothing more.
-
-Options, in this order:
-
-1. Yes, open the policy pull request (recommended).
-2. Write the logic without the package.
-3. Stop.
-
-A yes covers the policy pull request only. It is not the go-ahead for `submit`. When the policy pull request has merged, `submit` follows Critical Rule 7 as it always does.
-
-## On Yes
-
-1. Run `gh api repos/<INDEX> --jq .permissions.push`. If it prints `false`, go to No Write Access.
-2. Get a working copy of the index. Use a clone the user names. Otherwise run `gh repo clone <INDEX>` into a new temp folder, never into the project.
-3. Branch from `origin/main`. Change only the files that the table names.
-4. Commit as `chore(policy): allow <NAMES> for <NODE>`.
-5. Open the pull request as a draft: `gh pr create --repo <INDEX> --draft --base main --title "chore(policy): allow <NAMES> for <NODE>" --body-file <BODY_FILE>`. Use the index pull request template and tick "Changes the policy files". The description names the node, says why no allowed package or plain code can do the job, and gives the license.
-6. Tell the user that code owners review `policy/`, and ask them to check the diff and mark the pull request ready for review. Then stop. Never merge, approve, or ping code owners.
-
-| File | When |
-|---|---|
-| `policy/allowed-dependencies.yaml` | Always. Add each name, lowercase and sorted. |
-| `policy/license-exempt-packages.yaml` | The license scan must skip the package. Add the exact `name@version`. |
-| `tests/committed-policy.test.ts` | Only together with the row above. The test pins the exact content of that file. |
-| `policy/trusted-uipath-publishers.yaml` | Not for an allowed `@uipath/` package. An entry trusts a publisher for packages that are not on the list. |
-
-## After the Merge
-
-Resume only when the user says the policy pull request merged, or when `gh pr view <NUMBER> --repo <INDEX> --json state --jq .state` prints `MERGED`.
-
-Then run `submit --dry-run`, show the result, and run `submit` after the user approves (Critical Rule 7). This holds for a new node pull request and for one that is already open. For an open one the dry run prints `Action: update #<NUMBER>`, and the real `submit`, run as the author of that pull request, adds a commit that brings in `main` and starts a new gate run.
-
-Read the gate report. A package that is allowed can still fail `dependency-tree` or `license-cve`.
-
-## No Write Access
-
-If `permissions.push` is `false`, or `submit` prints `you cannot push branches to <INDEX>`, send the user to `#feat-maestro-community-node` and stop. Do not try a fork, because index CI does not run for a fork. Never run `gh pr create` in this case.
-
-## Orders That Fail
-
-- A node pull request stacked on the policy branch fails, because the gate reads `policy/` from `main`.
-- One pull request with both `policy/` files and a node folder fails, because the index accepts only `nodes/<PUBLISHER>/<NAME>/` in a node pull request.
-
-The full procedure is in [Add a dependency](https://github.com/UiPath/uipath-extensions/blob/main/docs/CONTRIBUTING.md#add-a-dependency) in the index repository.
+1. Check `gh api repos/UiPath/uipath-extensions --jq .permissions.push`. Without push access, ask the index maintainers for the policy change and stop. The node submission fork workflow does not authorize a policy change.
+2. Use a separate checkout outside the node project and branch from the index default branch. Never mix policy changes with a node PR.
+3. Edit only the relevant lists. Keep package names normalized and sorted. Add Python aliases when import and package names differ. For an install-script exception use `policy/install-script-exempt-packages.yaml`. License exceptions use `policy/license-exempt-packages.yaml` or `policy/python-license-exempt-packages.yaml`. Missing PyPI metadata may require `policy/python-license-overrides.yaml`. Review any exception separately, use exact package versions for exemptions and update `tests/committed-policy.test.ts` for pinned policies. Never broaden publisher trust to allow one package.
+4. Use `chore(policy): allow <NAMES> for <NODE>` for the commit and draft PR title. Follow the index PR template, select the policy change and explain the need, alternatives and licenses. Share the diff and stop for owner review. Never merge or approve it yourself.
+5. Wait for the policy PR to merge into the default branch. Then revalidate. For a requested node PR follow the main submission approval steps, including a fresh dry run even when updating an existing PR. Check dependency-tree and license findings in index CI.

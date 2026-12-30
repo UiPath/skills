@@ -36,7 +36,7 @@ Copy and track progress:
 Run:
 
 ```bash
-uip is connectors list --filter "<vendor>" --output json
+uip is connectors list --filter '<vendor>' --output json
 ```
 
 Use the native connector's **`Key`** for Step 2. If none is found, use `uipath-uipath-http`; see [connectors.md — HTTP Connector Fallback](connectors.md#http-connector-fallback).
@@ -88,11 +88,11 @@ Search the full resource list, not just exact names: resources are endpoint-gene
 
 ```bash
 # All operations + all fields
-uip is resources describe "<connector-key>" "<object>" \
+uip is resources describe "<connector-key>" '<object>' \
   --connection-id "<id>" --output json
 
 # Filter to a single operation (reduces output size)
-uip is resources describe "<connector-key>" "<object>" \
+uip is resources describe "<connector-key>" '<object>' \
   --connection-id "<id>" --operation <Create|List|Retrieve|Update|Delete|Replace> --output json
 ```
 
@@ -126,7 +126,7 @@ For event triggers (for example, when a record is created or updates are listene
 3. Describe the selected object:
 
    ```bash
-   uip is triggers describe "<connector-key>" "<OPERATION>" "<object-name>" \
+   uip is triggers describe "<connector-key>" "<OPERATION>" '<object-name>' \
      --connection-id "<id>" --output json
    ```
 
@@ -151,7 +151,7 @@ See [reference-resolution.md — Validate Required Fields Before Executing](refe
 Run:
 
 ```bash
-uip is resources run <verb> "<connector-key>" "<object>" \
+uip is resources run <verb> "<connector-key>" '<object>' \
   --connection-id "<id>" --body '{"field": "value"}' --output json
 ```
 
@@ -159,7 +159,7 @@ See [resources.md — Execute Operations](resources.md#execute-operations) for t
 
 ### Pagination (list operations)
 
-`run list` may omit results. Check `Data.Pagination.HasMore` / `NextPageToken`; paginate with `--query "nextPage=<token>"`, stop early on a match, and follow [resources.md#pagination](resources.md#pagination) for the full protocol, anti-patterns, and offset/limit fallback.
+`run list` may omit results. Check `Data.Pagination.HasMore` / `NextPageToken`; paginate with `--query 'nextPage=<token>'`, stop early on a match, and follow [resources.md#pagination](resources.md#pagination) for the full protocol, anti-patterns, and offset/limit fallback.
 
 ## Error Recovery
 

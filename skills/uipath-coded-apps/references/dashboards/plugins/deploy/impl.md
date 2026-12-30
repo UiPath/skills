@@ -4,7 +4,7 @@ Publishes a built dashboard to Automation Cloud as a Coded Web App.
 
 **Pipeline order:** Production build → Pack → Publish → Deploy.
 
-> **What the user should see:** The deploy plan (Step 3), the mode/folder choices (Step 4), progress ticks, and the final URL. All other steps are silent — run commands, read outputs in context, never echo raw JSON or bash output to the user.
+> **What the user should see:** The deploy plan (Step 3), the mode/folder choices (Step 4), the folder-grant confirmation (Step 5), progress ticks, and the final URL. All other steps are silent — run commands, read outputs in context, never echo raw JSON or bash output to the user.
 
 ---
 
@@ -94,8 +94,8 @@ Your **<APP_NAME>** is ready to be deployed.
 **Governance mode + fresh deploy + shared-folder target** — also show:
 ```
 ⚠️  Governance deploy provisions the <FOLDER_LABEL> folder and grants Administrators
-    Folder Administrator on it — an elevated permission the coding agent will ask you
-    to approve once.
+    Folder Administrator on it (an elevated permission). Their other roles on that
+    folder are kept. Confirming this plan approves that grant.
 ```
 **Governance + pinned** — append:
 ```
@@ -151,24 +151,34 @@ Resolve the chosen folder to `folderKey` and persist `deployment.folderKey`/`fol
 
 **If `deployment.folderKey` is already set** (upgrade / prior run) — skip this entire step.
 
-**Governance mode targeting a SHARED folder** (AdminDashboards, or any user-named/newly-created shared folder — anything except Personal workspace) — provision via the script (silent — no output to user until "<FOLDER_NAME> folder is ready"):
+**Governance mode targeting a SHARED folder** (AdminDashboards, or any user-named/newly-created shared folder — anything except Personal workspace) — provision via the script in two runs: a read-only plan, then the grant after the user confirms.
 
 ```bash
-node "<SKILL_BASE_DIR>/assets/scripts/dashboards/setup-admin-folder.mjs" "<FOLDER_NAME>" "<PROJECT_DIR>"
+# 1. Plan (read-only): prints one "PLAN: grant ..." line, changes nothing
+node "<SKILL_BASE_DIR>/assets/scripts/dashboards/setup-admin-folder.mjs" '<FOLDER_PATH>' "<PROJECT_DIR>"
+# 2. Apply, only after the user confirms the plan
+node "<SKILL_BASE_DIR>/assets/scripts/dashboards/setup-admin-folder.mjs" '<FOLDER_PATH>' "<PROJECT_DIR>" --yes
 ```
 
-`<FOLDER_NAME>` is the chosen governance folder (`AdminDashboards` by default). `<PROJECT_DIR>` is the dashboard project directory (e.g. `<cwd>/agent-health-x7k2`). The script reads `.dashboard/state.json`, exits immediately if already provisioned, else:
+**Free-text folder name** — resolve it to a full path before step 1: `uip or folders list --all --name '<NAME>' --limit 1000 --output json` (`--name` is a contains match, and the default page is short) and read `Path` from the rows whose `Name` equals `<NAME>`. A full page of 1000 rows may hide a match: ask the user for the full path instead. Otherwise: one match → use its `Path`. Several → ask the user which one. None → it is a new top-level folder.
 
-1. Looks up the Folder Administrator role key, the Administrators group key, and the folder in parallel.
-2. Creates the folder if it does not exist.
-3. Reads existing role assignments before assigning — `roles assign` replaces all roles, so the script builds the full union to avoid removing existing access.
-4. Persists `folderKey` and `folderName` into `.dashboard/state.json`.
+`<FOLDER_PATH>` is the chosen governance folder's **full path** (`AdminDashboards` by default = the top-level folder; a nested folder is `Parent/AdminDashboards`). A same-named folder elsewhere in the tree is never matched. `<PROJECT_DIR>` is the dashboard project directory (e.g. `<cwd>/agent-health-x7k2`). The script reads `.dashboard/state.json` and exits immediately if already provisioned, or if the Administrators group already has Folder Administrator there.
 
-> ⚠️ The script's role assignment step grants elevated folder permissions. The coding agent will ask for explicit approval — this is expected.
+**Always run step 1 first**, then branch on its exit code and output:
+
+- **Exit 0 with a `✓ Already provisioned` or `✓ <FOLDER_PATH> ready` line** — the group already has the role. The folder is ready; skip step 2.
+- **Exit 0 with a `PLAN:` line** — confirm (below), then run step 2.
+- **Non-zero exit** — show the `ERROR:` line and stop. Never run step 2 and never say the folder is ready. Offer Personal workspace instead (headless: use it).
+
+**Confirm before step 2.** Always show the `PLAN:` line and ask, even if the Step 3 plan named this folder: that plan ran before the folder was resolved, so it did not show the path or key being granted. Ask: *"This grants **Folder Administrator** to the **Administrators** group on folder `<FOLDER_PATH>` (key `<folderKey>`, or a new folder). Their other roles on that folder are kept. Proceed?"* Run step 2 only on a yes. On no, stop and offer Personal workspace instead.
+
+Carve-out (b) ("don't ask" / headless run) does **not** approve this grant. Without a yes to the question above, run step 2 only if the user's request itself explicitly asked for this folder to get Folder Administrator (elevated) access. Otherwise do not run step 2: put the `PLAN:` line in your final report, skip the grant, and use Personal workspace.
+
+`roles assign` replaces the group's roles on the folder, so the script keeps the ones it reads. If it cannot read them, it stops without assigning.
 
 If the script fails with "Administrators group not found": run `uip or users list --username "Administrators" --output json` and show the user the available groups.
 
-Tell the user: "<FOLDER_NAME> folder is ready."
+Only after step 1 reported ready, or step 2 exited 0, tell the user: "<FOLDER_PATH> folder is ready." If step 2 exits non-zero, show its `ERROR:` line and stop.
 
 **Personal workspace** (any mode) — resolve, no provisioning:
 
@@ -181,18 +191,18 @@ Pick the `Data[]` row where `Type == "Personal"`, read its `Key`. Persist `folde
 **Existing folder by name** (standalone) — this flow persists `folderKey` in `state.json` and reuses it on upgrade, so resolve the key here rather than passing `--folder-path` at deploy time (see [pack-publish-deploy.md](../../../pack-publish-deploy.md#resolving-folder-name--folder-key)):
 
 ```bash
-uip or folders list --output json
+uip or folders list --all --name '<FOLDER_NAME>' --output json
 ```
 
-Match on `Name`, read `Key`. Persist.
+Pick the exact-`Name` row as the linked section shows, read its `Key`, and persist it in `state.json`; do not fall back to `--folder-path`. Unlike the linked section, which errors out, this interactive flow asks the user: if no row matches exactly, show the list and ask; if several rows match exactly, show their `Path` values and ask which one.
 
 **Create a new folder** (standalone) —
 
 ```bash
-uip or folders create "<FOLDER_NAME>" --output json
+uip or folders create '<FOLDER_NAME>' --output json
 ```
 
-Capture `Data.Key`. If it fails "already exists," resolve the existing folder's key from `uip or folders list` instead. Persist.
+Capture `Data.Key`. If it fails "already exists," resolve the existing folder's key as in **Existing folder by name** above. Persist.
 
 ---
 
@@ -225,7 +235,7 @@ If it prints `CONFIG_MISSING`, `uipath.json` lacked `orgName` at build time — 
 `-n` is the **friendly Title Case display name** (state.json `app.name`, e.g. `"Jobs Health Dashboard"`) — **never the routing slug.** The CLI sanitizes it to a slug (`jobshealthdashboard`) internally for package matching, but uses the friendly name as the display name in the catalog and Governance UI. Passing the slug makes the dashboard show up as `jobshealthdashboard`; the friendly name reads "Jobs Health Dashboard". Use the **same** `-n` for pack, publish, and deploy.
 
 ```bash
-cd <PROJECT_DIR> && uip codedapp pack dist -n "<APP_NAME>" --version "<NEXT_SEMVER>" --output json
+cd <PROJECT_DIR> && uip codedapp pack dist -n '<APP_NAME>' --version "<NEXT_SEMVER>" --output json
 ```
 
 ---
@@ -238,7 +248,7 @@ A **template** is a dashboard distributed in the ejected regime: one artifact ca
 cd <PROJECT_DIR> && node "${SKILL_BASE_DIR}/assets/scripts/dashboards/build-dashboard.mjs" --pack-template <PROJECT_DIR>
 ```
 
-This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config files, `uipath.json` with tenant identity blanked — only `scope` retained) plus `template.json` (scaffoldVersion, sdkFloor, requiredScopes, routingName, `ejected: true`) into `dist/_source/`, then emits `TEMPLATE_PACKED` with the `pack` command. It never stages `.dashboard/`, `node_modules`, or `dist`. Run the normal `pack` (above) afterward.
+This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config files, `uipath.json` with tenant identity blanked — only `scope` retained) plus `template.json` (scaffoldVersion, sdkFloor, requiredScopes, routingName, `ejected: true`) into `dist/_source/`, then emits `TEMPLATE_PACKED` with the `pack` command as an argument list (`packArgs`). To type it in a shell, single-quote each argument and write each `'` in it as `'\''` (PowerShell: `''`). It never stages `.dashboard/`, `node_modules`, or `dist`. Run the normal `pack` (above) afterward.
 
 > **Caveat — `dist/_source/*` is web-served.** The platform serves `dist`, so embedded source is publicly fetchable at the app URL. Ship it ONLY for shareable, tenant-neutral templates — never a customer's private dashboard.
 
@@ -251,7 +261,7 @@ This stages a **tenant-neutral** modify-face (`intent.json`, `src/`, config file
 ## Step 8 — Publish (silent)
 
 ```bash
-cd <PROJECT_DIR> && uip codedapp publish -n "<APP_NAME>" --version "<NEXT_SEMVER>" --output json
+cd <PROJECT_DIR> && uip codedapp publish -n '<APP_NAME>' --version "<NEXT_SEMVER>" --output json
 ```
 
 Read the JSON output (silent — no output shown until success or error):
@@ -269,19 +279,20 @@ Set tags from the chosen **mode** (Step 2/4):
 - **Governance, pinned** → tags = `"governance,dashboard"`
 - **Governance, not pinned** → tags = `"governance"`
 
-Two flags differ from pack/publish — getting these wrong is the most common deploy failure:
+Three flags differ from pack/publish — getting these wrong is the most common deploy failure:
 
 - **No `--version` on deploy.** The CLI resolves the latest published version itself. Passing `--version` triggers a false `"...has not been published yet"` error.
 - **`--path-name` only on a FRESH deploy.** It sets the URL slug the first time. On an **upgrade** the routing name already exists — re-passing `--path-name` errors with `"routing name must be unique"`.
+- **`--folder-key`, never `--folder-path`.** Pass `deployment.folderKey` from Step 5, even when the user named the folder by path. This flow overrides SKILL.md Critical Rule 11's `--folder-path` form: the key is persisted and reused on upgrade.
 
 **Fresh deploy** (`deployment.systemName` was empty):
 
 ```bash
 cd <PROJECT_DIR> && uip codedapp deploy \
-  -n "<APP_NAME>" \
-  --path-name "<ROUTING_NAME>" \
+  -n '<APP_NAME>' \
+  --path-name '<ROUTING_NAME>' \
   --folder-key "<FOLDER_KEY>" \
-  --tags "<TAGS>" \
+  --tags '<TAGS>' \
   --output json
 ```
 
@@ -289,9 +300,9 @@ cd <PROJECT_DIR> && uip codedapp deploy \
 
 ```bash
 cd <PROJECT_DIR> && uip codedapp deploy \
-  -n "<APP_NAME>" \
+  -n '<APP_NAME>' \
   --folder-key "<FOLDER_KEY>" \
-  --tags "<TAGS>" \
+  --tags '<TAGS>' \
   --output json
 ```
 

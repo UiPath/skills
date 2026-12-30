@@ -18,9 +18,9 @@ Don't ask setup questions: work the values out, say what you chose, and start bu
 **Environment, org and tenant** — take them from `uip login status --output json`; never ask the user to type them.
 
 - **Logged in** (`Data.Status` is `Logged in`): use `Data.BaseUrl` (the portal origin, no path, as `<environment>`), `Data.Organization` and `Data.Tenant`, and nothing else from the output. A value that is missing, `N/A` or a GUID counts as not logged in.
-- **Any other status, and the app calls UiPath services:** ask the user to run `uip login` in their own terminal (`uip login --authority "<URL>"` for a host other than `cloud.uipath.com`) and to tell you when it is done. Then read the status again; if it is still not `Logged in`, stop and say so. Never run the login yourself. A client-credentials login is only for an automated (CI) run that supplies the credentials, as [SKILL.md](../SKILL.md#cli-setup) § CLI Setup shows.
+- **Any other status, and the app calls UiPath services:** ask the user to run `uip login` in their own terminal (`uip login --authority '<URL>'` for a host other than `cloud.uipath.com`) and to tell you when it is done. Then read the status again; if it is still not `Logged in`, stop and say so. Never run the login yourself. A client-credentials login is only for an automated (CI) run that supplies the credentials, as [SKILL.md](../SKILL.md#cli-setup) § CLI Setup shows.
 - **Any other status, and the app calls none:** go on. Leave the org, tenant and base URL blank in `uipath.json`, apart from any the request names; they are filled in before publishing (Critical Rule 26).
-- **The CLI is logged in, and the request (or the user later) names a different org, tenant or host:** stop and tell the user both. They switch (`uip login tenant set "<TENANT>"` for another tenant of the same org; `uip login` as above for another org or host), and you read the status again. Don't run these yourself, and never mix a named value with the session's.
+- **The CLI is logged in, and the request (or the user later) names a different org, tenant or host:** stop and tell the user both. They switch (`uip login tenant set '<TENANT>'` for another tenant of the same org; `uip login` as above for another org or host), and you read the status again. Don't run these yourself, and never mix a named value with the session's.
 - **You cannot read the session at all** (no `uip`, or the user ruled it out): use what the request names. For an app that calls none, leave the rest blank; for one that calls UiPath services, stop and say which value is missing. Say that you could not check the values against a login, and run no `uip admin external-apps` command.
 
 Never write a guessed org, tenant or host.
@@ -66,7 +66,7 @@ Then `cd` into `<app-name>`. Every subsequent step runs from this directory.
 **In a solution** (a `.uipx` in the working folder or above): the app is a solution project, and its React sources live in the project's `source/` folder. From the solution folder, register the project, which also writes the app's starter:
 
 ```bash
-uip codedapp init ./<app-name> --output json
+uip codedapp init './<app-name>' --output json
 ```
 
 Init writes the project files (`project.uiproj`, `webAppManifest.json` with `bundlePath: "source/dist"`, `.env.example`, the `.uipx` entry and the app's solution resource) and, under `source/`, a bare React + Vite + TypeScript starter: `index.html`, `vite.config.ts` (`base: './'`, the `@uipath/coded-apps-dev` plugin), the tsconfigs, `src/main.tsx`, `src/App.tsx`, `src/uipath.ts`, a `package.json` with a `build` script and a `uipath.json` with blank values. No `dist/`: the build writes it.
@@ -120,7 +120,7 @@ npm install -D @uipath/coded-apps-dev --@uipath:registry=https://registry.npmjs.
 npm install -D tailwindcss@4 @tailwindcss/postcss postcss autoprefixer
 ```
 
-> **Why the registry flag?** Users may have `@uipath` scoped to GitHub Packages in their `.npmrc`, which requires authentication and causes a 401. The flag forces `@uipath/*` packages to install from the public npm registry.
+> **Why the registry flag?** Users may have `@uipath` scoped to GitHub Packages in their `.npmrc`, which requires authentication and causes a 401. The flag forces `@uipath/*` packages to install from the public npm registry. If an install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
 
 **Then branch on the Q6 styling choice for the component layer only:**
 
@@ -166,7 +166,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 ### 4.1 — Determine required scopes
 
 1. From the user's **request**, identify which UiPath services the app will use (e.g., Entities, Tasks, Processes, Maestro, Conversational Agent, Buckets, etc.).
-2. Start from the **Common Scope Bundles** table in [oauth-scopes.md](oauth-scopes.md) — bundles grant the service family, not just today's methods, so the app has headroom as it evolves.
+2. Start from the **Common Scope Bundles** table in [oauth-scopes.md](oauth-scopes.md). Take only the rows for what the app does, and the `.Read` variant whenever the app does not write. Never add scopes for features the app does not have yet: the browser token carries every scope, and any script on the page can use it. Add scopes when the feature ships (see oauth-scopes.md).
 3. For services or methods outside the bundles — and to verify write/action methods — read the per-method table shipped in the package: `node_modules/@uipath/uipath-typescript/docs/oauth-scopes.md`. If the installed SDK predates that file, use the fallback in [oauth-scopes.md](oauth-scopes.md).
 4. If the app embeds a `@uipath/ui-widgets-*` component, add the widget scopes from [oauth-scopes.md](oauth-scopes.md) § Widgets.
 5. Compose the full deduplicated space-separated scopes string. Store as `<scopes>` — Step 5 writes it into `uipath.json`.
@@ -180,7 +180,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
   - **Paste a client ID or name**
   - **Pick from the org's External Applications**
 
-  With no user to ask, do not create or pick a client: fill `scope`, leave `clientId` blank, and report that the app cannot sign in until one is set.
+  With no user to ask, do not create or pick a client: fill `scope`, leave `clientId` blank, and report that the app cannot sign in until one is set. Until then, it can be previewed with sample data ([sample-data-preview-guide.md](sample-data-preview-guide.md)).
 
 **If the user picks from the list,** show the org's non-confidential External Applications 20 at a time, sorted by name. An org can have hundreds. Fetch each page with one call: for page *n* (counting from 1), `<FROM>` is `20 × (n − 1)` and `<TO>` is `<FROM> + 20`.
 
@@ -195,9 +195,9 @@ Show the page's `Apps` as a numbered list, each with its name and the first eigh
 **Create a new one:** after the check above, tell the user the scopes and the two redirect URIs you are registering, then create it (read [oauth-client-setup.md](oauth-client-setup.md) for the prerequisites and flags):
 
 ```bash
-uip admin external-apps create "<app name>" \
+uip admin external-apps create '<app name>' \
   --non-confidential \
-  --user-scope "<scopes>" \
+  --user-scope '<scopes>' \
   --redirect-uri "http://localhost:5173,http://localhost:5173/" \
   --output json
 ```
@@ -313,7 +313,11 @@ npm run dev
 
 Open `http://localhost:5173`. An app with sign-in signs in automatically: it redirects to UiPath on load and returns to the app — with no prompt when the browser already has a UiPath session. It never shows a sign-in screen on load; one appears only after `Sign out` or a failed sign-in. An app built without sign-in opens on its content.
 
+An app that calls UiPath services shows no data here when `clientId` is blank or its data is not in the tenant yet (a solution app before its deploy, an entity with no records). Don't send the user to deploy first: offer the [sample-data preview](sample-data-preview-guide.md).
+
 If login fails, see [debug.md](debug.md).
+
+Per-deployment values the app reads with `env` (`env.UIPATH_APPS_REGION ?? 'EU'`) come from `.env.local` during local dev, injected by `@uipath/coded-apps-dev`; list the names the app uses in a committed `.env.example`. See [environment-variables.md](environment-variables.md).
 
 ---
 
@@ -362,8 +366,12 @@ More prebuilt `@uipath/ui-widgets-*` components — prefer these over hand-rolle
 | Conversational Agent chat | Chat UI over a conversational agent (streaming, attachments, history) | [widgets/conversational-agent-chat.md](widgets/conversational-agent-chat.md) |
 | DataTable | CRUD grid over a Data Fabric entity | [widgets/datatable.md](widgets/datatable.md) |
 | Multi-file upload | Upload files to a storage bucket | [widgets/multi-file-upload.md](widgets/multi-file-upload.md) |
+| Classification Station | Review how a DU file was split into documents and their types (`TaskType.DocumentClassification` tasks) | [widgets/classification-station.md](widgets/classification-station.md) |
+| DU document viewer | Show a DU document's pages and text, highlight references, let the user select values | [widgets/document-viewer.md](widgets/document-viewer.md) |
 | PDF viewer | Display PDFs from buckets, entity attachments, or URLs | [widgets/pdf-viewer.md](widgets/pdf-viewer.md) |
 | External auth | Sign-in buttons for external IdPs (Google/SAML) — NOT UiPath login | [widgets/external-auth.md](widgets/external-auth.md) |
+
+**Widget theme class.** Every `@uipath/ui-widgets-*` stylesheet reads `light` or `dark` on `<body>`, not `<html>`. Q6 = yes: `BodyThemeClass` in `src/components/Theme.tsx` sets it — never add a second body-class effect. Q6 = no: set it yourself, once, before the first widget renders — `document.body.classList.add('light')` in `src/main.tsx`, or an effect that swaps `light` / `dark` when the app has its own theme switch.
 
 When implementing specific SDK services, read the corresponding reference:
 

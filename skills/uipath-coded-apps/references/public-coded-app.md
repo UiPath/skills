@@ -71,7 +71,7 @@ List every resource the app reads, and use `session` for anything personal.
 
 - A **confidential** external application with **application** scopes for what the app calls (see [oauth-scopes.md](oauth-scopes.md)). Always include `OR.Execution`. Data Fabric: `DataFabric.Data.Read DataFabric.Data.Write`; jobs: `OR.Jobs`; buckets: `OR.Buckets`.
   ```bash
-  uip admin external-apps create "<App name>" --app-scope "OR.Execution DataFabric.Data.Read DataFabric.Data.Write" --output json
+  uip admin external-apps create '<App name>' --app-scope "OR.Execution DataFabric.Data.Read DataFabric.Data.Write" --output json
   ```
   The response contains the secret once — tell the user to store it; do not print or save it yourself.
 - After the first deploy, the external application needs a role in the **deployment folder** for the resources it uses. The deployment does not grant it. Ask the user or an admin to assign it: Orchestrator → **Tenant** → **Folders** → the deployment folder → **Assign accounts/group/external app** → the external application → a role such as **Automation User** (for entities: Entity Records **View** and **Create**).
@@ -156,7 +156,7 @@ uip solution pack . ./output --version 1.0.0
 uip solution publish ./output/Feedback_1.0.0.zip
 ```
 
-Wait for `publish` to finish before deploying or upgrading: it returns `State: Pending`, and the package is ready once `uip solution packages list --name "<PACKAGE_NAME>" --output json` shows `State: Ready`.
+Wait for `publish` to finish before deploying or upgrading: it returns `State: Pending`, and the package is ready once `uip solution packages list --name '<PACKAGE_NAME>' --output json` shows `State: Ready`.
 
 ## Run locally
 

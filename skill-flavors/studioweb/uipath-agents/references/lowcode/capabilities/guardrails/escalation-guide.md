@@ -11,7 +11,7 @@ tenant is not in the solution yet, so `get` fails with `GET_ERROR`. In Step 1,
 when you find the exact app row, first run:
 
 ```bash
-uip solution resources add --source remote --kind App --name "<Name from the row>" --folder-path "<Folder from the row>" --output json
+uip solution resources add --source remote --kind App --name '<Name from the row>' --folder-path '<Folder from the row>' --output json
 ```
 
 Then run the Step 1 `resources get` command with the row's `Key`. This `add`
@@ -19,3 +19,8 @@ is the only step that is permitted between `resources list` and
 `resources get`. If the `add` fails, treat the failure as `GET_ERROR`. When no
 exact app row is found, do not run `add`.
 <!--skill-flavor:scaffolding-gate:end-->
+
+<!--skill-flavor:escalation-guide-refresh-command:start-->
+# Studio Web: no solution resource refresh; declare each tenant resource with
+# `uip solution resources add` (Critical Rules, rule 7).
+<!--skill-flavor:escalation-guide-refresh-command:end-->

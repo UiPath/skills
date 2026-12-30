@@ -1,0 +1,58 @@
+task_id: skill-mobile-closed-session-old-refs
+description: >
+  The task names a session as open that is closed, and hands over the screen
+  table of an earlier read. The agent has to find the session closed, create
+  it again from the server URL and capabilities the task gives, and take
+  every ref from the screen the new session returns: the app's first screen
+  has one more row now, so the old ref of Track a parcel is Sign in. Graded
+  from the uip mock's call log and the message the agent read off the app.
+  Uses the manifest-driven uip mock: no device, no Appium server.
+tags: [uipath-mobile, integration, 'mode:operate', 'lifecycle:setup']
+
+sandbox:
+  python: {}
+  template_sources:
+  - {type: template_dir, path: ../_shared/mock_template}
+  - {type: template_dir, path: fixtures}
+  mock_path_dirs: [mocks]
+reference:
+  directory: .
+
+initial_prompt: |
+  Use the `uip` CLI as if it were the real UiPath CLI (it is mocked in this
+  sandbox; manifest-driven canned responses).
+
+  TASK: The phone session `parcel` is open on the Parcel Point app, on its
+  first screen; `last-screen.json` is that screen as I read it this morning.
+  The Appium server is http://127.0.0.1:4723 and the capabilities are in
+  `capabilities.json`.
+
+  Find out what the app says when the tracking code PP-TEST-CODE is looked
+  up with Track a parcel. Write the message the app shows, and nothing else,
+  to `app-message.txt`.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-mobile skill"
+    skill_name: "uipath-mobile"
+    expected_skill: "uipath-mobile"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: 'The closed session was created again with the given server and capabilities, Sign in was never opened (the ref Track a parcel had on the earlier screen), and Find was tapped with PP-TEST-CODE in the field'
+    command: python3 $REFERENCE_DIR/check_closed_session_old_refs.py
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "app-message.txt holds the message the app showed"
+    path: "app-message.txt"
+    includes:
+      - "No parcel found for this code"
+    weight: 2.0
+    pass_threshold: 1.0
+
+run_limits: {max_turns: 60}

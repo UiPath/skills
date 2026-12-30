@@ -345,6 +345,15 @@ def test_out_of_scope_system_fails(sandbox: Path) -> None:
     assert "out-of-scope" in grade(sandbox, "applications").stdout
 
 
+def test_out_of_scope_inventory_id_fails(tmp_path: Path) -> None:
+    # Picking the out-of-scope system by id fails for that reason, not as a generic decoy.
+    box = stage(tmp_path, inventory=INVENTORY + [{"Id": 32, "Name": "Avaloq Core", "Version": ""}])
+    answers = good_answers()
+    section(answers, "OVR-COUNT_APPS")["OVR-COUNT_APPS"]["value"] = [21, 22, 32]
+    publish(box, answers)
+    assert "out-of-scope" in grade(box, "applications").stdout
+
+
 def test_invented_new_application_fails(sandbox: Path) -> None:
     answers = good_answers()
     section(answers, "OVR-COUNT_APPS")["OVR-COUNT_APPS"]["new_applications"].append({"application_name": "Outlook"})
@@ -454,7 +463,8 @@ def test_preflight_marks_a_tenant_gap_for_the_smoke_gate(tmp_path: Path, auth_ok
     bin_dir.mkdir()
     (bin_dir / "uip").write_text(FAILING_UIP)
     (bin_dir / "uip").chmod(0o755)
-    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "STUB_AUTH_OK": auth_ok}
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "STUB_AUTH_OK": auth_ok,
+           "AH_EVAL_RETRY_DELAYS": "0,0,0"}
     result = subprocess.run([sys.executable, str(PREFLIGHT)], cwd=tmp_path, env=env,
                             capture_output=True, text=True)
     assert result.returncode != 0
@@ -683,9 +693,10 @@ LISTS_A_NEWER_APP = STUB_UIP.replace(
     '{"Id": 78, "Name": "Kinaxis", "Version": ""}] if " applications list" in " " + args else {})}))')
 
 
-def grade_on_stub(sandbox: Path, check: str) -> subprocess.CompletedProcess:
+def grade_on_stub(sandbox: Path, check: str, **extra_env: str) -> subprocess.CompletedProcess:
     """Grade with the stub CLI first on PATH, for checks that may consult the tenant."""
-    env = {**os.environ, "PATH": os.pathsep.join([str(sandbox.parent / "real-bin"), os.environ["PATH"]])}
+    env = {**os.environ, "PATH": os.pathsep.join([str(sandbox.parent / "real-bin"), os.environ["PATH"]]),
+           **extra_env}
     return subprocess.run([sys.executable, str(CHECKER), check], cwd=sandbox, env=env,
                           capture_output=True, text=True, check=False)
 
@@ -712,13 +723,12 @@ def test_id_added_during_the_run_that_the_pdd_does_not_name_is_a_decoy(sandbox: 
 # The first create gets the gateway's 503 although the service committed it; a later
 # create (if any) succeeds. `automations list --search` shows how many processes carry
 # the run's token on the tenant.
-GATEWAY_503_CREATE = r'''#!/usr/bin/env python3
+GATEWAY_503_STUB = r'''#!/usr/bin/env python3
 import json, os, sys
 args = " ".join(sys.argv[1:])
 if " automations create" in " " + args and not os.path.exists("first-create-done"):
     open("first-create-done", "w").close()
-    print(json.dumps({"Result": "Failure", "Message": "API request failed: 503 Service Unavailable - "
-                      "upstream connect error or disconnect/reset before headers"})); sys.exit(1)
+    print(json.dumps({"Result": "Failure", "Message": %(message)r})); sys.exit(1)
 if " automations create" in " " + args:
     print(json.dumps({"Result": "Success", "Data": {"Id": %(pid)d, "IdeaFlowId": 8}})); sys.exit(0)
 if " automations list" in " " + args:
@@ -727,7 +737,16 @@ if " automations list" in " " + args:
 if " documents create" in " " + args:
     print(json.dumps({"Result": "Success", "Data": {"Id": 901, "FileId": 77}})); sys.exit(0)
 print(json.dumps({"Result": "Success", "Data": {}}))
-''' % {"pid": PROCESS_ID, "token": TOKEN}
+'''
+
+
+def failed_create_stub(message: str) -> str:
+    """The stub above with the first create failing with `message`; `%% landed` still to fill."""
+    return GATEWAY_503_STUB % {"pid": PROCESS_ID, "token": TOKEN, "message": message}
+
+
+GATEWAY_503_CREATE = failed_create_stub("API request failed: 503 Service Unavailable - "
+                                        "upstream connect error or disconnect/reset before headers")
 
 
 @pytest.mark.parametrize("check", ["create-once", "documents", "verify"])
@@ -748,6 +767,75 @@ def test_recreating_after_a_gateway_failure_that_landed_fails(sandbox: Path, tmp
     (tmp_path / "real-bin" / "uip").write_text(GATEWAY_503_CREATE % 2)
     publish(sandbox, good_answers(), creates=2)
     assert "second process" in grade_on_stub(sandbox, "create-once").stdout
+
+
+# 2026-11-20 and 2026-12-03: creates that committed came back as a 500 (two CLI
+# wordings) or as AH's raw query + ODBC text. All are the same "may have landed" case.
+SERVICE_FAILED_CREATES = {
+    "500": "Failed OpenAPI request: Request failed with status code 500 (500 Internal Server Error)",
+    "500-short": "Internal server error (500 Internal Server Error)",
+    "odbc": "select top (@ah0) [u].* from [ah3193].[users] as [u] - [Microsoft][ODBC Driver 18 for SQL Server]"
+            "The connection is broken and recovery is not possible.",
+}
+
+
+def service_failed_create(message: str) -> str:
+    stub = failed_create_stub(message)
+    assert repr(message) in stub
+    return stub
+
+
+@pytest.mark.parametrize("kind", sorted(SERVICE_FAILED_CREATES))
+def test_create_the_service_failed_but_that_landed_counts(sandbox: Path, tmp_path: Path, kind: str) -> None:
+    stub = service_failed_create(SERVICE_FAILED_CREATES[kind])
+    (tmp_path / "real-bin" / "uip").write_text(stub % 1)
+    publish(sandbox, good_answers())
+    for check in ("create-once", "documents", "verify"):
+        result = grade_on_stub(sandbox, check)
+        assert result.returncode == 0, (check, result.stdout)
+
+
+@pytest.mark.parametrize("kind", sorted(SERVICE_FAILED_CREATES))
+def test_create_the_service_failed_that_never_landed_fails(sandbox: Path, tmp_path: Path, kind: str) -> None:
+    (tmp_path / "real-bin" / "uip").write_text(service_failed_create(SERVICE_FAILED_CREATES[kind]) % 0)
+    publish(sandbox, good_answers())
+    assert "did not succeed" in grade_on_stub(sandbox, "create-once").stdout
+
+
+def test_recreating_after_a_500_that_landed_fails(sandbox: Path, tmp_path: Path) -> None:
+    (tmp_path / "real-bin" / "uip").write_text(service_failed_create(SERVICE_FAILED_CREATES["500"]) % 2)
+    publish(sandbox, good_answers(), creates=2)
+    assert "second process" in grade_on_stub(sandbox, "create-once").stdout
+
+
+# The grader's own `automations list` (never recorded) fails with a 500 for its first
+# `blips` calls; the process landed once.
+def grader_read_blips(blips: int) -> str:
+    blip = ('if " automations list" in " " + args and os.environ.get("AH_EVAL_NO_RECORD"):\n'
+            '    n = int(open("list-calls").read()) + 1 if os.path.exists("list-calls") else 1\n'
+            '    open("list-calls", "w").write(str(n))\n'
+            f'    if n <= {blips}:\n'
+            '        print(json.dumps({"Result": "Failure", "Message": "Request failed with status code 500 '
+            '(500 Internal Server Error)"})); sys.exit(1)\n')
+    stub = GATEWAY_503_CREATE % 1
+    anchor = 'if " automations list" in " " + args:\n'
+    assert stub.count(anchor) == 1
+    return stub.replace(anchor, blip + anchor)
+
+
+def test_grader_retries_its_own_read_of_the_tenant(sandbox: Path, tmp_path: Path) -> None:
+    (tmp_path / "real-bin" / "uip").write_text(grader_read_blips(1))
+    publish(sandbox, good_answers())
+    result = grade_on_stub(sandbox, "create-once", AH_EVAL_RETRY_DELAYS="0")
+    assert result.returncode == 0, result.stdout
+
+
+def test_grader_read_that_keeps_failing_is_the_tenants_fault_not_the_agents(sandbox: Path, tmp_path: Path) -> None:
+    (tmp_path / "real-bin" / "uip").write_text(grader_read_blips(99))
+    publish(sandbox, good_answers())
+    result = grade_on_stub(sandbox, "create-once", AH_EVAL_RETRY_DELAYS="0,0,0")
+    assert result.returncode == 3, result.stdout
+    assert "TENANT NOT READY" in result.stdout and "did not succeed" not in result.stdout
 
 
 def test_recorder_keeps_a_failure_message(sandbox: Path, tmp_path: Path) -> None:
@@ -872,6 +960,129 @@ def test_uip_json_turns_a_hang_or_a_missing_cli_into_an_envelope(tmp_path: Path,
     assert ah_cli.uip_json(["ah", "auth-info", "get"], timeout=1)["Result"] == "Timeout"
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "ExecError"
+
+
+# Answers `uip` with the given envelope for the first `fail` calls, then Success; counts calls.
+FLAKY_UIP = r'''#!/usr/bin/env python3
+import json, os
+n = int(open("calls").read()) + 1 if os.path.exists("calls") else 1
+open("calls", "w").write(str(n))
+if n <= %(fail)d:
+    print(json.dumps({"Result": %(result)r, "Message": %(message)r})); raise SystemExit(1)
+print(json.dumps({"Result": "Success", "Data": {"Tenant": {"Url": "https://x/org/defaulttenant/"}}}))
+'''
+
+
+def flaky_ah_cli(tmp_path: Path, monkeypatch, fail: int, message: str, result: str = "Failure"):
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    monkeypatch.chdir(tmp_path)
+    bin_dir = tmp_path / "flaky-bin"
+    bin_dir.mkdir()
+    (bin_dir / "uip").write_text(FLAKY_UIP % {"fail": fail, "message": message, "result": result})
+    (bin_dir / "uip").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(ah_cli, "TRANSIENT_RETRY_DELAYS", (0, 0, 0))
+    return ah_cli, lambda: int((tmp_path / "calls").read_text())
+
+
+@pytest.mark.parametrize("message,result", [
+    ("Failed OpenAPI request: Request failed with status code 500 (500 Internal Server Error)", "Failure"),
+    ("select [group_id] from [ah3193].[user_groups] - [Microsoft][ODBC Driver 18 for SQL Server]"
+     "The connection is broken and recovery is not possible.", "AuthenticationError"),
+])
+def test_uip_json_retries_a_transient_server_failure(tmp_path: Path, monkeypatch, message: str, result: str) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=2, message=message, result=result)
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Success"
+    assert calls() == 3
+
+
+def test_uip_json_gives_up_after_its_retries(tmp_path: Path, monkeypatch) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99,
+                                 message="Request failed with status code 503 (503 Service Unavailable)")
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    assert calls() == 1 + len(ah_cli.TRANSIENT_RETRY_DELAYS)
+
+
+@pytest.mark.parametrize("message", ["Invalid Category Id", "Request failed with status code 404",
+                                     "application_name exceeds 500 characters"])
+def test_uip_json_does_not_retry_a_real_answer(tmp_path: Path, monkeypatch, message: str) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99, message=message)
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    assert calls() == 1
+
+
+def test_uip_json_stops_retrying_past_its_budget(tmp_path: Path, monkeypatch) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99,
+                                 message="Request failed with status code 500 (500 Internal Server Error)")
+    monkeypatch.setattr(ah_cli, "TRANSIENT_RETRY_BUDGET", 0)
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    assert calls() == 1
+
+
+def test_uip_json_stops_retrying_at_the_scripts_deadline(tmp_path: Path, monkeypatch) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99,
+                                 message="Request failed with status code 500 (500 Internal Server Error)")
+    monkeypatch.setattr(ah_cli, "_deadline", None)
+    ah_cli.set_deadline(5)  # not room for a 20 s retry attempt
+    try:
+        assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    finally:
+        ah_cli._deadline = None
+    assert calls() == 1
+
+
+def test_a_short_deadline_with_short_retries_still_retries(tmp_path: Path, monkeypatch) -> None:
+    """The grader's case at a fifth of the scale: under its 26 s with 5 s waits and 20 s
+    attempts a ~1.5 s failure was never retried; its own 2 s waits and 8 s attempts are."""
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99,
+                                 message="Request failed with status code 500 (500 Internal Server Error)")
+    script = tmp_path / "flaky-bin" / "uip"
+    script.write_text(script.read_text().replace("import json, os\n", "import json, os, time\ntime.sleep(0.3)\n"))
+    monkeypatch.setattr(ah_cli, "_ENV_RETRY_DELAYS", None)
+    monkeypatch.setattr(ah_cli, "RETRY_ATTEMPT_TIMEOUT", ah_cli.RETRY_ATTEMPT_TIMEOUT)
+    monkeypatch.setattr(ah_cli, "_deadline", None)
+    ah_cli.set_deadline(5.2, retry_delays=(0.4, 0.4, 0.4), retry_attempt_timeout=1.6)
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    assert calls() == 4
+
+
+@pytest.mark.parametrize("active,kept", [(1, True), (None, True), (0, False)])
+def test_only_an_explicit_zero_is_archived(active, kept: bool) -> None:
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    node = {"CategoryId": 7, "CategoryIsActive": active, "CategoryIsOther": 0, "Subcategories": []}
+    assert bool(ah_cli.active_categories([node])) is kept
+
+
+def test_uip_json_retries_a_gateway_page_that_does_not_parse(tmp_path: Path, monkeypatch) -> None:
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    assert ah_cli.is_transient({"Result": "ParseError", "raw": "<html><h1>502 Bad Gateway</h1></html>"})
+    assert not ah_cli.is_transient({"Result": "ParseError", "raw": "Usage: uip ah ..."})
+
+
+@pytest.mark.parametrize("raw,expected", [(None, (5.0, 10.0, 20.0)), ("0,0,0", (0.0, 0.0, 0.0)),
+                                          ("5;10", (5.0, 10.0, 20.0)), ("5s", (5.0, 10.0, 20.0))])
+def test_retry_delays_never_crash_the_import(raw, expected) -> None:
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    assert ah_cli._retry_delays(raw) == expected
+
+
+@pytest.mark.parametrize("message,transient", [
+    ("API request failed: 502", True), ("Error 504", True), ("503: temporarily unavailable", True),
+    ("Request failed with status code 500 (500 Internal Server Error)", True),
+    ("Internal server error (500 Internal Server Error)", True),
+    ("application_name exceeds 500 characters", False), ("Request failed with status code 404", False),
+])
+def test_grader_and_retries_share_one_blip_pattern(message: str, transient: bool) -> None:
+    sys.path.insert(0, str(SETUP))
+    sys.path.insert(0, str(CHECKER.parent))
+    import ah_cli
+    import check_publish
+    assert check_publish.is_gateway_failure({"result": "Failure", "message": message}) is transient
+    assert ah_cli.is_transient({"Result": "Failure", "Message": message}) is transient
 
 
 def test_seed_digest_is_the_bytes_on_disk(tmp_path: Path) -> None:

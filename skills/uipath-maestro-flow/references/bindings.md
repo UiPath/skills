@@ -50,6 +50,29 @@ the resource kind and emitted binding purpose explicit.
 | `default` | one of `resourceKey` / `default` | Fallback when `resourceKey` is absent. Shipped examples repeat the resource key here. |
 | `propertyAttribute` | no | `"ConnectionId"` for a connection or `"FolderKey"` for a folder. |
 
+## Optional Slack delivery
+
+Slack delivery is optional when the request makes posting conditional (for example, post only if a channel is given) or when the flow's main output is the returned result. A flow whose purpose is the Slack post is not optional, so follow [No connection yet](#no-connection-yet). When Slack delivery is optional, always return the upstream result. Send only for a nonblank channel with a verified connection. For a channel chosen at run time, describe the input as a Slack channel ID. Resolve a supplied channel name against the selected connection. Check for an enabled Slack connection before adding the step. If the refreshed list has no enabled Slack connection, **ask before creating one**. Pause the platform's empty-result recovery before its create step. Offer to connect now and finish Slack Send, or keep a draft that returns the result without posting. A lookup error, silence, closed sign-in, failed authorization or expired link leaves setup pending. Offer a retry. Never infer a refusal. With no user to ask (headless), keep `slackChannel`, return the upstream result, report Slack delivery as pending and do not add the mock.
+
+- **Connect now.** Follow [No connection yet](#no-connection-yet). After sign-in, refresh the list and verify the selected connection is enabled in the intended tenant and folder. If several connections match, ask which one to use. Prepare the operation with its connection ID.
+- **Only when the user explicitly declines**, keep a labelled `mock()` step such as `.step('sendSlack', mock(), { label: 'Slack Send (not enabled)' })`, and skip the connector loop for that mock. Keep the optional `slackChannel` input (default empty), the message preparation and the real upstream result. Never read the mock output, invent a binding or send a message, even if a channel was supplied. Preserve existing real connector steps and their mappings. If an existing unbound step blocks the run, explain the blocker and ask before replacing it.
+- **Publishing.** After an explicit decline, you may publish the valid flow with that mock under the usual approval rules. Before publishing and in the final summary, say **Slack is not enabled** and explain what the flow returns without posting. Do not claim Slack was tested or delivered.
+- **Connect later.** Re-read the latest flow and confirm the same step ID still identifies the placeholder. After verified setup, replace that mock with the prepared Slack action through the normal SDK edit and merge. Preserve edits, mappings and the step ID. Add or reuse a branch that skips the action for a missing, empty or whitespace-only channel. Return the upstream result on both paths.
+
+## No connection yet
+
+For [optional Slack delivery](#optional-slack-delivery), enter this setup only after the user chooses to connect.
+
+When the tenant has no enabled connection for a connector (`prepare` says `no enabled <connector-key> connection found`, or `list --all-folders` shows none), start these steps then, not at the end: a node with custom fields, dependent fields or lookups cannot be finished without a live connection. Keep building the nodes that do not need it, and finish this node after the user is done. In a headless run, author only the fields `registry describe` lists and report the node as unfinished. Until the user is done, leave that node's connection unbound: `CONNECTION_STUB` or `CONNECTION_ID_NOT_GUID` for that connector is expected, so report it and do not clear it. Never fill it with a made-up, example or copied GUID. Never report the flow done with a node unbound, and never report that Integration Service is off.
+
+1. List the connectors the flow needs and the ones that have no connection. Tell the user which, in one message.
+2. For each one, run `uip is connections create <connector-key> --no-wait --output json`, plus `--folder-path <folder>` or `--folder-key <key>` when the flow runs from a folder other than the user's Personal Workspace (the default). It prints `AuthUrl`: the link to set up that connection on the user's own host, organization and tenant. Give the user the whole link as it prints, query string included, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now); after that, run the command again for a new link. Never build or guess a connections URL (for example `https://<host>/<org>/<tenant>/integrationservice_/connections`), and never send the user to Orchestrator or another host.
+3. Ask the user to finish the setup in the browser and tell you when done. Then run `uip is connections list <connector-key> --all-folders --output-filter "[?State=='Enabled'].{Name:Name,Folder:Folder}" --output json` to confirm it is `Enabled`.
+4. Re-run `uip maestro registry prepare <connector-key> --action <action>`. It binds the connection into `bindings.json`. Do this for every node of that connector, so no node keeps a red mark.
+<!--skill-flavor:no-connection-fallback:start-->
+5. A tenant that returns an error for `connections create` is not proof that Integration Service is off. Quote the error to the user.
+<!--skill-flavor:no-connection-fallback:end-->
+
 ## Where both values come from
 
 **Usually you do not fill these in at all.**

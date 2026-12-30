@@ -104,7 +104,7 @@ def test_fixtures_carry_only_synthetic_identities():
     assert tenants[0]["TenantId"] == TENANT
     for path in sorted(FIXTURES.glob("*.json")):
         text = path.name + path.read_text()
-        assert "@uipath" not in text and "svc.cluster.local" not in text, path.name
+        assert "@uipath" not in text and "cluster.local" not in text, path.name
         for g in re.findall(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}", text):
             assert g.lower() in SYNTHETIC_IDS or g.lower().startswith("00000000-0000-4000-8000-"), (path.name, g)
         for host in re.findall(r"https?://([A-Za-z0-9.-]+)", text):

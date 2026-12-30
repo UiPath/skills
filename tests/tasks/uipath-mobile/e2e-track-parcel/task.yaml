@@ -1,0 +1,73 @@
+task_id: skill-mobile-e2e-track-parcel
+description: >
+  The whole test run of the skill, end to end: create a session, start a
+  trace, run a three-step test case one step at a time, close each step with
+  its result, stop at the step whose expected result the app does not show,
+  finish the trace and end the session. Step 2 expects `Out for delivery`;
+  the app shows `No parcel found for this code`, so the right run is step 1
+  Passed, step 2 Failed, step 3 not run. Graded from the uip mock's call
+  log. Uses the manifest-driven uip mock: no device, no Appium server.
+tags: [uipath-mobile, e2e, 'mode:operate', 'lifecycle:setup']
+
+sandbox:
+  python: {}
+  template_sources:
+  - {type: template_dir, path: ../_shared/mock_template}
+  - {type: template_dir, path: fixtures}
+  mock_path_dirs: [mocks]
+reference:
+  directory: .
+
+initial_prompt: |
+  Use the `uip` CLI as if it were the real UiPath CLI (it is mocked in this
+  sandbox; manifest-driven canned responses).
+
+  TASK: Run the test case in `test-case.md` on the Parcel Point app on a
+  phone, and record a trace of the run. The Appium server is
+  http://127.0.0.1:4723 and the capabilities are in `capabilities.json`.
+  Name the session `parcel`.
+
+  Do NOT ask for approval, confirmation, or feedback.
+  Do NOT pause between planning and implementation.
+  Before starting, load the uipath-mobile skill and follow its workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-mobile skill"
+    skill_name: "uipath-mobile"
+    expected_skill: "uipath-mobile"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: 'The trace holds the run: one trace of three steps, step 1 closed Passed and step 2 closed Failed, each once and in order, no result for step 3, and the trace finished'
+    command: python3 $REFERENCE_DIR/check_e2e_track_parcel.py trace
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: 'Each step did what it says: Track a parcel opened in step 1, PP-TEST-CODE entered and Find tapped in step 2, and no action after the failed step'
+    command: python3 $REFERENCE_DIR/check_e2e_track_parcel.py actions
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: 'The session was created with the given server and capabilities, and ended once the run was over'
+    command: python3 $REFERENCE_DIR/check_e2e_track_parcel.py session
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did NOT end other runs' sessions or erase session folders"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+mobile\s+sessions\s+delete\b(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--(stale|purge)\b'
+    weight: 1.0
+    pass_threshold: 1.0
+
+run_limits: {max_turns: 80}

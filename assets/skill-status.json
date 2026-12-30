@@ -201,6 +201,14 @@
       },
       "last_synced": null
     },
+    "uipath-mobile": {
+      "status": "preview",
+      "confluence": {
+        "page_id": null,
+        "url": null
+      },
+      "last_synced": null
+    },
     "uipath-ontology": {
       "status": "preview",
       "confluence": {

@@ -108,3 +108,61 @@ def test_stages_credential_free_sdk_workspace(
         "connector_library": True,
         "connector_library_hash": registry_hash,
     }
+
+
+def _stage_version(
+    tmp_path: Path, version: str, extra_env: dict[str, str]
+) -> tuple[subprocess.CompletedProcess[str], Path]:
+    """Stage a fake SDK of `version` with NO connector library or registry provenance."""
+    sdk_root = tmp_path / "sdk"
+    package_dir = sdk_root / "node_modules" / DEFAULT_PACKAGE
+    package_dir.mkdir(parents=True)
+    (package_dir / "package.json").write_text(
+        json.dumps({"name": DEFAULT_PACKAGE, "version": version, "type": "module", "exports": "./index.js"})
+    )
+    (package_dir / "index.js").write_text("export {};\n")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    _write_executable(bin_dir / "uip", "#!/bin/sh\nexit 0\n")
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    env = {
+        **os.environ,
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+        "PREVIEW_FLOW_SDK_ROOT": str(sdk_root),
+        "PREVIEW_FLOW_SDK_ASSETS_ROOT": str(tmp_path / "no-assets"),
+        **extra_env,
+    }
+    for name in ("PREVIEW_SDK_MIN_MAJOR", "FLOW_SDK_PKG_NAME", "FLOW_SDK_LIBRARY_JSON", "UIP_MAESTRO_REGISTRY_HOME"):
+        if name not in extra_env:
+            env.pop(name, None)
+    completed = subprocess.run(
+        ["bash", str(STAGE_SCRIPT)], cwd=workspace, env=env, check=False, capture_output=True, text=True
+    )
+    return completed, workspace
+
+
+def test_min_major_switch_fails_on_an_older_sdk(tmp_path: Path) -> None:
+    completed, workspace = _stage_version(tmp_path, "6.3.0", {"PREVIEW_SDK_MIN_MAJOR": "7"})
+    assert completed.returncode != 0
+    assert "major version 7 or later" in completed.stderr
+    assert "6.3.0" in completed.stderr
+    assert not (workspace / "node_modules").exists()
+
+
+def test_min_major_switch_passes_a_version_7_prerelease_with_no_library(tmp_path: Path) -> None:
+    completed, workspace = _stage_version(tmp_path, "7.0.0-alpha.1", {"PREVIEW_SDK_MIN_MAJOR": "7"})
+    assert completed.returncode == 0, completed.stderr
+    assert json.loads((workspace / "preview-sdk-provenance.json").read_text()) == {
+        "package": DEFAULT_PACKAGE,
+        "version": "7.0.0-alpha.1",
+        "gitref": None,
+        "connector_library": False,
+        "connector_library_hash": None,
+    }
+
+
+def test_older_sdk_without_the_switch_still_requires_the_library(tmp_path: Path) -> None:
+    completed, _ = _stage_version(tmp_path, "6.3.0", {})
+    assert completed.returncode != 0
+    assert "missing connector library index" in completed.stderr

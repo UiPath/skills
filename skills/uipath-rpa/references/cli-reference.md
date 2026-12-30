@@ -96,7 +96,6 @@ uip rpa run --file-path "<FILE>" --project-dir "<PROJECT_DIR>" --skip-build --ou
 Helm:
 
 ```text
-[Information] Starting execution...
 [Information] <PROJECT_NAME> execution started
 [Information] Sum: 10
 [Information] <PROJECT_NAME> execution ended in: 00:00:00
@@ -110,8 +109,7 @@ Studio Desktop (same command, project open in Studio):
 { "Result": "Success", "Code": "Run", "Data": {
     "output": "Session ended", "errors": [],
     "logEntries": [ { "source": "Debug", "level": "Information", "message": "<PROJECT_NAME> execution started" },
-                    { "source": "Debug", "level": "Information", "message": "Sum: 10" },
-                    { "source": "Debug", "level": "Information", "message": "<PROJECT_NAME> execution ended in: 00:00:06" } ],
+      { "source": "Debug", "level": "Information", "message": "Sum: 10" } ],
     "debugState": "Completed" } }
 ```
 
@@ -134,7 +132,7 @@ uip rpa run --file-path Main.xaml --input-arguments-file args.json
 uip rpa packages install --packages 'id=UiPath.System.Activities,version=23.10.1' --packages id=UiPath.Excel.Activities
 ```
 
-Rules: `count=42` sends string `"42"`; `count:=42` sends number `42`. `debug test-activity` and `debug start-from-here` require VB/C# expression strings, so always use `=`. Single-quote tokens containing spaces, commas, or leading `@`; bare identifiers/numbers need no quotes. Windows PowerShell 5.1 strips inline double quotes: write such values to a UTF-8 file with `Set-Content -Encoding UTF8`, then use `key=@file`, `'@file'`, or `--<flag>-file`. Inline JSON remains accepted for backward compatibility but is unreliable on PowerShell 5.1; prefer pairs/files. `key=` passes an empty string and overrides a coded workflow's declared default; omit the flag to use the default.
+Rules: `count=42` sends string `"42"`; `count:=42` sends number `42`. `debug test-activity` and `debug start-from-here` require VB/C# expression strings, so always use `=`. Single-quote tokens containing spaces, commas, or leading `@`; bare identifiers/numbers need no quotes. Windows PowerShell 5.1 strips inline double quotes: write such values to a UTF-8 file with `Set-Content -Encoding UTF8`, then use `key=@file`, `'@file'`, or `--<flag>-file`. Prefer pairs or files to inline JSON. `key=` passes an empty string and overrides a coded workflow's declared default; omit the flag to use the default.
 
 ## validate
 
@@ -164,7 +162,18 @@ Validate reads the entity types the project last generated. After a Data Fabric 
 
 Omitting `version` resolves the latest compatible version; choose the version with the question in SKILL.md § Resolving Packages & Activity Docs, Step 1. For a missing package, verify the exact ID with `activities find` or `.local/docs`. For feed/network errors, check Studio NuGet feed configuration.
 
-Remove unused dependencies with `uip rpa cleanup "<PROJECT_DIR>" --skip-imports --output json`; use `--dry-run` first and inspect `Data.UnusedItems`. Without `--skip-imports`, cleanup also removes unused namespace imports and resaves every workflow. No verb removes one named dependency.
+Remove unused dependencies with `uip rpa cleanup "<PROJECT_DIR>" --skip-imports --output json`; use `--dry-run` first, inspect `Data.UnusedItems`, and remove only what it lists: a package that looks unused can be an activity's sole supplier (`MergePDFs` ships in IntelligentOCR.StudioWeb). Without `--skip-imports`, cleanup also removes unused namespace imports and resaves every workflow. No verb removes one named dependency.
+
+## workflow-examples
+
+When activity docs, `activities find` and `get-default-xaml` leave an activity's shape unclear, search the examples repository, then fetch only a key `list` returned:
+
+```bash
+uip rpa workflow-examples list --tags web --limit 10 --output json
+uip rpa workflow-examples get --key "<BLOB_PATH>"
+```
+
+Tags are lowercase service names (`excel`, `outlook`, `jira`, `salesforce`, `web`).
 
 ## object-repository
 
@@ -214,8 +223,8 @@ Use **`uip tm`** for runtime Test Manager operations (manual cases, runs, result
 All take standard `--project-dir` and `--output json`:
 
 ```bash
-uip rpa tm connect --url "https://cloud.uipath.com/<org>/<tenant>/testmanager_" --project-dir "<PROJECT_DIR>" --output json
-uip rpa tm set-default-project --id <project-guid> --name "<project-name>" --key "<KEY>" --project-dir "<PROJECT_DIR>" --output json
+uip rpa tm connect --url 'https://cloud.uipath.com/<org>/<tenant>/testmanager_' --project-dir "<PROJECT_DIR>" --output json
+uip rpa tm set-default-project --id <project-guid> --name '<project-name>' --key "<KEY>" --project-dir "<PROJECT_DIR>" --output json
 uip rpa tm status --project-dir "<PROJECT_DIR>" --output json
 ```
 
@@ -236,7 +245,7 @@ When an error occurs, identify the root cause, fix only that one thing, rerun, a
 ```text
 REPEAT:
   1. uip rpa validate --file-path "<FILE>" --project-dir "<PROJECT_DIR>" --output json
-  2. IF validate has errors -> fix one root cause, GOTO 1
+  2. IF validate has errors -> read each error whole, fix one root cause, GOTO 1
   3. EXIT when validate is clean
 ```
 
@@ -287,7 +296,7 @@ Per-file `validate` loads the target through the workflow designer and compiles 
 | Invalid enum value | `ClickType="BogusValue"` | `Could not load <file>: 'Failed to create a '<Prop>' from the text '<value>''` |
 | Broken expression | `undefinedSymbol + 1` inside a `CSharpValue` | `CS0103: The name '<symbol>' does not exist in the current context` |
 
-`build` compiles every workflow, including untouched/unvalidated files, and applies analyzer rules and packaging. A project can therefore have clean edited files but fail on another file.
+`build` compiles every workflow, including untouched/unvalidated files, and applies analyzer rules and packaging.
 
 Neither per-file nor project `validate` checks an Invoke Workflow File's arguments against the invoked workflow; `build` does:
 
@@ -309,17 +318,17 @@ Error-severity analyzer rules fail `analyze`, `build`, and `pack`; per-file `val
 |---|---|---|
 | `ST-SEC-007` | A `SecureString` workflow argument | Carry the credential asset name; read the secret inside the consuming scope. |
 | `ST-SEC-008` | A `SecureString` variable used outside its declaring scope | Declare it on the Sequence directly containing both its creator and consumers. |
-| `ST-SEC-009` | Converting a `SecureString` to text (`NetworkCredential(…).Password`) for a plain-string property | Read identifiers such as OAuth client or tenant IDs from a Text asset; pass request secrets as `SecureString` to the code step and convert inside it. |
+| `ST-SEC-009` | Converting a `SecureString` to text (`NetworkCredential(…).Password`) for a plain-string property | Read an identifier from a Text asset or a credential asset's user name; pass request secrets as `SecureString` to the code step and convert inside it. |
 | `ST-DBP-002` | More than 20 workflow arguments | Put them in one options object/coded class. |
 | `UI-REL-001` | Literal `idx` above 2 in a strict selector | Replace it with a stable attribute by reconfiguring the target (SKILL.md Rule 7). |
 
 ### Expected non-defect warnings
 
-`build` prints `[WARN]` lines for enabled analyzer rules. These are **not** build failures and do not gate delivery (§ Validation Iteration Loop, Rule 6), except the naming and nesting warnings SKILL.md Common Rules 4c and 4d clear. Recurring ones that are correct-by-design and must not be "fixed": `<activity> does not have the verification feature enabled` (no matching enabled rule; `VerifyOptions` is deliberately off by default; add only when requested, per the UIA package guide's § Execution Verification Policy); `Your organization requires your project to have an Automation Hub URL defined` (`ST-USG-034`, organization governance resolved by the project owner in Project Settings); display-name warnings (`ST-NMG-004`, `ST-MRD-002`) on names the user dictates ([xaml-basics-and-rules.md Rule 25a](xaml/xaml-basics-and-rules.md#critical-rules--xaml-rules-1621a-24-25-25a-25b)); and `Potential infinite loop detected in Flowchart <name> starting with activity <node>` (`ST-REL-006`), which every Flowchart with a back link raises, a bounded retry included: check that each cycle has a counter or a state change that ends it, then leave it. For an unfamiliar warning rule ID, run `analyzer-rules list --scope <scope>` only when it blocks an acceptance criterion.
+`build` prints `[WARN]` lines for enabled analyzer rules. These are **not** build failures and do not gate delivery (§ Validation Iteration Loop, Rule 6), except the naming and nesting warnings XAML Rules 4c and 4d clear ([xaml/xaml-basics-and-rules.md](xaml/xaml-basics-and-rules.md#critical-rules--xaml-rules-4c4d-1621a-2425b)). Recurring ones that are correct-by-design and must not be "fixed": `<activity> does not have the verification feature enabled` (no matching enabled rule; `VerifyOptions` is deliberately off by default; add only when requested, per the UIA package guide's § Execution Verification Policy); `Your organization requires your project to have an Automation Hub URL defined` (`ST-USG-034`, organization governance resolved by the project owner in Project Settings); display-name warnings (`ST-NMG-004`, `ST-MRD-002`) on names the user dictates ([xaml-basics-and-rules.md Rule 25a](xaml/xaml-basics-and-rules.md#critical-rules--xaml-rules-4c4d-1621a-2425b)); and `Potential infinite loop detected in Flowchart <name> starting with activity <node>` (`ST-REL-006`), which every Flowchart with a back link raises, a bounded retry included: check that each cycle has a counter or a state change that ends it, then leave it. For an unfamiliar warning rule ID, run `analyzer-rules list --scope <scope>` only when it blocks an acceptance criterion.
 
 ## Smoke Test
 
-Clean `validate` and `build` are not runtime proof: attribute literals, activity CacheMetadata failures, and logic defects may appear only at runtime. After zero validation errors and a clean project build, run the workflow and inspect its output. Use `--skip-build` only when no edits occurred after the successful build; it executes the existing artifact and silently ignores later edits.
+Clean `validate` and `build` miss attribute literals, activity CacheMetadata failures and logic defects; when a workflow runs: [execution-maps-guide.md § Gate ≠ runtime proof](execution-maps-guide.md#gate--runtime-proof). Use `--skip-build` only when no edits occurred after the successful build; it executes the existing artifact and silently ignores later edits.
 
 ```bash
 uip rpa run --file-path "<FILE>" --skip-build --output json
@@ -329,28 +338,7 @@ uip rpa run --file-path "<FILE>" --skip-build --log-level Verbose --output json
 
 Use bare `run` after edits. For coded workflows, do not pair `build` with a default `run`/`debug start`: `build` deletes `.local/.codedworkflows/WorkflowRunnerService.cs`, causing default execution to fail `CS0246 'WorkflowRunnerService' does not exist in the namespace`. Use `build` → `run`/`debug start --skip-build`, or a bare `run`/`debug start`.
 
-**When to run:**
-1. Workflow has no compilation errors but you want to verify runtime behavior
-2. Workflow involves file I/O, API calls, or data transformations that could fail at runtime
-3. User specifically asks to test the workflow
-
-**When NOT to run:**
-1. Workflow has side effects (sends emails, modifies databases, calls external APIs) -- warn the user first
-2. Workflow requires interactive input (UI automation, attended triggers)
-3. Compilation errors still exist (fix those first)
-
-For runtime errors, analyze output, apply the one-fix rule, and retry. Stop after **2 failed runtime retry attempts** and present:
-
-```text
-Workflow execution failed after 2 retry attempts.
-
-**Error Details:** <specific error message and location>
-**Suggested Fix:** <analysis of what went wrong>
-**Next Steps:** Would you like me to:
-A) <recommended fix approach>
-B) <alternative approach>
-C) <user-driven approach>
-```
+For runtime errors, analyze output, apply the one-fix rule, and retry. Stop after **2 failed runtime retry attempts** and present the error and its location, what went wrong, and the options: a recommended fix, an alternative, and one the user drives.
 
 ## RPA-Specific Fix Procedures
 
@@ -394,7 +382,7 @@ uip rpa pack "<PROJECT_DIR>" "<OUTPUT_DIR>" --output json
 uip rpa publish "<NUPKG_PATH>" --output json
 ```
 
-`<PROJECT_DIR>` is positional 1 and contains `project.json`; `<OUTPUT_DIR>` is positional 2, must exist, and must be outside the project tree. `pack` refuses an in-tree output. Common optional flags (run `uip rpa pack --help` for the full set): `--package-version <SEMVER>` pins the version (otherwise project version); `--skip-analyze` skips the workflow-analyzer pass; use it only for known-clean builds or for a rule the user chose to skip ([§ Analyzer errors](#analyzer-errors)); `--governance-file-path <PATH>` applies governance. Capture JSON `PackagePath` (not merely `OutputPath`) for publishing. `pack` accepts neither `--project-path` nor `--project-dir`.
+Both are positional: `<PROJECT_DIR>` holds `project.json`; `<OUTPUT_DIR>` must exist outside the project tree, or `pack` refuses it. Common optional flags (run `uip rpa pack --help` for the full set): `--package-version <SEMVER>` pins the version (otherwise project version); `--skip-analyze` skips the workflow-analyzer pass; use it only for known-clean builds or for a rule the user chose to skip ([§ Analyzer errors](#analyzer-errors)); `--governance-file-path <PATH>` applies governance; `--release-notes <TEXT>` stores notes `uip or packages get` returns; `--repository-{type,url,branch,commit}` record the source commit in the `.nuspec`. Capture JSON `PackagePath` (not merely `OutputPath`) for publishing. `pack` accepts neither `--project-path` nor `--project-dir`.
 
 `publish` takes a package, never a project folder. Without a destination flag it uses the package type: process/test to the tenant Processes feed, library to tenant Libraries. Success returns `Data.Destination` (`TenantFeed`, `PersonalWorkspace`, `FolderFeed`, `SharedLibraries`), `Data.Feed`, and `Data.FeedId`. Pass at most one destination:
 
@@ -407,7 +395,7 @@ Invalid package/destination combinations are refused before upload with `The sel
 
 A test package includes only test cases whose `project.json` `fileInfoCollection` entry has `"editingStatus": "Publishable"`. With none, upload fails `A testing project should contain at least one entry point.` (`errorCode` 2006). Marking cases Publishable is the user's decision; see [testing-guide.md § project.json Registration](testing-guide.md#projectjson-registration). There is no `uip or packages publish`; use `uip rpa publish`.
 
-**Publishing is not running.** Before offering to also schedule or run the published process, check that the target folder has a runtime to run it: `uip or folders runtimes "<FOLDER>" --output json` (a row with `Total` 0 for the runtime type means no robot can run it). Tell the user which stages (publish, trigger, run) can complete before you publish; the `uipath-platform` skill's end-to-end readiness guide has the full check. Report a stage done only after reading it back.
+**Publishing is not running.** Before offering to also schedule or run the published process, check that the target folder has a runtime to run it: `uip or folders runtimes '<FOLDER>' --output json` (a row with `Total` 0 for the runtime type means no robot can run it). Tell the user which stages (publish, trigger, run) can complete before you publish; the `uipath-platform` skill's end-to-end readiness guide has the full check. Report a stage done only after reading it back.
 
 ### Discovery cheatsheet
 
@@ -421,6 +409,8 @@ The folder `Key` is the UUID and `Path` is the human path. Either is accepted by
 ### Common pitfalls
 
 `uip solution publish` expects a packed `.zip`, so run `uip solution pack` first, then `uip solution publish "<ZIP_PATH>"`; standalone projects use `uip rpa publish`. `solution upload` targets Studio Web, while `solution publish` targets the packed solution feed and later `solution deploy`; they are not interchangeable. Re-publishing an existing `<id>:<version>` returns `409 Conflict - {"message":"Package already exists.","errorCode":1004}`; bump `--package-version` or `project.json` `projectVersion`. If `pack` succeeds but analyzer output contains errors, warnings may be the cause; run `uip rpa analyze "<PROJECT_DIR>"` (project directory positional) when a clean signal is needed.
+
+`init` writes the installed Studio's `dotNetVersion` into `project.json`; a robot version that does not support it faults before any activity with `Error converting value "<VERSION>" to type 'UiPath.Shared.DotNetVersion'`. Set `dotNetVersion` to the robot's version (`net8.0` where `net10.0` is refused), rebuild and republish.
 
 ## CLI Error Recovery
 

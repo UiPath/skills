@@ -54,13 +54,15 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # Advisory: a Studio Web run may leave no local .case.ts beside the plan.
+  # Advisory, weight 0: a Studio Web run keeps its source under .flow-sdk/
+  # (studioweb flavor SKILL.md), which this check does not read, and its
+  # `case check` fails with ConfigError when the SDK is off for the user.
   - type: run_command
-    description: "Advisory: uip maestro case check --source passes on the .case.ts beside the graded plan"
-    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import find_caseplan; print(find_caseplan())' \"$REFERENCE_DIR\") && d=$(dirname \"$p\") && c=$(find \"$d\" -maxdepth 2 -name '*.case.ts' -not -path '*/node_modules/*' | sort) && n=$(printf '%s' \"$c\" | grep -c . || true) && if [ \"$n\" -ne 1 ]; then echo \"expected one .case.ts beside the plan, found $n: $c\"; exit 1; fi && f=$c && cd \"$(dirname \"$f\")\" && uip maestro case check \"$(basename \"$f\")\" --source"
+    description: "Advisory: uip maestro case check --source passes on the .case.ts behind the graded plan"
+    command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_case_source.py"
     timeout: 120
     expected_exit_code: 0
-    weight: 1.0
+    weight: 0.0
     pass_threshold: 0.0
 
   - type: run_command

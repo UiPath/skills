@@ -166,40 +166,40 @@ The automation serves the accounts-payable team (fewer keyed invoices, no approv
 ## Business Rules
 
 ### Step 2: Take the mail's invoice documents
-- Only attachments of the types of CQ14 are documents; images embedded in the mail body are never documents.
-- A mail without a document goes to the AP clerks and to the needs-review folder; it is not an invoice item.
+- Only attachments of the types of CQ14 are documents; images embedded in the mail body are never documents. (BR-01)
+- A mail without a document goes to the AP clerks and to the needs-review folder; it is not an invoice item. (BR-02)
 
 ### Step 3: Classify each document
-- Only documents classified as invoices are entered; credit notes go to the AP clerks *[Inferred: D6]*; other documents are not worked *[Inferred: D8]*.
+- Only documents classified as invoices are entered; credit notes go to the AP clerks *[Inferred: D6]*; other documents are not worked *[Inferred: D8]*. (BR-03)
 
 ### Step 4: Extract the invoice fields
-- If a mandatory field is missing or below the confidence of CQ9, the invoice is not entered *[Inferred: D2]*.
+- If a mandatory field is missing or below the confidence of CQ9, the invoice is not entered *[Inferred: D2]*. (BR-04)
 
 ### Step 5: Identify the supplier
-- If no supplier, or more than one, matches, the invoice is not entered.
+- If no supplier, or more than one, matches, the invoice is not entered. (BR-05)
 
 ### Step 6: Check for duplicates
-- If SAP holds a parked or posted, not reversed, supplier invoice of the same supplier with the same supplier invoice reference, the invoice is a duplicate and is not entered — unless that document is this item's own earlier attempt.
+- If SAP holds a parked or posted, not reversed, supplier invoice of the same supplier with the same supplier invoice reference, the invoice is a duplicate and is not entered — unless that document is this item's own earlier attempt. (BR-06)
 
 ### Step 7: Check the amounts
-- If net plus tax differs from gross, or the line amounts differ from net, by more than CQ10, the invoice is not entered.
+- If net plus tax differs from gross, or the line amounts differ from net, by more than CQ10, the invoice is not entered. (BR-07)
 
 ### Step 8: Check the purchase order or the coding
-- If the invoice states a purchase order, the order must exist, belong to the supplier and a company code of CQ4, and be open for invoicing.
-- If the invoice states no purchase order, its coding comes from the supplier's coding row *[Inferred: D3]*; no row, no entry.
+- If the invoice states a purchase order, the order must exist, belong to the supplier and a company code of CQ4, and be open for invoicing. (BR-08)
+- If the invoice states no purchase order, its coding comes from the supplier's coding row *[Inferred: D3]*; no row, no entry. (BR-09)
 
 ### Step 9: Compare with the approval limit
-- If the gross amount, in the limit's currency, exceeds the approval limit (CQ3), the invoice is over the limit and needs approval before posting; otherwise it is posted without approval *[Inferred: D4]* *[Inferred: D5]*.
+- If the gross amount, in the limit's currency, exceeds the approval limit (CQ3), the invoice is over the limit and needs approval before posting; otherwise it is posted without approval *[Inferred: D4]* *[Inferred: D5]*. (BR-10)
 
 ### Step 10: Enter the invoice in SAP S/4HANA
-- An invoice under the limit is posted; an invoice over the limit is parked and never posted without an approval.
+- An invoice under the limit is posted; an invoice over the limit is parked and never posted without an approval. (BR-11)
 
 ### Step 12: Act on the decision
-- Only an approved task posts a parked document; a rejected one stays parked, and the automation does not touch it again *[Inferred: D10]*.
+- Only an approved task posts a parked document; a rejected one stays parked, and the automation does not touch it again *[Inferred: D10]*. (BR-12)
 
 ### General
-- Every invoice the automation does not enter, or enters and cannot finish, reaches the AP clerks (CQ6) with its reason and its file; none is dropped silently.
-- An over-limit invoice is never posted before an approval is recorded on its task.
+- Every invoice the automation does not enter, or enters and cannot finish, reaches the AP clerks (CQ6) with its reason and its file; none is dropped silently. (BR-13)
+- An over-limit invoice is never posted before an approval is recorded on its task. (BR-14)
 
 ## Error Handling
 

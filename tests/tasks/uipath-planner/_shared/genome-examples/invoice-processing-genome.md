@@ -76,9 +76,9 @@ Legend: ⏰ time trigger · 🔔 queue trigger · no mark: invoked by another co
 
 ### Queues
 
-| Queue | One item is | Item fields | Unique reference | Retries | Added by | Worked by |
-|-------|-------------|-------------|------------------|---------|----------|-----------|
-| AP_InvoiceIntake | one received invoice | as in Handoffs row 1: `MailId`, `PdfBucketPath`, `ReceivedAt`, `SenderAddress` | *[Inferred: D1]* | *[Inferred: D2]* | component 2 | component 1, one instance per item |
+| Queue | One item is | Item fields | Unique reference | Retries | Retention | Added by | Worked by |
+|-------|-------------|-------------|------------------|---------|-----------|----------|-----------|
+| AP_InvoiceIntake | one received invoice | as in Handoffs row 1: `MailId`, `PdfBucketPath`, `ReceivedAt`, `SenderAddress` | *[Inferred: D1]* | *[Inferred: D2]* | — | component 2 | component 1, one instance per item |
 
 ### Credentials
 
@@ -129,10 +129,10 @@ Legend: ⏰ time trigger · 🔔 queue trigger · no mark: invoked by another co
 
 ## Business Rules
 
-- Every invoice needs a PO. An invoice without a PO number, or whose PO is not open, is an exception, never an auto-reject.
-- Auto-approval requires all of: vendor active in SAP, PO open with sufficient remaining value, every line within tolerance, total ≤ the auto-approval ceiling, no duplicate (vendor + invoice number) in SAP.
-- The agent proposes; a human decides. No exception invoice is posted or rejected without an AP clerk's decision.
-- An invoice is posted at most once. A second posting attempt after an ERP rejection requires a corrected record.
+- Every invoice needs a PO. An invoice without a PO number, or whose PO is not open, is an exception, never an auto-reject. (BR-01)
+- Auto-approval requires all of: vendor active in SAP, PO open with sufficient remaining value, every line within tolerance, total ≤ the auto-approval ceiling, no duplicate (vendor + invoice number) in SAP. (BR-02)
+- The agent proposes; a human decides. No exception invoice is posted or rejected without an AP clerk's decision. (BR-03)
+- An invoice is posted at most once. A second posting attempt after an ERP rejection requires a corrected record. (BR-04)
 
 ## Error Handling and Recovery
 

@@ -11,11 +11,12 @@ Package: [`@uipath/ui-widgets-pdf-viewer`](https://www.npmjs.com/package/@uipath
 - User asks to **display/preview a PDF** stored in a bucket, on a Data Fabric record, or behind a URL — e.g., the document pane beside an approval form in an action app.
 - Replaces hand-rolled react-pdf/pdf.js wiring (worker setup, fetch plumbing, toolbar, password prompts).
 - **Not for Document Understanding validation.** Review/correct DU extraction results → [validation-station.md](validation-station.md) (its viewer adds bounding boxes and field linkage). This widget is display-only.
+- **Not for a DU document's words and references.** Highlighting extracted values, or letting the user select words as a value → [document-viewer.md](document-viewer.md).
 
 ## Critical Rules
 
 1. **Peer versions are hard requirements.** `react >= 19.2.0`, `react-dom >= 19.2.0`, `@uipath/uipath-typescript >= 1.4.1`.
-2. **Import the stylesheet once**: `import '@uipath/ui-widgets-pdf-viewer/PdfViewer.css'`. Body needs `light` or `dark` class.
+2. **Import the stylesheet once**: `import '@uipath/ui-widgets-pdf-viewer/PdfViewer.css'`. Body needs `light` or `dark` class. Who sets it: [../create-web-app.md](../create-web-app.md) § Widget theme class.
 3. **One `source` prop, four shapes — the fields you pass select the adapter.** `bucketId` → storage bucket, `entityId` → Data Fabric entity attachment, `url` → direct URL, `data` → pre-fetched `Blob`/`ArrayBuffer`.
 4. **Bucket sources scope the folder with EXACTLY ONE of** `folderId` (number), `folderKey` (GUID — what coded apps usually have), or `folderPath` (e.g. `"Shared/Finance"`).
 5. **`sdk` is required for `bucket`/`entity` sources** — pass the app's initialized instance from `useAuth()`. Missing sdk doesn't throw; the widget renders its own error card.
@@ -49,7 +50,7 @@ From inside the scaffolded app directory (after the publish check above):
 npm install @uipath/ui-widgets-pdf-viewer --@uipath:registry=https://registry.npmjs.org
 ```
 
-Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
+Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages). If the install fails with `EALLOWREMOTE` (npm 12 behind a company npm mirror), follow [debug.md](../debug.md#npm-install-fails-with-eallowremote-for-an-uipath-package).
 
 ## Key Props
 

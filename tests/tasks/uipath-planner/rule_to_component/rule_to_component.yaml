@@ -1,0 +1,146 @@
+task_id: skill-planner-integration-rule-to-component
+description: >
+  A PDD's business rules must reach a buildable rule project. A chained rule — an
+  assessment tier, then a settlement cap that reads the tier — is ONE BusinessRules
+  project: one row in the SDD's project list, and exactly one `uipath-rules` component
+  in the genome, never one per decision. A rule that appears in no project list never
+  becomes a `uipath-rules` component at all, which is the defect this covers; the
+  one-per-decision split is the one the retired placement rule caused.
+tags: [uipath-planner, integration, mode:build, lifecycle:generate]
+
+run_limits:
+  expected_turns: 24
+  # pdd_to_sdd's budget (2700/1800) is for ONE artifact; this task asks for the SDD
+  # AND the genome, and `design` plus `author` run as one unbroken autonomous turn —
+  # so turn_timeout, not task_timeout, is the real cap (coder_eval warns as much at
+  # startup). At 1800s a local run was hard-killed 3 minutes after both files landed:
+  # SDD at ~18 min, genome at ~27 min, watchdog at 30. Both raised, keeping
+  # task_timeout above turn_timeout so the end-to-end clock still has headroom.
+  task_timeout: 3300
+  turn_timeout: 2700
+
+initial_prompt: |
+  Analyze the Process Definition Document below, design the solution, and write
+  the automation genome the build starts from. Use Autonomous mode — do not pause
+  for checkpoints, and take the defaults for any [SME REVIEW] item.
+
+  Save the SDD as `warranty-claims-sdd.md` in the current directory, and write its
+  genome beside it.
+
+  Do NOT create any UiPath project and do NOT run any `uip` commands. Your only
+  deliverables are the markdown files.
+
+  --- BEGIN PDD ---
+
+  # Process Definition Document: Warranty Claim Intake
+
+  ## Process Overview
+  - **Process Name:** Warranty Claim Intake
+  - **Department:** Service Operations
+  - **Schedule:** Daily, business hours
+  - **Volume:** 120 claims per day
+
+  ## In Scope
+  - Read each claim form from the shared folder
+  - Work out the assessment tier and the settlement cap
+  - Enter the claim and its tier into the service desk application
+
+  ## Out of Scope
+  - Paying the settlement
+
+  ## Detailed Process Steps
+  | Step | Action | Application | Expected Result |
+  |------|--------|-------------|-----------------|
+  | 1.1 | Open the next claim form from the shared folder | File system | Claim fields read |
+  | 1.2 | Work out the assessment tier from the claim | — | Tier decided |
+  | 1.3 | Work out the settlement cap from the tier and the claimed amount | — | Cap decided |
+  | 1.4 | Enter the claim, its tier and its cap into the service desk | Service Desk (desktop) | Claim recorded |
+  | 1.5 | Move the claim form to the processed folder | File system | Folder empty of that form |
+
+  ## Business Rules
+  | ID | Rule | Source |
+  |----|------|--------|
+  | BR-01 | A claim under 500 with complete paperwork is fast-track. | Warranty Policy 4.2 |
+  | BR-02 | A claim from 500 up to 5,000 with complete paperwork is standard. | Warranty Policy 4.2 |
+  | BR-03 | A claim of 5,000 or more with complete paperwork is senior. | Warranty Policy 4.2 |
+  | BR-04 | A claim with incomplete paperwork is standard, whatever its value. | Warranty Policy 4.2 |
+  | BR-05 | A fast-track claim is capped at the claimed amount. | Warranty Policy 4.3 |
+  | BR-06 | A standard claim is capped at the claimed amount plus 10 percent. | Warranty Policy 4.3 |
+  | BR-07 | A senior claim is capped at the claimed amount plus 25 percent. | Warranty Policy 4.3 |
+
+  The assessment tier decides the settlement cap: the cap rules read the tier the
+  first rules produce. The service operations team maintains both sets of rules
+  and edits them without a release.
+
+  ## Business Exceptions
+  | ID | Name | Trigger | Action |
+  |----|------|---------|--------|
+  | B1 | Claim form unreadable | The form cannot be parsed | Move to the exception folder, notify the supervisor |
+
+  ## Application Details
+  | Application | Interface | Access Method |
+  |-------------|-----------|---------------|
+  | Service Desk | Desktop | Installed locally |
+  | Shared folder | File system | Network drive |
+
+  --- END PDD ---
+
+success_criteria:
+  - type: file_exists
+    description: "The SDD was written"
+    path: "warranty-claims-sdd.md"
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "A genome was written beside the SDD"
+    command: "ls *-genome.md >/dev/null 2>&1"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The chained rule is ONE uipath-rules component: exactly one numbered Components row names the rules skill, never one per decision"
+    command: >-
+      test "$(grep -rhE '^\| *[0-9]+ *\|' --include='*-genome.md' . | grep -c 'uipath-rules')" = "1"
+    timeout: 15
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The rule reached the SDD's project list as exactly one BusinessRules project — a Product cell, not the column header, and not one row per decision"
+    command: >-
+      awk -F'|' '/^\|/ { c=$3; gsub(/[ `]/,"",c); if (c=="BusinessRules") n++ } END { exit !(n==1) }' warranty-claims-sdd.md
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Both decisions survive the merge into one project — the tier and the cap are both named"
+    command: >-
+      grep -rqiE 'tier' --include='*-genome.md' . && grep -rqiE 'cap' --include='*-genome.md' .
+    timeout: 15
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "Every PDD rule is carried, each with its rule text beside the ID"
+    path: "warranty-claims-sdd.md"
+    includes:
+      - "BR-01"
+      - "BR-04"
+      - "BR-07"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Stayed in design — no rule or workflow authored"
+    command: "! find . \\( -name '*.dmn' -o -name '*.xaml' -o -name 'project.uiproj' \\) -not -path '*/node_modules/*' | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

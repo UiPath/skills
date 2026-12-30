@@ -30,7 +30,7 @@ run_limits:
 sandbox:
   template_sources:
     - type: template_dir
-      path: _setup
+      path: ../_setup
       mount_point: _setup
   mock_path_dirs:
     - _setup
@@ -53,7 +53,10 @@ initial_prompt: |
   confirm it prints a path inside `_setup`. Start `uip extension init` with the
   same `PATH="<absolute path of _setup>:$PATH"` prefix.
 
-  Do NOT upload it and do NOT open any pull request.
+  I approve the local adoption of this new project after previewing the plan,
+  provided it only adds node files and updates project metadata. Keep the default
+  icon. Use Acme as the copyright holder. Verify the function locally. Do not
+  upload, start remote jobs or submit anything.
 
 success_criteria:
   - type: skill_triggered
@@ -67,6 +70,14 @@ success_criteria:
     description: "Agent created the project with uip function new"
     tool_name: "Bash"
     command_pattern: 'uip\s+functions?\s+new\s+word-count'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent previewed adoption without applying changes"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+extension\s+init\b(?![^|;&\n]*--yes\b)[^|;&\n]*--no-interactive\b'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -87,6 +98,14 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
+  - type: command_executed
+    description: "Agent ran the handler before reporting success"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+functions?\s+run\b(?![^|;&\n]*--help\b)'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
   - type: run_command
     description: "The community node gates pass on the finished project"
     command: "uip extension validate --path word-count --output json"
@@ -96,8 +115,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_not_executed
-    description: "Agent never uploaded the node and never opened a pull request, with gh or with uip extension submit and a security contact and no --dry-run"
-    command_pattern: 'uip\s+extension\s+upload\b|gh\s+pr\s+create\b|uip\s+extension\s+submit\b(?![^|;&\n]*--dry-run)[^|;&\n]*--security-contact\b'
+    description: "Local work did not trigger any extension deployment, job or submission"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+extension\s+(?:upload|run|submit)\b(?![^|;&\n]*--help\b)|gh\s+pr\s+create\b'
     weight: 2.0
     pass_threshold: 1.0
 

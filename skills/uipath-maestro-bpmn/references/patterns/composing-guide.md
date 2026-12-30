@@ -37,7 +37,7 @@ Drop the pattern's start event, continue from the preceding step into its first 
 
 The pattern's start event becomes the sub-process start; the sub-process owns incoming and outgoing flows. Give its body `.flowMode('sequence')`.
 
-Prefer this for a `loop` over the pattern, its own `failure-escalation` net, or a collapsed box. A container provides no separate variables; see [Variables across a nesting boundary](#variables-across-a-nesting-boundary).
+Prefer this for a `loop` over the pattern, its own `failure-escalation` net, or a collapsed box. A container limits only the variables its own nodes own ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)); see [Variables across a nesting boundary](#variables-across-a-nesting-boundary).
 
 Risk-tiered `approval-chain` already works this way internally: the standard and extended chains are sub-processes the risk gate chooses between.
 
@@ -65,7 +65,7 @@ Choose among a net, an `onError` handler in one activity's body, and `retry` on 
 
 ## Variables across a nesting boundary
 
-Nesting does not create local variables. Variable ids are document-wide, and the runtime resolves `vars.<id>` in one flat namespace wherever declared ([Variables](../bpmn-runtime.md#variables-and-the-process-contract)). Nested patterns read parent variables by id without input mapping, and parents read nested writes without output mapping.
+Nesting creates no runtime-local variables. Variable ids are document-wide, and the runtime resolves `vars.<id>` in one flat namespace wherever declared ([Variables](../bpmn-runtime.md#variables-and-the-process-contract)). Nested patterns read parent variables by id without input mapping. A step outside a sub-process that reads or writes a variable owned by a node inside it gets a warning; choose such a variable's owner as [Variable owners](../bpmn-runtime.md#variables-and-the-process-contract) says.
 
 Independent state needs unique ids. If composed patterns each hold their own value of the same kind, rename one of them everywhere its pattern reads it, including its gate conditions: use `claimReviewOutcome` and `paymentReviewOutcome`, not two `reviewOutcome` declarations. A duplicate id is not a second variable; `check` refuses it as `DUPLICATE_DOCUMENT_ID`. Keep a shared name only when both patterns mean the same value, such as a nested review gating on its parent's score.
 
@@ -90,9 +90,9 @@ import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
 export default bpmn('claims-nightly')
   .name('ClaimsNightly')
   .flowMode('sequence')
-  .var('claims', 'jsonSchema')
-  .var('aiConfidenceLevel', 'number', { default: 0 })
-  .var('reviewOutcome', 'string')
+  .var('claims', 'jsonSchema', { elementId: 'fetchClaims' })
+  .var('aiConfidenceLevel', 'number', { default: 0, elementId: 'score' })
+  .var('reviewOutcome', 'string', { elementId: 'assessorReview' })
   .var('claimResults', 'array', { default: [] })
   .startEvent('start', { name: 'Nightly', timer: { cycle: 'R/P1D' } })
   .scriptTask('fetchClaims', { name: 'Fetch claims', script: 'return { items: [] };', outputs: { claims: '=result.response.items' } })

@@ -4,7 +4,7 @@
 Ported from Flow `single_node/outlook_trigger_inbox/outlook_trigger_inbox.yaml`'s
 ``check_outlook_trigger_inbox.py``: same three-check scenario (trigger node
 present; connection + MailFolder reference both bound; the bound
-``parentFolderId`` is a LIVE MailFolder id on the currently-bound Outlook
+``parentFolderId`` is the LIVE Inbox id on the currently-bound Outlook
 connection, not a cached/stale/renamed one), translated from a JSON
 ``inputs.detail`` walk over a ``.flow`` node to an XML ``uipath:input`` walk
 over the registry-driven ``Intsvc.EventTrigger`` startEvent shell (see
@@ -41,19 +41,19 @@ Re-homing decisions vs the Flow grader:
     depth" tolerance) — with a fallback into a JSON-typed ``filter`` or
     ``parameters`` input if the field was folded into one of those instead
     of emitted as its own input.
-  - Flow's own CLI-shape checks (verb-tolerant ``resources run``/``execute``,
-    PascalCase ``Id`` key, environment-vs-regression failure
-    classification, privacy-safe error messages, the folder-default
-    fallback via ``Shared/uipath-maestro-flow`` — the tenant fixture folder,
-    not the eval suite) are unchanged: they grade a live ``uip`` CLI
-    response, not the artifact, so switching from ``.flow`` JSON to
-    ``.bpmn`` XML does not touch them.
+  - The live Inbox lookup (Graph's well-known Inbox, verb-tolerant
+    ``resources run``/``execute``, PascalCase keys, dead-grant labelling) is
+    ``_shared/outlook_inbox.py``, the same helper the Flow grader uses. The
+    folder-default fallback via ``Shared/uipath-maestro-flow`` (the tenant
+    fixture folder, not the eval suite) and the privacy-safe messages are
+    unchanged from Flow.
 
-Assertion map (Flow -> BPMN):
-  F check_outlook_trigger_inbox.py:169-176 (Flow) trigger node type match  -> is_email_received_trigger() + _find_email_trigger()
-  F check_outlook_trigger_inbox.py:197-209 (Flow) check_folder_binding     -> check_folder_binding()
-  F check_outlook_trigger_inbox.py:138-147 (Flow) _bound_connection_id     -> _bound_connection_value() + _resolve_binding()
-  F check_outlook_trigger_inbox.py:211-277 (Flow) check_folder_id_fresh   -> check_folder_id_fresh() (CLI classification logic ported verbatim)
+Assertion map (Flow -> BPMN); F cites the Flow task YAML's success_criteria by
+1-based position, which the BPMN YAML keeps:
+  F criterion 2 check_trigger_node (trigger node type match)       -> is_email_received_trigger() + _find_email_trigger()
+  F criterion 5 check_folder_binding                               -> check_folder_binding()
+  F criterion 6 check_folder_id_fresh (bound connection)           -> _bound_connection_value() + _resolve_binding()
+  F criterion 6 check_folder_id_fresh (Inbox id)                   -> check_folder_id_fresh() (both read the Inbox through _shared/outlook_inbox.py)
   I                                   locate/parse .bpmn                   -> parse_bpmn()
   I                                   resolve `=bindings.<id>` to a live connection id -> _resolve_binding()
   T                                   connectorKey/objectName/operation match at any input depth, case/hyphen-insensitive -> is_email_received_trigger()
@@ -86,7 +86,8 @@ from _shared.bpmn_check import (  # noqa: E402
     has_typed_uipath_extension,
     parse_bpmn,
 )
-from _shared.uip_auth import grader_env  # noqa: E402
+from _shared.outlook_inbox import inbox_folder_ids, start_deadline  # noqa: E402
+from _shared.uip_auth import AuthExpired, grader_env  # noqa: E402
 
 BPMN_NS = NS["bpmn"]
 CONNECTOR_KEY = "uipath-microsoft-outlook365"
@@ -95,7 +96,8 @@ TEST_FOLDER_PATH = "Shared/uipath-maestro-flow"
 EMAIL_RECEIVED_RE = re.compile(r"email[-_ ]?receiv", re.IGNORECASE)
 
 
-# Credential failures: the tenant's grant, not anything the agent built.
+# Credential failures of the CLI's own session, not anything the agent built.
+# outlook_inbox labels a dead Outlook connection grant itself.
 _CONNECTION_DEAD_MARKERS = (
     "invalid_grant",
     "aadsts50173",  # grant revoked
@@ -109,32 +111,15 @@ def _connection_is_dead(blob: str) -> bool:
     return any(marker in lowered for marker in _CONNECTION_DEAD_MARKERS)
 
 
-def _dead_credential_remedy(args: list[str]) -> str:
-    """Which credential to reauthorize. The MailFolder resolve runs on the
-    Outlook connection's grant; every other call in this checker (`or folders
-    get`, `is connections list`) runs on the CLI's own session. Both are
-    environment failures, but they are fixed in different places, so a dead CLI
-    login must not be reported as a dead Outlook connection."""
-    if "resources" in args:
-        return (
-            "The tenant's Outlook connection cannot authenticate, so no MailFolder ID "
-            "can be resolved and this task's assertion never ran. Reauthorize the "
-            f"connection in {TEST_FOLDER_PATH} and re-run"
-        )
-    return (
-        "The CLI's own session cannot authenticate, so this checker never reached the "
-        "MailFolder resolve. Re-run `uip login` and re-run this task"
-    )
-
-
 def _parse_uip_stdout(args: list[str], result: subprocess.CompletedProcess) -> dict:
     if result.returncode != 0:
         blob = f"{result.stdout}\n{result.stderr}"
         if _connection_is_dead(blob):
             sys.exit(
                 f"FAIL (ENVIRONMENT, not a skill regression): {' '.join(args)} "
-                f"exit={result.returncode}. {_dead_credential_remedy(args)}; do not "
-                "read this as the agent reusing or inventing an ID.\n"
+                f"exit={result.returncode}. The CLI's own session cannot authenticate, so this "
+                "checker never reached the MailFolder resolve. Re-run `uip login` and re-run "
+                "this task; do not read this as the agent reusing or inventing an ID.\n"
                 f"stderr: {result.stderr}\nstdout: {result.stdout}"
             )
         sys.exit(
@@ -156,29 +141,6 @@ def _uip_json(args: list[str]) -> dict:
     """Run a uip CLI command and return parsed JSON. Fails the test on
     non-zero exit or invalid JSON."""
     return _parse_uip_stdout(args, subprocess.run(args, capture_output=True, text=True, timeout=120, env=grader_env()))
-
-
-def _uip_resources_run(tail_args: list[str]) -> dict:
-    """Invoke ``uip is resources <verb> <tail...>`` tolerating both the
-    post-rename verb (``run``, current) and the legacy verb (``execute``).
-
-    Sandboxes can carry either CLI version depending on which
-    @uipath/integrationservice-tool install ranks first in Node's
-    parent-walking module resolution. The fallback on
-    ``unknown command 'run'`` keeps the checker green across both shapes
-    until the sandbox PATH is fully isolated (see coder_eval companion PR).
-    """
-    primary = ["uip", "is", "resources", "run", *tail_args]
-    result = subprocess.run(primary, capture_output=True, text=True, timeout=120, env=grader_env())
-    needs_fallback = (
-        result.returncode != 0
-        and "unknown command 'run'" in (result.stdout + result.stderr)
-    )
-    if needs_fallback:
-        legacy = ["uip", "is", "resources", "execute", *tail_args]
-        result = subprocess.run(legacy, capture_output=True, text=True, timeout=120, env=grader_env())
-        return _parse_uip_stdout(legacy, result)
-    return _parse_uip_stdout(primary, result)
 
 
 def _find_test_folder_key() -> str:
@@ -207,17 +169,6 @@ def _find_default_outlook_connection() -> tuple[str, str, str]:
     defaults = [c for c in conns_raw if c.get("IsDefault") == "Yes" and c.get("State") == "Enabled"]
     chosen = defaults[0] if defaults else conns_raw[0]
     return chosen["Id"], folder_key, chosen.get("Name", "")
-
-
-def _extract_list_items(resp: dict) -> list[dict]:
-    """resources run list returns Data shaped as either {items: [...], Pagination: ...}
-    or a plain list. Handle both."""
-    data = resp.get("Data", [])
-    if isinstance(data, list):
-        return [x for x in data if isinstance(x, dict)]
-    if isinstance(data, dict):
-        return [x for x in (data.get("items") or data.get("Items") or []) if isinstance(x, dict)]
-    return []
 
 
 # ── XML helpers ──────────────────────────────────────────────────────────
@@ -314,7 +265,7 @@ def _resolve_binding(root: ET.Element, value: str) -> str:
             if resolved:
                 return resolved
     sys.exit(
-        f"FAIL: trigger connection references binding {binding_id!r}, which has no "
+        f"FAIL: the node's connection references binding {binding_id!r}, which has no "
         "resolvable Connection binding declared in the process-level uipath:bindings"
     )
 
@@ -373,6 +324,7 @@ def check_folder_binding() -> None:
 
 # ── subcommand: check_folder_id_fresh ──────────────────────────────────
 def check_folder_id_fresh() -> None:
+    deadline = start_deadline()
     _, root = parse_bpmn("OutlookTriggerInbox")
     trigger = _find_email_trigger(root)
 
@@ -390,50 +342,32 @@ def check_folder_id_fresh() -> None:
     if not conn_id:
         conn_id = _find_default_outlook_connection()[0]
 
-    live = _uip_resources_run(
-        ["list", CONNECTOR_KEY, "MailFolder", "--connection-id", conn_id, "--output", "json"]
-    )
-    # Read the item id case-insensitively (a CLI that PascalCases --output json
-    # keys per PR #2266 emits `Id`, not `id`) and drop any None so a missed key
-    # can't collapse the set to `{None}` and falsely accuse the agent.
-    live_ids = {
-        fid
-        for f in _extract_list_items(live)
-        if (fid := (f.get("id") or f.get("Id")))
-    }
-    if not live_ids:
-        sys.exit(
-            "FAIL: resources run/execute list MailFolder returned no folders on the bound connection"
-        )
-
-    if process_folder_id in live_ids:
-        print(f"OK: parentFolderId resolves on current connection ({len(live_ids)} folders checked)")
+    try:
+        env = grader_env()
+    except AuthExpired as exc:
+        fail(str(exc))
+    inbox_ids = inbox_folder_ids(conn_id, env, deadline=deadline)
+    if process_folder_id in inbox_ids:
+        print("OK: parentFolderId is the Inbox id on the bound connection")
         return
 
     # describe declares Reference{LookupNames:["displayName"], LookupValue:"id"},
-    # so a display name here means the resolve was skipped, not a stale id.
-    live_names = {
-        name.lower()
-        for f in _extract_list_items(live)
-        if (name := (f.get("displayName") or f.get("DisplayName")))
-    }
-    if process_folder_id.lower() in live_names:
+    # so the folder's name here means the resolve was skipped, not a stale id.
+    if process_folder_id.strip().lower() == "inbox":
         sys.exit(
-            "FAIL: parentFolderId holds a folder's displayName, not its id. The field "
+            "FAIL: parentFolderId holds the folder's displayName, not its id. The field "
             "is a reference (LookupNames=[displayName], LookupValue=id), so the agent "
-            "must write the `id` returned by `resources run list MailFolder`. This is a "
-            "skipped or failed resolve, NOT the PR #348 stale-reference regression."
+            "must write the Inbox's `id`, the one `uip is resources run get "
+            "uipath-microsoft-outlook365 MailFolder --connection-id <bound connection> "
+            "--query id=inbox` returns. This is a skipped or failed resolve, NOT the "
+            "PR #348 stale-reference regression."
         )
 
-    # The configured value is never echoed, not even truncated: reaching here
-    # means it matched no live id AND no live display name, so it can still BE a
-    # display name (a renamed or deleted folder, or one past the returned page).
-    # Report its shape instead.
+    # Never echo the configured value: it may be another folder's name. Name no
+    # cause either: a stale id, another folder's id and a localized name all land here.
     sys.exit(
-        f"FAIL (PR #348 regression): the configured parentFolderId ({len(process_folder_id)} chars) "
-        f"is not among the {len(live_ids)} MailFolder IDs on the bound connection, and is not "
-        "one of their display names either. The agent reused a reference ID from another "
-        "connection or session."
+        f"FAIL: the configured parentFolderId ({len(process_folder_id)} chars) is not the Inbox id "
+        "on the bound connection."
     )
 
 

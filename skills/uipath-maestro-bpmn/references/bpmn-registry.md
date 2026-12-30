@@ -15,10 +15,10 @@
   mkdir -p "$E"
   uip maestro bpmn registry pull --output json > "$E/pull.json"
   uip maestro bpmn registry list --limit -1 --output json > "$E/list.json"
-  uip maestro bpmn registry search <TERM> --output json > "$E/search-<TERM>.json"
-  uip maestro bpmn registry get <TYPE_NAME> --output json > "$E/get-<TYPE_NAME>.json"
+  uip maestro bpmn registry search '<TERM>' --output json > "$E/search-1.json"
+  uip maestro bpmn registry get '<TYPE_NAME>' --output json > "$E/get-1.json"
   ```
-  Run `get` for every needed type, then stop and report found names. Preserve a response with `"Result": "Failure"` exactly and report it; never fabricate JSON.
+  Number the files, and keep search terms and type names out of file names. Run `get` for every needed type, then stop and report found names. Preserve a response with `"Result": "Failure"` exactly and report it; never fabricate JSON.
 
 <!-- RULE:bpmn.activity.two-registries -->
 - `uip maestro bpmn registry` serves `uipath:*` extension types; `uip maestro registry` serves Integration Service operations. A connector key passed to the first correctly yields `Extension type not found`; caches are separate. See [`connectors.md`](connectors.md).
@@ -29,7 +29,7 @@
 <!-- RULE:bpmn.activity.inline-spec -->
 - If `registry get` says `Extension type not found`, emit with `.activity(id, 'Type.Name', { spec, context, inputs })`, where `spec` is a `RegistryTypeSpec` containing BPMN element/tag, typed/default context fields, `inputPattern`, and output row; it is used as is, in place of the snapshot and the tenant. `decompile` writes a spec for an imported unknown node holding only the element and payload tag, with every `contextRows`/`inputRows`/`outputRows` row beside it; leave it as written. Editing a row's value is fine; the row is written exactly as it reads. That spec does not say which fields the type needs, so a new node of that type needs the full spec.
 <!--skill-flavor:sdk-inline-spec:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.85.7 or later; upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` when older decompile reports `BPMN_TYPE_UNKNOWN`.
+  Needs `@uipath/maestro-builder-sdk` 6.85.7 or later; upgrade the SDK copy `uip` uses (workspace copy, else global) when older decompile reports `BPMN_TYPE_UNKNOWN`.
 <!--skill-flavor:sdk-inline-spec:end-->
 
 <!-- RULE:bpmn.activity.offsnapshot-resolve -->

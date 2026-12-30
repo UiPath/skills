@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "ClaimSummaryCase",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "f1e95036-883e-4045-9d2c-29dd2f0575e6",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "ClaimSummaryCase"
+    },
+    "locks": [],
+    "key": "82271a72-b785-471a-b455-14c2868b8c8e",
+    "files": []
+  }
+}

@@ -13,3 +13,14 @@
 {"id": "uipath-ontology-013", "prompt": "Which of the classes in model/schema.ofn become native entities and which federated ones? Plan the entity set from the data model and its SHACL file", "expected_skill": "uipath-ontology"}
 {"id": "uipath-ontology-014", "prompt": "Build the entity set for our process from the logical data model in ./dm (schema.ofn, constraints-shapes.ttl); Workday holds the employee records", "expected_skill": "uipath-ontology"}
 {"id": "uipath-ontology-015", "prompt": "Check the data model build for this process: every class in schema.ofn realized as a Data Fabric entity or listed as not realized, and the mapping consistent", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-016", "prompt": "Model a clinic ontology from this plain-language domain description", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-017", "prompt": "Build a UiPath ontology for our fleet: vehicles, drivers and trips, where each trip has one vehicle and one driver", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-018", "prompt": "I have Orders, Customers, and Products with their fields and relationships. Create an ontology with a local entity per class and pack the solution", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-019", "prompt": "Model a claims domain where a claim status is one of Submitted, Approved or Rejected, and build the ontology with its entities", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-020", "prompt": "Clone these ontology artifacts under a new name and build them into a local solution", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-021", "prompt": "Rebuild this ontology folder (orders.ofn, orders-constraints.ttl, orders-mapping.yarrrml.yml) as a local UiPath solution", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-022", "prompt": "Give me just the ontology files for a simple HR model, employees and departments, no solution", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-023", "prompt": "uip ont validate says XF-012 on my local ontology solution: the Shipment class has no matching entity. Fix it and validate again", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-024", "prompt": "Add a Warehouse class to the local ontology solution I built yesterday and repack it", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-025", "prompt": "List the ontologies deployed in the Shared/Finance folder", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-026", "prompt": "Show me the deployed ontology SalesOps in folder Shared and which entities it reads", "expected_skill": "uipath-ontology"}

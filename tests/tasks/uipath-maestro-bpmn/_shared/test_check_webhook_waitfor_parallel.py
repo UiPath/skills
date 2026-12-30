@@ -16,7 +16,7 @@ import check_webhook_waitfor_parallel as grader  # noqa: E402
 BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 UIPATH_NS = "http://uipath.org/schema/bpmn"
 WEBHOOK_URL = "https://alpha.uipath.com/org/tenant/elements_/v1/webhooks/events/abc123"
-BASE_URL = "http://gallupx-webhook-server.cloudelements.svc.cluster.local"
+BASE_URL = f"http://webhook-server.example{grader.BASE_URL_HOST}"
 V2_BODY = {"authentication": "manual", "method": "GET", "url": WEBHOOK_URL}
 
 

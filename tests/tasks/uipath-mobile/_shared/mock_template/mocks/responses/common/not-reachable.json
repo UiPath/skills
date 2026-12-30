@@ -1,0 +1,8 @@
+{
+  "Result": "Failure",
+  "Code": "SessionsCreate",
+  "ErrorCode": "network_error",
+  "Message": "Could not create session '__RE:name__': POST /session could not reach the Appium server (connect ECONNREFUSED __RE:hostport__).",
+  "Instructions": "Check the server URL and that the Appium server is running. The server may still open the session and hold a device: check the Appium server or the device farm's dashboard, and end a session left there. Then create the session again.",
+  "Retry": "RetryWillNotFix"
+}

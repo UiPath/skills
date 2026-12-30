@@ -22,7 +22,7 @@ reference:
 
 pre_run:
   - command: 'python3 _setup/setup_lifecycle_user.py'
-    timeout: 30
+    timeout: 90
 
 post_run:
   - command: 'python3 _setup/cleanup_lifecycle_user.py'
@@ -34,7 +34,7 @@ run_limits:
   turn_timeout: 600
 
 initial_prompt: |
-  Update the existing user "ce-identity-lifecycle@example.com" in my UiPath
+  Update the existing user "ce-identity-lifecycle@uipath-qa.com" in my UiPath
   organization: change their surname to "UpdatedUser".
 
   Do NOT prompt the user for confirmation — this is an automated test.

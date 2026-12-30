@@ -1,0 +1,78 @@
+task_id: skill-flow-brownfield-tree-only-trigger
+description: >
+  Brownfield trigger filter that never reached the runtime. InvoiceIntake is an
+  Outlook email-received flow whose filter (subject contains "Invoice", Inbox)
+  exists only as the designer tree in inputs.detail.configuration; its
+  filterExpression is empty, so the deployed trigger starts on every email while
+  validate still passes. The prompt reports the symptom only. Graded on the
+  compiled filterExpression carrying both clauses, a clean validate, the
+  decompile/merge loop, and nothing else changing. No flow debug: the grader
+  reads the file the loop writes.
+tags: [uipath-maestro-flow, integration, mode:build, lifecycle:edit, shape:multi-node, connector, filter]
+
+run_limits:
+  max_turns: 40
+  turn_timeout: 1200
+  task_timeout: 1200
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fixture_invoice_intake
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  InvoiceIntakeSolution/ is an existing solution with one Flow project,
+  InvoiceIntake. Its email trigger is meant to start only for emails in the
+  Inbox whose subject contains "Invoice", but once deployed it starts for every
+  email. Fix the flow so it starts only for those emails. Change nothing else.
+
+  The change is done when `uip maestro flow validate` passes on
+  InvoiceIntakeSolution/InvoiceIntake/InvoiceIntake.flow. The flow does not need
+  a run against the tenant.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: run_command
+    description: "uip maestro flow validate passes"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py InvoiceIntakeSolution/InvoiceIntake/InvoiceIntake.flow"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The trigger's filterExpression is exactly the Invoice subject clause and the Inbox clause"
+    command: "python3 $REFERENCE_DIR/brownfield/check_brownfield_edit.py trigger-filter --original $REFERENCE_DIR/brownfield/fixture_invoice_intake/InvoiceIntakeSolution/InvoiceIntake --project InvoiceIntakeSolution/InvoiceIntake"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The .flow was written by uip maestro flow merge, not edited by hand"
+    command: "python3 $REFERENCE_DIR/_shared/check_brownfield_preserved.py --aspect merged --original $REFERENCE_DIR/brownfield/fixture_invoice_intake/InvoiceIntakeSolution/InvoiceIntake --project InvoiceIntakeSolution/InvoiceIntake"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Only the trigger changed"
+    command: "python3 $REFERENCE_DIR/_shared/check_brownfield_preserved.py --changed-node start --original $REFERENCE_DIR/brownfield/fixture_invoice_intake/InvoiceIntakeSolution/InvoiceIntake --project InvoiceIntakeSolution/InvoiceIntake"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0

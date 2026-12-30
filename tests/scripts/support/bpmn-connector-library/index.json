@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1",
+  "entries": [
+    {
+      "nodeType": "uipath.connector.uipath-salesforce-slack.send-message-to-channel",
+      "version": "1.0.0",
+      "connectorKey": "uipath-salesforce-slack",
+      "label": "Send Message to Channel",
+      "activityType": "Curated",
+      "objectName": "send_message_to_channel_v2",
+      "operationName": "Create",
+      "path": "uipath-salesforce-slack/send-message-to-channel@1.0.0.json"
+    },
+    {
+      "nodeType": "uipath.connector.uipath-uipath-dataservice.query-entity-records",
+      "version": "1.0.0",
+      "connectorKey": "uipath-uipath-dataservice",
+      "label": "Query Entity Records",
+      "activityType": "Curated",
+      "objectName": "QueryEntityRecordsCurated",
+      "operationName": "List",
+      "path": "uipath-uipath-dataservice/query-entity-records@1.0.0.json"
+    }
+  ]
+}

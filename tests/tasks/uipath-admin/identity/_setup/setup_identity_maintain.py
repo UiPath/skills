@@ -31,7 +31,7 @@ import os
 import sys
 import tempfile
 
-from admin_helpers import run_cli, poll
+from admin_helpers import TEST_EMAIL_DOMAIN, invite_user, run_cli, poll
 
 logging.basicConfig(level=logging.INFO, format="setup_identity_maintain: %(message)s")
 logger = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ BOT_UPDATE = "ce-identity-maintain-bot"
 BOT_RETIRE = "ce-identity-maintain-retired-bot"
 
 # Dedicated fixture member — never a real employee.
-MEMBER_EMAIL = "ce-identity-maintain-member@example.com"
+MEMBER_EMAIL = f"ce-identity-maintain-member@{TEST_EMAIL_DOMAIN}"
 MEMBER_SEARCH = "ce-identity-maintain-member"
 
 # Includes the post-rename name so a re-run starts from a clean slate.
@@ -139,10 +139,7 @@ def member_user_id():
     existing = find_member()
     if existing and _id(existing):
         return _id(existing)
-    res = run_cli(["admin", "users", "invite", "--email", MEMBER_EMAIL,
-                   "--name", "Maintain", "--surname", "FixtureMember"])
-    if not res or res.get("Result") != "Success":
-        logger.warning("Could not invite fixture member '%s': %s", MEMBER_EMAIL, res)
+    if not invite_user(MEMBER_EMAIL, "Maintain", "FixtureMember"):
         return None
     u = poll(find_member)
     return _id(u) if u else None

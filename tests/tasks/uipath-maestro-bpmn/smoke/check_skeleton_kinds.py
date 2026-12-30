@@ -23,8 +23,8 @@ staged reference directory holds graders, not skills. Keep it in step with the
 guide's table.
 
 The Labels come from the installed CLI, not a copy pinned here:
-``uip maestro bpmn registry list`` reads the CLI's built-in catalog, needs no
-login or network, and is the same call (same binary) the agent made in 1a,
+``uip maestro bpmn registry list`` reads the CLI's built-in catalog (logged in,
+a cold cache first runs tenant discovery), is the same call the agent made in 1a,
 so the grade cannot drift from what the agent was shown when the CLI adds or
 renames a type. ``--registry-json`` grades against a saved list instead
 (fixtures).
@@ -50,7 +50,7 @@ from pathlib import Path
 BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 ACTIVITY_TAGS = ("task", "serviceTask", "sendTask", "receiveTask", "scriptTask", "userTask",
                  "businessRuleTask", "manualTask", "callActivity")
-REGISTRY_TIMEOUT_SECONDS = 30
+REGISTRY_TIMEOUT_SECONDS = 110  # under the criteria's `timeout: 120`, so a hang fails with this checker's message
 
 # The types SKILL.md 1a's --output-filter drops: Studio Web generates them for
 # case management, and its BPMN toolbox does not offer them.

@@ -16,19 +16,27 @@ Workflows for `uip admin users`. See [identity-commands.md](identity-commands.md
 
    ```bash
    uip admin users invite \
-     --email "<USER_EMAIL>" \
-     --name "<FIRST_NAME>" \
-     --surname "<LAST_NAME>" \
+     --email '<USER_EMAIL>' \
+     --name '<FIRST_NAME>' \
+     --surname '<LAST_NAME>' \
      --output json
    ```
 
    If the user asks to “add” or “create” a user, default to `invite` and confirm before using `create`. The invite sends an email for credential setup and organization acceptance; the user must accept it to complete onboarding. Include `--name` and `--surname` when known, parsing first and last names from context. Invite one user at a time; these flags apply to the entire request.
 
+   Read the outcome from `Data.Users[]`, not from `Result`. `Result: "Success"` only means Identity answered; it is also returned when the address was refused. Check the entry for the invited email:
+
+   | Entry | Meaning | Action |
+   |---|---|---|
+   | `Success: true` | Invited | Continue. |
+   | `Success: false`, real `Id` | User created, invitation email not sent | Report `ErrorMsg` to the user, then continue. |
+   | `Success: false`, `Id` is all zeros (the nil GUID) | No user was added | Report `ErrorMsg` verbatim and stop. Do not retry the same address and do not continue to group assignment; the same request returns the same refusal. |
+
 3. After acceptance, find the user once:
 
    ```bash
    uip admin users list \
-     --search "<USER_EMAIL>" --output json
+     --search '<USER_EMAIL>' --output json
    ```
 
 4. List groups and assign the user:
@@ -57,19 +65,21 @@ Ask for confirmation before using `create`. Explain that `users invite` is stand
 1. Check for duplicates:
 
    ```bash
-   uip admin users list --search "<USERNAME>" --output json
+   uip admin users list --search '<USERNAME>' --output json
    ```
 
 2. Create the user:
 
    ```bash
-   uip admin users create "<USERNAME>" --email "<EMAIL>" --name "<FIRST_NAME>" --surname "<LAST_NAME>" --output json
+   uip admin users create '<USERNAME>' --email '<EMAIL>' --name '<FIRST_NAME>' --surname '<LAST_NAME>' --output json
    ```
+
+   Check `Data.Succeeded`. `Result: "Success"` only means Identity answered. When `Data.Succeeded` is `false`, report `Data.Errors` verbatim and stop; do not retry the same request.
 
 3. Verify:
 
    ```bash
-   uip admin users list --search "<USERNAME>" --output json
+   uip admin users list --search '<USERNAME>' --output json
    ```
 
 ## Update a User
@@ -83,8 +93,10 @@ Ask for confirmation before using `create`. Explain that `users invite` is stand
 2. Update at least one field:
 
    ```bash
-   uip admin users update <USER_ID> --email "<NEW_EMAIL>" --output json
+   uip admin users update <USER_ID> --email '<NEW_EMAIL>' --output json
    ```
+
+   Check `Data.Succeeded`. `Result: "Success"` only means Identity answered. When `Data.Succeeded` is `false`, report `Data.Errors` verbatim and stop; do not retry the same request.
 
 ## Delete a User
 

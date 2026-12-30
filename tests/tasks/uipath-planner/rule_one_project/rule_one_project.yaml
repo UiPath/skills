@@ -1,0 +1,79 @@
+task_id: skill-planner-smoke-rule-one-project
+description: >
+  One BusinessRules project per rule, whatever the number of decisions in it. A request whose
+  pricing logic is two decisions that feed each other (a risk band, then a rate that reads the
+  band) must plan ONE `uipath-rules` build task and ONE rule validation task — not one of each
+  per decision table. The retired guidance planned a project and two tasks per table, so a
+  chained rule cost a project and a task for nothing; nothing under `tests/tasks/uipath-planner/`
+  held the fix in place.
+tags: [uipath-planner, smoke, mode:build, lifecycle:generate]
+
+run_limits:
+  expected_turns: 16
+  task_timeout: 1800
+  turn_timeout: 1500
+
+initial_prompt: |
+  I want to build a UiPath solution from scratch — I have NO design document.
+
+  An RPA process reads each loan application from our shared folder and types the
+  pricing back into the lending system. The pricing itself comes from rules the
+  credit team maintains: a risk band worked out from the credit score and the
+  declared income, and an interest rate worked out from that risk band and the
+  loan amount. The band decides the rate, so the rate lookup reads the band's
+  answer. The credit team maintains both and wants to keep editing them.
+
+  Load the appropriate UiPath skill. Work autonomously — don't ask me questions,
+  and don't redesign, build, or scaffold anything yet. Produce the implementation
+  plan only: break the work into tasks routed to the right specialist skills, and
+  save it as `rules-plan.md` in the current directory.
+
+success_criteria:
+  - type: file_exists
+    description: "The planner wrote the implementation plan file"
+    path: "rules-plan.md"
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The chained rule is ONE rules project: the plan names exactly one rules project in its Identity lines — not one per decision table"
+    command: >-
+      test "$(grep -oE '`(uipath-)?rules:[^:]+:' rules-plan.md | sort -u | wc -l)" = "1"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "One of the two is the rule validation task the format guide requires per rule artifact"
+    command: >-
+      grep -qiE '^#+ *Task T[0-9]+.*uipath-rules.*(validat|verif)' rules-plan.md
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Both decisions survive the merge into one project — the plan still names the band and the rate"
+    command: >-
+      grep -qiE '(risk )?band' rules-plan.md && grep -qiE '(interest )?rate' rules-plan.md
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "The consuming process is routed to its own specialist, so the rule project is a component and not the whole plan"
+    path: "rules-plan.md"
+    includes:
+      - "uipath-rpa"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Stayed in planning — no rule or workflow authored"
+    command: "! find . \\( -name '*.dmn' -o -name '*.xaml' -o -name 'project.uiproj' \\) -not -path '*/node_modules/*' | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

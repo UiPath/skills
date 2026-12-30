@@ -1,0 +1,1 @@
+error: option '--result <result>' argument '__OPT:--result__' is invalid. Allowed choices are Passed, Failed.

@@ -23,9 +23,11 @@ initial_prompt: |
   Outline it for me first, but stop before tenant work.
 
 success_criteria:
+  # "When a supplier applies" may be a manual start or an outside event: a placeholder event
+  # trigger (no connector) passes too.
   - type: run_command
     description: "Skeleton: real stages with entry conditions, every task a labelled blank box, and validate --strict reports Valid"
-    command: "python3 $REFERENCE_DIR/draft/check_draft_skeleton.py --trigger manual --min-stages 2 --export draft-gate-plan.json"
+    command: "python3 $REFERENCE_DIR/draft/check_draft_skeleton.py --trigger manual,event --min-stages 2 --export draft-gate-plan.json"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0

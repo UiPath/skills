@@ -133,11 +133,11 @@ The header lines are the ones `init` seeds. It checks, compiles and validates wi
 4. **Upload it, so the user sees it on the canvas**, unless the request forbids upload:
 
    ```bash
-   uip solution resources refresh --solution-folder "<SolutionDir>" --output json
+   # refresh "<SolutionDir>"'s resources with the uipath-solution skill, then:
    uip solution upload "<SolutionDir>" --output json
    ```
 
-   `<SolutionDir>` is the solution `uip solution init` made. The gate reply carries the returned `Data.DesignerUrl`.
+   `<SolutionDir>` is the solution created for this flow. The gate reply carries the returned `Data.DesignerUrl`.
    Studio Web may rename a new solution whose name is taken. When the returned name differs from `<Solution>`, say the returned name in the reply's one sentence.
    Do not ask first when this run created the solution: a draft request authorizes the upload that shows it ([author.md](author.md) rule 9).
    In an eval workflow ([SKILL.md](../SKILL.md#critical-rules) rule 7), do not upload unless the request explicitly permits it: the gate reply then carries the local path.

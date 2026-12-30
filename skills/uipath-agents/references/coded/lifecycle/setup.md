@@ -41,7 +41,7 @@ uv venv --python 3.13                        # uv defaults to the latest Python;
 source .venv/bin/activate                    # Windows: .venv\Scripts\activate
 uv pip install <FRAMEWORK_PACKAGE>
 uip codedagent setup --force
-uip codedagent new <PROJECT_NAME>
+uip codedagent new '<PROJECT_NAME>'
 # verify: <framework>.json must exist — see § Verify the Scaffold
 uv add uipath-dev --dev                      # required by `uip codedagent dev` (local dev web server)
 uv sync
@@ -110,7 +110,9 @@ fixtures/
 !important.log
 ```
 
-A pattern that would drop a project the `.uipx` lists (its folder name, or `*.uiproj`) is refused with `ErrorCode: invalid_argument` — remove the project with `uip solution projects remove` instead. `uip solution pack` does not read `.uipignore`.
+<!--skill-flavor:uipignore-project-pattern:start-->
+A pattern that would drop a project the `.uipx` lists (its folder name, or `*.uiproj`) is refused with `ErrorCode: invalid_argument` — remove the project from the solution with the `uipath-solution` skill instead. `uip solution pack` does not read `.uipignore`.
+<!--skill-flavor:uipignore-project-pattern:end-->
 
 `packOptions.directoriesExcluded` in `uipath.json` is a different mechanism: it controls the `.nupkg` contents at pack time (see [deployment](deployment.md)) and has no effect on what `uip solution upload` bundles.
 
