@@ -76,16 +76,10 @@ For guardrails, running the guardrail workflow is **mandatory** whenever `guardr
 - Coded: **open [coded-guardrails-review.md](guardrails/coded-guardrails-review.md) and follow it** when middleware/decorators are wired or the use case calls for guardrails. Public Python SDK docs may be fetched only when a finding must name classes not visible in source. Emit `CODED_GUARDRAIL_ACTION_INEFFECTIVE`, `CODED_GUARDRAIL_MISAPPLIED`, and `CODED_GUARDRAIL_RECOMMENDED`; do not duplicate CLI IDs `CODED_GUARDRAIL_WRONG_IMPORT`, `CODED_GUARDRAIL_TOOL_SCOPE_NO_TOOLS`, or `CODED_GUARDRAIL_INVALID_CONTRACT`.
 - If the guardrail catalog is unavailable, put Audit-Mode rules in Rules Skipped and retain source-only Recommend Mode detection.
 
-**Assign a `rule_id` to every finding before you merge it.** For each finding:
-
-1. Take the ID from the CLI JSON, or find the catalog rule whose `detection_method` names the same file and field. A blank `description` in `resources/<tool>/resource.json` is `VAGUE_TOOL_DESCRIPTION`.
-2. Check that the ID occurs verbatim in a loaded catalog or the CLI JSON. Never invent one.
-3. If no rule covers the finding, keep it only as a Critical, with `—` as its rule. Drop it as a Warning or Info.
-
-Every row has three columns. Never leave out the rule column:
+Before merging, give every finding its `rule_id`: take it from the CLI JSON, else from the catalog rule that covers it, and check it per Critical Rule 3. A Critical with no rule gets `—`. Every row has three columns:
 
 ```text
-| W-D-006 | `VAGUE_TOOL_DESCRIPTION` | `resources/lookup/resource.json`: description is empty. Add a 2-3 sentence description of purpose, effects, and when to use it. |
+| W-D-006 | `LC_TOOL_OVERLAP` | `resources/<tool>/resource.json`: same purpose and inputs as `<other tool>`. Merge the two, or say in each description when to use it. |
 ```
 
 Merge one row per finding into the Step 5 severity tables using `C-D-`, `W-D-`, or `I-D-` prefixes as described in [rule-format.md](../rule-format.md).
