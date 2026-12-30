@@ -44,17 +44,17 @@ No `indexName` and no `settings` for DataFabric contexts. The shape is entirely 
 | Is live in a folder | `Id` from `uip df entities list --folder-key <FOLDER_KEY> --output json` | `FolderId` from the same row |
 | Is authored in this solution | `resource.key` in `resources/solution_folder/entity/native/<EntityName>.json` | `"solution_folder"` |
 
-An entity authored in the solution exists only once the solution is deployed, so `uip agent debug` cannot read it. To debug first, use an entity that is live in a folder, then run `uip agent refresh`. Switch back to the solution's key before you deploy.
+`uip agent debug` cannot read an entity authored in the solution: it exists only after deployment. To debug first, set `id`, `referenceKey` and `folderId` from the "live in a folder" row, then run `uip agent refresh --output json`. Before deploying, restore all three from the "authored in this solution" row and refresh again.
 
 ## Solution-Level Files
 
-**Not auto-generated.** Solution-level resource generation for DataFabric contexts is not yet supported by `uip solution resources refresh` — the agent-level `resource.json` is written, but you must hand-author any solution manifests needed.
+**Not auto-generated.** Solution-level resource generation for DataFabric contexts is not yet supported by `uip solution resources refresh` — the agent-level `resource.json` is written, but you must hand-author any solution manifests needed. Exception: an entity authored with `uip df entities create <NAME> --local` already has its solution file. Do not edit it.
 
 ## Gotchas
 
 `contextType` value MUST be `"datafabricentityset"` (all lowercase) — see [../../critical-rules/critical-rules.md](../../critical-rules/critical-rules.md) Anti-pattern 12.
 
-Run fails with `No Data Fabric entity schemas could be fetched. Check entity identifiers and permissions.` → the ids match no live entity. Check them against the table above. In `uip agent debug`, an entity authored in the solution always fails this way.
+Run fails with `No Data Fabric entity schemas could be fetched. Check entity identifiers and permissions.` → check `id`, `referenceKey` and `folderId` against the table above, then the running identity's access to the entity.
 
 ## References
 
