@@ -15,14 +15,14 @@ A change to the set gets a new number and a written reason, is made between comp
 ## What is measured
 
 - **Right:** the finished process meets every need the checks list for the request (`SUCCESS`).
-- **Time to the model:** from the request to the first process that is built and saved, which is when the user gets the link or the file. Seconds on GitHub, minus 1.75 s for starting the harness, with the build counted as 1.9 s, its time on an ordinary machine. A try with no model counts as the slowest.
-- Shown beside it, not part of the rule: the plain GitHub seconds, and the time to the last build, since the agent often completes the model once more.
+- **Time to the finished model:** from the request to the last process that is built and saved, before anything is connected. That is the file the checks read, so time and accuracy describe the same model. Seconds on GitHub, minus 1.75 s for starting the harness, with each successful build counted as 1.9 s, its time on an ordinary machine. A try with no model counts as the slowest.
+- Shown beside it, not part of the rule: the time to the first model, which is what every earlier number of ours measured, and the plain GitHub seconds.
 
 ## The rule
 
 The candidate passes when both hold:
 
-1. **Speed:** the median time to the model, and its one-sided 95% upper bound, are under 10 s.
+1. **Speed:** the median time to the finished model, and its one-sided 95% upper bound, are under 10 s.
 2. **Accuracy:** the one-sided 95% lower bound of (share right, candidate minus version 74) is above -5 points.
 
 Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with all its tries of both versions (`compare.py`).
@@ -37,3 +37,7 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 ## Comparisons
 
 1. Version 74 (`5b53bdc4`) against the latest version in the pull request (`20a3aa91`: low effort, check beside the compile, one sentence about a person's changes).
+
+## Changes to this file
+
+- 31 December 2026, 21:46 UTC, after comparison 1 had started and before any of its results existed or were read: the 10 seconds now count to the finished model. The first version counted to the first model. The new measure is the stricter one: on the 23 tuning requests the latest version's median was 9.0 s to the first model and 11.6 s to the finished one.

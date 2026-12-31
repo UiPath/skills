@@ -19,7 +19,7 @@ for log in logs:
         built = [r for r in x["rows"] if r[0] == "model.mjs" and r[3] == "success"]
         first = built[0][1] / 1e3 - STARTUP + BUILD if built else NONE
         last = built[-1][1] / 1e3 - STARTUP + BUILD - sum(r[2] / 1e3 - BUILD for r in built[:-1]) if built else NONE
-        raw = (built[0][1] + built[0][2]) / 1e3 if built else NONE
+        raw = (built[-1][1] + built[-1][2]) / 1e3 if built else NONE
         tries[x["arm"], x["task"].rsplit("-", 1)[1]].append((x["status"], first, last, raw, x["zero"]))
 for v in tries.values():
     v.sort(key=lambda t: t[-1])
@@ -35,14 +35,14 @@ for _ in range(10_000):
     draw = rng.choices(NAMES, k=len(NAMES))
     diffs.append(statistics.mean(right[cand, n] - right[base, n] for n in draw))
     for a in mids:
-        mids[a].append(statistics.median(t[1] for n in draw for t in tries[a, n]))
+        mids[a].append(statistics.median(t[2] for n in draw for t in tries[a, n]))
 at = lambda values, share: sorted(values)[int(share * len(values))]
 for a in (base, cand):
     every = [t for n in NAMES for t in tries[a, n]]
     print(f"{a}: right {sum(t[0] == 'SUCCESS' for t in every)} of {len(every)} ({100 * statistics.mean(right[a, n] for n in NAMES):.1f}%)"
-          f" | median to the model {statistics.median(t[1] for t in every):.1f} s, 95% bound {at(mids[a], .95):.1f} s, under 10 s: {sum(t[1] < 10 for t in every)}"
-          f" | to the last build {statistics.median(t[2] for t in every):.1f} s | on GitHub {statistics.median(t[3] for t in every):.1f} s")
+          f" | median to the finished model {statistics.median(t[2] for t in every):.1f} s, 95% bound {at(mids[a], .95):.1f} s, under 10 s: {sum(t[2] < 10 for t in every)}"
+          f" | to the first model {statistics.median(t[1] for t in every):.1f} s | on GitHub {statistics.median(t[3] for t in every):.1f} s")
 low, high, middle = at(diffs, .05), at(diffs, .95), statistics.mean(right[cand, n] - right[base, n] for n in NAMES)
 print(f"accuracy, {cand} minus {base}: {100 * middle:+.1f} points, 90% interval {100 * low:+.1f} to {100 * high:+.1f}")
-fast = statistics.median(t[1] for n in NAMES for t in tries[cand, n]) < 10 and at(mids[cand], .95) < 10
+fast = statistics.median(t[2] for n in NAMES for t in tries[cand, n]) < 10 and at(mids[cand], .95) < 10
 print("speed:", "pass" if fast else "fail", "| accuracy:", "pass" if low > -.05 else "fail")
