@@ -249,17 +249,17 @@ The buckets the ports were chosen from. The ledger above supersedes a row once i
 | `conversational/conversational_chat_loop.yaml` | conversational agent loop is Flow-only |
 | `evaluate/inline_agent_eval/inline_agent_eval.yaml` | inline agents are Flow-only (BPMN agents are published via `Orchestrator.StartAgentJob`); see the **Evaluate** section above |
 | `evaluate/child_simulation/child_simulation_crud.yaml` | `--parent` child tool simulations are not supported for BPMN yet (no agent targets; CLI rejects `--parent`, UiPath/cli#5169); the other four `evaluate/` tasks are ported — see the **Evaluate** section above |
-| `interactive/ixp_invoice_extraction_simulated/ixp_invoice_extraction_simulated.yaml` | IXP node is Flow-only |
-| `ixp/e2e_01_invoice_extraction_greenfield.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/e2e_02_project_selection.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/e2e_03_project_creation_handoff/e2e_03_project_creation_handoff.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/e2e_04_build_mechanics.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/integration_handle_routing.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/routing.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/routing_listing.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/routing_negative.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/scaffold_minimal.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
-| `ixp/scaffold_multinode.yaml` | IXP plugin is Flow-only; BPMN registry has no IXP node |
+| `interactive/ixp_invoice_extraction_simulated/ixp_invoice_extraction_simulated.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/e2e_01_invoice_extraction_greenfield.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/e2e_02_project_selection.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/e2e_03_project_creation_handoff/e2e_03_project_creation_handoff.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/e2e_04_build_mechanics.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/integration_handle_routing.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/routing.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/routing_listing.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/routing_negative.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/scaffold_minimal.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
+| `ixp/scaffold_multinode.yaml` | grades Flow's IXP node; BPMN has its own registry type, `IXP.Extraction`, and no port yet |
 | `node_features/datafabric_native/integration_native_read_create.yaml` | native core.datafabric.* nodes are Flow-only; connector variant is covered by the DF connector ports |
 | `smoke/inline_agent_robust.yaml` | inline agent is Flow-only; BPMN agents are published |
 | `voice/voice_inbound_call.yaml` | voice nodes are Flow-only |

@@ -291,7 +291,7 @@ def test_snippet_set_is_nonempty() -> None:
     assert len(_programs()) >= 10
     assert len(_inline_calls()) == 2
     ids = {_program_id(source) for _name, source in _programs()}
-    assert {"rule-rows", "payloads", "claims-review"} <= ids, ids
+    assert {"rule-rows", "payloads", "claims-review", "ReadInvoice"} <= ids, ids
 
 
 _AGE_BYPASS = "--safe-chain-skip-minimum-package-age"

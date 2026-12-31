@@ -8,9 +8,9 @@ There is no typed method, so author it with [`.activity()`](bpmn-registry.md#reg
 Never invent these values; read them from the signed-in tenant:
 
 ```bash
-uip ixp projects list --output json
-uip ixp deployments list <PROJECT_NAME> --output json
-uip solution resources list --kind IxpDeployment --source remote --output json
+uip ixp projects list --limit 10000 --output json
+uip ixp deployments list '<PROJECT_NAME>' --output json
+uip solution resources list --kind IxpDeployment --source remote --search '<DEPLOYMENT_TITLE>' --limit 100 --output json
 ```
 
 1. `<PROJECT_NAME>` is the project's `Name`, not its `Title`.
@@ -18,6 +18,11 @@ uip solution resources list --kind IxpDeployment --source remote --output json
 3. In the resources list, take the row whose `Name` equals `DeploymentTitle` and whose `FolderKey` matches: its `Key` is `<DEPLOYMENT_KEY>` and its `Folder` is `<FOLDER>`.
 
 Ask the user when several deployments fit, or when none does.
+
+<!--skill-flavor:ixp-declare:start-->
+When the project is in a solution, add the deployment to it with the `uipath-solution` skill: a remote `IxpDeployment` named `<DEPLOYMENT_TITLE>` in folder `<FOLDER>`.
+<!--skill-flavor:ixp-declare:end-->
+Refreshing the project or the solution does not add it and `validate` does not notice, but Studio Web reports the model as not found in the solution.
 
 ## Author the step
 
@@ -41,8 +46,7 @@ export default bpmn('ReadInvoice')
   .activity('extract', 'IXP.Extraction', { name: 'Extract invoice', typeVersion: 'v2',
     context: { solutionResourceKey: deploymentKey, name: '=bindings.invoiceModel', folderKey: '<FOLDER_KEY>', folderName: '<FOLDER>', modelName: '<DEPLOYMENT_NAME>', modelDisplayName: '<DEPLOYMENT_TITLE>', digitizationMode: 'fileUpload' },
     inputRows: [
-      { name: 'input', type: 'json', target: 'bodyField', body: { downloadedFileOutput: '=js:vars.invoice', pageRange: '1-3' } },
-      { name: 'pageRange', type: 'string', target: 'header', value: '1-3' },
+      { name: 'input', type: 'json', target: 'bodyField', body: { downloadedFileOutput: '=js:vars.invoice' } },
     ],
     outputRows: [
       { name: 'output', type: 'jsonSchema', source: '=result', var: 'extraction' },
@@ -54,20 +58,40 @@ export default bpmn('ReadInvoice')
   .build();
 ```
 
-- **File**: `downloadedFileOutput` takes a whole `file` variable, from a process input or an earlier step, not its name or id.
-- **Page range**: set `pageRange` in both rows, with the same value. The run reads the one in the `input` body; Studio Web shows the header row. Leave out both for every page. `validate` accepts either one alone, so it does not catch a missing one.
-- **After an edit in Studio Web**: check that the `input` body still has `pageRange`.
+`downloadedFileOutput` takes a whole `file` variable, from a process input or an earlier step, not its name or id.
+
+The step reads every page.
+Only when the request names pages, replace `inputRows` with these two rows, both with the requested range:
+
+```ts
+inputRows: [
+  { name: 'input', type: 'json', target: 'bodyField', body: { downloadedFileOutput: '=js:vars.invoice', pageRange: '<PAGE_RANGE>' } },
+  { name: 'pageRange', type: 'string', target: 'header', value: '<PAGE_RANGE>' },
+],
+```
+
+For example, `1-3`.
+The run reads the one in the `input` body and Studio Web shows the header row; `validate` accepts either one alone.
+After an edit in Studio Web, check that the `input` body still has `pageRange`.
 
 ## Read the result
 
 `extraction` holds `ExtractionResult` and `Taxonomy`.
-Single values are in `ExtractionResult.ResultsDocument.Fields[]`, tables in `ExtractionResult.ResultsDocument.Tables[]`.
-`FieldName` names the model's field and `Values[]` holds what was read, with a `Confidence` on each value.
+Each field is an entry of `ExtractionResult.ResultsDocument.Fields[]`: `FieldName` is the model's name for it, and `Values[]` holds what was read, each `Value` with its `Confidence`.
 A field that was not found has `IsMissing: true`.
+
+A field group, such as an invoice's line items, is in `Fields[]` too, not in `Tables[]`, with `FieldType: "FieldGroup"`.
+Each of its `Values[]` is one row, and the row's `Components[]` are fields of the same shape.
+This reads the `Amount` of every row of `Line items`:
+
+```text
+=js:(vars.extraction.ExtractionResult.ResultsDocument.Fields.find((f) => f.FieldName === "Line items")?.Values ?? []).map((row) => row.Components?.find((c) => c.FieldName === "Amount")?.Values?.[0]?.Value)
+```
+
 Take field names from the model, with the deployment row's `ModelVersion`:
 
 ```bash
-uip ixp deployments get-taxonomy <PROJECT_NAME> --version <MODEL_VERSION> --output json
+uip ixp deployments get-taxonomy '<PROJECT_NAME>' --version <MODEL_VERSION> --output json
 ```
 
 ## Moving to another folder or tenant
