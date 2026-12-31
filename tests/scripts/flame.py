@@ -33,7 +33,7 @@ def tool(c: dict) -> str:
 
 def outline(r: dict, turn: dict) -> list[str]:
     """The pseudocode of the first build, for the made-up requests only: every word that isn't in the skill or in the
-    request, both public files of this repo, becomes "_", and so does every number of more than four digits."""
+    request, both public files of this repo, becomes "_", and so does every number of more than two digits."""
     here = pathlib.Path(__file__).resolve().parents[2]
     ask = here / "tests/tasks/uipath-maestro-bpmn/requests" / r["task_id"].rsplit("-", 1)[1]
     known = {w.lower() for p in [here / "skills/uipath-maestro-bpmn/SKILL.md", *ask.glob("*.yaml")] for w in re.findall(r"[^\W\d_]+", p.read_text(encoding="utf-8"))}
@@ -41,8 +41,10 @@ def outline(r: dict, turn: dict) -> list[str]:
         text = (c.get("parameters") or {}).get("command") or ""
         if tool(c) == "model.mjs" and "<<" in text:
             lines = text.split("\n")[1:60]
-            word = lambda m: m[0] if (m[0].lower() in known if not m[0].isdigit() else len(m[0]) < 5) else "_"
-            return [f"OUTLINE {r['variant_id']} {r['task_id'].rsplit('-', 1)[1]} {r.get('final_status') if r.get('final_status') in STATUS else 'OTHER'}"] + ["OUTLINE | " + re.sub(r"[^\W\d_]+|\d+", word, x)[:200] for x in lines]
+            # whole words only: a token that mixes letters and digits, or holds one unknown word, goes as a whole
+            ok = lambda t: re.fullmatch(r"\d{1,2}|\d,000", t) or all(w.lower() in known for w in re.split(r"[.|-]", t) if w)
+            word = lambda m: m[0] if ok(m[0]) else "_"
+            return [f"OUTLINE {r['variant_id']} {r['task_id'].rsplit('-', 1)[1]} {r.get('final_status') if r.get('final_status') in STATUS else 'OTHER'}"] + ["OUTLINE | " + re.sub(r"[^\s\[\]():\"'<>{}=]+", lambda m: "".join(re.sub(r"[^,;?!]+", word, m[0])) if not re.fullmatch(r"\d,000", m[0]) else m[0], x)[:200] for x in lines]
     return []
 
 
