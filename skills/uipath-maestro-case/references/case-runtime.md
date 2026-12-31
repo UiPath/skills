@@ -92,21 +92,24 @@ make from syntax alone. Exact signatures remain in the generated API.
   Static validation proves the contract, not the human selection outcome.
 
 <!-- RULE:case.adhoc.started-by -->
-- A task a person starts on demand (`rule('adhoc')`) can read who started it,
-  or who re-ran it, in its own inputs:
+- When `rule('adhoc')` is a task's only entry rule, the task can read who
+  started or re-ran it: `'=js:vars?.eventMetadata?.parameters?.email'`, or
+  `?.userId`. Put it in `.inputs()`; on an action task in the spec's
+  `inputs: [{ name, value }]`, on a connector task in `.connector()`'s inputs.
+
+  The person stays on the events that follow, so a task that a rule can start
+  may name someone who did not start it. There, test for the task's own
+  name, which leaves the value empty unless a person started this very task:
 
   ```ts
-  .inputs({
-    RequestedBy: '=js:vars?.eventMetadata?.parameters?.email',
-    RequestedById: '=js:vars?.eventMetadata?.parameters?.userId',
-  })
+  .inputs({ RequestedBy: "=js:vars?.eventMetadata?.parameters?.taskNames?.includes('<TASK_NAME>') ? vars?.eventMetadata?.parameters?.email : null" })
   ```
 
   The runtime supplies `eventMetadata`: do not declare it. Keep the `?.` after
-  `vars`: `check` and `validate` refuse `vars.eventMetadata` as unbound
-  (`CASE_MGMT_REFERENCE_UNBOUND`), a false positive. Copy the names exactly: a
-  misspelled one passes both and is empty at run time. Both are also empty when
-  the platform knows no person behind the start.
+  `vars`: `check` (seen on SDK 6.141.11) and `validate` (`uip` up to 1.208.1)
+  wrongly refuse `vars.eventMetadata` (`CASE_MGMT_REFERENCE_UNBOUND`). Copy the
+  names exactly: a misspelled one passes both and is empty at run time, as is
+  the value when the platform knows no person behind the start.
 
   This is not the person who started the case. No case expression holds that,
   and a made-up one such as `=metadata.UserEmail` passes `validate`. Take it as
