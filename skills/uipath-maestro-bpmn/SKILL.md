@@ -143,11 +143,12 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
   in parallel:                                              # goes on when every branch is done; what waits for only one of them goes in that branch
     branch:
       supplier = check supplier [Orchestrator.StartJob]
+        name = invoice.supplier                             # what goes in, from what the process holds
         retry 3 times, 5 minutes apart                      # then its "on error", if it has one
     branch:
       for each line in invoice.lines:                       # add ", one at a time" when order matters
         tag line with its spend type [Orchestrator.StartAgentJob]
-          description = line.description                    # what an agent works on goes under its step right away
+          line = line                                       # what an agent works on, always
         if line.amount < 0:
           fail: amount is negative                          # one line stops the loop, and the lines left are skipped
         on error amount is negative:                        # in the loop it stops, like an "on" in a stage
