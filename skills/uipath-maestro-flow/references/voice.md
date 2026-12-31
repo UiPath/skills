@@ -97,12 +97,14 @@ Each one becomes a resource node on the agent's `tool` or `context` handle:
 .step('serviceAgent', voiceAgent({
   systemPrompt: 'Look the caller up before you answer.',
   callContext: out('start', 'callContext'),
+  voice: { temperature: 1 },
   tools: [{ kind: 'api', key: '<guid>', name: 'LookupCustomer', folderPath: 'Shared/ContactCenter' }],
 }))
 ```
 
 Never pass `escalation`: the product's current voice agent node no longer takes one,
 though `check` accepts it. When a person must decide, add a human task ([hitl.md](hitl.md)) after the call.
+If an existing flow already has one, do not remove it without the user's agreement.
 
 The SDK version these options need, their `check` codes, and what decompile
 does not carry back yet:
