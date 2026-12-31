@@ -55,7 +55,7 @@ Thank you for your interest in contributing! Whether you're adding a new skill, 
 ├── CODEOWNERS                 # GitHub ownership by skill/path
 ├── README.md                  # Project overview and quick start
 ├── CONTRIBUTING.md            # This file
-└── LICENSE                    # MIT
+└── LICENSE                    # Apache 2.0
 ```
 
 ### Key Principles
