@@ -191,8 +191,10 @@ async function stop(stage, detail) {
   await note(p, stopped);
   fail(stage, `${stage} failed.`, { detail, project: p.dir, source, result: resultFile, next: `The process ${drew ? 'has a mistake in it' : 'is still empty'}, so never end here. ` + 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then run finish.mjs --name <Name>, and no compile of your own: without its layout the file cannot be opened.' });
 }
+let checkingSource;
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));
+  checkingSource ??= check(); // it needs only the source, and a second build changes only names and ids
   looking ??= look();
   for (const [label, args] of [['Compile', ['compile', source, '-o', built]], ['Format', ['format', built]]]) {
     const t = now(), r = await run(['maestro', 'bpmn', ...args], out);
@@ -208,6 +210,12 @@ async function check() {
   if (!all(ir).some((s) => s.uses || s.values || s.script)) return;
   const t = now(), r = await run(['maestro', 'bpmn', 'check', source, '--source', ...(existsSync(join(out, recorded)) ? ['--bindings', recorded] : [])], out);
   step('Check', t);
+  return r;
+}
+// What it said counts once the process compiles: a source that doesn't is reported by compile.
+async function settle() {
+  const r = await checkingSource;
+  if (!r) return;
   // a blank the outline still has is under `openValues`, not a mistake in what was written
   const wrong = (r.data.Diagnostics ?? []).filter((d) => d.Level === 'error' && !open(d));
   if (!r.ok && (wrong.length || !r.data.Diagnostics)) await stop('Check', wrong.length ? wrong : r.detail);
@@ -223,7 +231,7 @@ async function validate() {
   return names.length > 0;
 }
 await build();
-let checking = Promise.all([validate(), check()]).then(([again]) => again);
+let checking = Promise.all([validate(), settle()]).then(([again]) => again);
 const p = await scaffold;
 if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed, source });
 if (p.processId !== seed.processId || p.migrationVersion !== seed.migrationVersion) { await checking; Object.assign(seed, { processId: p.processId, migrationVersion: p.migrationVersion }); await build(); checking = validate(); }
