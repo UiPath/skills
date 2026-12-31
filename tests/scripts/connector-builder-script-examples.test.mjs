@@ -16,9 +16,11 @@ const example = (title) => {
 const byId = example('By id');
 const download = example('Download');
 
-// As the runtime has it: an empty segment is kept, so the example has to refuse it.
+// As the runtime has it.
 const path = (...segments) => {
-  const isSegment = (s) => Number.isFinite(s) || (typeof s === 'string' && s.isWellFormed() && s !== '.' && s !== '..');
+  const blank = /^[\s\x00-\x1f\x7f]*(?:;|$)/;
+  const dotStep = /(?:^|[/\\])\s*\.{1,2}(?:$|[/\\;?#\s\x00-\x1f\x7f])/;
+  const isSegment = (s) => Number.isFinite(s) || (typeof s === 'string' && !blank.test(s) && !dotStep.test(s) && s.isWellFormed());
   return segments.every(isSegment) ? segments.map((s) => `/${encodeURIComponent(s)}`).join('') : undefined;
 };
 
@@ -35,12 +37,12 @@ for (const [title, code, param, urlOf] of [
   ['Download', download, 'id', (id) => `/v1/files/${id}/content`],
 ]) {
   test(`${title}: a value that cannot be one path segment gets a 400 and no vendor call`, async () => {
-    for (const value of [undefined, null, '', '  ', '.', '..', '\ud800', {}, { toString: null }])
+    for (const value of [undefined, null, '', '  ', '.', '..', '../Contact/1', '\ud800', {}, { toString: null }])
       assert.deepEqual(await run(code, param, value), { ok: false, status: 400, urls: [] }, JSON.stringify(value));
   });
 
   test(`${title}: any other value is encoded into one segment`, async () => {
-    for (const [value, segment] of [['42', '42'], [0, '0'], ['../Contact/1', '..%2FContact%2F1'], ['a?b#c', 'a%3Fb%23c']])
+    for (const [value, segment] of [['42', '42'], [0, '0'], ['a/b', 'a%2Fb'], ['a?b#c', 'a%3Fb%23c']])
       assert.deepEqual(await run(code, param, value), { ok: true, status: 200, urls: [urlOf(segment)] });
   });
 }

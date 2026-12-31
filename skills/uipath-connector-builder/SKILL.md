@@ -277,5 +277,5 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 16. Submitting a legacy connector to the community catalog, or submitting without asking the user after publish.
 17. Running `import` on a community-route connector — it is refused (`Import to UI not supported for Flow (V4) connectors`). Run `publish` directly.
 18. Building a download without `--response-type file` — the runtime parses the file as JSON and the activity has no file output. See [references/standard-resources.md](references/standard-resources.md) §"File response (download)".
-19. Sending a v4 vendor call with an empty value in its URL path — `GET /contacts/` lists every contact and `DELETE /contacts/` can delete them all. The script answers a 400 before the call ([references/scripts.md](references/scripts.md) rule 6).
+19. Sending a v4 vendor call with an empty value in its URL path — `GET /contacts/` lists every contact and `DELETE /contacts/` can delete them all. Build the path with `intsvc.url.path` and answer a 400 when it gives `undefined` ([references/scripts.md](references/scripts.md) rule 6).
 20. Running `import` or `publish` without asking the user first, or asking without naming the tenant. A request to build the connector is not a yes to publish it.
