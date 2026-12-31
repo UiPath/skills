@@ -5,7 +5,7 @@ that only typechecks, or a one-liner whose source the validator rejects, still
 ships. This runs each complete `export default bpmn` program under
 `references/patterns/`, plus the plain-task, script-task, and business-rule
 `outputRows` examples, the payload example in `bpmn-runtime.md` and the
-`minimal-shape.md` programs, against published
+`minimal-shape.md` and `document-extraction.md` programs, against published
 `@uipath/maestro-builder-sdk` 6.129.2. `Status == Valid` is not enough: a
 runtime example may emit only the warning its text says it keeps, and a pattern
 sketch only the warnings its placeholder send tasks produce. Every program under
@@ -64,7 +64,9 @@ CALL = re.compile(r"(\.(?:task|scriptTask)\('sum')")
 
 def _programs() -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
-    docs = sorted(PATTERNS.glob("*.md")) + [RUNTIME, SKILL / "references" / "minimal-shape.md"]
+    docs = sorted(PATTERNS.glob("*.md")) + [
+        RUNTIME, SKILL / "references" / "minimal-shape.md", SKILL / "references" / "document-extraction.md",
+    ]
     for path in docs:
         text = path.read_text(encoding="utf-8")
         for index, block in enumerate(FENCE.findall(text)):
