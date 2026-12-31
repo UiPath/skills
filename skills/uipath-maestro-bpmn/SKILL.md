@@ -147,6 +147,7 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
     branch:
       for each line in invoice.lines:                       # add ", one at a time" when order matters
         tag line with its spend type [Orchestrator.StartAgentJob]
+          description = line.description                    # what an agent works on goes under its step right away
         if line.amount < 0:
           fail: amount is negative                          # one line stops the loop, and the lines left are skipped
         on error amount is negative:                        # in the loop it stops, like an "on" in a stage
@@ -198,7 +199,7 @@ The process never learns who completed a person's task. When it matters who does
 <!--skill-flavor:connecting:start-->
 ### Connecting the steps
 
-In step 3, a step also names its resource and what goes in and out:
+In step 3, a step also names its resource, and what goes in and out by the names the resource has for it:
 
 ```text
   supplier = check supplier [Orchestrator.StartJob -> Supplier Check (Finance/Shared)]
@@ -218,7 +219,7 @@ In step 3, a step also names its resource and what goes in and out:
 
 ### A person
 
-- `Actions.HITL`: A person does the step in Action Center through an action app: review, approve or reject, correct data, fill a form, take a case over.
+- `Actions.HITL`: A person does the step in Action Center through an action app: review, approve or reject, correct data, fill a form, hand in a file, take a case over.
 - `Actions.HITL|quick`: A person approves or rejects in a quick approval task set up in the process, with no action app.
 - `bpmn:ManualTask`: Work a person already knows to do, outside any system, which the process neither waits for nor tracks. When the process is what tells them to do it, it's `Actions.HITL`.
 
