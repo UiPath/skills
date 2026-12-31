@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="PressReleases" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:input id="title" name="title" type="string" /><uipath:inputOutput id="titleIn" name="titleIn" type="string" /><uipath:inputOutput id="decision" name="decision" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Press release sent in"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="title" type="string" source="=vars.title" var="titleIn" /></uipath:mapping></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:userTask id="law" name="Lawyer reads press release"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"law","fields":[{"id":"titleIn","label":"titleIn","type":"string","direction":"input","binding":"vars.titleIn"}],"outcomes":[{"id":"approve","name":"approve","type":"string","action":"Continue"},{"id":"send back","name":"send back","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="decision" type="string" source="=Action" var="decision" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:exclusiveGateway id="ok" name=""></bpmn:exclusiveGateway>
+    <bpmn:userTask id="fix" name="Marketing changes the text"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"fix","fields":[],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:sendTask id="post" name="Post in press channel on Teams"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="law"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="law" targetRef="ok"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="ok" targetRef="post"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "approve"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="post" targetRef="e"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="ok" targetRef="fix"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="fix" targetRef="post"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

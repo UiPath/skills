@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="ImportDeclarations" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:input id="file" name="file" type="string" /><uipath:inputOutput id="fileIn" name="fileIn" type="string" /><uipath:inputOutput id="accepted" name="accepted" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Invoice comes in"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="file" type="string" source="=vars.file" var="fileIn" /></uipath:mapping></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:serviceTask id="rob" name="Hand in declaration with FileDeclaration"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input><uipath:output name="accepted" type="string" source="=result.accepted" var="accepted" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:serviceTask id="read" name="Read the invoice"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">IXP.Extraction</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="ok" name=""></bpmn:exclusiveGateway>
+    <bpmn:userTask id="fix" name="Customs team corrects the details"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"fix","fields":[],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:sendTask id="sms" name="Text the driver through Twilio"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:userTask id="dock" name="Warehouse keeps a dock free"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"dock","fields":[],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="rob"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="rob" targetRef="read"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="read" targetRef="ok"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="ok" targetRef="sms"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.accepted == "true"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="sms" targetRef="dock"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="dock" targetRef="e"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="ok" targetRef="fix"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="fix" targetRef="sms"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

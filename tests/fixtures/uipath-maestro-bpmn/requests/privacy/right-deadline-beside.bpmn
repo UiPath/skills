@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="DataRequests" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:input id="name" name="name" type="string" /><uipath:inputOutput id="nameIn" name="nameIn" type="string" /><uipath:input id="email" name="email" type="string" /><uipath:inputOutput id="emailIn" name="emailIn" type="string" /><uipath:inputOutput id="known" name="known" type="string" /><uipath:inputOutput id="crmData" name="crmData" type="string" /><uipath:inputOutput id="shopData" name="shopData" type="string" /><uipath:inputOutput id="cleanData" name="cleanData" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Privacy request"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="name" type="string" source="=vars.name" var="nameIn" /><uipath:output name="email" type="string" source="=vars.email" var="emailIn" /></uipath:mapping></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:userTask id="who" name="Privacy team checks who it is"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"who","fields":[{"id":"nameIn","label":"nameIn","type":"string","direction":"input","binding":"vars.nameIn"},{"id":"emailIn","label":"emailIn","type":"string","direction":"input","binding":"vars.emailIn"}],"outcomes":[{"id":"right","name":"right","type":"string","action":"Continue"},{"id":"wrong","name":"wrong","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="known" type="string" source="=Action" var="known" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:exclusiveGateway id="kn" name="Is it them?"></bpmn:exclusiveGateway>
+    <bpmn:sendTask id="no" name="Email that we can't confirm who they are"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e2" name=""></bpmn:endEvent>
+    <bpmn:parallelGateway id="f" name=""></bpmn:parallelGateway>
+    <bpmn:serviceTask id="crm" name="Get data with CrmExport"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input><uipath:output name="crmData" type="string" source="=result.crmData" var="crmData" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:serviceTask id="shop" name="Get data with ShopExport"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input><uipath:output name="shopData" type="string" source="=result.shopData" var="shopData" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:parallelGateway id="j" name=""></bpmn:parallelGateway>
+    <bpmn:userTask id="rev" name="Privacy team goes through the data"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"rev","fields":[{"id":"crmData","label":"crmData","type":"string","direction":"input","binding":"vars.crmData"},{"id":"shopData","label":"shopData","type":"string","direction":"input","binding":"vars.shopData"},{"id":"cleanData","label":"cleanData","type":"string","direction":"output","variable":"vars.cleanData"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="cleanData" type="string" source="=cleanData" var="cleanData" custom="true" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:sendTask id="send" name="Email the data"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e1" name=""><bpmn:terminateEventDefinition /></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="kn" targetRef="no"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.known == "wrong"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="no" targetRef="e2"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="who" targetRef="kn"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="kn" targetRef="f"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="f" targetRef="crm"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="crm" targetRef="j"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="j" targetRef="rev"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="rev" targetRef="send"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f9" sourceRef="send" targetRef="e1"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f10" sourceRef="f" targetRef="shop"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f11" sourceRef="shop" targetRef="j"></bpmn:sequenceFlow>
+    <bpmn:parallelGateway id="f0" name=""></bpmn:parallelGateway>
+    <bpmn:intermediateCatchEvent id="t" name="20 days"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P20D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="warn" name="Email privacy officer"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e3" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f12" sourceRef="start" targetRef="f0"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f13" sourceRef="f0" targetRef="who"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f14" sourceRef="f0" targetRef="t"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f15" sourceRef="t" targetRef="warn"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f16" sourceRef="warn" targetRef="e3"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

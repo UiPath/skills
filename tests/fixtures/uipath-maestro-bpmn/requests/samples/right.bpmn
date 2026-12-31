@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="FreeSamples" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:input id="name" name="name" type="string" /><uipath:inputOutput id="nameIn" name="nameIn" type="string" /><uipath:input id="address" name="address" type="string" /><uipath:inputOutput id="addressIn" name="addressIn" type="string" /><uipath:input id="email" name="email" type="string" /><uipath:inputOutput id="emailIn" name="emailIn" type="string" /><uipath:input id="tile" name="tile" type="string" /><uipath:inputOutput id="tileIn" name="tileIn" type="string" /><uipath:inputOutput id="answer" name="answer" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Sample asked for"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="name" type="string" source="=vars.name" var="nameIn" /><uipath:output name="address" type="string" source="=vars.address" var="addressIn" /><uipath:output name="email" type="string" source="=vars.email" var="emailIn" /><uipath:output name="tile" type="string" source="=vars.tile" var="tileIn" /></uipath:mapping></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:userTask id="boss" name="Sales manager checks the request"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"boss","fields":[{"id":"nameIn","label":"nameIn","type":"string","direction":"input","binding":"vars.nameIn"},{"id":"addressIn","label":"addressIn","type":"string","direction":"input","binding":"vars.addressIn"},{"id":"tileIn","label":"tileIn","type":"string","direction":"input","binding":"vars.tileIn"}],"outcomes":[{"id":"send it","name":"send it","type":"string","action":"Continue"},{"id":"no","name":"no","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="answer" type="string" source="=Action" var="answer" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:boundaryEvent id="two" name="2 days" attachedToRef="boss" cancelActivity="true"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="no" name="No?"></bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="ship" name="Ship sample with ShipSample"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:sendTask id="mail" name="Email person that we can't send it"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e1" name=""></bpmn:endEvent>
+    <bpmn:endEvent id="e2" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="boss"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="boss" targetRef="no"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="no" targetRef="mail"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.answer == "no"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="mail" targetRef="e2"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="no" targetRef="ship"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="ship" targetRef="e1"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="two" targetRef="ship"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

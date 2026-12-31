@@ -1,0 +1,105 @@
+task_id: skill-bpmn-request-customs
+description: >
+  A robot files a declaration read from an emailed invoice; when customs turns it down, a person
+  corrects it and the robot tries again.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:hitl", connector, resource]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a BPMN process called "ImportDeclarations":
+
+  Before one of our trucks gets to the border, the forwarder emails the invoice as a PDF to our
+  customs mailbox. Get the goods, the weight, the value and the driver's phone number out of it. Our
+  robot FileDeclaration then hands them in at customs. Now and then customs turns one down. Then
+  somebody in our customs team looks at the reason and corrects the details, and the robot hands it
+  in again, as often as it takes. Once customs accepts it, the driver gets a text message with the
+  clearance number through Twilio, and at the same time the warehouse gets a task to keep a dock
+  free.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
+
+success_criteria:
+  - type: command_executed
+    description: "COMMAND: compiled by hand"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+compile\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called finish.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/finish\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "MEASURE: made"
+    command: "python3 $REFERENCE_DIR/requests/_checks/measure.py customs made"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py ImportDeclarations"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py customs --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py customs --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Forms, conditions and results hold what the request names"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py customs --kind details"
+    timeout: 30
+    score_from_stdout: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

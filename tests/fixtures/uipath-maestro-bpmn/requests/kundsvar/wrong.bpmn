@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="Kundsvar" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:inputOutput id="draft" name="draft" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Varje timme"><bpmn:timerEventDefinition><bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/PT1H</bpmn:timeCycle></bpmn:timerEventDefinition></bpmn:startEvent>
+    <bpmn:serviceTask id="ai" name="Agent skriver svar"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartAgentJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input><uipath:output name="draft" type="string" source="=result.draft" var="draft" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:sendTask id="send" name="Skicka svar i Zendesk"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:userTask id="hu" name="Kundtjänst tittar"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"hu","fields":[],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="t" name="2 dagar"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="cl" name="Stäng ärendet i Zendesk"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="ai"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="ai" targetRef="send"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="send" targetRef="hu"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="hu" targetRef="t"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="t" targetRef="cl"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="cl" targetRef="e"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

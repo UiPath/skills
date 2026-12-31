@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="PressReleases" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:inputOutput id="title" name="title" type="string" /><uipath:inputOutput id="text" name="text" type="string" /><uipath:inputOutput id="remarks" name="remarks" type="string" /><uipath:inputOutput id="decision" name="decision" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Start"/>
+    <bpmn:userTask id="form" name="Marketing writes press release"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"form","fields":[{"id":"remarks","label":"remarks","type":"string","direction":"input","binding":"vars.remarks"},{"id":"title","label":"title","type":"string","direction":"inOut","binding":"vars.title","variable":"vars.title"},{"id":"text","label":"text","type":"string","direction":"inOut","binding":"vars.text","variable":"vars.text"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="title" type="string" source="=title" var="title" custom="true" /><uipath:output name="text" type="string" source="=text" var="text" custom="true" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:userTask id="law" name="Legal review"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"law","fields":[{"id":"title","label":"title","type":"string","direction":"input","binding":"vars.title"},{"id":"text","label":"text","type":"string","direction":"input","binding":"vars.text"},{"id":"remarks","label":"remarks","type":"string","direction":"output","variable":"vars.remarks"}],"outcomes":[{"id":"approve","name":"approve","type":"string","action":"Continue"},{"id":"reject","name":"reject","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="remarks" type="string" source="=remarks" var="remarks" custom="true" /><uipath:output name="decision" type="string" source="=Action" var="decision" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:exclusiveGateway id="ok" name=""></bpmn:exclusiveGateway>
+    <bpmn:sendTask id="post" name="Send message to Teams channel"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="form"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="form" targetRef="law"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="law" targetRef="ok"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="ok" targetRef="form"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "reject"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="ok" targetRef="post"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="post" targetRef="e"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

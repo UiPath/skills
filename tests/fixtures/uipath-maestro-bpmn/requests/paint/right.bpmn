@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="PaintBatches" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:input id="batchNumber" name="batchNumber" type="string" /><uipath:inputOutput id="batchNumberIn" name="batchNumberIn" type="string" /><uipath:input id="colour" name="colour" type="string" /><uipath:inputOutput id="colourIn" name="colourIn" type="string" /><uipath:inputOutput id="d" name="d" type="string" /><uipath:inputOutput id="tests" name="tests" type="string" /><uipath:inputOutput id="difference" name="difference" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Batch mixed"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="batchNumber" type="string" source="=vars.batchNumber" var="batchNumberIn" /><uipath:output name="colour" type="string" source="=vars.colour" var="colourIn" /></uipath:mapping></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:sendTask id="sap" name="Release batch in SAP"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:userTask id="boss" name="Plant manager decides"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"boss","fields":[{"id":"batchNumberIn","label":"batchNumberIn","type":"string","direction":"input","binding":"vars.batchNumberIn"},{"id":"colourIn","label":"colourIn","type":"string","direction":"input","binding":"vars.colourIn"},{"id":"difference","label":"difference","type":"string","direction":"input","binding":"vars.difference"}],"outcomes":[{"id":"second choice","name":"second choice","type":"string","action":"Continue"},{"id":"throw away","name":"throw away","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="d" type="string" source="=Action" var="d" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:task id="zero" name="Start counting"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="tests" type="string" source="=js:0" var="tests" /></uipath:mapping></bpmn:extensionElements></bpmn:task>
+    <bpmn:userTask id="lab" name="Lab tests the batch"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"lab","fields":[{"id":"batchNumberIn","label":"batchNumberIn","type":"string","direction":"input","binding":"vars.batchNumberIn"},{"id":"colourIn","label":"colourIn","type":"string","direction":"input","binding":"vars.colourIn"},{"id":"difference","label":"difference","type":"string","direction":"output","variable":"vars.difference"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="difference" type="string" source="=difference" var="difference" custom="true" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:boundaryEvent id="labt" name="4 hours" attachedToRef="lab" cancelActivity="false"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT4H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:sendTask id="labc" name="Message shift leader on Teams"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="labe" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="labt" targetRef="labc"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="labc" targetRef="labe"></bpmn:sequenceFlow>
+    <bpmn:task id="plus" name="Count the test"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="tests" type="string" source="=js:vars.tests + 1" var="tests" /></uipath:mapping></bpmn:extensionElements></bpmn:task>
+    <bpmn:exclusiveGateway id="ok" name="Good?"></bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="three" name="Third test?"></bpmn:exclusiveGateway>
+    <bpmn:userTask id="pig" name="Production adds pigment"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"pig","fields":[{"id":"batchNumberIn","label":"batchNumberIn","type":"string","direction":"input","binding":"vars.batchNumberIn"},{"id":"colourIn","label":"colourIn","type":"string","direction":"input","binding":"vars.colourIn"},{"id":"difference","label":"difference","type":"string","direction":"input","binding":"vars.difference"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:sequenceFlow id="f3" sourceRef="start" targetRef="zero"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="zero" targetRef="lab"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="lab" targetRef="plus"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="plus" targetRef="ok"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="ok" targetRef="sap"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.difference &lt;= 1.0</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="ok" targetRef="three"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f9" sourceRef="three" targetRef="boss"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.tests &gt;= 3</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f10" sourceRef="three" targetRef="pig"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f11" sourceRef="pig" targetRef="lab"></bpmn:sequenceFlow>
+    <bpmn:parallelGateway id="f" name=""></bpmn:parallelGateway>
+    <bpmn:serviceTask id="rob" name="Print labels with PrintLabels"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:sendTask id="sales" name="Email sales that it is ready"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:parallelGateway id="j" name=""></bpmn:parallelGateway>
+    <bpmn:sequenceFlow id="f12" sourceRef="sap" targetRef="f"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f13" sourceRef="f" targetRef="rob"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f14" sourceRef="rob" targetRef="j"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f15" sourceRef="f" targetRef="sales"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f16" sourceRef="sales" targetRef="j"></bpmn:sequenceFlow>
+    <bpmn:exclusiveGateway id="w" name="Second choice?"></bpmn:exclusiveGateway>
+    <bpmn:sendTask id="out" name="Add to Outlet list in SharePoint"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:sendTask id="waste" name="Email waste company"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:sequenceFlow id="f17" sourceRef="boss" targetRef="w"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f18" sourceRef="w" targetRef="out"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.d == "second choice"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f19" sourceRef="w" targetRef="waste"></bpmn:sequenceFlow>
+    <bpmn:exclusiveGateway id="m" name=""></bpmn:exclusiveGateway>
+    <bpmn:sendTask id="db" name="Add line to Batches"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">DataFabric.CreateEntityRecord</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f20" sourceRef="j" targetRef="m"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f21" sourceRef="m" targetRef="db"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f22" sourceRef="db" targetRef="e"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f23" sourceRef="out" targetRef="m"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f24" sourceRef="waste" targetRef="m"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

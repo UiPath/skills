@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="Kundsvar" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:inputOutput id="ticket" name="ticket" type="string" /><uipath:inputOutput id="draft" name="draft" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Nytt ärende i Zendesk"><bpmn:messageEventDefinition messageRef="Message_1" /></bpmn:startEvent>
+    <bpmn:serviceTask id="ai" name="Agent skriver förslag på svar"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartAgentJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"ticket": "=js:vars.ticket"}]]></uipath:input><uipath:output name="draft" type="string" source="=result.draft" var="draft" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:userTask id="hu" name="Kundtjänst granskar svaret"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"hu","fields":[{"id":"ticket","label":"ticket","type":"string","direction":"input","binding":"vars.ticket"},{"id":"draft","label":"draft","type":"string","direction":"inOut","binding":"vars.draft","variable":"vars.draft"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="draft" type="string" source="=draft" var="draft" custom="true" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:sendTask id="send" name="Skicka svar i Zendesk"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Intsvc.ActivityExecution" version="v1" /><uipath:input name="body" type="json"><![CDATA[{"id": "=js:vars.ticket", "text": "=js:vars.draft"}]]></uipath:input></uipath:activity></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:eventBasedGateway id="w" name=""></bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="ans" name="Kunden svarar"><bpmn:messageEventDefinition messageRef="Message_2" /></bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="t" name="3 dagar"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="cl" name="Stäng ärendet i Zendesk"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="ai"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="ai" targetRef="hu"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="hu" targetRef="send"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="send" targetRef="w"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="w" targetRef="ans"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="ans" targetRef="ai"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="w" targetRef="t"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="t" targetRef="cl"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f9" sourceRef="cl" targetRef="e"></bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmn:message id="Message_1" name="Nytt ärende i Zendesk (Intsvc.EventTrigger)" />
+<bpmn:message id="Message_2" name="Kunden svarar (Intsvc.WaitForEvent)" />
+</bpmn:definitions>

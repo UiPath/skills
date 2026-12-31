@@ -1,0 +1,109 @@
+task_id: skill-bpmn-request-paint
+description: >
+  Paint is tested up to three times, with more pigment in between, and every way it can end is
+  written down.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:hitl", connector, resource]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a BPMN process called "PaintBatches":
+
+  When a batch of paint has been mixed, our production system calls this with the batch number and
+  the colour. The lab tests a sample and fills in the colour difference. Up to 1.0 is good. Above
+  that, someone in production adds pigment and the lab tests it again. If it's still not good after
+  the third test we stop trying, and the plant manager decides if we sell it as second choice or
+  throw it away. If the lab hasn't done a test within 4 hours, the shift leader gets a message on
+  Teams, but the lab still has to do it.
+
+  A good batch is released in SAP. After that our robot PrintLabels prints the labels and, at the
+  same time, sales gets an email that it's ready. Second choice goes on our Outlet list in
+  SharePoint. If we throw it away, the waste company gets an email to pick it up. However it ends,
+  every batch gets a line in our Batches table in Data Fabric that says how it went.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
+
+success_criteria:
+  - type: command_executed
+    description: "COMMAND: compiled by hand"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+compile\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called finish.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/finish\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "MEASURE: made"
+    command: "python3 $REFERENCE_DIR/requests/_checks/measure.py paint made"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py PaintBatches"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py paint --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py paint --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Forms, conditions and results hold what the request names"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py paint --kind details"
+    timeout: 30
+    score_from_stdout: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

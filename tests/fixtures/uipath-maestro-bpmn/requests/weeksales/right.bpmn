@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="WeeklySales" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:inputOutput id="sales" name="sales" type="string" /><uipath:inputOutput id="summary" name="summary" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Every Friday at 16:00 UTC"><bpmn:timerEventDefinition><bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-01-02T16:00:00Z/P7D</bpmn:timeCycle></bpmn:timerEventDefinition></bpmn:startEvent>
+    <bpmn:serviceTask id="rob" name="Get this week's sales with SalesExport"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input><uipath:output name="sales" type="string" source="=result.sales" var="sales" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:boundaryEvent id="er" name="Robot failed" attachedToRef="rob"><bpmn:errorEventDefinition /></bpmn:boundaryEvent>
+    <bpmn:serviceTask id="ai" name="Agent writes summary"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartAgentJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"sales": "=js:vars.sales"}]]></uipath:input><uipath:output name="summary" type="string" source="=result.summary" var="summary" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:sendTask id="boss" name="Email summary to sales director"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:sendTask id="it" name="Email IT that the export failed"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e1" name=""></bpmn:endEvent>
+    <bpmn:endEvent id="e2" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="rob"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="rob" targetRef="ai"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="ai" targetRef="boss"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="boss" targetRef="e1"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="er" targetRef="it"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="it" targetRef="e2"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

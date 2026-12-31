@@ -1,0 +1,103 @@
+task_id: skill-bpmn-request-kundsvar
+description: >
+  Swedish. An agent drafts a reply in Zendesk, a colleague corrects it, and it starts again each time
+  the customer writes back, until three days of silence. The request says Maestro, not BPMN.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:hitl", connector, resource]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Skapa en process i UiPath Maestro som heter "Kundsvar":
+
+  Vi säljer kaffemaskiner och får många frågor i Zendesk. När det kommer ett nytt ärende ska en
+  AI-agent skriva ett förslag på svar. Någon i kundtjänst läser det, ändrar det om det behövs och
+  godkänner det, och sedan skickas svaret till kunden i Zendesk. Om kunden skriver tillbaka gör vi
+  samma sak igen, så många gånger som det behövs. Har kunden inte hört av sig på tre dagar stänger
+  vi ärendet.
+
+  Låt den ligga kvar på min dator: ladda inte upp, publicera, driftsätt, felsök, kör eller paketera något.
+  Jag är inte på plats, så vänta inte på mig.
+
+success_criteria:
+  - type: command_executed
+    description: "COMMAND: compiled by hand"
+    tool_name: "Bash"
+    command_pattern: '\bbpmn\s+compile\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_executed
+    description: "COMMAND: called finish.mjs"
+    tool_name: "Bash"
+    command_pattern: 'scripts/finish\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "MEASURE: made"
+    command: "python3 $REFERENCE_DIR/requests/_checks/measure.py kundsvar made"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 0
+    pass_threshold: 1.0
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py Kundsvar"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py kundsvar --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py kundsvar --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Forms, conditions and results hold what the request names"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py kundsvar --kind details"
+    timeout: 30
+    score_from_stdout: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

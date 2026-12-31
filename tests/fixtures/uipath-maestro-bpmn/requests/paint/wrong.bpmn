@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="PaintBatches" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:input id="batchNumber" name="batchNumber" type="string" /><uipath:inputOutput id="batchNumberIn" name="batchNumberIn" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Batch mixed"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="batchNumber" type="string" source="=vars.batchNumber" var="batchNumberIn" /></uipath:mapping></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:userTask id="lab" name="Lab tests the batch"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"lab","fields":[],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:boundaryEvent id="t" name="4 hours" attachedToRef="lab" cancelActivity="true"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT4H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:sendTask id="chat" name="Message shift leader on Teams"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:exclusiveGateway id="ok" name=""></bpmn:exclusiveGateway>
+    <bpmn:userTask id="pig" name="Production adds pigment"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"pig","fields":[],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:userTask id="boss" name="Plant manager decides"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"boss","fields":[],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:sendTask id="sap" name="Release batch in SAP"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:serviceTask id="rob" name="Print labels with PrintLabels"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:sendTask id="sales" name="Email sales that it is ready"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:sendTask id="out" name="Add to Outlet list in SharePoint"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:sendTask id="waste" name="Email waste company"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:endEvent id="e2" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="lab"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="lab" targetRef="ok"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="ok" targetRef="rob"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.difference &lt; 1</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="rob" targetRef="sap"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="sap" targetRef="sales"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="sales" targetRef="e"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="ok" targetRef="pig"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="pig" targetRef="boss"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f9" sourceRef="boss" targetRef="out"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f10" sourceRef="out" targetRef="waste"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f11" sourceRef="waste" targetRef="sap"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f12" sourceRef="t" targetRef="chat"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f13" sourceRef="chat" targetRef="e2"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

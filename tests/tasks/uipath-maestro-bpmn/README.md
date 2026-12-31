@@ -6,7 +6,7 @@ They grade what the user gets. A correct process passes however it was built; on
 - `smoke/` — short evals, run on every PR: model a process, keep it local when asked, ask which solution, list the element types.
 - `author/`, `authoring/`, `structural/`, `parallel/`, `nodes/`, `single_node/`, `multi_node/`, `expressions/`, `e2e/` — build a process from a user's request.
 - `patterns/` — longer requests with several shapes in one process.
-- `requests/` — 68 full requests in a user's own words, eight of them not in English. `_checks/` reads the finished process as a graph and scores the elements, what the process does and the details apart; it also counts the elements.
+- `requests/` — 76 full requests in a user's own words, nine of them not in English. `_checks/` reads the finished process as a graph and scores the elements, what the process does and the details apart; it also counts the elements.
 - `changes/` — 8 changes to three processes of 17 to 25 steps, `_processes/`: one saved by Studio Web, one with steps the skill has no word for, one the skill built. `_change_checks/` runs the changed process on paper for what was asked, compares everything else with the original, and checks the picture.
 - `hitl/` — a person decides: what they see, what they fill in, what follows each answer.
 - `connector/`, `connector_features/`, `connector_trigger/` — Integration Service steps and starts, some on the eval tenant.

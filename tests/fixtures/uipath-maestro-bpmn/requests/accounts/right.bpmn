@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="BusinessAccounts" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:input id="companyName" name="companyName" type="string" /><uipath:inputOutput id="companyNameIn" name="companyNameIn" type="string" /><uipath:input id="registrationNumber" name="registrationNumber" type="string" /><uipath:inputOutput id="registrationNumberIn" name="registrationNumberIn" type="string" /><uipath:input id="email" name="email" type="string" /><uipath:inputOutput id="emailIn" name="emailIn" type="string" /><uipath:inputOutput id="entry" name="entry" type="string" /><uipath:inputOutput id="score" name="score" type="string" /><uipath:inputOutput id="d" name="d" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Company applies"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="companyName" type="string" source="=vars.companyName" var="companyNameIn" /><uipath:output name="registrationNumber" type="string" source="=vars.registrationNumber" var="registrationNumberIn" /><uipath:output name="email" type="string" source="=vars.email" var="emailIn" /></uipath:mapping></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:parallelGateway id="f" name=""></bpmn:parallelGateway>
+    <bpmn:serviceTask id="reg" name="Look up entry with RegisterLookup"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"registrationNumberIn": "=js:vars.registrationNumberIn"}]]></uipath:input><uipath:output name="entry" type="string" source="=result.entry" var="entry" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:serviceTask id="ai" name="Agent searches the news"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartAgentJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"companyNameIn": "=js:vars.companyNameIn"}]]></uipath:input><uipath:output name="score" type="string" source="=result.score" var="score" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:sendTask id="ask" name="Email company for the passports"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:parallelGateway id="j" name=""></bpmn:parallelGateway>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="f"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="f" targetRef="reg"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="reg" targetRef="j"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="f" targetRef="ai"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="ai" targetRef="j"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="f" targetRef="ask"></bpmn:sequenceFlow>
+    <bpmn:sendTask id="rem" name="Email a reminder"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:sendTask id="cl" name="Email that the application is closed"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="ec" name="Closed"><bpmn:terminateEventDefinition /></bpmn:endEvent>
+    <bpmn:receiveTask id="got" name="Wait for the passports"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:receiveTask>
+    <bpmn:boundaryEvent id="t7" name="7 days" attachedToRef="got" cancelActivity="false"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="t21" name="21 days" attachedToRef="got" cancelActivity="true"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P21D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:endEvent id="er" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f7" sourceRef="ask" targetRef="got"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="t7" targetRef="rem"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f9" sourceRef="rem" targetRef="er"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f10" sourceRef="got" targetRef="j"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f11" sourceRef="t21" targetRef="cl"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f12" sourceRef="cl" targetRef="ec"></bpmn:sequenceFlow>
+    <bpmn:exclusiveGateway id="s" name="Score"></bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="f13" sourceRef="j" targetRef="s"></bpmn:sequenceFlow>
+    <bpmn:userTask id="comp" name="Compliance officer decides"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"comp","fields":[{"id":"companyNameIn","label":"companyNameIn","type":"string","direction":"input","binding":"vars.companyNameIn"},{"id":"entry","label":"entry","type":"string","direction":"input","binding":"vars.entry"},{"id":"score","label":"score","type":"string","direction":"input","binding":"vars.score"}],"outcomes":[{"id":"yes","name":"yes","type":"string","action":"Continue"},{"id":"no","name":"no","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="d" type="string" source="=Action" var="d" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:userTask id="am" name="Account manager decides"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"am","fields":[{"id":"companyNameIn","label":"companyNameIn","type":"string","direction":"input","binding":"vars.companyNameIn"},{"id":"entry","label":"entry","type":"string","direction":"input","binding":"vars.entry"},{"id":"score","label":"score","type":"string","direction":"input","binding":"vars.score"}],"outcomes":[{"id":"yes","name":"yes","type":"string","action":"Continue"},{"id":"no","name":"no","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="d" type="string" source="=Action" var="d" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:exclusiveGateway id="ok" name=""></bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="open" name="Open account with OpenAccount"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"companyNameIn": "=js:vars.companyNameIn"}]]></uipath:input></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:parallelGateway id="f2" name=""></bpmn:parallelGateway>
+    <bpmn:sendTask id="wel" name="Email welcome"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:userTask id="call" name="Account manager calls to say hello"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"call","fields":[{"id":"companyNameIn","label":"companyNameIn","type":"string","direction":"input","binding":"vars.companyNameIn"},{"id":"emailIn","label":"emailIn","type":"string","direction":"input","binding":"vars.emailIn"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:parallelGateway id="j2" name=""></bpmn:parallelGateway>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:sendTask id="no" name="Email that we can't open an account"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="en" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f14" sourceRef="s" targetRef="open"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.score &lt; 30</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f15" sourceRef="open" targetRef="f2"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f16" sourceRef="f2" targetRef="wel"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f17" sourceRef="wel" targetRef="j2"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f18" sourceRef="j2" targetRef="e"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f19" sourceRef="f2" targetRef="call"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f20" sourceRef="call" targetRef="j2"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f21" sourceRef="s" targetRef="comp"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.score &gt; 70</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f22" sourceRef="comp" targetRef="ok"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f23" sourceRef="ok" targetRef="open"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.d == "yes"</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f24" sourceRef="s" targetRef="am"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f25" sourceRef="am" targetRef="ok"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f26" sourceRef="ok" targetRef="no"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f27" sourceRef="no" targetRef="en"></bpmn:sequenceFlow>
+  </bpmn:process>
+  </bpmn:definitions>

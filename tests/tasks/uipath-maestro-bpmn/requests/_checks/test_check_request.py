@@ -1,7 +1,7 @@
 """Every request has a process that is right and one that is wrong; the checks tell them apart.
 
-The processes in ``tests/fixtures/uipath-maestro-bpmn/requests`` were built from pseudocode written for the request. They
-hold no diagram, because no check here looks at one.
+The processes in ``tests/fixtures/uipath-maestro-bpmn/requests`` were built from pseudocode written for the request; those
+for ``needs_9`` were written by hand. They hold no diagram, because no check here looks at one.
 """
 
 from __future__ import annotations
@@ -278,6 +278,12 @@ ANOTHER_WAY = [
     ("taller", "right-reception-reads"),
     ("euros", "right-when-it-answered"),
     ("euros", "right-when-it-holds-a-rate"),
+    ("press", "right-form-again"),
+    ("privacy", "right-deadline-beside"),
+    ("kundsvar", "right-looks-every-day"),
+    ("customs", "right-turned-down-as-error"),
+    ("accounts", "right-closed-after-the-join"),
+    ("paint", "right-three-tests-drawn"),
 ]
 
 

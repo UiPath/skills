@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="Kundsvar" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:inputOutput id="ticket" name="ticket" type="string" /><uipath:inputOutput id="days" name="days" type="string" /><uipath:inputOutput id="draft" name="draft" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Nytt ärende i Zendesk"><bpmn:messageEventDefinition messageRef="Message_1" /></bpmn:startEvent>
+    <bpmn:task id="z" name="Börja räkna"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="days" type="string" source="=js:0" var="days" /></uipath:mapping></bpmn:extensionElements></bpmn:task>
+    <bpmn:serviceTask id="ai" name="Skriv förslag"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartAgentJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"ticket": "=js:vars.ticket"}]]></uipath:input><uipath:output name="draft" type="string" source="=result.draft" var="draft" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:userTask id="hu" name="Kontrollera svar"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"hu","fields":[{"id":"draft","label":"draft","type":"string","direction":"inOut","binding":"vars.draft","variable":"vars.draft"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="draft" type="string" source="=draft" var="draft" custom="true" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:sendTask id="send" name="Skicka svar till kunden i Zendesk"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="t" name="1 dag"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="look" name="Hämta ärendet från Zendesk"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:exclusiveGateway id="new" name=""></bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="three" name=""></bpmn:exclusiveGateway>
+    <bpmn:sendTask id="cl" name="Avsluta ärendet i Zendesk"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:task id="c" name="Räkna dagen"><bpmn:extensionElements><uipath:mapping version="v1"><uipath:type value="BPMN.Variables" version="v1" /><uipath:output name="days" type="string" source="=js:vars.days + 1" var="days" /></uipath:mapping></bpmn:extensionElements></bpmn:task>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="z"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="z" targetRef="ai"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="ai" targetRef="hu"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="hu" targetRef="send"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="send" targetRef="t"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="t" targetRef="look"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="look" targetRef="new"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="new" targetRef="ai"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.isNew == true</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f9" sourceRef="new" targetRef="c"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f10" sourceRef="c" targetRef="three"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f11" sourceRef="three" targetRef="cl"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.days &gt;= 3</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f12" sourceRef="cl" targetRef="e"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f13" sourceRef="three" targetRef="t"></bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmn:message id="Message_1" name="Nytt ärende i Zendesk (Intsvc.EventTrigger)" />
+</bpmn:definitions>

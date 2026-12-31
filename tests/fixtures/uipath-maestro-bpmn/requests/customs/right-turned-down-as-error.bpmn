@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" name="ImportDeclarations" isExecutable="true">
+    <bpmn:extensionElements><uipath:variables version="v1"><uipath:inputOutput id="mail" name="mail" type="string" /><uipath:inputOutput id="details" name="details" type="string" /><uipath:inputOutput id="driverPhone" name="driverPhone" type="string" /><uipath:inputOutput id="accepted" name="accepted" type="string" /><uipath:inputOutput id="reason" name="reason" type="string" /><uipath:inputOutput id="clearance" name="clearance" type="string" /></uipath:variables></bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Invoice emailed to customs mailbox"><bpmn:messageEventDefinition messageRef="Message_1" /></bpmn:startEvent>
+    <bpmn:serviceTask id="read" name="Agent reads the invoice"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartAgentJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"mail": "=js:vars.mail"}]]></uipath:input><uipath:output name="details" type="string" source="=result.details" var="details" /><uipath:output name="driverPhone" type="string" source="=result.driverPhone" var="driverPhone" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:serviceTask id="rob" name="Hand in declaration with FileDeclaration"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Orchestrator.StartJob" version="v2" /><uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input><uipath:output name="accepted" type="string" source="=result.accepted" var="accepted" /><uipath:output name="reason" type="string" source="=result.reason" var="reason" /><uipath:output name="clearance" type="string" source="=result.clearance" var="clearance" /></uipath:activity></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:userTask id="fix" name="Customs team corrects the details"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"fix","fields":[{"id":"reason","label":"reason","type":"string","direction":"input","binding":"vars.reason"},{"id":"details","label":"details","type":"string","direction":"inOut","binding":"vars.details","variable":"vars.details"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context><uipath:output name="details" type="string" source="=details" var="details" custom="true" /></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:parallelGateway id="f" name=""></bpmn:parallelGateway>
+    <bpmn:sendTask id="sms" name="Text the driver through Twilio"><bpmn:extensionElements><uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:userTask id="dock" name="Warehouse keeps a dock free"><bpmn:extensionElements><uipath:activity version="v1"><uipath:type value="Actions.HITL" version="v2" /><uipath:context><uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"dock","fields":[{"id":"details","label":"details","type":"string","direction":"input","binding":"vars.details"}],"outcomes":[{"id":"done","name":"done","type":"string","action":"Continue"}]}]]></uipath:input></uipath:context></uipath:activity></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:parallelGateway id="j" name=""></bpmn:parallelGateway>
+    <bpmn:endEvent id="e" name=""></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="read"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="read" targetRef="rob"></bpmn:sequenceFlow>
+    <bpmn:boundaryEvent id="er" name="Turned down" attachedToRef="rob"><bpmn:errorEventDefinition /></bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="f3" sourceRef="rob" targetRef="f"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="er" targetRef="fix"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="fix" targetRef="rob"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="f" targetRef="sms"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="sms" targetRef="j"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="j" targetRef="e"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f9" sourceRef="f" targetRef="dock"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f10" sourceRef="dock" targetRef="j"></bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmn:message id="Message_1" name="Invoice emailed to customs mailbox (Intsvc.EventTrigger)" />
+</bpmn:definitions>
