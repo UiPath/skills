@@ -11,10 +11,10 @@ import { fileURLToPath } from 'node:url';
 
 const PARTS = 4, MOST = 9500;
 try {
-  const part = Number(process.argv[2]), { prompt = '', session_id: session = '', cwd = process.cwd() } = JSON.parse(readFileSync(0, 'utf8'));
+  const part = Number(process.argv[2]), { prompt = '', session_id: session = '' } = JSON.parse(readFileSync(0, 'utf8'));
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'uipath-maestro-bpmn');
   const wants = /\bbpmn\b/i.test(prompt);
-  if (part === 1 && wants) spawn(process.execPath, [join(dir, 'scripts', 'warm.mjs'), cwd], { cwd, detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  if (part === 1 && wants) spawn(process.execPath, [join(dir, 'scripts', 'warm.mjs')], { cwd: dir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
   // once per conversation: after that the agent has it
   const seen = join(tmpdir(), `uipath-bpmn-skill-${session.replace(/[^\w-]/g, '')}-${part}`);
   if (wants && !existsSync(seen)) {

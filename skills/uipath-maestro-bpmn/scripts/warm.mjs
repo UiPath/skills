@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 // Opens the `uip` process of serve.mjs while the agent still writes, and does one small build in it, so the first real one
-// finds everything loaded. Started by hooks/bpmn-skill.mjs. Usage: warm.mjs <folder>. Ends after 3 minutes without use.
+// finds everything loaded. Started by hooks/bpmn-skill.mjs. Ends after 3 minutes without use.
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { address, BUILDS, CHECKS, serve } from './serve.mjs';
+import { address, BUILDS, CHECKS, home, serve } from './serve.mjs';
 import { ENV, uipCommand } from './uip.mjs';
 
-const cwd = process.argv[2], at = address(cwd), IDLE = 180_000;
+const cwd = home(), at = address(), IDLE = 180_000;
 if (await new Promise((r) => { const c = connect(at); c.on('connect', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) process.exit(0);
 if (process.platform !== 'win32') rmSync(at, { force: true });
-const uip = serve(uipCommand(), ENV, cwd), checker = serve(uipCommand(), ENV, cwd), temp = mkdtempSync(join(tmpdir(), 'bpmn-warm-'));
+const uip = serve(uipCommand(), ENV, cwd), checker = serve(uipCommand(), ENV, cwd), temp = mkdtempSync(join(cwd, 'build-'));
 const stop = () => { uip.child.kill(); checker.child.kill(); rmSync(temp, { recursive: true, force: true }); if (process.platform !== 'win32') rmSync(at, { force: true }); process.exit(0); };
 let last = setTimeout(stop, IDLE);
 uip.child.on('close', stop); checker.child.on('close', stop); process.on('SIGTERM', stop);

@@ -1,23 +1,27 @@
 // One open `uip` process that does the build steps, since starting uip takes longer than a step. model.mjs opens its own,
 // or uses the one warm.mjs opened when the request came in.
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 // The steps it does; everything else gets a process of its own. Creating the project runs beside it, so a run that is cut
 // short has one to carry on from.
 export const BUILDS = /^maestro bpmn (compile|format|validate|refresh|check)\b/;
 // `check` needs only the source, so it runs beside the others, in a process of its own.
 export const CHECKS = /^maestro bpmn check\b/;
-// Where the warm one listens, per user and folder: compile reads the SDK and the recorded connections of the folder it is in.
-export function address(cwd) {
-  const id = createHash('sha256').update(resolve(cwd)).digest('hex').slice(0, 16);
-  if (process.platform === 'win32') return `\\\\.\\pipe\\uipath-maestro-bpmn-${id}`;
-  const dir = join(homedir(), '.cache', 'uipath-maestro-bpmn');
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  return join(dir, `${id}.sock`);
+// The warm one runs in an empty folder of its own, since it starts before the user has allowed anything: nothing in their
+// folder is read or run by it. It listens there, for this user only.
+const HOME = join(homedir(), '.cache', 'uipath-maestro-bpmn', 'warm');
+export function home() { mkdirSync(HOME, { recursive: true, mode: 0o700 }); return HOME; }
+export const address = () => (process.platform === 'win32' ? `\\\\.\\pipe\\uipath-maestro-bpmn-${createHash('sha256').update(HOME).digest('hex').slice(0, 16)}` : join(home(), 'warm.sock'));
+// A folder with its own SDK, or with connections recorded for it, needs a uip process that runs in it.
+export function plain(cwd) {
+  for (let d = resolve(cwd); ; d = dirname(d)) {
+    if (existsSync(join(d, 'node_modules', '@uipath')) || existsSync(join(d, '.flow-sdk'))) return false;
+    if (d === dirname(d)) return true;
+  }
 }
 // Lines of JSON, one answer per id, over whatever carries them.
 export function lines(from, to) {

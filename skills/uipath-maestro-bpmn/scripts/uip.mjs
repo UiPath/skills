@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { delimiter, isAbsolute, join, resolve } from 'node:path';
-import { address, BUILDS, CHECKS, lines, serve } from './serve.mjs';
+import { address, BUILDS, CHECKS, lines, plain, serve } from './serve.mjs';
 
 export const now = () => performance.now();
 export function fail(stage, error, extra = {}) { console.log(JSON.stringify({ ok: false, stage, error, ...extra }, null, 1)); process.exit(1); }
@@ -59,7 +59,8 @@ export function runner(profile) {
   let open = null;
   const start = (cwd) => {
     const own = () => { const s = serve(UIP, ENV, cwd); live.add(s.child); return { ...s, call: (args) => (CHECKS.test(args.join(' ')) ? null : s.call(args)) }; };
-    const warm = connect(address(cwd)), line = lines(warm, warm);
+    if (!plain(cwd)) { const s = own(); return { cwd, call: (args) => s.call(args) }; }
+    const warm = connect(address()), line = lines(warm, warm);
     let pending = 0, s = new Promise((r) => { warm.on('error', () => r(own())); warm.on('connect', () => { warm.unref(); r({ over: line.over, call: async (args) => { if (!pending++) warm.ref(); const a = await line.ask('run', { args }); if (!--pending) warm.unref(); return a; } }); }); });
     return { cwd, call: async (args) => { let u = await s; if (u.over()) u = await (s = Promise.resolve(own())); return u.call(args); } };
   };
