@@ -78,6 +78,27 @@ def test_an_existing_destination_is_not_overwritten(tmp_path):
     assert (dst / ".auth").read_text(encoding="utf-8") == "UIPATH_ACCESS_TOKEN=other\n"
 
 
+def test_an_existing_home_without_a_login_is_seeded(tmp_path):
+    # The image build runs uip as root, so /root/.uipath holds a cache but no login.
+    src, dst = _host(tmp_path), tmp_path / "container" / ".uipath"
+    (dst / "cache").mkdir(parents=True)
+    (dst / "cache" / "library").write_text("kept", encoding="utf-8")
+    dst.chmod(0o755)
+    assert _run(src, dst).returncode == 0
+    assert (dst / ".auth").read_text(encoding="utf-8") == LOGIN
+    assert (dst / "cache" / "library").read_text(encoding="utf-8") == "kept"
+    assert _mode(dst) == 0o700 and _mode(dst / ".auth") & 0o077 == 0
+
+
+def test_a_linked_destination_is_refused(tmp_path):
+    # Following the link would put the login in a directory this container may not own.
+    src, shared, dst = _host(tmp_path), tmp_path / "shared", tmp_path / "home.uipath"
+    shared.mkdir()
+    dst.symlink_to(shared, target_is_directory=True)
+    assert _run(src, dst).returncode == 1
+    assert not any(shared.iterdir())
+
+
 def test_the_script_is_executable_in_git():
     # The image installs it with COPY --chmod=0755; the bit here keeps a local run working too.
     assert os.access(SCRIPT, os.X_OK)

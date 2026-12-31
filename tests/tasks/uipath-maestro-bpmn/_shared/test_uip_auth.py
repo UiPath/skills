@@ -80,9 +80,9 @@ def test_setup_copy_is_identical():
     assert (shared / "uip_auth.py").read_bytes() == (shared.parent / "_setup" / "uip_auth.py").read_bytes()
 
 
-def test_home_login_is_never_picked_up():
-    mounts = {"/.uipath-host/.auth", "/.uipath/.auth"}
-    assert not any(".uipath" in c and c not in mounts for c in uip_auth._FILE_CANDIDATES)
+def test_only_the_run_mounts_are_read_host_login_first():
+    """The host refresher keeps /.uipath-host current; a developer's own home login is never read."""
+    assert uip_auth._FILE_CANDIDATES[1:] == ("/.uipath-host/.auth", "/.uipath/.auth")
 
 
 def test_incomplete_login_is_rejected_not_half_enabled(tmp_path):

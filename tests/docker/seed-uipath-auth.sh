@@ -79,14 +79,16 @@ if [ ! -f "$src/.auth" ]; then
   echo "seed-uipath-auth: no login at $src/.auth (is ~/.uipath mounted there?)" >&2
   exit 1
 fi
-if [ -e "$dst" ]; then
-  echo "seed-uipath-auth: $dst already exists; refusing to overwrite it" >&2
+# DST can exist without a login: the image build leaves uip's cache in /root/.uipath.
+if [ -L "$dst" ] || [ -e "$dst/.auth" ] || [ -L "$dst/.auth" ]; then
+  echo "seed-uipath-auth: $dst is a link or already holds a login; refusing to overwrite it" >&2
   exit 1
 fi
 
 # Owner-only, like the CLI's own credentials file and directory.
 umask 077
 mkdir -p "$dst"
+chmod 700 "$dst"
 cp -R "$src/." "$dst/"
 grep -v '^UIPATH_REFRESH_TOKEN=' "$src/.auth" > "$dst/.auth" || true
 

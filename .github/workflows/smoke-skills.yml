@@ -495,8 +495,7 @@ jobs:
           # guardrail task discover an unusable auth context independently.
           # Same mount, capabilities, HOME and seeding as a task container:
           # coder-eval forwards the runner's HOME, and the seed copies the login
-          # into $HOME/.uipath. The image's own HOME (/root) already holds a
-          # .uipath from the image build, which the seed refuses to overwrite.
+          # into $HOME/.uipath.
           docker run --rm \
             --cap-drop DAC_OVERRIDE --cap-drop DAC_READ_SEARCH \
             -e HOME \
