@@ -379,8 +379,8 @@ jobs:
             --build-arg CODER_EVAL_IMAGE="ghcr.io/uipath/coder-eval-agent:${CE_IMAGE_TAG}" \
             --secret id=npm_auth_token,env=NPM_AUTH_TOKEN \
             --build-arg CLI_VERSION="${{ inputs.cli_version }}" \
-            --build-arg FLOW_SDK_VERSION="${{ vars.FLOW_SDK_VERSION || 'latest' }}" \
-            --build-arg CONNECTORS_LIBRARY_VERSION="${{ vars.CONNECTORS_LIBRARY_VERSION || 'latest' }}" \
+            --build-arg FLOW_SDK_VERSION="6.142.0" \
+            --build-arg CONNECTORS_LIBRARY_VERSION="2026.09.9" \
             ${pkg_name_arg[@]+"${pkg_name_arg[@]}"} \
             -t skills-image:latest \
             -f tests/docker/Dockerfile \

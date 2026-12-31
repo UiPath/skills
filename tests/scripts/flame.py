@@ -89,7 +89,7 @@ def main() -> list[str]:
 
             if not all(safe(x) for _, x in rows):
                 raise ValueError
-            if r["task_id"].startswith("skill-bpmn-request-"):
+            if "# outlines" in pathlib.Path(sys.argv[2]).read_text(encoding="utf-8") and r["task_id"].startswith("skill-bpmn-request-"):
                 out += outline(r, turn)
             number = lambda v: v if type(v) in (int, float) else None
             out.append("FLAME " + json.dumps({"arm": r["variant_id"], "task": r["task_id"], "status": r.get("final_status") if r.get("final_status") in STATUS else "OTHER", "score": number(r.get("weighted_score")), "zero": round(zero), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))

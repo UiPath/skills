@@ -1,0 +1,39 @@
+# How two versions of the BPMN skill are compared
+
+TEST ONLY, not for main. Written before the first run of comparison 1.
+
+## Test set 1
+
+- 53 requests: `test-set-1.txt`. Requests and checks: `tests/tasks/uipath-maestro-bpmn/requests/`, as they are at the commit each run checks out.
+- 6 tries per request and version: 318 processes per version.
+- Plain words: the prompt is the request, and the agent finds the skill itself.
+- Frozen: Claude Opus 5.5 at Claude Code's own default effort, Claude Code 2.1.358, coder-eval 0.12.20, `uip` 1.210.0-dev.11076, builder SDK 6.142.0, connectors library 2026.09.9.
+- Both versions run in the same jobs, one try at a time.
+
+A change to the set gets a new number and a written reason, is made between comparisons, and both versions are scored again.
+
+## What is measured
+
+- **Right:** the finished process meets every need the checks list for the request (`SUCCESS`).
+- **Time to the model:** from the request to the first process that is built and saved, which is when the user gets the link or the file. Seconds on GitHub, minus 1.75 s for starting the harness, with the build counted as 1.9 s, its time on an ordinary machine. A try with no model counts as the slowest.
+- Shown beside it, not part of the rule: the plain GitHub seconds, and the time to the last build, since the agent often completes the model once more.
+
+## The rule
+
+The candidate passes when both hold:
+
+1. **Speed:** the median time to the model, and its one-sided 95% upper bound, are under 10 s.
+2. **Accuracy:** the one-sided 95% lower bound of (share right, candidate minus version 74) is above -5 points.
+
+Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with all its tries of both versions (`compare.py`).
+
+## Fairness
+
+- The set is run once per candidate. Nobody changes the skill because of a miss in it. Tuning happens on 23 other requests.
+- A try that dies for a technical reason (`ERROR`, `BUILD_FAILED`, a job that dies) is repeated for both versions, and both new tries replace the old ones. `TIMEOUT` and running out of turns count as wrong.
+- A check that turns out wrong is fixed for both versions, both are rescored, and the report says so.
+- These requests helped to improve versions up to 74, so they aren't unseen. Before shipping, the final version runs once on new requests.
+
+## Comparisons
+
+1. Version 74 (`5b53bdc4`) against the latest version in the pull request (`20a3aa91`: low effort, check beside the compile, one sentence about a person's changes).
