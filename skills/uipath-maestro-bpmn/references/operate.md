@@ -1,10 +1,12 @@
 # Operate — package, ship, run and manage a BPMN process
 
+<!--skill-flavor:operate-scope:start-->
 Everything past `validate` that prepares a project for the cloud or touches the
 cloud: package metadata, `.nupkg` packaging, Studio Web upload, Orchestrator
 publish, debug and deployed runs, job and instance inspection, and instance
 lifecycle. These actions may contact UiPath services and external systems, and
 all but the reads need `uip login`.
+<!--skill-flavor:operate-scope:end-->
 
 > **Ask before every cloud-side mutation.** Upload, publish, deploy, debug,
 > process run, pause, resume, cancel, retry, migrate and cursor movement each
@@ -15,10 +17,13 @@ all but the reads need `uip login`.
 > **Where you came from.** The process is modelled and connected ([SKILL.md](../SKILL.md)); its source is `<Name>.bpmn.ts`.
 > A failed or stuck run is investigated in [diagnose.md](diagnose.md), and the fix goes into the source, never the `.bpmn`.
 
+<!--skill-flavor:upload-consent:start-->
 Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-upload) says: a solution made for this process, because modelling it includes the upload that shows it, and a project in an existing solution the user picked from a question that said the upload overwrites its cloud copy.
+<!--skill-flavor:upload-consent:end-->
 
 ## Pre-flight, before any cloud action
 
+<!--skill-flavor:preflight-target:start-->
 1. Confirm the target: package only, Studio Web upload, Orchestrator publish,
    or Orchestrator deployment. **"Publish" means Orchestrator**: pack the
    solution and publish the package to a feed
@@ -26,6 +31,7 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
    only when asked. Upload to Studio Web only when the user says upload or sync,
    or names Studio Web as the destination ("publish it to Studio Web"); never
    report an upload as publishing.
+<!--skill-flavor:preflight-target:end-->
 2. Confirm the `.bpmn` passes `uip maestro bpmn validate` (no `MISSING_DI_SHAPE` or `MISSING_DI_EDGE`),
    and that every connector node has been through the
    CLI's Integration Service enrichment — a step whose enrichment is unresolved
@@ -54,6 +60,7 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
    (which writes no binding) for `{ name, folder }`
    ([Connectors and bindings](bpmn-runtime.md#connectors-and-bindings)), and
    rebuild rather than writing the entry by hand.
+<!--skill-flavor:preflight-host:start-->
 4. Refresh the solution's declared resources when the project sits in the
    solution `bpmn init` scaffolded (it does unless `--skip-solution-registration`
    was passed), so generated resource files and debug metadata are current.
@@ -69,6 +76,7 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
    ```bash
    uip login status --output json
    ```
+<!--skill-flavor:preflight-host:end-->
 
 6. Check the generated files for public-safety before committing or sharing:
    no tenant URLs, folder keys, connection ids, user data, payloads or local paths.
@@ -77,6 +85,7 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 `process list`, `get` and `run` require `--folder-key`, and every
 `instance` subcommand and `incident get` take `--folder-key` or `-f`.
 
+<!--skill-flavor:ship:start-->
 ## Package
 
 ```bash
@@ -169,9 +178,11 @@ the four generated files before changing anything:
 
 [diagnose.md](diagnose.md) is for a process that has run; a pack or upload
 failure is fixed here.
+<!--skill-flavor:ship:end-->
 
 ## Debug — a controlled Studio Web run
 
+<!--skill-flavor:debug-run:start-->
 ```bash
 uip maestro bpmn debug <project-path> --output json
 uip maestro bpmn debug <project-path> --inputs @inputs.json --output json
@@ -198,9 +209,11 @@ uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 
 `debug-instances` needs `uip` 1.206 or later; on older versions the group is
 `debug-instance`.
+<!--skill-flavor:debug-run:end-->
 
 A debug run of a process that an app event starts does not wait for one. It takes a recent event that matches, and with none it faults with `102003` ("No Message events found"): make the event happen first, such as by sending the email, then debug.
 
+<!--skill-flavor:offline-checks:start-->
 Never use `debug` as validation. `check`, `validate` and the local engine
 (`flow-debug`, which runs the compiled `.bpmn` on this machine with every
 service mocked) are the offline checks; `debug` executes against real services.
@@ -208,6 +221,7 @@ service mocked) are the offline checks; `debug` executes against real services.
 iterator reads (it shows `loopCounter` 0-based and binds `itemVar` to the bare item), end-event
 output mapping (it reports a mapped output as undefined), and plain `=` expressions (it runs them
 as JavaScript).
+<!--skill-flavor:offline-checks:end-->
 
 ### Debug with mock data
 
@@ -240,7 +254,9 @@ To set mocks up:
 2. Add an enabled mock for each step that calls something outside the process: connectors and HTTP, agents, RPA and API workflows, called processes, and human tasks. A human task's mock names the outcome its output reads, for example `{"decision": "Approve"}` for an output `decision` that reads `=Action`. Script and variable tasks run locally and need none.
 3. Keep every other canvas and element entry as it is, and confirm the file parses as JSON.
 
+<!--skill-flavor:debug-mocks:start-->
 `uip maestro bpmn debug` from this CLI sends no mocks: it calls the real services even when `mocks.json` exists. Mocks apply only when the user starts Debug in the Studio Web designer, so say that in the reply.
+<!--skill-flavor:debug-mocks:end-->
 
 ## Run a deployed process
 
@@ -302,15 +318,19 @@ uip maestro bpmn instance goto <INSTANCE_ID> '[{"sourceElementId":"A","targetEle
 | `goto` | the user names the source and target element ids to move the cursor between |
 
 After every lifecycle command, fetch the instance again and report its status.
+<!--skill-flavor:fix-and-ship:start-->
 When the action reveals a modeling or binding problem, the fix is in the
 `.bpmn.ts`: check, compile and validate it again ([Building by hand](by-hand-guide.md)), then ship again.
+<!--skill-flavor:fix-and-ship:end-->
 
 ## Anti-patterns
 
 - **Never debug or run without the user's explicit consent for that run.**
 - **Never reuse a previous run's inputs silently.** Confirm the input set for each run, and redact secrets from the summary.
 - **Never fake mock data in the process**, for example with a `useMockData` input and mock branches: that logic ships with the process. Never answer a request for debug mock data with eval simulations, which apply only to `eval run`, or with JSON for the user to paste. [Mocks go in `mocks.json`](#debug-with-mock-data).
+<!--skill-flavor:publish-default:start-->
 - **Never upload to Studio Web because the user said "publish".** Publish packs the solution and puts the package in a feed; it does not deploy into a folder unless asked.
+<!--skill-flavor:publish-default:end-->
 - **Never upload an executable process with unresolved Integration Service enrichment.**
 - **Never fix a packaging error by editing the generated JSON.** Fix the source, build it again, `refresh`.
 - **Never treat package generation as authoring** — the four files are derived from the compiled BPMN.

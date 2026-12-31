@@ -24,6 +24,7 @@ An image, a diagram or an approved design document is copied exactly: every item
 
 ## Change an existing process
 
+<!--skill-flavor:change-existing:start-->
 ```bash
 uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested
 # edit <Name>.bpmn.ts
@@ -35,9 +36,11 @@ uip maestro bpmn validate <Project>/<Name>.bpmn --output json
 ```
 
 `merge` keeps everything you didn't touch, layout included. `check --baseline` counts only errors your edit caused: fix those, and leave the `(pre-existing, not counted)` ones unless asked. Keep no other `.bpmn` in the workspace. Details: [Brownfield](bpmn-runtime.md#brownfield-editing).
+<!--skill-flavor:change-existing:end-->
 
 ## Check and compile
 
+<!--skill-flavor:check-and-compile:start-->
 A new process the script made, after a change by hand:
 
 ```bash
@@ -64,6 +67,7 @@ uip maestro bpmn validate <Project>/<Name>.bpmn --output json
 - When the user names the `.bpmn` path, pass its folder: `--path <FOLDER>`. `init` refuses a folder that already holds a project; ask before `--force`, which overwrites it.
 - Keep `<Name>.bpmn.ts` at the workspace root, with no `package.json` beside it, and exactly one `<Name>.bpmn`, in the project.
 - It needs `@uipath/maestro-builder-sdk` 6.136.0 or later, installed globally: `npm ls -g @uipath/maestro-builder-sdk`.
+<!--skill-flavor:check-and-compile:end-->
 
 `refresh` is part of every build: skipping it leaves `entry-points.json` naming a start event that is gone, and `validate` fails. For connector steps, run `check` and `compile` in the folder where `prepare` ran ([Connectors §3](connectors.md#3-the-loop-author--check--prepare--check--compile)).
 
@@ -96,11 +100,13 @@ In `check --graph`, `<fork>_join` may have no more `Incoming` than the fork has 
 
 ## API index
 
+<!--skill-flavor:api-index-location:start-->
 Indexed in the INSTALLED PACKAGE, not here; `.d.ts` spans vary by build.
 
 If `node_modules/@uipath/maestro-builder-sdk/dist/bpmn-api.md` exists, search the needed field, method, or shape (`outputVar`, `humanTask`, `HttpOpts`) and read only its row. Do not read `dist/**/*.d.ts` with that package; `check --source` reports wrong option names/types with line numbers. Use `dist/api-index.md` by exported symbol (`BpmnBuilder`) only when long-form `@remarks` or `@example` is needed.
 
 Without `bpmn-api.md`, use `dist/api-members.md` by field/method and `dist/api-index.md` by exported symbol; match one name and read its complete declaration and doc comment, not either file end to end.
+<!--skill-flavor:api-index-location:end-->
 
 ## Builder methods
 

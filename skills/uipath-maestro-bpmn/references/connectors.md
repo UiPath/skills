@@ -29,10 +29,14 @@ Each hit carries what the call needs:
 ```
 
 The **action** is the final `nodeType` segment (`create-issue`), not the label or REST path.
+<!--skill-flavor:field-reference:start-->
 `markdownPath` is the field reference; read it instead of guessing input names.
+<!--skill-flavor:field-reference:end-->
 
 `"total": 0` is a real miss: the step is either `http()` or a connector the searched catalog does not carry (§4). Connector-mode `http()` calls the vendor method relative to the connection base URL, such as Slack `/emoji.list` for custom emoji; not an Integration Service resource name or `Path` from `uip is resources list`/`describe` (those belong to `.connector()` and `.activity()`), and not an `admin.*` method (Enterprise Grid org admin, such as `admin.emoji.list`) unless the request is org administration. See [HTTP and Orchestrator work](bpmn-runtime.md#http-and-orchestrator-work).
+<!--skill-flavor:library-pull:start-->
 Without a pulled library, search uses the tenant catalog through `uip` (`"source": "tenant"`) and omits `markdownPath`; run `uip maestro registry describe <nodeType>` to fetch the page. On failure, fix `uip`'s stated reason: log in again for a session problem or run the named upgrade for an old SDK.
+<!--skill-flavor:library-pull:end-->
 
 ## 2. Write the node
 
@@ -121,7 +125,9 @@ Bind `http()` only when `uip is connections base-url <CONNECTION_ID> --output js
 
 `prepare` refuses non-Enabled connections; `check`, `compile`, and `refresh` do not. `validate` reports `MISSING_BINDING`; `debug` faults `[102002] Integration Services operation failed`. Never bind one; ask the user to re-authenticate. `prepare` JSON `Message` retains only the last explanation line; read stderr for the full refusal. Report Name and Folder from the `connections list` row whose `Id` equals `prepare` `Data.ConnectionId`; `Owner` is a user id. `uip maestro bpmn validate` checks tenant bindings; outside Studio Web pass the same `--profile` as `prepare`, or a correct binding reports `MISSING_BINDING`.
 
+<!--skill-flavor:prepare-live:start-->
 **`prepare` is a live call.** It reads through a real connection, so it needs `uip login` and a connection on the tenant. Run it when `check` asks for it, not speculatively.
+<!--skill-flavor:prepare-live:end-->
 
 Fix these source errors and rerun `check`; `prepare` does not:
 
@@ -199,7 +205,9 @@ Each picker takes `{ name, folder }` as on an [entity trigger](#6-connector-even
 - `object` names what a generic event watches (`record-created` and related Data Fabric, Salesforce, ServiceNow, Jira events). It is required: omission emits `objectName: ""`, which validates and watches nothing; `check` reports `EVENT_GENERIC_NO_OBJECT`; curated events reject it with `EVENT_OBJECT_NOT_GENERIC`.
 - Data Fabric entity triggers `record-created`/`record-updated` (object `EntityTriggers_V3`; when `check` refuses one with `EVENT_UNKNOWN` listing `record-created-preview-`, the SDK predates plain event names: write that `-preview-` spelling) take the entity as plain fields in `parameters`: `{ entityScope: 'tenant', tenantEntityName: 'Invoices' }` or `{ entityScope: 'folder', folderEntityName: { name, folder: '<FOLDER_PATH>' } }`. `folderEntityName` is a solution-resource picker ([§2](#2-write-the-node)); it compiles to the picker Studio Web saves, so `refresh` declares the entity and a deploy re-points it. Never write `folderEntityName_folderKey` beside it (`RESOURCE_PICKER_COMPANION`), nor the other scope's field (`EVENT_PARAMETER_CLEARED`). Never `filter: { entityScope, … }`: the filter is matched against the event payload, which has no `entityScope`, so the trigger never fires.
   The resource form needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older SDK compiles it without an error but writes the object itself, with no picker and no binding pair. Below 6.127.0, write the folder entity as `entity: { name, folder: '<FOLDER_PATH>' }` (6.123.0 or later); from 6.127.0 there is no `entity` option (`BPMN_UNKNOWN_OPTION`): write `parameters`. Tenant fields in `parameters` work on both. `RESOURCE_PICKER_KIND_UNKNOWN` prints the `prepare` to re-run for an event prepared before its picker was recorded.
+<!--skill-flavor:sdk-event-entity:start-->
   From the directory you run `uip` in (the workspace root), print the copy `uip` resolves and its version: `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`. On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`). Below 6.127.0, upgrade that copy: when a `package.json` sits beside the `node_modules` holding it (possibly in a parent directory), upgrade it there; otherwise tell the user the path, and never create a `package.json`. A global copy: upgrade it. Then run `check` again. When you cannot upgrade: on 6.123.0 to 6.126.x use the `entity` form; below 6.123.0 tell the user this SDK cannot write a folder entity's picker. Never fall back to the literal `filter`.
+<!--skill-flavor:sdk-event-entity:end-->
   `check` reports `RESOURCE_UNRESOLVED` and prints the `uip maestro registry prepare --entity <ENTITY_NAME> --folder-path <FOLDER_PATH>` that records the keys, as for `.dataService()`, and warns `EVENT_RULES_UNPREPARED` with the `uip maestro registry prepare uipath-uipath-dataservice --action <EVENT>` to re-run when the event's rules are missing; the trigger and a task on that entity share one binding pair. Run `uip maestro bpmn refresh` after `compile`.
 
 ```bash
@@ -226,6 +234,8 @@ Leave `README.md` beside the source naming each CLI-owned blocker exactly, what 
 | dynamic schemas | Connection-specific input/output schemas, custom fields, objects, and lookup ids. | Same `prepare`, with `--resolve` / `--object`, writes `./.flow-sdk/connectors-local/`. |
 | connector operation metadata (bare `.task()` only) | `objectName`, `method`, path, and generated outputs (`<id>_response`, `<id>_Error`). | `prepare`, then replace `.task()` with its printed `.connector()` call. |
 | `bindings_v2.json` | Packaged binding resources. | `uip maestro bpmn refresh <project>` after `compile`, once the connection binding resolves. |
+<!--skill-flavor:package-metadata-row:start-->
 | package metadata | `entry-points.json`, `operate.json`, `package-descriptor.json` | the same `refresh`; for the solution, its resource refresh (the `uipath-solution` skill) |
+<!--skill-flavor:package-metadata-row:end-->
 
 Name blockers exactly as written, not "the connection" or "the schema"; name the artifact and resolution step. Name no private value: no connection id, folder key, tenant URL, resource key, or schema copied from a tenant.

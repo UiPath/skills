@@ -20,7 +20,9 @@ From a deployed job key, run and parse the instance id, folder, process key, and
 uip maestro bpmn job status <JOB_KEY> --folder-key <FOLDER_KEY> --output json
 ```
 
+<!--skill-flavor:debug-handle:start-->
 For a **debug** run, use the `instanceId` returned by the debug command as the handle and read it with `debug-instances` (see [Debug runs](#debug-runs); [uip version note](operate.md#debug--a-controlled-studio-web-run)); keep deployed-instance and debug-session reads separate.
+<!--skill-flavor:debug-handle:end-->
 
 ## Step 2 — read incidents
 
@@ -86,11 +88,13 @@ uip maestro bpmn job traces <JOB_KEY> --output json
 
 A debug instance is ephemeral. Read it immediately in the same session; the debug command's output lists element status, never variable values.
 
+<!--skill-flavor:debug-reads:start-->
 ```bash
 uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 uip maestro bpmn debug-instances variables <INSTANCE_ID> --output json
 uip maestro bpmn debug-instances variables-all <INSTANCE_ID> --output json
 ```
+<!--skill-flavor:debug-reads:end-->
 
 ## The diagnosis
 
@@ -146,10 +150,12 @@ uip maestro bpmn incident summary --output json
 uip maestro bpmn processes incidents <PROCESS_DEFINITION_KEY> --folder-key <FOLDER_KEY> --output json
 ```
 
+<!--skill-flavor:debug-reference:start-->
 ```bash
 uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 uip maestro bpmn debug-instances variables <INSTANCE_ID> --output json
 uip maestro bpmn debug-instances variables-all <INSTANCE_ID> --output json
 ```
+<!--skill-flavor:debug-reference:end-->
 
 Lifecycle commands are deliberately absent; they are in [operate.md](operate.md), for after diagnosis and the user's decision.
