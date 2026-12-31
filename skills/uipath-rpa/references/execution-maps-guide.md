@@ -1,12 +1,18 @@
 # Execution Maps — what every turn-budgeted build journey shares
 
-Read once per build, then the task's journey in [execution-journeys-catalog.md](execution-journeys-catalog.md) (greenfield or brownfield XAML, greenfield or brownfield coded, UIA capture + build). Happy path, including the final report: **greenfield ≤5 turns, brownfield ≤5**; one repair cycle adds ≤2. Each T-row is one assistant message: all tool calls in one message cost one turn; one call per message costs N.
+Read once per build, then only the task's journey in [execution-journeys-catalog.md](execution-journeys-catalog.md): Grep `^## Journey` on it with line numbers and Read from that journey's heading with `limit` ending before the next (greenfield or brownfield XAML, greenfield or brownfield coded, UIA capture + build), plus the Greenfield XAML journey when yours refers to its rows. Happy path, including the final report: **greenfield ≤5 turns, brownfield ≤5**; one repair cycle adds ≤2. Each T-row is one assistant message: all tool calls in one message cost one turn; one call per message costs N.
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
 > **Tool vocabulary.** `Edit` = in-place replacement, `Write` = full-file write, `Read`/`Glob`/`Grep` = read/search, `Bash` = shell. Map these Claude Code names to the harness equivalents. If parallel calls are unavailable, preserve each grouping as consecutive calls; CLI chains still collapse round-trips.
 
 If a harness rejects a batch for permissions, treat it as an approval gate, not a CLI failure; do not split it to evade approval. For Claude Code Bash calls, offer `/uipath:install-permissions` to install the curated allowlist with user approval; use the harness permission mechanism otherwise.
+
+**Host warm-up.** The first heavy call (`validate`, `build`, `run`, `get-default-xaml`, `analyzer-rules list`) pays a host start of about 22 s. When the first turn has no `uip rpa` call and more than one heavy call follows, start `uip rpa activities find --query log --output json > /dev/null 2>&1 &` in it. In Windows PowerShell `&` does not background: use `Start-Process powershell.exe -ArgumentList ...` (not `pwsh`), never `Start-Process -FilePath "uip"` or a `.ps1`, which opens in Notepad.
+
+## Plans
+
+When `docs/plans/*.md` is referenced or found, read its header before work, at each checkpoint and before reporting, and never ask about what it settles. Under `Execution autonomy: autonomous`, continue until every box is `[x]` or a plan Stop condition occurs; cost, call count, pauses and complexity are not Stop conditions. Under `interactive`, or with no plan, ask the user before a decision the request and the skill's rules leave open: the project structure, the approach or package to use, and a run or change with effects outside the project.
 
 ## Source precedence — every activity you author
 

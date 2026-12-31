@@ -402,12 +402,12 @@ jobs:
       # Pull the pinned agent image from GHCR (never built from source); the
       # skills smoke image extends it below, and its frozen deps constrain the
       # host install. Needs read:packages only —
-      # GH_PACKAGES_TOKEN, never the repo-write PAT: this workflow is
+      # GH_PACKAGES_TOKEN, never a repo-write credential: this workflow is
       # `pull_request`-triggered, so anyone who can push a branch to this
       # public repo can read the secret it is handed.
       - name: Pull pinned coder-eval-agent image
         run: |
-          echo "${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${{ secrets.GH_PACKAGES_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull ghcr.io/uipath/coder-eval-agent:${{ steps.ceref.outputs.version }}
 
       # Host coder-eval CLI = pinned wheel from the Azure Artifacts `coder_eval`
@@ -435,7 +435,7 @@ jobs:
       - name: Build skills smoke Docker image
         env:
           DOCKER_BUILDKIT: "1"
-          NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
           FLOW_SDK_PKG_NAME: ${{ vars.FLOW_SDK_PKG_NAME }}
         run: |
           # The image's ARG default is the post-rename package name; override it
@@ -463,7 +463,7 @@ jobs:
       #
       # Reuse the same ROPC helper as the nightly workflow. It writes the
       # standard ~/.uipath/.auth file. The smoke experiment mounts it read-only
-      # and each Docker sandbox copies it to its own /.uipath
+      # and each Docker sandbox copies it to its own $HOME/.uipath
       # (tests/docker/seed-uipath-auth.sh).
       - name: Mint UiPath Alpha bot token (ROPC)
         env:
@@ -493,9 +493,13 @@ jobs:
 
           # Fail once at setup, with a direct error, rather than letting every
           # guardrail task discover an unusable auth context independently.
-          # Same mount, capabilities and seeding as a task container.
+          # Same mount, capabilities, HOME and seeding as a task container:
+          # coder-eval forwards the runner's HOME, and the seed copies the login
+          # into $HOME/.uipath. The image's own HOME (/root) already holds a
+          # .uipath from the image build, which the seed refuses to overwrite.
           docker run --rm \
             --cap-drop DAC_OVERRIDE --cap-drop DAC_READ_SEARCH \
+            -e HOME \
             -v "$HOME/.uipath:/.uipath-host:ro" \
             --entrypoint /bin/sh \
             skills-image:latest -lc '
@@ -783,14 +787,14 @@ jobs:
       # image so the schema check resolves the same deps the tasks run under.
       # `coder-eval plan` itself validates on the runner -- the image is only
       # the constraints source. GH_PACKAGES_TOKEN (read:packages) only; see
-      # the e2e job's pull step for why never the repo-write PAT.
+      # the e2e job's pull step for why never a repo-write credential.
       - name: Install coder-eval
         env:
           VERSION: ${{ steps.ceref.outputs.version }}
         run: |
           set -euo pipefail
           img="ghcr.io/uipath/coder-eval-agent:$VERSION"
-          echo "${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${{ secrets.GH_PACKAGES_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull "$img"
           docker run --rm --entrypoint pip "$img" freeze --exclude-editable | grep -vE '^coder-eval| @ ' > "$RUNNER_TEMP/ce-constraints.txt"
           uv pip install --system -c "$RUNNER_TEMP/ce-constraints.txt" "coder-eval[litellm]==$VERSION"

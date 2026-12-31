@@ -90,8 +90,8 @@ other than main, or several entry points of one RPA project:
 
    ```bash
    uip or packages entry-points "<PACKAGE_ID>:<VERSION>" --output json
-   uip or processes create --name "<PROCESS_NAME>" --package-key "<PACKAGE_ID>" \
-     --package-version "<VERSION>" --folder-path "<FOLDER_PATH>" \
+   uip or processes create --name '<PROCESS_NAME>' --package-key "<PACKAGE_ID>" \
+     --package-version "<VERSION>" --folder-path '<FOLDER_PATH>' \
      --entry-point "<ENTRY_POINT_PATH>" --output json
    ```
 

@@ -200,10 +200,12 @@ UIP_LOG_LEVEL=info uip maestro flow debug <project-dir> --output json > /tmp/flo
 ```bash
 uip maestro flow process list --folder-key <folder-key> --output json
 uip maestro flow process run <process-key> <folder-key> --output json \
-  --inputs '{"numberA": 5}' --attachment <inputName>=<localPath>
+  --inputs '{"numberA": 5}' --attachment '<inputName>=<localPath>'
 ```
 
 `process list` also accepts `--folder-path <path>` instead of `--folder-key`. For `process list`, take `<folder-key>` from the user or `Key` in `uip or folders list --output json`; for `process run`, its list entry's `folderKey` also works.
+
+A flow with a form trigger starts when a person submits its form. The form's link, and who can submit it: [form-trigger.md § The form's link](form-trigger.md#the-forms-link).
 
 Only `process run` lets `--attachment` override `--inputs` on key collision. Its `--validate` accepts pre-uploaded attachment references for file slots and is not a dry run: after validation it starts a real job. Give `types.file` inputs with `flow process run --attachment`, never `uip or jobs start --attachment`.
 
