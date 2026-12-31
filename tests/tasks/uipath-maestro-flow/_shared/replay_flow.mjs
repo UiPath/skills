@@ -3,15 +3,23 @@
 //
 //   node replay_flow.mjs < {"flow": {...}, "scenarios": [{"inputs": {...}, "outputs": {"<node type>": <value>}}]}
 //
-// Prints one trace per scenario: {"steps": [{"id", "type", "inputs"}], "returned": {...} | null, "error"?: "..."}.
+// Prints one trace per scenario:
+//   {"steps": [{"id", "type", "inputs"}], "returned": {...} | null, "error"?: "...", "faulted"?: true}.
 // `outputs` stubs what an action returns. Steps are assumed to succeed, so error
 // branches are not followed. Anything this does not know how to follow is an
-// error rather than a guess.
+// error rather than a guess. `faulted` marks an error the flow itself would hit.
+//
+// A flow that uses Data Fabric also needs a scenario's `records`, the rows of its one
+// entity, and `queries`, what each read asks for in the PACKED file, by node id:
+//   {"single": bool, "filterGroup": {...}, "limit"?: n}
 import { readFileSync } from 'node:fs';
 
 const MAX_STEPS = 100;
 const ACTION = 'core.action.queue.';
+const ENTITY = 'core.datafabric.';
 const TRANSFORMS = ['core.action.transform', 'core.action.transform.filter'];
+
+class Fault extends Error {}
 
 function evaluate(value, $vars) {
   if (typeof value === 'string') {
@@ -24,7 +32,15 @@ function evaluate(value, $vars) {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, evaluate(item, $vars)]));
 }
 
-const run = (body, $vars) => new Function('$vars', body)(structuredClone($vars));
+function run(body, $vars) {
+  const code = new Function('$vars', body);
+  const copy = structuredClone($vars);
+  try {
+    return code(copy);
+  } catch (error) {
+    throw new Fault(error.message);
+  }
+}
 const test = (expression, $vars) => run(`return (${String(expression).replace(/^=(js:)?/, '')});`, $vars);
 
 const read = (value, path) => path.split('.').reduce((at, key) => at?.[key], value);
@@ -54,6 +70,45 @@ function transform({ collection, operations }, $vars) {
   }, read({ $vars }, collection) ?? []);
 }
 
+const COMPARE = {
+  '=': (actual, wanted) => actual === wanted,
+  '!=': (actual, wanted) => actual !== wanted,
+  in: (actual, wanted) => [wanted].flat().includes(actual),
+  contains: (actual, wanted) => String(actual ?? '').includes(wanted),
+};
+
+function meets(row, { logicalOperator, queryFilters = [], filterGroups = [] }, $vars) {
+  const results = [
+    ...queryFilters.map(({ fieldName, operator, value }) => {
+      if (!(fieldName in row)) throw new Error(`the entity has no column ${fieldName}`);
+      if (!Object.hasOwn(COMPARE, operator)) throw new Error(`cannot follow the '${operator}' filter on ${fieldName}`);
+      // A packed value names the variables `vars`, not `$vars`.
+      const packed = String(value).startsWith('=js:');
+      const wanted = packed ? run(`const vars = $vars; return (${value.slice(4)});`, $vars) : value;
+      return COMPARE[operator](row[fieldName], wanted);
+    }),
+    ...filterGroups.map((group) => meets(row, group, $vars)),
+  ];
+  return logicalOperator === 1 ? results.some(Boolean) : results.every(Boolean);
+}
+
+// As the platform does it: a single-record read that finds several rows faults, one that finds none is empty.
+function query({ single, filterGroup, limit }, records, $vars) {
+  const rows = filterGroup ? records.filter((row) => meets(row, filterGroup, $vars)) : records;
+  if (!single) return { results: rows.slice(0, limit) };
+  if (rows.length > 1) throw new Fault(`a single-record read found ${rows.length} rows`);
+  return rows[0] ?? {};
+}
+
+function write(node, records, $vars) {
+  const config = evaluate(node.inputs.entityConfig, $vars);
+  const id = config.recordSource === 'fromRead' ? $vars[config.readEntityNodeId].output?.Id : config.recordId;
+  const row = records.find((record) => record.Id === id);
+  if (!row) throw new Fault(`${node.id} found no record to write: ${JSON.stringify(id)}`);
+  const set = Object.fromEntries((config.fieldUpdates ?? []).map(({ field, value }) => [field, value]));
+  return { id, set, records: records.map((record) => (record === row ? { ...record, ...set } : record)) };
+}
+
 function follow(flow, node, port) {
   const edges = flow.edges.filter(
     (e) => e.sourceNodeId === node.id && (port ? e.sourcePort === port : e.sourcePort !== 'error'),
@@ -62,8 +117,8 @@ function follow(flow, node, port) {
   return edges.length ? flow.nodes.find((n) => n.id === edges[0].targetNodeId) : undefined;
 }
 
-function replay(flow, { inputs, outputs }) {
-  const trace = { steps: [], returned: null };
+function replay(flow, { inputs, outputs = {}, records = [], queries = {} }, trace) {
+  const answered = [];
   const triggers = flow.nodes.filter((n) => n.type.startsWith('core.trigger.'));
   if (triggers.length !== 1) throw new Error(`expected one trigger, found ${triggers.length}`);
   // The platform declares every variable up front: one that was never set reads as its default or
@@ -84,6 +139,17 @@ function replay(flow, { inputs, outputs }) {
     } else if (node.type.startsWith(ACTION)) {
       trace.steps.push({ id: node.id, type: node.type, inputs: evaluate(given, $vars) });
       $vars[node.id] = { output: outputs[node.type] };
+    } else if (node.type === `${ENTITY}read`) {
+      if (!queries[node.id]) throw new Error(`no packed query for ${node.id}`);
+      $vars[node.id] = { output: query(queries[node.id], records, $vars) };
+      answered.push(node.id);
+    } else if (node.type === `${ENTITY}update`) {
+      const { id, set, records: after } = write(node, records, $vars);
+      trace.steps.push({ id: node.id, type: node.type, inputs: { id, set } });
+      records = after;
+      $vars[node.id] = { output: records.find((record) => record.Id === id) };
+      // The platform runs a read's query again wherever its output is used, so later steps see the change.
+      for (const read of answered) $vars[read] = { output: query(queries[read], records, $vars) };
     } else if (node.type === 'core.action.script') {
       $vars[node.id] = { output: run(given.script, $vars) };
     } else if (TRANSFORMS.includes(node.type)) {
@@ -112,10 +178,11 @@ function replay(flow, { inputs, outputs }) {
 
 const { flow, scenarios } = JSON.parse(readFileSync(0, 'utf8'));
 const traces = scenarios.map((scenario) => {
+  const trace = { steps: [], returned: null };
   try {
-    return replay(flow, scenario);
+    return replay(flow, scenario, trace);
   } catch (error) {
-    return { steps: [], returned: null, error: error.message };
+    return { ...trace, returned: null, error: error.message, faulted: error instanceof Fault };
   }
 });
 process.stdout.write(JSON.stringify(traces));

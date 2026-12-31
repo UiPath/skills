@@ -166,9 +166,20 @@ Read potentially long fields with connector `get-entity-record-by-id` ([The conn
 
 A filter is `{ field, operator?, value, or? }`; `operator` defaults to `'='` and must be exactly one of `=` `!=` `>` `>=` `<` `<=` `contains` `starts with` `ends with` `in`. There is no `not in`, `not contains`, or null check; unsupported serialization takes down the whole query. `in` works only with `resultMode: 'multiple'`.
 
-**A single-record read takes exactly one `=` filter.** The packed query keeps only the first filter, always as `=`, and drops the rest, so it can return a record the request excluded. `validate` refuses that only under a `fromRead` write (`ENTITY_WRITE_READ_NODE_FILTER_INCOMPLETE`); pointing `byId` at the same read hides the error and writes to that record. For any other condition, read with `resultMode: 'multiple'`, branch on `output.results.length`, and pass `output.results[0].Id` to `byId`.
+**A single-record read takes exactly one `=` filter, on `Id` or another unique field.** If several rows match, the run faults. Extra filters are dropped when packed and any operator becomes `=`, so the read can return a record the request excluded. `validate` refuses that only under a `fromRead` write (`ENTITY_WRITE_READ_NODE_FILTER_INCOMPLETE`); `byId` on the same read hides the error and writes to that record. For anything else, use a multiple read and write only when exactly one row came back:
 
-The query is disjunctive: `or: true` starts an alternative rather than joining one row to the one before it (ignored on the first row), each alternative ANDs its rows, and results are `alt1 OR alt2 OR …`. Express `(A OR B) AND C` as `(A AND C) OR (B AND C)`. Filter values cannot be blank or reference `$self`; either makes serialization refuse the whole query, publishes nothing, and strands downstream `$vars` reads; `check` rejects both. Choice-set filters require numeric `numberId`, never the label; labels silently match nothing.
+```ts
+.step('open', dataFabricRead({ entity: 'Invoices', resultMode: 'multiple',
+  filters: [{ field: 'InvoiceId', value: input('invoiceId') },
+    { field: 'Status', operator: '!=', value: 'Paid' }] }))
+.branch('exactlyOne', js`$vars.open.output.results.length === 1`,
+  (b) => b.step('markPaid', dataFabricUpdate({ entity: 'Invoices',
+    record: { byId: js`$vars.open.output.results[0].Id` }, set: { Status: 'Paid' } })))
+```
+
+Otherwise stop, or do what the request says for several rows; never pick one. Every reference to a read runs its query again, so after the update or delete the row no longer matches: copy what you still need in a script step before the write.
+
+In a multiple read the query is disjunctive: `or: true` starts an alternative rather than joining one row to the one before it (ignored on the first row), each alternative ANDs its rows, and results are `alt1 OR alt2 OR …`. Express `(A OR B) AND C` as `(A AND C) OR (B AND C)`. Filter values cannot be blank or reference `$self`; either makes serialization refuse the whole query, publishes nothing, and strands downstream `$vars` reads; `check` rejects both. Choice-set filters require numeric `numberId`, never the label; labels silently match nothing.
 
 `record` targets update and delete and takes exactly one of `{ byId: '<record id>' }` (literal or expression) or `{ fromRead: '<step name>' }` (the preceding single-record `dataFabricRead` result). A multiple-record query is refused as a write target as a no-op: validation and run are green, but nothing writes. `check` reports `DATAFABRIC_FROMREAD_UNKNOWN` for a nonexistent read step and `DATAFABRIC_FROMREAD_MULTIPLE` for a multiple read.
 

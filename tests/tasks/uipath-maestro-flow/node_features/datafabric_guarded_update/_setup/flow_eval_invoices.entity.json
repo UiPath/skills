@@ -1,0 +1,11 @@
+{
+  "displayName": "FlowEvalInvoices",
+  "description": "Coder-eval fixture: invoices for the uipath-maestro-flow guarded update task",
+  "fields": [
+    {"name": "InvoiceNumber", "type": "STRING",   "lengthLimit": 200},
+    {"name": "Vendor",        "type": "STRING",   "lengthLimit": 200},
+    {"name": "Status",        "type": "STRING",   "lengthLimit": 50},
+    {"name": "PaidBy",        "type": "STRING",   "lengthLimit": 200},
+    {"name": "PaidOn",        "type": "DATETIME"}
+  ]
+}
