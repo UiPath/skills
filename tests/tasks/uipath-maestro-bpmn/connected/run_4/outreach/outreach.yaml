@@ -1,0 +1,64 @@
+task_id: skill-bpmn-connected-outreach-r4
+description: >
+  TEST ONLY, not for main: the time from the request to a process in Studio Web with every step connected.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, resource]
+
+run_limits:
+  max_turns: 120
+  turn_timeout: 1800
+  task_timeout: 2400
+
+reference:
+  directory: ../../..
+
+initial_prompt: |
+  Build a BPMN process called "CustomerOutreach4".
+
+  It gets a customer's email address and a subject. Our EmailDrafter agent writes the text for that
+  subject, and then it is sent to the customer from Outlook, with the subject on it. Return the text
+  that was sent.
+
+  Connect every step to what we already have.
+  The Outlook connection is in the folder "Shared/uipath-maestro-case".
+  Put the finished process in Studio Web, in a new solution. I'm away, so don't wait for me.
+
+success_criteria:
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py CustomerOutreach4"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every step is connected"
+    command: "python3 $REFERENCE_DIR/_shared/check_connected.py CustomerOutreach4"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The steps use the resources the request names"
+    command: "python3 $REFERENCE_DIR/connected/check_uses.py CustomerOutreach4 'StartAgentJob=EmailDrafter (Shared/uipath-agents/EmailDrafter)'"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "It is in Studio Web"
+    command: "test -s /tmp/created-solutions"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

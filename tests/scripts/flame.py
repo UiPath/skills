@@ -31,6 +31,21 @@ def tool(c: dict) -> str:
     return "uip" if name == "Bash" and re.search(r"\buip\b", text) else name
 
 
+def outline(r: dict, turn: dict) -> list[str]:
+    """The pseudocode of the first build, for the made-up requests only: every word that isn't in the skill or in the
+    request, both public files of this repo, becomes "_", and so does every number of more than four digits."""
+    here = pathlib.Path(__file__).resolve().parents[2]
+    ask = here / "tests/tasks/uipath-maestro-bpmn/requests" / r["task_id"].rsplit("-", 1)[1]
+    known = {w.lower() for p in [here / "skills/uipath-maestro-bpmn/SKILL.md", *ask.glob("*.yaml")] for w in re.findall(r"[^\W\d_]+", p.read_text(encoding="utf-8"))}
+    for c in turn.get("commands") or []:
+        text = (c.get("parameters") or {}).get("command") or ""
+        if tool(c) == "model.mjs" and "<<" in text:
+            lines = text.split("\n")[1:60]
+            word = lambda m: m[0] if (m[0].lower() in known if not m[0].isdigit() else len(m[0]) < 5) else "_"
+            return [f"OUTLINE {r['variant_id']} {r['task_id'].rsplit('-', 1)[1]} {r.get('final_status') if r.get('final_status') in STATUS else 'OTHER'}"] + ["OUTLINE | " + re.sub(r"[^\W\d_]+|\d+", word, x)[:200] for x in lines]
+    return []
+
+
 def main() -> list[str]:
     out = []
     for p in sorted(RUN.glob("*/*/*/task.json")):
@@ -72,6 +87,8 @@ def main() -> list[str]:
 
             if not all(safe(x) for _, x in rows):
                 raise ValueError
+            if r["task_id"].startswith("skill-bpmn-request-"):
+                out += outline(r, turn)
             number = lambda v: v if type(v) in (int, float) else None
             out.append("FLAME " + json.dumps({"arm": r["variant_id"], "task": r["task_id"], "status": r.get("final_status") if r.get("final_status") in STATUS else "OTHER", "score": number(r.get("weighted_score")), "zero": round(zero), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
     return out

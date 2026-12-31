@@ -1,0 +1,65 @@
+task_id: skill-bpmn-connected-purchase-r4
+description: >
+  TEST ONLY, not for main: the time from the request to a process in Studio Web with every step connected.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, resource]
+
+run_limits:
+  max_turns: 120
+  turn_timeout: 1800
+  task_timeout: 2400
+
+reference:
+  directory: ../../..
+
+initial_prompt: |
+  Build a BPMN process called "PurchaseCheck4".
+
+  It gets a product number and the email address of the person who wants to buy it. Our
+  ProcurementProcess, also in Maestro, says whether the product may be bought. If it may, send the
+  person an Outlook email that says so. If not, post "Product <number> was refused" to the Slack
+  channel "coding-agent-testing". The two end in their own way.
+
+  Connect every step to what we already have.
+  The Slack and Outlook connections are in the folder "Shared/uipath-maestro-case".
+  Put the finished process in Studio Web, in a new solution. I'm away, so don't wait for me.
+
+success_criteria:
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py PurchaseCheck4"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every step is connected"
+    command: "python3 $REFERENCE_DIR/_shared/check_connected.py PurchaseCheck4"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The steps use the resources the request names"
+    command: "python3 $REFERENCE_DIR/connected/check_uses.py PurchaseCheck4 'StartAgenticProcess=ProcurementProcess (Shared/uipath-agents/ProcurementProcess)'"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "It is in Studio Web"
+    command: "test -s /tmp/created-solutions"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
