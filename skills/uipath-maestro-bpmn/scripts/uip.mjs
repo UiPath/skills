@@ -42,19 +42,51 @@ const ENV = { ...process.env, UIPATH_CLI_DISABLE_VERSION_SYNC: '1', UIPATH_CLI_D
 export function runner(profile) {
   const UIP = uipCommand(), live = new Set();
   process.on('exit', () => live.forEach((c) => c.kill()));
-  return (args, cwd) => new Promise((res) => {
-    const c = spawn(UIP[0], [...UIP.slice(1), ...args, ...(profile ? ['--profile', profile] : [])], { cwd, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
+  const answer = (code, out, err) => {
+    let j = {}; try { j = JSON.parse(out.slice(out.indexOf('{'))); } catch {}
+    return { ok: code === 0 && j.Result !== 'Failure', data: j.Data ?? {}, message: j.Message?.split('\n')[0], instructions: j.Instructions, text: out, detail: `${out}\n${err}`.trim().slice(-1500) };
+  };
+  const once = (args, cwd) => new Promise((res) => {
+    const c = spawn(UIP[0], [...UIP.slice(1), ...args], { cwd, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
     live.add(c);
     let out = '', err = '';
     c.stdout.on('data', (d) => (out += d)); c.stderr.on('data', (d) => (err += d));
     c.on('error', (e) => { live.delete(c); res({ ok: false, data: {}, detail: String(e) }); });
-    c.on('close', (code) => {
-      live.delete(c);
-      let j = {}; try { j = JSON.parse(out.slice(out.indexOf('{'))); } catch {}
-      res({ ok: code === 0 && j.Result !== 'Failure', data: j.Data ?? {}, message: j.Message?.split('\n')[0], instructions: j.Instructions, text: out, detail: `${out}\n${err}`.trim().slice(-1500) });
-    });
+    c.on('close', (code) => { live.delete(c); res(answer(code, out, err)); });
   });
+  // A uip process takes longer to start than to do a build step, so one that stays open does them all, one after the other.
+  let open = null, queue = Promise.resolve();
+  const start = (cwd) => {
+    const c = spawn(UIP[0], [...UIP.slice(1), 'mcp', 'serve', '--allow-destructive'], { cwd, env: ENV, stdio: ['pipe', 'pipe', 'ignore'] }), waiting = new Map();
+    live.add(c);
+    let text = '', n = 0;
+    const dead = () => { live.delete(c); open = false; waiting.forEach((r) => r(null)); waiting.clear(); };
+    c.on('error', dead); c.on('close', dead); c.stdin.on('error', dead);
+    c.stdout.on('data', (d) => {
+      text += d;
+      for (let i; (i = text.indexOf('\n')) >= 0; text = text.slice(i + 1)) try { const m = JSON.parse(text.slice(0, i)); waiting.get(m.id)?.(m.result ?? null); waiting.delete(m.id); } catch {}
+    });
+    const send = (method, params) => new Promise((r) => { waiting.set(++n, r); c.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n'); });
+    const ready = send('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'uipath-maestro-bpmn', version: '1' } });
+    ready.then(() => open && c.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n'));
+    return { cwd, call: (args) => ready.then((r) => r && send('tools/call', { name: 'run_argv', arguments: { args } })) };
+  };
+  const run = (args, cwd) => {
+    const all = [...args, ...(profile ? ['--profile', profile] : [])], at = resolve(cwd ?? '.');
+    if (open === null && BUILDS.test(args.join(' '))) open = start(at);
+    if (!open || open.cwd !== at || !BUILDS.test(args.join(' '))) return once(all, cwd);
+    const mine = queue.then(async () => {
+      const r = open && (await open.call(all));
+      let a; try { a = JSON.parse(r.content[0].text); } catch {}
+      return typeof a?.exitCode === 'number' ? answer(a.exitCode, a.stdout ?? '', a.stderr ?? '') : once(all, cwd);
+    });
+    queue = mine.catch(() => {});
+    return mine;
+  };
+  run.open = (cwd) => { open ??= start(resolve(cwd ?? '.')); };
+  return run;
 }
+const BUILDS = /^(maestro bpmn (init|compile|format|validate|refresh|check)|solution init)\b/;
 // A fingerprint of a .bpmn file: line ends do not count as a change.
 export const fingerprint = (file) => createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim()).digest('hex');
 
