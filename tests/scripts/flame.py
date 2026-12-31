@@ -61,14 +61,14 @@ def main() -> list[str]:
             for c in turn.get("commands") or []:
                 a, b = at(c.get("execution_started_at")), at(c.get("execution_completed_at"))
                 if a and b:
-                    rows.append((a, [tool(c), round(a - zero), round(b - a), c.get("result_status")]))
+                    rows.append((a, [tool(c), round(a - zero), round(b - a), c.get("result_status"), len(json.dumps(c.get("parameters") or {}, ensure_ascii=False))]))
             rows.sort(key=lambda x: x[0])
             def safe(row: list) -> bool:
                 head, *rest = row
                 if head == "model":
                     *numbers, kinds = rest
                     return all(type(v) in (int, float) for v in numbers) and set(kinds.split("+")) <= KINDS | {""}
-                return head in TOOLS | FILES | {"other", "uip"} and all(type(v) in (int, float) for v in rest[:-1]) and rest[-1] in RESULTS
+                return head in TOOLS | FILES | {"other", "uip"} and all(type(v) in (int, float) for v in rest[:2] + rest[3:]) and rest[2] in RESULTS
 
             if not all(safe(x) for _, x in rows):
                 raise ValueError
