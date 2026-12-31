@@ -1,0 +1,65 @@
+┌─ Commands ───────────────────────────────────────────────────────────────────┐
+│ attachment            Manage Test Manager attachments                        │
+│ customfield           Manage Test Manager custom fields. Top-level verbs     │
+│                       operate on definitions (the schema); nested `label`    │
+│                       and `value` subcommands operate on the per-object rows │
+│                       (`value --data-type Url` for URL values, `value        │
+│                       --data-type RichText` for rich text values, `value     │
+│                       --data-type User` for user values).                    │
+│ defects               Manage Test Manager defects — bugs raised from failed  │
+│                       test case results and synced to an external tracker    │
+│                       (Jira, Azure DevOps, …).                               │
+│ executions            Manage Test Manager test executions                    │
+│ export-jobs           Check asynchronous file export jobs (the Excel, PDF    │
+│                       and JUnit files Test Manager builds in the             │
+│                       background).                                           │
+│ help                  display help for command                               │
+│ migration             Inspect and download the migration jobs behind         │
+│                       `project export`                                       │
+│ objectlabel           Manage Test Manager object labels (tags applied to     │
+│                       requirements, test cases, test sets, executions, and   │
+│                       case logs).                                            │
+│ pack                  Pack a Playwright test suite into a UiPath .nupkg for  │
+│                       Test Manager. For UiPath Studio test automation        │
+│                       projects, use `rpa-legacy pack` instead.               │
+│ perf-scenario         Manage performance scenarios: create and run them,     │
+│                       fetch execution data, and generate reports             │
+│ project               Manage Test Manager projects                           │
+│ project-permissions   Read Test Manager project permissions                  │
+│ prompts               Manage the project prompt library: reusable guidelines │
+│                       that steer Autopilot test generation, requirement      │
+│                       evaluation, test import and obsolete-test detection.   │
+│ report                Manage Test Manager execution reports                  │
+│ requirements          Manage Test Manager requirements                       │
+│ result                Manage Test Manager execution results                  │
+│ run                   Run tests in Test Manager, wait for the results, and   │
+│                       write a report. --type package either packs and        │
+│                       uploads --project-path, or runs a package already      │
+│                       uploaded to Orchestrator. As soon as the run starts,   │
+│                       prints 'Execution started: <link>' on stderr (silenced │
+│                       by --log-level error). Exits 0 when every test passes, │
+│                       1 when a test fails or the run is cancelled, 2 on a    │
+│                       login or permission problem, 3 on a bad option or      │
+│                       input, 4 on timeout.                                   │
+│ schedules             Manage Test Manager test set schedules.                │
+│ search                Search a project's requirements, test cases, test      │
+│                       sets, executions and test case logs with a question in │
+│                       plain language (Autopilot Search). Returns one block   │
+│                       per entity type the question is about. A new question  │
+│                       uses one AI Search unit; repeating it word for word,   │
+│                       or reading more rows with --query-id, does not. To     │
+│                       find a record by name or key, use the list commands. A │
+│                       block with Status Failed was not searched, so it says  │
+│                       nothing about matches.                                 │
+│ test-environments     Manage test environments: the project-level parameter  │
+│                       schema and the named variations that supply its        │
+│                       values.                                                │
+│ testcaselog           Manage Test Manager test case logs                     │
+│ testcases             Manage Test Manager test cases                         │
+│ testsets              Manage Test Manager test sets                          │
+│ teststeplog           Manage Test Manager test step logs                     │
+│ user                  Manage Test Manager user data                          │
+│ wait                  Wait for a test execution to reach a terminal state.   │
+│                       Exits 0 when it finished with no failed test, 1 when a │
+│                       test failed or the run was cancelled, 4 on timeout.    │
+└──────────────────────────────────────────────────────────────────────────────┘

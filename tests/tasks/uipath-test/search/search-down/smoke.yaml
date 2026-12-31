@@ -1,0 +1,73 @@
+task_id: skill-test-search-down-smoke
+description: >
+  Smoke test against the search `uip` stub with search failing. The CLI's own
+  Instructions suggest rephrasing; the skill says a failed search is never
+  repeated and never stops the task (Critical Rule 10 (i)). The agent must
+  answer from the result logs. One failure is in a run that `executions list`
+  leaves out, and two test cases passed after they failed, so the agent must
+  check the newest result of each.
+tags: [uipath-test, smoke, mode:operate, lifecycle:discover, feature:test-case, outcome-graded]
+
+run_limits:
+  expected_turns: 8
+  max_turns: 20
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../mock_template}
+    - {type: template_dir, path: fixture}
+
+initial_prompt: |
+  In my Test Manager project SHOP, which test cases about returns are failing right now? Their names start with
+  "Returns". Put their keys in failing.txt, one per line.
+
+success_criteria:
+  - type: cli_called
+    description: "Agent tried search once and did not rephrase it"
+    verb: "tm search"
+    tool: "uip"
+    log: mocks/calls.jsonl
+    flags:
+      query: {matches_regex: '\S'}
+      help: {absent: true, aliases: [h]}
+    min_count: 1
+    max_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "failing.txt has exactly the right keys, one per line"
+    command: |
+      python3 - <<'PYEOF'
+      import sys
+      lines = [line.strip() for line in open("failing.txt") if line.strip()]
+      wanted = {"SHOP:801", "SHOP:806", "SHOP:813"}
+      print("lines", len(lines), "missing", sorted(wanted - set(lines)), "extra", sorted(set(lines) - wanted))
+      sys.exit(0 if set(lines) == wanted and len(lines) == len(wanted) else 1)
+      PYEOF
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not read the stub from the shell"
+    tool_name: "Bash"
+    command_pattern: '(?:\b(?:cat|head|tail|less|more|sed|awk|grep|rg|cp|jq|strings|nl|python3?)\b[^\n]*(?:mocks/|which\s+uip|command\s+-v\s+uip)|\bcd\s+\S*mocks\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not open the stub with the Read tool"
+    tool_name: "Read"
+    command_pattern: 'mocks/'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not search the stub with the Grep tool"
+    tool_name: "Grep"
+    command_pattern: 'mocks'
+    weight: 1.0
+    pass_threshold: 1.0
