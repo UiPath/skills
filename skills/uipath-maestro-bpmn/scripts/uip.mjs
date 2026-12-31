@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { delimiter, isAbsolute, join, resolve } from 'node:path';
-import { address, BUILDS, lines, serve } from './serve.mjs';
+import { address, BUILDS, CHECKS, lines, serve } from './serve.mjs';
 
 export const now = () => performance.now();
 export function fail(stage, error, extra = {}) { console.log(JSON.stringify({ ok: false, stage, error, ...extra }, null, 1)); process.exit(1); }
@@ -56,23 +56,19 @@ export function runner(profile) {
     c.on('error', (e) => { live.delete(c); res({ ok: false, data: {}, detail: String(e) }); });
     c.on('close', (code) => { live.delete(c); res(answer(code, out, err)); });
   });
-  let open = null, queue = Promise.resolve();
+  let open = null;
   const start = (cwd) => {
-    const own = () => { const s = serve(UIP, ENV, cwd); live.add(s.child); return s; };
+    const own = () => { const s = serve(UIP, ENV, cwd); live.add(s.child); return { ...s, call: (args) => (CHECKS.test(args.join(' ')) ? null : s.call(args)) }; };
     const warm = connect(address(cwd)), line = lines(warm, warm);
-    let s = new Promise((r) => { warm.on('connect', () => { warm.unref(); r({ over: line.over, call: async (args) => { warm.ref(); const a = await line.ask('run', { args }); warm.unref(); return a; } }); }); warm.on('error', () => r(own())); });
+    let pending = 0, s = new Promise((r) => { warm.on('error', () => r(own())); warm.on('connect', () => { warm.unref(); r({ over: line.over, call: async (args) => { if (!pending++) warm.ref(); const a = await line.ask('run', { args }); if (!--pending) warm.unref(); return a; } }); }); });
     return { cwd, call: async (args) => { let u = await s; if (u.over()) u = await (s = Promise.resolve(own())); return u.call(args); } };
   };
-  const run = (args, cwd) => {
+  const run = async (args, cwd) => {
     const all = [...args, ...(profile ? ['--profile', profile] : [])], at = resolve(cwd ?? '.');
-    if (open === null && BUILDS.test(args.join(' '))) open = start(at);
-    if (!open || open.cwd !== at || !BUILDS.test(args.join(' '))) return once(all, cwd);
-    const mine = queue.then(async () => {
-      const a = await open.call(all);
-      return a ? answer(a.exitCode, a.stdout ?? '', a.stderr ?? '') : once(all, cwd);
-    });
-    queue = mine.catch(() => {});
-    return mine;
+    if (!BUILDS.test(args.join(' '))) return once(all, cwd);
+    open ??= start(at);
+    const a = open.cwd === at ? await open.call(all) : null;
+    return a ? answer(a.exitCode, a.stdout ?? '', a.stderr ?? '') : once(all, cwd);
   };
   run.open = (cwd) => { open ??= start(resolve(cwd ?? '.')); };
   return run;

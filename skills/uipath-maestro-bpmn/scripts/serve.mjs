@@ -9,6 +9,8 @@ import { join, resolve } from 'node:path';
 // The steps it does; everything else gets a process of its own. Creating the project runs beside it, so a run that is cut
 // short has one to carry on from.
 export const BUILDS = /^maestro bpmn (compile|format|validate|refresh|check)\b/;
+// `check` needs only the source, so it runs beside the others, in a process of its own.
+export const CHECKS = /^maestro bpmn check\b/;
 // Where the warm one listens, per user and folder: compile reads the SDK and the recorded connections of the folder it is in.
 export function address(cwd) {
   const id = createHash('sha256').update(resolve(cwd)).digest('hex').slice(0, 16);
@@ -33,5 +35,8 @@ export function serve(command, env, cwd) {
   const child = spawn(command[0], [...command.slice(1), 'mcp', 'serve', '--allow-destructive'], { cwd, env, stdio: ['pipe', 'pipe', 'ignore'] });
   const line = lines(child.stdout, child.stdin); child.on('error', () => child.stdin.destroy());
   const ready = line.ask('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'uipath-maestro-bpmn', version: '1' } }).then((r) => { if (r) line.say({ jsonrpc: '2.0', method: 'notifications/initialized' }); return !!r; });
-  return { child, over: line.over, call: async (args) => { const r = (await ready) && (await line.ask('tools/call', { name: 'run_argv', arguments: { args } })); try { const a = JSON.parse(r.content[0].text); return typeof a.exitCode === 'number' ? a : null; } catch { return null; } } };
+  let queue = Promise.resolve(); // one command at a time: they share the process
+  return { child, over: line.over, call: (args) => (queue = queue.then(() => one(args))) };
+  async function one(args) { const r = (await ready) && (await line.ask('tools/call', { name: 'run_argv', arguments: { args } })); try { const a = JSON.parse(r.content[0].text); return typeof a.exitCode === 'number' ? a : null; } catch { return null; }
+  }
 }
