@@ -53,16 +53,16 @@ Do not pass `memory` to `inlineAgent`. The SDK rejects it with `AGENT_MEMORY_NOT
 If `uip agent memory add` returns `not_supported`, skip `refresh` too. Use Studio Web as above or stop and report the limitation.
 
 ```bash
-uip solution resources list --source remote --kind MemorySpace --search "<MEMORY_SPACE_NAME>" --output json
+uip solution resources list --source remote --kind MemorySpace --search '<MEMORY_SPACE_NAME>' --output json
 <!--skill-flavor:memory-space-declare:start-->
 # declare it in "<Solution>": a remote MemorySpace "<MEMORY_SPACE_NAME>" in folder
 # "<MEMORY_SPACE_FOLDER>", with the uipath-solution skill
 <!--skill-flavor:memory-space-declare:end-->
-uip agent memory add <FeatureName> --memory-space "<MEMORY_SPACE_NAME>" \
-  --folder-path "<MEMORY_SPACE_FOLDER>" --field <inputSchema-key>=1 \
-  --path "<Solution>/<Name>/<source>" --output json
-uip agent refresh "<Solution>/<Name>/<source>" --inline-in-flow \
-  --bindings-target "<Solution>/<Name>/bindings_v2.json" --output json
+uip agent memory add '<FeatureName>' --memory-space '<MEMORY_SPACE_NAME>' \
+  --folder-path '<MEMORY_SPACE_FOLDER>' --field <inputSchema-key>=1 \
+  --path '<Solution>/<Name>/<source>' --output json
+uip agent refresh '<Solution>/<Name>/<source>' --inline-in-flow \
+  --bindings-target '<Solution>/<Name>/bindings_v2.json' --output json
 ```
 
 If `memory add` reports `SolutionResource.Status: NotDeclared`, declare the space as above, then run `memory add` again. Check threshold, result count, and search mode with `uip agent memory add --help`. Do not add items: real runs add them after deploy (`uip agent memory item add --help`).

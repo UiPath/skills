@@ -65,7 +65,7 @@ success_criteria:
   - type: command_executed
     description: "Agent attached the memory space to the inline agent using uip agent memory add"
     tool_name: "Bash"
-    command_pattern: 'uip\s+agent\s+memory\s+add\s+SupportRecall\b'
+    command_pattern: 'uip\s+agent\s+memory\s+add\s+["\x27]?SupportRecall\b'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

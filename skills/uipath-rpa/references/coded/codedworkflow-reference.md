@@ -143,7 +143,7 @@ More templates: [codedworkflow-template.md § Before/After Hooks Templates](../.
 Use it when `coded-api.md` lacks an API, the project uses another package version than the docs, or you need exact signatures, parameter types or enum values; it also evaluates third-party packages. Without `.local` coded docs, first read the bundled `references/activity-docs/<PackageId>/<closest-version>/coded/` (`<service>.md`, `api.md` or `windows-api.md` + `portable-api.md`, `examples.md`).
 
 ```bash
-uip rpa packages inspect --package-name <PackageName> --package-version <Version> [--feed-url <NuGetV3FeedUrl>]
+uip rpa packages inspect --package-name '<PackageName>' --package-version <Version> [--feed-url '<NuGetV3FeedUrl>']
 uip rpa packages inspect --nupkg-path <path/to/package.nupkg>
 ```
 

@@ -375,7 +375,7 @@ rm ~/.uipath-skills/playwright/clear-state.mjs 2>/dev/null
 3. Update with existing + the failing URL + its trailing-slash variant:
    ```bash
    uip admin external-apps update <clientId> \
-     --redirect-uri "<existing_uris>,http://localhost:5173,http://localhost:5173/" \
+     --redirect-uri '<existing_uris>,http://localhost:5173,http://localhost:5173/' \
      --output json
    ```
 4. Verify with `uip admin external-apps get <clientId> --output json`. Clear browser state (Step 3), re-run Step 0c to confirm the fix. On the app side, confirm the `redirectUri` in `uipath.json` matches the URL you just registered (and the URL the dev server serves).
@@ -400,7 +400,7 @@ Fall back to [manual steps](oauth-client-setup.md#add-redirect-uris-to-an-existi
 4. Update with the full union (existing + new), comma-separated:
    ```bash
    uip admin external-apps update <clientId> \
-     --user-scope "<existing_scopes>,OR.Tasks.Read" \
+     --user-scope '<existing_scopes>,OR.Tasks.Read' \
      --output json
    ```
    > Scope names are flat and comma-separated — no portal resource grouping. Pick names from [oauth-scopes.md](oauth-scopes.md); `uip admin scopes list --output json` lists valid names.
@@ -529,7 +529,7 @@ These are **CLI session** scope failures — distinct from the app's own runtime
 
 ```bash
 uip login --client-id env.UIPATH_CLIENT_ID --client-secret env.UIPATH_CLIENT_SECRET \
-  --organization <org> --tenant <tenant> \
+  --organization '<org>' --tenant '<tenant>' \
   --scope "OR.Default Apps.Read Apps.Write"
 ```
 

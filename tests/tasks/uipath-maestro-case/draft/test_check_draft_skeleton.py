@@ -9,12 +9,14 @@ import sys
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 sys.path.insert(0, os.path.join(_HERE, "..", "_shared"))
+sys.path.insert(0, os.path.join(_HERE, "..", "_setup"))
 
 import check_draft_skeleton  # noqa: E402
 import check_draft_word_build  # noqa: E402
 import check_gate_snapshot  # noqa: E402
 import check_no_blank_boxes  # noqa: E402
 import draft_case  # noqa: E402
+import save_gate_plan  # noqa: E402
 from draft_fixtures import SKELETON, TIMER_SKELETON, built, write_project  # noqa: E402
 
 
@@ -213,13 +215,50 @@ def test_no_blank_boxes_fails_on_a_plan_with_no_task(tmp_path, monkeypatch):
     assert check_no_blank_boxes.main() == 1
 
 
-def _gate_run(tmp_path, monkeypatch, doc) -> int:
+def _gate_run(tmp_path, monkeypatch, doc, save: bool = True) -> int:
+    """One turn's checks: the save, then the grader."""
     for old in tmp_path.glob("**/caseplan.case"):
         old.unlink()
     write_project(tmp_path, doc)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("DRAFT_GATE_SNAPSHOT", str(tmp_path.parent / f"{tmp_path.name}-gate.json"))
+    monkeypatch.setenv("DRAFT_GATE_SNAPSHOT", str(tmp_path.parent / f"{tmp_path.name}-gate"))
+    if save:
+        assert save_gate_plan.main([]) == 0
     return check_gate_snapshot.main()
+
+
+def test_gate_snapshot_fails_when_no_plan_was_saved(tmp_path, monkeypatch, capsys):
+    assert _gate_run(tmp_path, monkeypatch, built(SKELETON), save=False) == 1
+    assert "no plan was saved at the gate" in capsys.readouterr().err
+
+
+def test_a_second_save_does_not_replace_the_first(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, SKELETON) == 0
+    assert _gate_run(tmp_path, monkeypatch, built(SKELETON)) == 0
+    saved = tmp_path.parent / f"{tmp_path.name}-gate" / "Sol" / "Sketch" / "caseplan.case"
+    assert json.loads(saved.read_text()) == SKELETON
+
+
+def test_a_save_that_finds_no_plan_leaves_the_next_one_to_save(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DRAFT_GATE_SNAPSHOT", str(tmp_path.parent / f"{tmp_path.name}-gate"))
+    assert save_gate_plan.main([]) == 0
+    assert not os.path.exists(save_gate_plan.snapshot_dir())
+    assert _gate_run(tmp_path, monkeypatch, SKELETON) == 0
+
+
+def test_reset_drops_the_copy_of_an_earlier_run(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, SKELETON) == 0
+    assert save_gate_plan.main(["--reset"]) == 0
+    assert not os.path.exists(save_gate_plan.snapshot_dir())
+    assert save_gate_plan.main(["--reset"]) == 0
+    assert _gate_run(tmp_path, monkeypatch, built(SKELETON)) == 1
+
+
+def test_save_and_grader_use_the_same_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DRAFT_GATE_SNAPSHOT", raising=False)
+    assert save_gate_plan.snapshot_dir() == check_gate_snapshot.snapshot_path()
 
 
 def test_gate_snapshot_passes_a_skeleton_then_its_build(tmp_path, monkeypatch):

@@ -26,7 +26,7 @@ Scripts first, then link. `activity create` fails if a method has no script or t
 #    v4compatibility and v4Auth in element.json. The key is design-{org}-{slug},
 #    the same as on the legacy route.
 uip is connectors builder init --name '<CONNECTOR_NAME>' --v4 \
-  --base-url <BASE_URL> --auth <AUTH_TYPE>
+  --base-url '<BASE_URL>' --auth <AUTH_TYPE>
 
 # 2. Step 1 created app/element/v4/scripts/auth.js as a skeleton. Fill it in now: auth-script.md.
 
@@ -62,7 +62,7 @@ uip is connectors versions --help
 
 # 1. Read the published versions. Use the published key: the folder's key with
 #    design- replaced by custom- (design-acme-widgets -> custom-acme-widgets).
-uip is connectors versions custom-<ORG>-<SLUG> --output json
+uip is connectors versions 'custom-<ORG>-<SLUG>' --output json
 
 # 2. Ask the user, then publish.
 uip is connectors publish --wait                           # Data is []: first publish
@@ -83,7 +83,7 @@ When the connector is built for use in a flow, list the first option first and a
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
 `--version` goes into the uploaded zip. Once `--wait` sees the job succeed, the CLI also saves it as the folder's `element-metadata.json:latestVersion` and returns `Data.LatestVersionUpdated: true`, so do not bump the folder by hand. When it could not save it, `Data.LatestVersionHint` says what to do: check `uip is connectors publish-status <id>` for SUCCESS with no `VERSION_NOT_NEWER`, then set `latestVersion` by hand. Never re-publish the same version to save it; the tenant already has it and refuses it as not newer. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
-After `publish --wait` succeeds (and after the test, when the user picked the **Publish and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+After `publish --wait` succeeds (and after the test, when the user picked the **Publish and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md). Last, when the connector is built for use in a flow, follow [Connection after publish](#connection-after-publish). It comes last because it ends the turn with a link for the user.
 
 ## Publish and test
 
@@ -95,17 +95,17 @@ Only when the user picked the **Publish and Test** option. Start after `publish 
 uip is connections create <CONNECTOR_KEY> --output json
 
 # 2. After the user has authorized it, find the connection and check it.
-uip is connections list <CONNECTOR_KEY> --output json
+uip is connections list <CONNECTOR_KEY> --refresh --output json
 uip is connections ping <CONNECTION_ID>
 
 # 3. Run one script per call. Inputs: --query for query inputs, --body for request fields.
 uip is resources run script --connection-id <CONNECTION_ID> \
-  --connector-key <CONNECTOR_KEY> --script-ref <SCRIPT_NAME> \
+  --connector-key <CONNECTOR_KEY> --script-ref '<SCRIPT_NAME>' \
   --query '<KEY>=<VALUE>' --body '<JSON>' --output json
 ```
 
-1. **Create the connection.** Run from your shell, `create` returns `AuthorizationPending` with `Data.AuthUrl`. Give the user that link at once (it expires within minutes) and wait until they say the connection is created. Never ask for a credential in the chat.
-2. **Find it.** Take the newest connection of the connector from `list`, and go on only when `ping` succeeds.
+1. **Create the connection.** Run from your shell, `create` returns `AuthorizationPending` with `Data.AuthUrl`. Give the user that link in the final message of your turn, as its last line, with the expiry above it (it expires within minutes). Run no other command in the foreground after `create` in that turn, also when its output names one: the user sees in full only the final message of a turn, and a running command hides the link. Go on when the user says the connection is created. Never ask for a credential in the chat.
+2. **Find it.** Take the newest connection of the connector from `list`; `--refresh` reads the tenant, not the cached list, which can still show an older connection as the newest. Go on only when `ping` succeeds.
 3. **Ask what to test** (`AskUserQuestion`), with these three options as written:
 
    | Option | Scripts to run |
@@ -122,6 +122,21 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 7. **Never run a file upload method** (one with a `multipart` parameter, Rule 9). `run script` has no option to pass a file, so `context.attachments` is empty and the run proves nothing. Report it as `not tested: file upload`, and tell the user to test it from a flow. A file sent as a request field (Base64 text, a URL) is not a `multipart` parameter: run it with `--body`.
 8. **On a failure**, fix the script in the folder and re-run it with `--inline-script app/element/v4/scripts/<SCRIPT_NAME>.js` in place of `--connector-key` and `--script-ref`. A fixed script reaches the tenant only with a new publish: ask again first.
 9. **Report** one row per script: script, method, status, pass or fail, and what was fixed or skipped.
+
+## Connection after publish
+
+Only when the connector is built for use in a flow. A standalone build skips this section.
+
+A flow can bind the connector only when the tenant has an enabled connection for it, and a plain publish creates none. After `publish --wait` ends in `SUCCESS`, whichever option the user picked, run:
+
+```bash
+uip is connections list <CONNECTOR_KEY> --all-folders --refresh --output json
+```
+
+- **A row has `State: Enabled`** (the **Publish and Test** option leaves one): nothing to do.
+- **No row has `State: Enabled`**: go back to the flow and follow the whole section "No connection yet" in [/uipath:uipath-maestro-flow](/uipath:uipath-maestro-flow), `references/bindings.md`. It builds the nodes that need no connection first, then creates the connection, ends the turn with the link, confirms it is `Enabled`, and binds it into the flow.
+
+When the user does not finish the setup, or nobody can answer (headless), say in your report that `<CONNECTOR_KEY>` is published and has no connection yet. The flow keeps its connector node and lists the connection under `Needs:`. A missing connection is never a reason to call the API with `http()` instead, or to report that the flow does.
 
 ## Rules
 
@@ -170,7 +185,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 8. **A method that returns a file needs `--response-type file`**, on `activity create` or `activity method set`. It adds the response field `Response` (`type: octet-stream`, display name `File`) that makes the output a file; the script returns the vendor result unchanged ([scripts.md](scripts.md), "Download"). On `activity create` it needs `--methods` and applies to every method named there.
 9. **A method that takes a file needs a `multipart` parameter.** Create the method first, then add the file input:
    ```bash
-   uip is connectors builder activity param create --resource <NAME> --method POST \
+   uip is connectors builder activity param create --resource '<NAME>' --method POST \
      --name file --type multipart --data-type file --required
    ```
    It writes `dataType: file`, a display name from the parameter name (`file` gives `File`, `csv_file` gives `Csv File`) and `design.position: primary`; pass `--display-name` or `--design-position` to change them. The other inputs stay request fields. The script reads the file as `context.attachments.file` ([scripts.md](scripts.md), "Upload").

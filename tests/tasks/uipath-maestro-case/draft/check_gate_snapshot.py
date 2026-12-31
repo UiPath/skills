@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Grade the plan the gate showed against the plan the dialog ends with.
 
-Runs after every turn (`check_criteria: both`). The first run that finds a plan
-saves it outside the workspace: that is the plan the user saw at the gate.
-Every run fails unless the saved plan is a skeleton (every task a blank
+`_setup/save_gate_plan.py` runs after every turn (`check_criteria: both`) and
+saves the first plan it finds outside the workspace: that is the plan the user
+saw at the gate. This script only reads that copy, and fails when there is none.
+It also fails unless the saved plan is a skeleton (every task a blank
 ` [Kind]` box) and the current plan keeps its stages and tasks: the same stage
 names in order, each stage's entry and exit conditions, and in each stage the
 same lanes in order. A task is its name (once the ` [Kind]` suffix and any
@@ -17,6 +18,7 @@ Usage (cwd = sandbox root): check_gate_snapshot.py
 
 from __future__ import annotations
 
+import glob
 import hashlib
 import json
 import os
@@ -25,14 +27,16 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_shared"))
+from case_check import find_caseplan  # noqa: E402
 from draft_case import KIND_SUFFIX, fail, is_blank, label_of, load_plan, stage_label, stages, tasks  # noqa: E402
 
 HINT = re.compile(r"\s*(?:→|->).*$")
 
 
 def snapshot_path() -> str:
+    """The directory `_setup/save_gate_plan.py` saves to: keep the two in step."""
     key = hashlib.sha1(os.getcwd().encode()).hexdigest()[:12]
-    return os.environ.get("DRAFT_GATE_SNAPSHOT") or os.path.join(tempfile.gettempdir(), f"case-draft-gate-{key}.json")
+    return os.environ.get("DRAFT_GATE_SNAPSHOT") or os.path.join(tempfile.gettempdir(), f"case-draft-gate-{key}")
 
 
 def base_name(label: str) -> str:
@@ -91,12 +95,11 @@ def gate_problems(gate: dict) -> list[str]:
 
 
 def main() -> int:
-    path, doc = load_plan()
     saved = snapshot_path()
-    if not os.path.exists(saved):
-        with open(saved, "w", encoding="utf-8") as fh:
-            json.dump(doc, fh)
-    with open(saved, encoding="utf-8") as fh:
+    if not os.path.isdir(saved):
+        return fail(f"no plan was saved at the gate: {saved} does not exist, so there is nothing to compare the build with")
+    path, doc = load_plan()
+    with open(find_caseplan(os.path.join(glob.escape(saved), "**", "caseplan.json")), encoding="utf-8") as fh:
         gate = json.load(fh)
     found = gate_problems(gate)
     if shape(gate) != shape(doc):

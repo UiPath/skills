@@ -35,7 +35,7 @@ success_criteria:
   - type: command_executed
     description: "Agent listed task catalogs in a folder"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+catalogs\s+list\s+.*--folder-id\s+123'
+    command_pattern: 'uip\s+tasks\s+catalogs\s+list\s+.*--folder-id\s+["\x27]?123'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -43,7 +43,7 @@ success_criteria:
   - type: command_executed
     description: "Agent got a catalog by ID"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+catalogs\s+get\s+55\s+.*--folder-id\s+123'
+    command_pattern: 'uip\s+tasks\s+catalogs\s+get\s+["\x27]?55["\x27]?\s+.*--folder-id\s+["\x27]?123'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -59,7 +59,7 @@ success_criteria:
   - type: command_executed
     description: "Agent updated a catalog"
     tool_name: "Bash"
-    command_pattern: 'uip\s+tasks\s+catalogs\s+update\s+55\s+.*--folder-id\s+123'
+    command_pattern: 'uip\s+tasks\s+catalogs\s+update\s+["\x27]?55["\x27]?\s+.*--folder-id\s+["\x27]?123'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-29T04:11:40Z",
-  "cli_version": "1.211.0-dev.11085",
+  "generated_at": "2026-12-31T04:07:56Z",
+  "cli_version": "1.211.0-dev.11104",
   "verbs": [
     "admin",
     "admin audit",
@@ -492,6 +492,8 @@
     "documents extraction start",
     "documents runs",
     "documents runs get",
+    "documents summarization",
+    "documents summarization start",
     "documents uploads",
     "documents uploads create",
     "eval",
@@ -1999,6 +2001,7 @@
     "tm schedules list",
     "tm schedules next-runs",
     "tm schedules update",
+    "tm search",
     "tm test-environments",
     "tm test-environments create",
     "tm test-environments delete",

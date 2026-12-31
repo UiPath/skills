@@ -183,7 +183,7 @@ Await every call. A run allows 4.
 
    The table shows the rule; `activity param list` is the authority. Read the declared names before writing the script, and after any re-run of `activity create` that changes the path or the primary key:
    ```bash
-   uip is connectors builder activity param list --resource <NAME> --method GETBYID --output json
+   uip is connectors builder activity param list --resource '<NAME>' --method GETBYID --output json
    ```
    A name the method does not declare is `undefined` in the script, so the script cannot build the path. **Build every path that holds a value with `intsvc.url.path`**, never by hand with a template or `encodeURIComponent`. **The script must fail when a path value is empty**: answer a 400 (rule 1) that names the input, before the vendor call, when the value is missing, blank, `.` or `..`. Nothing else catches an empty one: `intsvc.url.path` keeps it, `validate` does not report it, and the vendor often accepts the shorter path:
 
