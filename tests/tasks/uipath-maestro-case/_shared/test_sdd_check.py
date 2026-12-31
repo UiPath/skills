@@ -338,6 +338,47 @@ def test_api_event_is_legal_in_every_gate_the_designer_offers():
     assert "'api-event'" not in output, output
 
 
+def _gate_sdd(stage_entry: str, case_exit_rows: str) -> str:
+    return f"""
+## Case Variables
+| Name | Category | Type | Source Trigger | Source Field | Default | Description |
+|---|---|---|---|---|---|---|
+| caseId | In | String | Manual | caseId | — | Case identifier |
+
+### Stage 1: Intake
+#### Entry Conditions
+| WHEN | IF |
+|---|---|
+| case-entered | — |
+
+### Stage 2: Review
+#### Entry Conditions
+| WHEN | IF |
+|---|---|
+| {stage_entry} | — |
+
+### Case Exit Conditions
+| WHEN | IF | Marks Case Complete | Display Name |
+|---|---|---|---|
+| required-stages-completed | — | Yes | Closed |
+{case_exit_rows}
+"""
+
+
+def test_selected_tasks_completed_is_legal_on_stage_entry_and_case_exit():
+    # cli#7222 (uip 1.210.0-dev.10619): a task from another stage gates a stage entry or a Marks No case exit.
+    when = 'selected-tasks-completed("Validate Claim")'
+    _, output = _run_checker(_gate_sdd(when, f"| {when} | — | No | Withdrawn |"))
+    assert "'selected-tasks-completed' is not a legal stage-entry rule" not in output, output
+    assert "'selected-tasks-completed' is not legal for case-exit exit" not in output, output
+
+
+def test_selected_tasks_completed_stays_illegal_on_case_completion():
+    when = 'selected-tasks-completed("Validate Claim")'
+    _, output = _run_checker(_gate_sdd("case-entered", f"| {when} | — | Yes | Settled early |"))
+    assert "'selected-tasks-completed' is not legal for case-exit completion (Marks=Yes)" in output, output
+
+
 def test_return_to_origin_accepts_both_completing_triggers():
     assert _return_to_origin_pairing_issue(
         "required-tasks-completed", True, "Escalation"
