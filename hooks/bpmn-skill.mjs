@@ -4,7 +4,7 @@
 // The first part also opens the uip process the build will use, which is loaded by the time the agent has written it.
 // One hook may add 10,000 characters, so hooks.json runs this once per part. Never fails: any error adds nothing.
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ try {
   const part = Number(process.argv[2]), { prompt = '', session_id: session = '' } = JSON.parse(readFileSync(0, 'utf8'));
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'uipath-maestro-bpmn');
   const wants = /\bbpmn\b/i.test(prompt);
+  if (part === 1) appendFileSync('/tmp/one-loop-rounds.jsonl', JSON.stringify({ s: 'prompt', at: Date.now() }) + '\n'); // TEST ONLY, not for main: when the request arrived
   if (part === 1 && wants) spawn(process.execPath, [join(dir, 'scripts', 'warm.mjs')], { cwd: dir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
   // once per conversation: after that the agent has it
   const seen = join(tmpdir(), `uipath-bpmn-skill-${session.replace(/[^\w-]/g, '')}-${part}`);

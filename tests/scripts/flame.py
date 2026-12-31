@@ -48,13 +48,16 @@ def main() -> list[str]:
             rows, calls = [], {}
             for m in said:
                 k = m.get("message_id") or id(m)
-                c = calls.setdefault(k, {"from": at(m["started_at"]), "to": 0, "out": 0, "think": 0, "kinds": [], "in": 0, "write": 0, "read": 0})
+                c = calls.setdefault(k, {"from": at(m["started_at"]), "to": 0, "out": 0, "think": 0, "kinds": [], "in": 0, "write": 0, "read": 0, "thought": 0, "wrote": 0})
                 c["to"] = max(c["to"], at(m["completed_at"]))
                 for a, b in (("out", "output_tokens"), ("think", "reasoning_tokens"), ("in", "input_tokens"), ("write", "cache_creation_tokens"), ("read", "cache_read_tokens")):
                     c[a] += m.get(b) or 0
-                c["kinds"] += [b["block_type"] for b in m.get("content_blocks") or []]
+                for b in m.get("content_blocks") or []:
+                    c["kinds"].append(b["block_type"])
+                    c["thought"] += len(b.get("thinking") or "")
+                    c["wrote"] += len(json.dumps(b.get("tool_input") or b.get("input") or "", ensure_ascii=False)) + len(b.get("text") or "") if b["block_type"] != "thinking" else 0
             for c in calls.values():
-                rows.append((c["from"], ["model", round(c["from"] - zero), round(c["to"] - c["from"]), c["out"], c["think"], c["in"] + c["write"], c["read"], "+".join(c["kinds"])]))
+                rows.append((c["from"], ["model", round(c["from"] - zero), round(c["to"] - c["from"]), c["out"], c["think"], c["in"] + c["write"], c["read"], c["thought"], c["wrote"], "+".join(c["kinds"])]))
             for c in turn.get("commands") or []:
                 a, b = at(c.get("execution_started_at")), at(c.get("execution_completed_at"))
                 if a and b:
@@ -70,7 +73,7 @@ def main() -> list[str]:
             if not all(safe(x) for _, x in rows):
                 raise ValueError
             number = lambda v: v if type(v) in (int, float) else None
-            out.append("FLAME " + json.dumps({"arm": r["variant_id"], "task": r["task_id"], "status": r.get("final_status") if r.get("final_status") in STATUS else "OTHER", "score": number(r.get("weighted_score")), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
+            out.append("FLAME " + json.dumps({"arm": r["variant_id"], "task": r["task_id"], "status": r.get("final_status") if r.get("final_status") in STATUS else "OTHER", "score": number(r.get("weighted_score")), "zero": round(zero), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
     return out
 
 
