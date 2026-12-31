@@ -1,0 +1,3 @@
+# TEST ONLY, not for main: the versions one run compares, "<name> <commit>".
+# repeats 1
+v74 3abbf78d732c8a6448271f9f62df13fbbc475f8e

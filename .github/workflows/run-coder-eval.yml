@@ -588,7 +588,25 @@ jobs:
           seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
           python3 ../.github/scripts/seed-nightly-experiment.py \
             experiments/nightly.yaml "$seeded_experiment" || exit 1
-          args=(-e "$seeded_experiment")
+          # TEST ONLY, not for main: one arm per line of tests/experiments/arms.txt, "<name> <commit>", all in one run.
+          python3 - "$seeded_experiment" "$RUNNER_TEMP" experiments/arms.txt <<'PY' || exit 1
+          import pathlib, subprocess, sys
+          path, temp, arms = sys.argv[1:]
+          text, old, new = open(path, encoding='utf-8').read(), 'variants:\n  - variant_id: default', 'variants:\n'
+          assert text.count(old) == 1
+          for line in open(arms, encoding='utf-8'):
+              if not line.strip() or line.startswith('#'):
+                  continue
+              name, sha = line.split()
+              root = pathlib.Path(temp) / f'arm-{name}'
+              root.mkdir(parents=True)
+              subprocess.run(['git', '-C', '..', 'fetch', '-q', '--depth', '1', 'origin', sha], check=True)
+              tar = subprocess.run(['git', '-C', '..', 'archive', sha], check=True, stdout=subprocess.PIPE).stdout
+              subprocess.run(['tar', 'x', '-C', str(root)], input=tar, check=True)
+              new += f'  - variant_id: {name}\n    agent:\n      plugins:\n        - type: local\n          path: "{root}"\n'
+          open(path, 'w', encoding='utf-8').write(text.replace(old, new))
+          PY
+          args=(-e "$seeded_experiment" --repeats "$(sed -nE 's/^# repeats ([0-9]+)$/\1/p' experiments/arms.txt | grep . || echo 1)")
 
           # Tenant coordinates for live e2e graders (escalation_is.py
           # configured_target). Non-secret, read from ~/.uipath/.auth. The login
@@ -839,6 +857,8 @@ jobs:
           # in-flight rotation stops too.
           pid="$(cat "$RUNNER_TEMP/auth-refresher.pid" 2>/dev/null || true)"
           if [ -n "$pid" ]; then kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true; fi
+          # TEST ONLY, not for main: timings as numbers and fixed words, kept outside the run dir and printed only after a good scrub.
+          python3 tests/scripts/flame.py /tmp/runs > "$RUNNER_TEMP/flame.txt" || true
           python3 .github/scripts/scrub-run-artifacts.py /tmp/runs --expect-ids "$TASK_IDS"
 
       - name: Report auth refresher status
@@ -1024,6 +1044,7 @@ jobs:
             echo "FAIL — no run directory produced" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+          cat "$RUNNER_TEMP/flame.txt" || true
           python - "$run_dir" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, pathlib, sys
           rows = [json.loads(p.read_text(encoding='utf-8')) for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json'))]

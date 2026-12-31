@@ -44,4 +44,6 @@ for p in sorted(pathlib.Path(sys.argv[1]).rglob("task.json")):
             if a and b:
                 rows.append((a, [tool(c), round(a - zero), round(b - a), c.get("result_status")]))
         rows.sort(key=lambda x: x[0])
+        ok = {"text", "thinking", "tool_use", "tool_result", "success", "error", "unknown", None}
+        assert all(isinstance(v, (int, float)) or v in ok or v in TOOLS | {"other", "uip", "model"} or v.endswith(".mjs") or set(v.split("+")) <= ok | {""} for _, x in rows for v in x)
         print("FLAME " + json.dumps({"arm": r.get("variant_id"), "task": r.get("task_id"), "status": r.get("final_status"), "score": r.get("weighted_score"), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
