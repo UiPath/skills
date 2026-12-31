@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-30T04:08:15Z",
-  "cli_version": "1.211.0-dev.11096",
+  "generated_at": "2026-12-31T04:07:56Z",
+  "cli_version": "1.211.0-dev.11104",
   "verbs": [
     "admin",
     "admin audit",
@@ -492,6 +492,8 @@
     "documents extraction start",
     "documents runs",
     "documents runs get",
+    "documents summarization",
+    "documents summarization start",
     "documents uploads",
     "documents uploads create",
     "eval",
