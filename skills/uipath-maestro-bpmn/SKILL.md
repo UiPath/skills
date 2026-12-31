@@ -122,7 +122,7 @@ Work through the open steps with the user in normal conversation, and do step 3 
 
 - **They name something that exists:** put it on the step's line.
 - **They want a new one:** send the message below, and after their yes make it with the skill that owns it (the step's `newOneFrom`), then put it on the step's line. It goes in the process's own solution. All but another Maestro process have to be [deployed first](references/bpmn-runtime.md#http-and-orchestrator-work).
-- **They leave a decision to you, such as "use your best judgment":** settle it in the process, as an `if` or a few lines of `js:` in a `BPMN.ScriptTask`, and say in one sentence which rule you wrote. Never leave that step open.
+- **They leave a decision to you, such as "use your best judgment":** settle it in the process, as an `if` or a few lines of `js:` in a `script`, and say in one sentence which rule you wrote. Never leave that step open.
 
 **Message:** before you create or deploy anything on the tenant, send this, filled in by you, and wait for a yes. Do so also when the user asked for a new one: they haven't seen its name and folder yet.
 
@@ -136,16 +136,16 @@ before making something new:
 Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. What the request says is done with a result, such as recording, filing or passing it on, is a step too: an `end` line or a `return` does no work. When the user corrects themselves, only the correction counts, in every step: after "over 10 days … no, make that 14", nothing says 10. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A person's step starts with who does it, `HR approves leave`, and shows what they need for it. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
 
 ```text
-when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and no step receives it again
+when invoice added in SharePoint [app event]:     # always first, and no step receives it again
   take file, copies (integer), urgent (true or false)       # what the start brings, all the request names; also: number, list, object, file
-  invoice = extract invoice fields [IXP.Extraction]         # "name =" keeps the result
+  invoice = extract invoice fields [document reader]         # "name =" keeps the result
   in parallel:                                              # goes on when every branch is done; what waits for only one of them goes in that branch
     branch:
-      supplier = check supplier [Orchestrator.StartJob]
+      supplier = check supplier [robot]
         retry 3 times, 5 minutes apart                      # then its "on error", if it has one
     branch:
       for each line in invoice.lines:                       # add ", one at a time" when order matters
-        tag line with its spend type [Orchestrator.StartAgentJob]
+        tag line with its spend type [agent]
         if line.amount < 0:
           fail: amount is negative                          # one line stops the loop, and the lines left are skipped
         on error amount is negative:                        # in the loop it stops, like an "on" in a stage
@@ -156,13 +156,13 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
   if invoice.amount > 5000 and risk is not low:             # also: is, is missing, or, else if, else
     group Approval:                                         # a stage: an "on" line in it covers all of it
       repeat:
-        decision = manager approves invoice [Actions.HITL]  # keeps the button the person presses
+        decision = manager approves invoice [person]  # keeps the button the person presses
           show invoice.number, risk                         # what they see
           ask comment                                       # what they fill in, read later as: comment
           after 1 day, meanwhile:                           # once, and the step goes on
-            email manager a reminder [Intsvc.ActivityExecution]
+            email manager a reminder [app]
           every 3 days, meanwhile:                          # again and again
-            alert finance lead [Intsvc.ActivityExecution]
+            alert finance lead [app]
           on timeout 10 days:                               # the step stops; a date works too: <YYYY-MM-DD>, or one the process holds
             fail: approval overdue
       until decision is not send back
@@ -172,21 +172,27 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
       stop everything
   any of:                                                   # every "if" that holds runs
     if supplier.status is new:
-      add supplier to SAP [Intsvc.ActivityExecution]
+      add supplier to SAP [app]
     if invoice.currency is not EUR:
-      convert amount [BPMN.ScriptTask]
+      convert amount [script]
   wait 2 days                                               # also: wait until <a date>, wait for <message>
   wait for first of:                                        # the first to happen wins
-    on payment confirmed [Intsvc.WaitForEvent]:
+    on payment confirmed [app event]:
       end: invoice paid                                     # ends this path; in a group only the group, in a "for each" only that item
         return risk                                         # when asked to give results back, with a type as in "take"; only at the end of the whole process
     on 5 days:
-      tell finance on Teams [Intsvc.ActivityExecution]
+      tell finance on Teams [app]
         on error:
-          open Jira ticket [Intsvc.ActivityExecution]
+          open Jira ticket [app]
 ```
 
-That is the whole language. What runs under an `on error` or `on timeout` that stops its step takes that step's place, and the process goes on with the next step. What runs under any other `on`, or under `after` or `every`, never rejoins the main path. A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [bpmn:StartEvent|bpmn:TimerEventDefinition]:`. For a time the request doesn't give, write its name, `on timeout reply deadline:`, and the user is asked for it.
+That is the whole language. What runs under an `on error` or `on timeout` that stops its step takes that step's place: the process then goes on with the next step, so give it what the step would have given. When it must not go on, finish with `end: <name>`, `fail:` or `stop everything`. What runs under any other `on`, or under `after` or `every`, never rejoins the main path, unless an `on` only sets values. An `on` line at the left margin covers the whole process. When two things stop being possible at different moments, such as a change and a cancellation, each has a `group` of its own that ends at that moment, one inside the other. A web request that comes back with 400 or more fails: `on error 404:` under it says what happens then. An error the request names keeps its name: `on error FINANCE_DOWN:`. When the request treats other kinds of failure differently, `on error:` begins with a step that judges `{error.message}`, and an `if` on its answer follows.
+
+A schedule is said in English with its time in UTC: `when every Monday to Friday at 07:30 [schedule]:`, `on the last working day of the month at 18:00`, `every hour between 9:00 and 17:00`. Never pick a day or time the request doesn't give: write `when payroll day arrives`, and the user is asked for it. The same goes for a deadline, a reminder or a wait: `on timeout reply deadline:`. What happens a time after a date the process holds waits for that date, not for a message that says the day has come. Only when the request has a second way to start, not a second person who fills in the same form, does a second `when` line follow the first; the steps go under the last, or under each when they differ.
+
+A message with a name of its own keeps it, in quotes, where it is sent and where it is waited for: `tell warehouse "order-ready" [Maestro.SendMessageEvent]`, `wait for "order-ready"`. Under one between two Maestro processes, on each side, `reference = <a value both know>` says which case it is about.
+
+The process never learns who completed a person's task. When it matters who does it, such as an approver who may not be the submitter, choose that person in a step before the task, check them there, and write `assignee = <who>` under the task. The assignee is set in Studio Web, and the message tells the user so.
 
 <!--skill-flavor:connecting:start-->
 ### Connecting the steps
@@ -194,15 +200,15 @@ That is the whole language. What runs under an `on error` or `on timeout` that s
 In step 3, a step also names its resource and what goes in and out:
 
 ```text
-  supplier = check supplier [Orchestrator.StartJob -> Supplier Check (Finance/Shared)]
+  supplier = check supplier [robot -> Supplier Check (Finance/Shared)]
     supplierName = invoice.supplier                         # a value the process holds
     risk <- riskLevel                                       # keep one result under another name
-  tell finance on Teams [Intsvc.ActivityExecution -> Finance Teams (Shared): <operation>]  # one the script lists for the step
+  tell finance on Teams [app -> Finance Teams (Shared): <operation>]  # one the script lists for the step
     channel = "invoices"
     message = "Invoice {invoice.number} is late"
-  total = add up lines [BPMN.ScriptTask]
+  total = add up lines [script]
     js: return vars.invoice.lines.reduce((sum, line) => sum + line.amount, 0)
-  rate = get exchange rate [Intsvc.UnifiedHttpRequest]
+  rate = get exchange rate [web request]
     url = "<URL_FROM_THE_REQUEST>"
 ```
 <!--skill-flavor:connecting:end-->
@@ -211,23 +217,23 @@ In step 3, a step also names its resource and what goes in and out:
 
 ### A person
 
-- `Actions.HITL`: A person does the step in Action Center through an action app: review, approve or reject, correct data, fill a form, take a case over.
+- `person`: A person does the step in Action Center through an action app: review, approve or reject, correct data, fill a form, take a case over.
 - `Actions.HITL|quick`: A person approves or rejects in a quick approval task set up in the process, with no action app.
-- `bpmn:ManualTask`: Work a person already knows to do, outside any system, which the process neither waits for nor tracks. When the process is what tells them to do it, it's `Actions.HITL`.
+- `bpmn:ManualTask`: Work a person already knows to do, outside any system, which the process neither waits for nor tracks. When the process is what tells them to do it, it's `person`.
 
 ### An automation, agent or rule in UiPath
 
-- `Orchestrator.StartJob`: Runs a deployed RPA workflow (Studio automation) as a child job and waits: work with fixed steps or rules, in or between any apps.
-- `Orchestrator.StartAgentJob`: Runs a UiPath AI agent and waits for its output: work that takes judgement or free text, with no fixed rule to follow.
-- `Orchestrator.BusinessRules`: Evaluates a deployed DMN decision table and returns its result.
-- `Orchestrator.ExecuteApiWorkflowAsync`: Runs a published API workflow and waits.
-- `Orchestrator.ExecuteFunctionAsync`: Runs a published coded function (Python) with typed inputs and outputs and waits.
-- `IXP.Extraction`: Extracts structured fields from a document with a deployed IXP document-understanding model.
+- `robot`: Runs a deployed RPA workflow (Studio automation) as a child job and waits: work with fixed steps or rules, in or between any apps.
+- `agent`: Runs a UiPath AI agent and waits for its output: work that takes judgement or free text, with no fixed rule to follow.
+- `decision table`: Evaluates a deployed DMN decision table and returns its result.
+- `API workflow`: Runs a published API workflow and waits.
+- `function`: Runs a published coded function (Python) with typed inputs and outputs and waits.
+- `document reader`: Extracts structured fields from a document with a deployed IXP document-understanding model.
 - `ConversationalService.QueueServiceMessage`: Queues a message into a conversational agent's conversation.
 
 ### Another process
 
-- `Orchestrator.StartAgenticProcess`: Starts another published Maestro BPMN process and waits for it to finish.
+- `process`: Starts another published Maestro BPMN process and waits for it to finish.
 - `Orchestrator.StartAgenticProcessAsync`: Starts another published Maestro BPMN process and continues without waiting for it.
 - `Orchestrator.StartCaseMgmtProcess`: Starts a published Maestro Case (case management) process and waits for it to finish.
 - `Orchestrator.StartCaseMgmtProcessAsync`: Starts a published Maestro Case (case management) process and continues without waiting.
@@ -238,9 +244,9 @@ In step 3, a step also names its resource and what goes in and out:
 
 ### An outside app or system
 
-- `Intsvc.ActivityExecution`: Runs one prebuilt Integration Service connector activity in an outside app such as Slack, Outlook, Salesforce, Jira or SAP: send a message or email, look up, create or update a record.
-- `Intsvc.UnifiedHttpRequest`: Makes one raw HTTP request to a URL or REST endpoint, optionally authenticated through a connection.
-- `Intsvc.WaitForEvent`: Pauses until an event happens in an outside app through its connector, such as a reply email received or a record created.
+- `app`: Runs one prebuilt Integration Service connector activity in an outside app such as Slack, Outlook, Salesforce, Jira or SAP: send a message or email, look up, create or update a record.
+- `web request`: Makes one raw HTTP request to a URL or REST endpoint, optionally authenticated through a connection.
+- `app event`: Pauses until an event happens in an outside app through its connector, such as a reply email received or a record created.
 - `Intsvc.AsyncExecution`: Runs an AI agent hosted outside UiPath (for example CrewAI, Salesforce, ServiceNow) through Integration Service and waits for it.
 - `Intsvc.AsyncWorkflowExecution`: Runs a workflow hosted outside UiPath through Integration Service and waits for it.
 - `bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition`: Sends a message to an external system mid-process, like a send task.
@@ -261,20 +267,20 @@ In step 3, a step also names its resource and what goes in and out:
 
 ### Data Fabric
 
-- `DataFabric.ReadRecord`: Queries records of a UiPath Data Fabric entity.
-- `DataFabric.CreateRecord`: Creates a record in a UiPath Data Fabric entity.
-- `DataFabric.UpdateRecord`: Updates a record in a UiPath Data Fabric entity.
-- `DataFabric.DeleteRecord`: Deletes a record from a UiPath Data Fabric entity.
+- `read record`: Queries records of a UiPath Data Fabric entity.
+- `create record`: Creates a record in a UiPath Data Fabric entity.
+- `update record`: Updates a record in a UiPath Data Fabric entity.
+- `delete record`: Deletes a record from a UiPath Data Fabric entity.
 
 ### The process itself
 
-- `BPMN.ScriptTask`: Runs short inline JavaScript inside the process: calculate, validate against a fixed rule, transform or format data the process already holds.
+- `script`: Runs short inline JavaScript inside the process: calculate, validate against a fixed rule, transform or format data the process already holds.
 - `bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition`: Pauses for a duration or until a date.
 - `bpmn:IntermediateThrowEvent`: A milestone: marks that the process reached a state, and tells nobody.
 
 ### Nothing chosen yet
 
-Only when no element above does the step. A step that names a system or its data has one, and so has a step whose robot, agent, mailbox or message the user picks later: `[Orchestrator.StartJob]` with nothing after it is a robot not chosen yet.
+Only when no element above does the step. A step that names a system or its data has one, and so has a step whose robot, agent, mailbox or message the user picks later: `[robot]` with nothing after it is a robot not chosen yet.
 
 - `bpmn:UserTask`: Human work with no action chosen yet.
 - `bpmn:BusinessRuleTask`: A decision by business rules with no rule chosen yet.
@@ -286,18 +292,18 @@ Only when no element above does the step. A step that names a system or its data
 
 ### What starts it (the `when` line)
 
-- `Intsvc.EventTrigger`: An event in an outside app through its connector, such as an email received, a file added, a record or ticket created.
+- `app event`: An event in an outside app through its connector, such as an email received, a file added, a record or ticket created.
 - `Orchestrator.QueueItemAdded`: A new item on an Orchestrator queue: one process instance per item.
-- `bpmn:StartEvent`: Started by hand or by an API call, with no trigger: also a form on the company's own website, portal or app.
+- `call`: Started by hand or by an API call, with no trigger: also a form on the company's own website, portal or app.
 - `bpmn:StartEvent|bpmn:MessageEventDefinition`: A message from an external system.
-- `bpmn:StartEvent|bpmn:TimerEventDefinition`: A schedule: a date, or a repeating cycle.
+- `schedule`: A schedule: a date, or a repeating cycle.
 
 ### What an `on` line waits for
 
 Timers, errors and plain messages need no element.
 
-- `Intsvc.WaitForEvent`: An event in an outside app through its connector, such as a reply email or a record created. Under a step or `group`, or as an arm.
-- `Intsvc.EventTrigger`: The same, for a handler that covers the whole process.
+- `app event`: An event in an outside app through its connector, such as a reply email or a record created. Under a step or `group`, or as an arm.
+- `app event`: The same, for a handler that covers the whole process.
 - `Maestro.ReceiveMessageEvent`: An internal message from another Maestro process.
 - `Queue.WaitForEvent`: An item available on an Orchestrator queue. As an arm only.
 
@@ -306,7 +312,7 @@ Timers, errors and plain messages need no element.
 A plain end needs no element.
 
 - `bpmn:EndEvent|bpmn:MessageEventDefinition`: Ends by sending a message to an external system.
-- `Intsvc.ActivityExecution`: Ends with one connector activity, such as a closing email.
+- `app`: Ends with one connector activity, such as a closing email.
 - `Maestro.SendMessageEvent`: Ends by sending an internal message to another Maestro process.
 
 ## Change an existing process

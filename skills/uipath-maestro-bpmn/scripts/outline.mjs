@@ -196,6 +196,27 @@ export function condition(text) {
 export const short = (s) => { const w = s.trim().split(/\s+/); return (w.length > 9 ? `${w.slice(0, 6).join(' ')} … ${w.slice(-3).join(' ')}` : s.trim()).replace(/^./, (c) => c.toUpperCase()); };
 
 // The element id a keyword stands for, so keyword lines and tagged lines reach the same element.
+// The short name of an element, as SKILL.md lists them. An id is taken as it is.
+const NAMES = {
+  'person': 'Actions.HITL',
+  'robot': 'Orchestrator.StartJob',
+  'agent': 'Orchestrator.StartAgentJob',
+  'decision table': 'Orchestrator.BusinessRules',
+  'api workflow': 'Orchestrator.ExecuteApiWorkflowAsync',
+  'function': 'Orchestrator.ExecuteFunctionAsync',
+  'document reader': 'IXP.Extraction',
+  'app': 'Intsvc.ActivityExecution',
+  'web request': 'Intsvc.UnifiedHttpRequest',
+  'app event': 'Intsvc.WaitForEvent',
+  'process': 'Orchestrator.StartAgenticProcess',
+  'script': 'BPMN.ScriptTask',
+  'read record': 'DataFabric.ReadRecord',
+  'create record': 'DataFabric.CreateRecord',
+  'update record': 'DataFabric.UpdateRecord',
+  'delete record': 'DataFabric.DeleteRecord',
+  'schedule': 'bpmn:StartEvent|bpmn:TimerEventDefinition',
+  'call': 'bpmn:StartEvent',
+};
 export const KEYWORD_ELEMENT = {
   waitTimer: 'bpmn:IntermediateCatchEvent|bpmn:TimerEventDefinition',
   waitMessage: 'bpmn:IntermediateCatchEvent|bpmn:MessageEventDefinition',
@@ -647,6 +668,7 @@ export function parse(text) {
   // "<element id> -> <resource> (<folder>)", with ": <operation>" after it for a connector
   function boundTo(l, tag) {
     if (tag == null) return [];
+    tag = tag.replace(/^[^>]*?(?=\s*(?:->|$))/, (x) => (/^app event$/i.test(x.trim()) && (/^when\b/i.test(l.s) || (l.ind === 0 && /^on\b/i.test(l.s))) ? 'Intsvc.EventTrigger' : NAMES[x.trim().toLowerCase()] ?? x));
     const k = tag.indexOf('->');
     if (k < 0) return [tag.trim()];
     const m = /^(.+?)(?:\s+\(([^()]*)\))?(?:\s*:\s*([\w.-]+))?$/.exec(tag.slice(k + 2).trim());
