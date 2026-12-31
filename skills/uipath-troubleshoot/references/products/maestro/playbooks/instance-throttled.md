@@ -9,17 +9,18 @@ confidence: high
 What this looks like:
 - A BPMN, Flow or Case instance is `Running` and takes much longer than usual, with no incident and no error
 - `IsThrottled: true` on `instance get`, `instance list` or `instance element-executions`
-- Steps still start and complete, each one slowly
+- Many steps start and complete, each one slowly
 
-What can cause it:
-- The instance ran a high number of activities in a short time: a large batch, a tight loop, parallel branches, or frequent API calls in a loop
-- The tenant went over a limit on how often an activity type can run, so the instance's next activities wait in a lower-priority queue
+What can cause it (`IsThrottled: true`):
+- **The instance** runs more activities per minute than one instance may: a large batch, a tight loop, parallel branches, or frequent API calls in a loop
+- **The tenant** runs more activities per minute than its limit, over all its processes together. Any instance that is active at that time is slowed, also one that does little itself
 
 What to look for:
 - Throttling is not an error. The instance keeps running at a reduced rate, and no work or data is lost
 - It lifts by itself once the activity rate drops. It cannot be turned off for one process
-- `IsThrottled` is the state at the time of the read. `false` now does not mean that the instance was not throttled earlier
-- `ThrottledCount` on `processes list` can be `0` while an instance shows `IsThrottled: true`. Trust the instance
+- `IsThrottled` covers the current minute only, so it can go on and off while an instance is slow. One `false` does not mean that throttling is over, or that it did not happen earlier
+- `ThrottledCount` on `processes list` counts the instances that were over their **own** limit in the last full minute. It is also `0` when the count is not available
+- A tenant also has limits per activity type. Those slow an instance while `IsThrottled` stays `false`
 
 Reference: [Instance throttling](https://docs.uipath.com/maestro/automation-cloud/latest/user-guide/instance-throttling)
 
@@ -27,17 +28,24 @@ Reference: [Instance throttling](https://docs.uipath.com/maestro/automation-clou
 
 Substitute `<type>` with `bpmn`, `flow` or `case`.
 
-1. Read the flag and the status: `uip maestro <type> instance get <instance-id> --folder-key <folder-key> --output json`
+1. Read the flag and the status: `uip maestro <type> instance get <instance-id> --folder-key <folder-key> --output json`. If `IsThrottled` is `false`, read it a few more times over the next minutes
 2. Confirm that there is no open incident: `uip maestro <type> instance incidents <instance-id> --folder-key <folder-key> --output json`. An open incident is a separate problem. Diagnose it with its own playbook first
-3. Confirm that steps still complete: `uip maestro <type> instance element-executions <instance-id> --folder-key <folder-key> --output json`
-4. Look for the source of the activity in the deployed definition: `uip maestro <type> instance asset <instance-id> --folder-key <folder-key> --output json`. Loops, multi-instance markers and parallel branches point to the first cause. If there are none, say that the instance's own definition does not explain it and that the tenant limit is the likelier cause
+3. See where the time went: `uip maestro <type> instance element-executions <instance-id> --folder-key <folder-key> --output json`
+   - Many steps, each slower than usual: this fits throttling
+   - One step holds most of the time, or waits for a job, a person or a message: throttling does not explain that wait, even with `IsThrottled: true`. Follow that step: check its job in Orchestrator, or see [bpmn-job-stuck.md](./bpmn-job-stuck.md)
+4. Find which limit applies: `uip maestro <type> processes list --output json`
+   - `ThrottledCount` above `0` for this process: its instances are over their own limit
+   - `0` while the instance shows `IsThrottled: true`: the tenant total is the likelier cause. Look for other processes with many running instances
+   - Loops, multi-instance markers and parallel branches in `uip maestro <type> instance asset <instance-id> --folder-key <folder-key> --output json` support the first cause. They do not prove it
 
-`IsThrottled: true` with status `Running` and no open incident confirms throttling as the reason the instance is slow. Which of the two causes applies does not change what to do now.
+Throttling is the reason when `IsThrottled` is `true`, no incident is open, and the time is spread over many steps. If only the flag is there, say that the instance is throttled and that something else holds it up.
+
+If the instance has finished, or the flag stays `false`: the CLI does not show past throttling. Ask the user to open the instance in Maestro and look for `Throttled` entries on the **Action history** tab.
 
 ## Resolution
 
-- **Now: no action is needed.** Let the instance run. It finishes with the same result, only later. Read `IsThrottled` again to see when it lifts
+- **Now: let the instance run.** It continues by itself, only slower. Read `IsThrottled` several times over a few minutes to see whether it has lifted
+- **Check the timeouts now.** Throttling does not extend a timer or a timeout that the process sets itself, so one can fire before the slow step finishes and change the result. If none does, the result is the same as without throttling
 - **Do not retry, cancel, pause or restart it to speed it up.** Nothing is broken, and a new run repeats the finished work
-- **If it happens often and the instance is the cause:** split large batches across several instances, do more work per activity, add short delays between loop iterations, or schedule batch runs off-peak
-- **If the process sets its own timeouts:** check that they are longer than a throttled run. Throttling does not extend them
-- **If a tenant limit keeps affecting the process:** UiPath manages those limits, so contact UiPath support. One slow run is not a reason to open a ticket
+- **If it happens often and the instance is over its own limit:** split large batches across several instances, do more work per activity, add short delays between loop iterations, or schedule batch runs off-peak
+- **If it happens often and the tenant is over its limit:** spread the busiest processes over the day. UiPath manages the limits, so contact UiPath support if that is not enough. One slow run is not a reason to open a ticket
