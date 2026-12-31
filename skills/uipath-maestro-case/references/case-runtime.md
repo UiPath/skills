@@ -91,6 +91,27 @@ make from syntax alone. Exact signatures remain in the generated API.
 - `wait-for-user` and select-next-stage behavior depends on a live Case runtime.
   Static validation proves the contract, not the human selection outcome.
 
+<!-- RULE:case.adhoc.started-by -->
+- A task a person starts on demand (`rule('adhoc')`) can read who started it,
+  or who re-ran it, in its own inputs:
+
+  ```ts
+  .inputs({
+    RequestedBy: '=js:vars?.eventMetadata?.parameters?.email',
+    RequestedById: '=js:vars?.eventMetadata?.parameters?.userId',
+  })
+  ```
+
+  The runtime supplies `eventMetadata`: do not declare it. Keep the `?.` after
+  `vars`: `check` and `validate` refuse `vars.eventMetadata` as unbound
+  (`CASE_MGMT_REFERENCE_UNBOUND`), a false positive. Copy the names exactly: a
+  misspelled one passes both and is empty at run time. Both are also empty when
+  the platform knows no person behind the start.
+
+  This is not the person who started the case. No case expression holds that,
+  and a made-up one such as `=metadata.UserEmail` passes `validate`. Take it as
+  a case input, and tell the user that whoever starts the case has to supply it.
+
 <!-- RULE:case.action.both-outcomes -->
 - A boolean decision from an action has TWO outcomes, and downstream routing has
   to express both. Gating only the affirmative arm (`approved === true`) leaves
