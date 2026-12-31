@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Invoice past due date in Xero (Intsvc.EventTrigger)" />
+  <bpmn:message id="Message_2" name="payment in Xero (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="UnpaidInvoices" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="check" name="check" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="customer" name="customer" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="invoiceNumber" name="invoiceNumber" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="amount" name="amount" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="later" name="later" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="agreed" name="agreed" type="string" elementId="accountsPhonesCustomerWritesAgreement" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Invoice past due date in Xero">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="8d351625-ef3d-4167-98a9-fd720f1dfc8e" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_emailCustomerAReminder</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:sendTask id="emailCustomerAReminder" name="Email customer a reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_emailCustomerAReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerAReminder_parallel</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_emailCustomerAReminder_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_wait7Days</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_wait30Days</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:intermediateCatchEvent id="wait7Days" name="Wait 7 days">
+      <bpmn:incoming>Flow_parallel_wait7Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait7Days_emailCustomerSecondReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailCustomerSecondReminder" name="Email customer second reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait7Days_emailCustomerSecondReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerSecondReminder_wait7Days2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="wait7Days2" name="Wait 7 days">
+      <bpmn:incoming>Flow_emailCustomerSecondReminder_wait7Days2</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait7Days2_checkInvoiceStillUnpaidIn</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="checkInvoiceStillUnpaidIn" name="Check invoice still unpaid in Xero">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait7Days2_checkInvoiceStillUnpaidIn</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkInvoiceStillUnpaidIn_checkStatusIsNotPaid</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="checkStatusIsNotPaid" name="Check.status is not PAID?" default="Flow_checkStatusIsNotPaid_checkStatusIsNotPaid_join">
+      <bpmn:incoming>Flow_checkInvoiceStillUnpaidIn_checkStatusIsNotPaid</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkStatusIsNotPaid_accountsPhonesCustomerWritesAgreement</bpmn:outgoing>
+      <bpmn:outgoing>Flow_checkStatusIsNotPaid_checkStatusIsNotPaid_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="accountsPhonesCustomerWritesAgreement" name="Accounts phones customer, writes agreement">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"8dc232ba-fef3-583e-a8a2-8d21b1882eb1","fields":[{"id":"customer","label":"Customer","type":"string","direction":"input","binding":"vars.customer"},{"id":"invoiceNumber","label":"Invoice number","type":"string","direction":"input","binding":"vars.invoiceNumber"},{"id":"amount","label":"Amount","type":"string","direction":"input","binding":"vars.amount"},{"id":"agreed","label":"Agreed","type":"string","direction":"output","variable":"vars.agreed"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="8dc232ba-fef3-583e-a8a2-8d21b1882eb1" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"customer":"vars.customer","invoiceNumber":"vars.invoiceNumber","amount":"vars.amount"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Accounts phones customer, writes agreement" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"customer":{"type":"string","title":"Customer"},"invoiceNumber":{"type":"string","title":"Invoice number"},"amount":{"type":"string","title":"Amount"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"customer":"=js:vars.customer","invoiceNumber":"=js:vars.invoiceNumber","amount":"=js:vars.amount"}]]></uipath:input>
+          <uipath:output name="agreed" type="string" source="=agreed" var="agreed" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_checkStatusIsNotPaid_accountsPhonesCustomerWritesAgreement</bpmn:incoming>
+      <bpmn:outgoing>Flow_accountsPhonesCustomerWritesAgreement_checkStatusIsNotPaid_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="checkStatusIsNotPaid_join">
+      <bpmn:incoming>Flow_accountsPhonesCustomerWritesAgreement_checkStatusIsNotPaid_join</bpmn:incoming>
+      <bpmn:incoming>Flow_checkStatusIsNotPaid_checkStatusIsNotPaid_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkStatusIsNotPaid_join_parallel_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="wait30Days" name="Wait 30 days">
+      <bpmn:incoming>Flow_parallel_wait30Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait30Days_checkInvoiceStillUnpaidIn2</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P30D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="checkInvoiceStillUnpaidIn2" name="Check invoice still unpaid in Xero">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait30Days_checkInvoiceStillUnpaidIn2</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkInvoiceStillUnpaidIn2_laterStatusIsNotPaid</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="laterStatusIsNotPaid" name="Later.status is not PAID?" default="Flow_laterStatusIsNotPaid_laterStatusIsNotPaid_join">
+      <bpmn:incoming>Flow_checkInvoiceStillUnpaidIn2_laterStatusIsNotPaid</bpmn:incoming>
+      <bpmn:outgoing>Flow_laterStatusIsNotPaid_emailCollectionAgencyTheInvoice</bpmn:outgoing>
+      <bpmn:outgoing>Flow_laterStatusIsNotPaid_laterStatusIsNotPaid_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailCollectionAgencyTheInvoice" name="Email collection agency the invoice">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_laterStatusIsNotPaid_emailCollectionAgencyTheInvoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCollectionAgencyTheInvoice_laterStatusIsNotPaid_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="laterStatusIsNotPaid_join">
+      <bpmn:incoming>Flow_emailCollectionAgencyTheInvoice_laterStatusIsNotPaid_join</bpmn:incoming>
+      <bpmn:incoming>Flow_laterStatusIsNotPaid_laterStatusIsNotPaid_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_laterStatusIsNotPaid_join_parallel_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_checkStatusIsNotPaid_join_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_laterStatusIsNotPaid_join_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_done</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_parallel_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="onPaymentInXero" name="Payment in Xero" triggeredByEvent="true">
+      <bpmn:startEvent id="onPaymentInXero_start">
+        <bpmn:outgoing>Flow_onPaymentInXero_start_stopped</bpmn:outgoing>
+        <bpmn:messageEventDefinition messageRef="Message_2" />
+      </bpmn:startEvent>
+      <bpmn:endEvent id="stopped" name="Stopped">
+        <bpmn:incoming>Flow_onPaymentInXero_start_stopped</bpmn:incoming>
+        <bpmn:terminateEventDefinition />
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_onPaymentInXero_start_stopped" sourceRef="onPaymentInXero_start" targetRef="stopped" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="Flow_Event_start_emailCustomerAReminder" sourceRef="Event_start" targetRef="emailCustomerAReminder" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerAReminder_parallel" sourceRef="emailCustomerAReminder" targetRef="parallel" />
+    <bpmn:sequenceFlow id="Flow_parallel_wait7Days" sourceRef="parallel" targetRef="wait7Days" />
+    <bpmn:sequenceFlow id="Flow_wait7Days_emailCustomerSecondReminder" sourceRef="wait7Days" targetRef="emailCustomerSecondReminder" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerSecondReminder_wait7Days2" sourceRef="emailCustomerSecondReminder" targetRef="wait7Days2" />
+    <bpmn:sequenceFlow id="Flow_wait7Days2_checkInvoiceStillUnpaidIn" sourceRef="wait7Days2" targetRef="checkInvoiceStillUnpaidIn" />
+    <bpmn:sequenceFlow id="Flow_checkInvoiceStillUnpaidIn_checkStatusIsNotPaid" sourceRef="checkInvoiceStillUnpaidIn" targetRef="checkStatusIsNotPaid" />
+    <bpmn:sequenceFlow id="Flow_checkStatusIsNotPaid_accountsPhonesCustomerWritesAgreement" name="Check.status is not PAID" sourceRef="checkStatusIsNotPaid" targetRef="accountsPhonesCustomerWritesAgreement">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.check.status != "PAID"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_accountsPhonesCustomerWritesAgreement_checkStatusIsNotPaid_join" sourceRef="accountsPhonesCustomerWritesAgreement" targetRef="checkStatusIsNotPaid_join" />
+    <bpmn:sequenceFlow id="Flow_checkStatusIsNotPaid_checkStatusIsNotPaid_join" name="Otherwise" sourceRef="checkStatusIsNotPaid" targetRef="checkStatusIsNotPaid_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_wait30Days" sourceRef="parallel" targetRef="wait30Days" />
+    <bpmn:sequenceFlow id="Flow_wait30Days_checkInvoiceStillUnpaidIn2" sourceRef="wait30Days" targetRef="checkInvoiceStillUnpaidIn2" />
+    <bpmn:sequenceFlow id="Flow_checkInvoiceStillUnpaidIn2_laterStatusIsNotPaid" sourceRef="checkInvoiceStillUnpaidIn2" targetRef="laterStatusIsNotPaid" />
+    <bpmn:sequenceFlow id="Flow_laterStatusIsNotPaid_emailCollectionAgencyTheInvoice" name="Later.status is not PAID" sourceRef="laterStatusIsNotPaid" targetRef="emailCollectionAgencyTheInvoice">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.later.status != "PAID"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailCollectionAgencyTheInvoice_laterStatusIsNotPaid_join" sourceRef="emailCollectionAgencyTheInvoice" targetRef="laterStatusIsNotPaid_join" />
+    <bpmn:sequenceFlow id="Flow_laterStatusIsNotPaid_laterStatusIsNotPaid_join" name="Otherwise" sourceRef="laterStatusIsNotPaid" targetRef="laterStatusIsNotPaid_join" />
+    <bpmn:sequenceFlow id="Flow_checkStatusIsNotPaid_join_parallel_join" sourceRef="checkStatusIsNotPaid_join" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_laterStatusIsNotPaid_join_parallel_join" sourceRef="laterStatusIsNotPaid_join" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_done" sourceRef="parallel_join" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_accountsPhonesCustomerWritesAgreement" bpmnElement="accountsPhonesCustomerWritesAgreement"><dc:Bounds x="1340" y="355.33333333333337" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_checkInvoiceStillUnpaidIn" bpmnElement="checkInvoiceStillUnpaidIn"><dc:Bounds x="1090" y="347" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_checkInvoiceStillUnpaidIn2" bpmnElement="checkInvoiceStillUnpaidIn2"><dc:Bounds x="840" y="217" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_checkStatusIsNotPaid" bpmnElement="checkStatusIsNotPaid"><dc:Bounds x="1240" y="362" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_checkStatusIsNotPaid_join" bpmnElement="checkStatusIsNotPaid_join"><dc:Bounds x="1490" y="362" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="1690" y="239" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_emailCollectionAgencyTheInvoice" bpmnElement="emailCollectionAgencyTheInvoice"><dc:Bounds x="1090" y="217" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_emailCustomerAReminder" bpmnElement="emailCustomerAReminder"><dc:Bounds x="504" y="347" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_emailCustomerSecondReminder" bpmnElement="emailCustomerSecondReminder"><dc:Bounds x="840" y="347" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="418" y="369" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_laterStatusIsNotPaid" bpmnElement="laterStatusIsNotPaid"><dc:Bounds x="990" y="232" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_laterStatusIsNotPaid_join" bpmnElement="laterStatusIsNotPaid_join"><dc:Bounds x="1240" y="232" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onPaymentInXero" bpmnElement="onPaymentInXero" isExpanded="true"><dc:Bounds x="252" y="203" width="202" height="116" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onPaymentInXero_start" bpmnElement="onPaymentInXero_start"><dc:Bounds x="292" y="243" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel" bpmnElement="parallel"><dc:Bounds x="654" y="362" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel_join" bpmnElement="parallel_join"><dc:Bounds x="1590" y="232" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_stopped" bpmnElement="stopped"><dc:Bounds x="378" y="243" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_wait30Days" bpmnElement="wait30Days"><dc:Bounds x="754" y="239" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_wait7Days" bpmnElement="wait7Days"><dc:Bounds x="754" y="369" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_wait7Days2" bpmnElement="wait7Days2"><dc:Bounds x="997" y="369" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_accountsPhonesCustomerWritesAgreement_checkStatusIsNotPaid_join" bpmnElement="Flow_accountsPhonesCustomerWritesAgreement_checkStatusIsNotPaid_join"><di:waypoint x="1440" y="395.33333333333337" /><di:waypoint x="1465" y="395.33333333333337" /><di:waypoint x="1465" y="387" /><di:waypoint x="1490" y="387" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkInvoiceStillUnpaidIn_checkStatusIsNotPaid" bpmnElement="Flow_checkInvoiceStillUnpaidIn_checkStatusIsNotPaid"><di:waypoint x="1190" y="387" /><di:waypoint x="1240" y="387" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkInvoiceStillUnpaidIn2_laterStatusIsNotPaid" bpmnElement="Flow_checkInvoiceStillUnpaidIn2_laterStatusIsNotPaid"><di:waypoint x="940" y="257" /><di:waypoint x="990" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkStatusIsNotPaid_accountsPhonesCustomerWritesAgreement" bpmnElement="Flow_checkStatusIsNotPaid_accountsPhonesCustomerWritesAgreement"><di:waypoint x="1290" y="387" /><di:waypoint x="1315" y="387" /><di:waypoint x="1315" y="395.33333333333337" /><di:waypoint x="1340" y="395.33333333333337" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkStatusIsNotPaid_checkStatusIsNotPaid_join" bpmnElement="Flow_checkStatusIsNotPaid_checkStatusIsNotPaid_join"><di:waypoint x="1290" y="387" /><di:waypoint x="1314" y="387" /><di:waypoint x="1314" y="330.33333333333337" /><di:waypoint x="1464" y="330.33333333333337" /><di:waypoint x="1464" y="387" /><di:waypoint x="1490" y="387" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkStatusIsNotPaid_join_parallel_join" bpmnElement="Flow_checkStatusIsNotPaid_join_parallel_join"><di:waypoint x="1540" y="387" /><di:waypoint x="1564" y="387" /><di:waypoint x="1564" y="257" /><di:waypoint x="1590" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_emailCollectionAgencyTheInvoice_laterStatusIsNotPaid_join" bpmnElement="Flow_emailCollectionAgencyTheInvoice_laterStatusIsNotPaid_join"><di:waypoint x="1190" y="257" /><di:waypoint x="1240" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_emailCustomerAReminder_parallel" bpmnElement="Flow_emailCustomerAReminder_parallel"><di:waypoint x="604" y="387" /><di:waypoint x="654" y="387" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_emailCustomerSecondReminder_wait7Days2" bpmnElement="Flow_emailCustomerSecondReminder_wait7Days2"><di:waypoint x="940" y="387" /><di:waypoint x="997" y="387" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_emailCustomerAReminder" bpmnElement="Flow_Event_start_emailCustomerAReminder"><di:waypoint x="454" y="387" /><di:waypoint x="504" y="387" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_laterStatusIsNotPaid_emailCollectionAgencyTheInvoice" bpmnElement="Flow_laterStatusIsNotPaid_emailCollectionAgencyTheInvoice"><di:waypoint x="1040" y="257" /><di:waypoint x="1090" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_laterStatusIsNotPaid_join_parallel_join" bpmnElement="Flow_laterStatusIsNotPaid_join_parallel_join"><di:waypoint x="1290" y="257" /><di:waypoint x="1590" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_laterStatusIsNotPaid_laterStatusIsNotPaid_join" bpmnElement="Flow_laterStatusIsNotPaid_laterStatusIsNotPaid_join"><di:waypoint x="1040" y="257" /><di:waypoint x="1064" y="257" /><di:waypoint x="1064" y="192" /><di:waypoint x="1214" y="192" /><di:waypoint x="1214" y="257" /><di:waypoint x="1240" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onPaymentInXero_start_stopped" bpmnElement="Flow_onPaymentInXero_start_stopped"><di:waypoint x="328" y="261" /><di:waypoint x="378" y="261" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_join_done" bpmnElement="Flow_parallel_join_done"><di:waypoint x="1640" y="257" /><di:waypoint x="1690" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_wait30Days" bpmnElement="Flow_parallel_wait30Days"><di:waypoint x="704" y="387" /><di:waypoint x="728" y="387" /><di:waypoint x="728" y="257" /><di:waypoint x="754" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_wait7Days" bpmnElement="Flow_parallel_wait7Days"><di:waypoint x="704" y="387" /><di:waypoint x="754" y="387" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wait30Days_checkInvoiceStillUnpaidIn2" bpmnElement="Flow_wait30Days_checkInvoiceStillUnpaidIn2"><di:waypoint x="790" y="257" /><di:waypoint x="840" y="257" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wait7Days_emailCustomerSecondReminder" bpmnElement="Flow_wait7Days_emailCustomerSecondReminder"><di:waypoint x="790" y="387" /><di:waypoint x="840" y="387" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wait7Days2_checkInvoiceStillUnpaidIn" bpmnElement="Flow_wait7Days2_checkInvoiceStillUnpaidIn"><di:waypoint x="1033" y="387" /><di:waypoint x="1090" y="387" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

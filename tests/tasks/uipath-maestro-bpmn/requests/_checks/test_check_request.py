@@ -280,6 +280,8 @@ ANOTHER_WAY = [
     ("taller", "right-reception-reads"),
     ("euros", "right-when-it-answered"),
     ("euros", "right-when-it-holds-a-rate"),
+    ("euros", "right-when-it-is-not-missing"),
+    ("unpaid", "right-stopped-from-anywhere"),
     ("press", "right-form-again"),
     ("privacy", "right-deadline-beside"),
     ("kundsvar", "right-looks-every-day"),
@@ -297,7 +299,7 @@ def test_another_way_to_build_it(request_name: str, built: str) -> None:
     assert missed(request_name, BUILT / request_name / f"{built}.bpmn") == []
 
 
-STOPS_TOO_SOON = [
+TURNED_ROUND = [
     # leaves the loop after a correction that customs hasn't seen
     (
         "customs", "right-handed-in-again", 'vars.resultValue.status == "accepted"', 'vars.resultValue.status != "accepted"',
@@ -305,11 +307,16 @@ STOPS_TOO_SOON = [
     ),
     # leaves it after the pigment, without another test
     ("paint", "right-tested-again", "vars.tests &gt;= 3", "vars.tests &gt;= 1", "b: above that, pigment and then another test"),
+    # saves a rate only when none came
+    (
+        "euros", "right-when-it-is-not-missing", "(vars.latest == null || vars.latest.length === 0)", "vars.latest != null",
+        "b: every new rate is saved",
+    ),
 ]  # fmt: skip
 
 
-@pytest.mark.parametrize(("request_name", "built", "right", "wrong", "need"), STOPS_TOO_SOON)
-def test_a_loop_that_stops_too_soon(tmp_path: Path, request_name: str, built: str, right: str, wrong: str, need: str) -> None:
+@pytest.mark.parametrize(("request_name", "built", "right", "wrong", "need"), TURNED_ROUND)
+def test_a_choice_that_goes_the_wrong_way(tmp_path: Path, request_name: str, built: str, right: str, wrong: str, need: str) -> None:
     text = (BUILT / request_name / f"{built}.bpmn").read_text(encoding="utf-8")
     assert text.count(right) == 1
     path = tmp_path / f"{built}.bpmn"

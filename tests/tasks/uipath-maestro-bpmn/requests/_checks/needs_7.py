@@ -155,7 +155,10 @@ def _it_answered(q, web, save):
     """A choice that saves the rate when the web address gave one: its answer stays empty when it doesn't answer."""
     answers = {v for i in web for v in re.findall(r'\bvar="(\w+)"', q.n[i]["xml"])}
     there = r"!==?\s*(null|undefined|\"\")|!\(\s*vars\.\w+ ===? (null|undefined)"
-    given = [f for f in q.g.flows if re.search(there, f["cond"]) and answers & set(re.findall(r"vars\.(\w+)", f["cond"]))]
+    told = [f for f in q.g.flows if answers & set(re.findall(r"vars\.(\w+)", f["cond"]))]
+    given = [f for f in told if re.search(there, f["cond"])]
+    # "if it is missing ... else": the other way is taken when it answered
+    given += [x for f in told if re.search(r"[^!=]==\s*null", f["cond"]) for x in q.g.flows if x["a"] == f["a"] and x is not f and not x["cond"]]
     return any(set(save) & q.g.reach([f["b"]]) and q.g.always([f["b"]], save) for f in given)
 
 
@@ -272,6 +275,9 @@ def ends_waiting(q, event, i):
     g = q.g
     if event in g.on(i, q.n[event]["ev"] or "message") and q.n[event]["stops"]:
         return True
+    handler = q.n[event]["parent"]
+    if q.n[event]["k"] == "startEvent" and handler and q.n[handler]["event"] and q.n[event]["stops"] and (q.n[handler]["parent"] in (None, *g.up(i))):
+        return True
     before = [f["a"] for f in g.flows if f["b"] == event]
     if any(q.n[b]["k"] == "eventBasedGateway" and i in q.next(b) for b in before):
         return True
@@ -285,7 +291,8 @@ def unpaid(q):
     m = app(q, MAIL + "|agency|collect|hand")
     agency = named(q, m, "agency|collect|hand")
     rem = rest(m, agency)
-    paid = waits(q)
+    # a handler that covers the whole process starts with the event itself
+    paid = waits(q) + [i for i, x in q.n.items() if x["k"] == "startEvent" and x["ev"] == "message" and x["parent"] and q.n[x["parent"]]["event"]]
     # or it looks in Xero again and again, and stops everything once it's paid
     look = [i for i in app(q, "xero|payment|paid|status") if i in g.after(i) and any(q.n[j]["ev"] == "terminate" for j in g.after(i) if j in q.n)]
     xero = app(q, "xero|payment|paid|status")
