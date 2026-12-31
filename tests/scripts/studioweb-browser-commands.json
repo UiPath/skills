@@ -1453,6 +1453,26 @@
         "file": "SKILL.md",
         "command": "tm prompts",
         "reason": "`uip tm prompts list|get|create` is an alternation the scanner reads as one token; the bundle runs all three."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "tm perf-scenario",
+        "reason": "Deliberate Node-only note: routes `uip tm perf-scenario http-recordings` and `correlation-templates` to the HTTP recording guide. HAR replay needs a HAR file on the user's machine and the preview Node CLI; neither snapshot lists these verbs yet."
+      },
+      {
+        "file": "references/perf-http-recordings-guide.md",
+        "command": "tm perf-scenario",
+        "reason": "Deliberate Node-only guide: HAR replay reads a HAR file from the user's machine with shell tools and runs `uip tm perf-scenario http-recordings` and `correlation-templates` from the preview Node CLI; neither snapshot lists these verbs yet."
+      },
+      {
+        "file": "references/perf-http-recordings-guide.md",
+        "command": "update",
+        "reason": "Deliberate Node-only note: Critical Rule 1 installs the preview Node CLI with `uip update --channel preview`, which HAR replay requires."
+      },
+      {
+        "file": "references/perf-http-recording-rules-guide.md",
+        "command": "tm perf-scenario",
+        "reason": "Deliberate Node-only guide: rules reference for `uip tm perf-scenario http-recordings`, read only from the HAR replay guide; neither snapshot lists these verbs yet."
       }
     ],
     "ceiling": {
