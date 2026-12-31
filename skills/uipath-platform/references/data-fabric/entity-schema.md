@@ -272,7 +272,7 @@ Response: `{ Code: "EntityUpdated", Data: { Id, RemovedFields: ["<name>"], Reaso
 | Operation | Action |
 |---|---|
 | Change a field data type | Type is fixed at creation and cannot change via `updateFields`. |
-| Turn on `isUnique` for an existing field | `updateFields` with `isUnique: true` is refused by the CLI, because the platform ignores it. (`isUnique: false` works.) To enforce uniqueness: confirm recreation, `removeFields` (drops values; Rule 11), then `addFields` with `isUnique: true`. Verify with `entities get` as described in [Verify-after-update — never trust the Success response alone](#verify-after-update--never-trust-the-success-response-alone). |
+| Turn on `isUnique` for an existing field | `updateFields` with `isUnique: true` is refused by the CLI, because the platform ignores it. (`isUnique: false` works.) To enforce uniqueness while the entity has at most one record: confirm recreation, `removeFields` (drops the value; Rule 11), then `addFields` with `isUnique: true` in a second call. With more records, never remove the field: the platform refuses the new one (*"Cannot create unique constraint field when there are already data in entity!"*) after the old values are gone. Create a new entity with the unique field and copy the records. Verify with `entities get` as described in [Verify-after-update — never trust the Success response alone](#verify-after-update--never-trust-the-success-response-alone). |
 | Reserved field/entity keyword | C#/VB keywords return `RESERVED_LANGUAGE_KEYWORDS`; entity and field names are also checked against the 103 Apache Calcite SQL words (`Order`, `Group`, `Case`, `Date`, `Row`, `Select`, …), while `Status`, `Key` and `Type` work. Surface the actual error and request a domain-specific rename. |
 | Rename an entity | Entity `name` is fixed. `entities update` changes only `displayName`/`description`; top-level `name` is rejected. Create a new entity instead. |
 
@@ -312,7 +312,7 @@ uip df entities update <entity-id> \
   --output json
 ```
 
-Supported keys: `id` (required), `displayName`, `description`, `isRequired`, `isUnique` (`false` only), `isRbacEnabled`, `defaultValue`, `lengthLimit`, `maxValue`, `minValue`, `decimalPrecision`; constraints follow [Advanced Field Constraints](#advanced-field-constraints). `isEncrypted` is accepted but not applied: set it when you create the field. `isUnique: false` removes uniqueness and cannot be undone, so confirm it with the user. To add uniqueness, recreate the field (`removeFields` → `addFields` with `isUnique: true`; see [Not Supported](#not-supported)) — with explicit user confirmation, since `removeFields` drops every existing value in the column.
+Supported keys: `id` (required), `displayName`, `description`, `isRequired`, `isUnique` (`false` only), `isRbacEnabled`, `defaultValue`, `lengthLimit`, `maxValue`, `minValue`, `decimalPrecision`; constraints follow [Advanced Field Constraints](#advanced-field-constraints). `isEncrypted` is accepted but not applied: set it when you create the field. `isUnique: false` removes uniqueness and cannot be undone, so confirm it with the user. To add uniqueness, recreate the field only while the entity has at most one record, with explicit user confirmation; with more records, create a new entity and copy the records (see [Not Supported](#not-supported)).
 
 #### Verify-after-update — never trust the Success response alone
 
