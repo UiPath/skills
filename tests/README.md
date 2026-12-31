@@ -225,7 +225,7 @@ contains the access token, URL, and organization and tenant names and IDs.
 These permissions let container root read the seed without special privileges.
 The refresh token, backups and other files stay on the host. The first
 `pre_run`, [seed-uipath-auth](docker/seed-uipath-auth.sh), makes the container's
-own copy in `/.uipath`. The wrapper removes the seed when the command exits.
+own copy in `$HOME/.uipath`. The wrapper removes the seed when the command exits.
 Only run trusted tasks because they can read and use the access token.
 
 For long runs, refresh on the host before starting and every 20 minutes in a
@@ -239,7 +239,7 @@ and image. Check that the status is `Logged in` with `jq`.
 ```bash
 python3 scripts/with-uipath-seed.py sh -c '
   docker run --rm --cap-drop DAC_OVERRIDE --cap-drop DAC_READ_SEARCH \
-    -v "$UIPATH_AUTH_SEED:/.uipath-host:ro" --entrypoint sh skills-image:latest \
+    -e HOME -v "$UIPATH_AUTH_SEED:/.uipath-host:ro" --entrypoint sh skills-image:latest \
     -c "seed-uipath-auth && uip login status --output json"' | jq -e '.Data.Status == "Logged in"'
 ```
 
