@@ -194,7 +194,7 @@ async function stop(stage, detail) {
 let checkingSource;
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));
-  checkingSource = check(); // it needs only the source
+  checkingSource ??= check(); // it needs only the source, and a second build changes only names and ids
   looking ??= look();
   for (const [label, args] of [['Compile', ['compile', source, '-o', built]], ['Format', ['format', built]]]) {
     const t = now(), r = await run(['maestro', 'bpmn', ...args], out);

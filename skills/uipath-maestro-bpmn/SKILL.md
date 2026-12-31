@@ -133,7 +133,7 @@ before making something new:
 
 ## Pseudocode
 
-Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. What the request says is done with a result, such as recording, filing or passing it on, is a step too: an `end` line or a `return` does no work. When the user corrects themselves, only the correction counts, in every step: after "over 10 days … no, make that 14", nothing says 10. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A person's step starts with who does it, `HR approves leave`, shows what they need for it, and asks for what they write, correct or take out. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
+Include everything the request says or plainly implies: waits, deadlines, reminders, cancellations, failures, parallel work. What the request says is done with a result, such as recording, filing or passing it on, is a step too: an `end` line or a `return` does no work. When the user corrects themselves, only the correction counts, in every step: after "over 10 days … no, make that 14", nothing says 10. Keep the request's own words, two to five per step, and its language: also for names, values and the buttons a person presses. A person's step starts with who does it, `HR approves leave`, shows what they need for it, and asks for what they write or change, under the name it already has. A formula, a web address or a text it gives goes under its step right away, as `js:`, `url =` or `message =`.
 
 ```text
 when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and no step receives it again
