@@ -26,7 +26,7 @@ UiPath Flow uses `@uipath/maestro-builder-sdk` to build type-safe graphs compile
 
 New extraction uses a [published IXP model](references/ixp.md). `dynamicExtract()` requires explicit opt-in, not "extract invoice fields" or `Available` ([gate](references/extract-document-node.md)).
 
-**Extract document annotations:** read [evaluate.md](references/evaluate.md) first; keep the requested project/solution/node. Before every upload, including conflict retries, require a successful `--dry-run` of the same edits. Never use IXP labelling.
+**Extract document test documents, predictions, annotations and scores:** read [extract-document-evals.md](references/extract-document-evals.md) first and choose where to work. Keep the project, solution and node that the request names. In Studio Web ([evaluate.md](references/evaluate.md)), before every upload, including conflict retries, require a successful `--dry-run` of the same edits. Never use IXP labelling.
 
 ## Project layout
 
