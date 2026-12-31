@@ -287,6 +287,27 @@ From the `process list` entry take `<RELEASE_KEY>` (`releaseKey`) and `<FEED_ID>
 `<PROCESS_KEY>` is `<processKey>:<processVersion>` from that entry, for example `MyProcess:1.0.0`.
 Add `--feed-id` or `--robot-ids` to `process run` only when the user supplies them or the list entry identifies them.
 
+## Start a process from a queue
+
+A process that starts with `Orchestrator.QueueItemAdded` also needs a queue trigger in Orchestrator; without one, items stay `New` and nothing starts.
+Publishing with `uip` does not create it, and neither does `uip solution deploy run` for a solution packed with `uip`.
+Deploying a solution from Studio Web does.
+So check first, and create a trigger only when the process has none, with the user's approval:
+
+```bash
+uip or triggers list --type queue --folder-key <FOLDER_KEY> --output json
+uip or queues list --folder-key <FOLDER_KEY> --name "<QUEUE_NAME>" --output json
+uip or triggers create --type queue --name "<TRIGGER_NAME>" --release-key <RELEASE_KEY> --folder-key <FOLDER_KEY> --queue-key <QUEUE_KEY> --entry-point "/content/<File>.bpmn#<START_EVENT_ID>" --runtime-type Flow --output json
+```
+
+The trigger also starts the process for items already waiting in the queue.
+When `ItemsToProcess` in `queues list` is not 0, tell the user how many there are and what the process will do to them, and ask before you create the trigger, or create it switched off with `--disabled`.
+
+A listed trigger with this process's `ReleaseKey` is the one it needs.
+`--name` on `queues list` also matches longer names: take the `Key` of the row whose `Name` is exactly the queue's.
+`<RELEASE_KEY>` comes from `process list` above, and `--entry-point` is the start's `filePath` in `entry-points.json`.
+A queue takes one trigger, so HTTP 409 means another process already uses it: ask the user which process should get the items.
+
 ## Inspect a job or instance
 
 Status first, then incidents and variables when the status is faulted or

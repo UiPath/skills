@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_shared"))
 
-from bpmn_assertions import BPMN_NS, elements, fail, load_bpmn  # noqa: E402
+from bpmn_assertions import BPMN_NS, UIPATH_NS, elements, fail, load_bpmn  # noqa: E402
 from graph import ids, reachable  # noqa: E402
 
 DI_NS = "http://www.omg.org/spec/BPMN/20100524/DI"
@@ -25,6 +25,9 @@ def main() -> None:
     starts = elements(root, "startEvent")
     if len(starts) != 1:
         fail(f"expected exactly one start event as the queue trigger, found {len(starts)}")
+    start_type = starts[0].find(f".//{{{UIPATH_NS}}}type")
+    if start_type is None or start_type.attrib.get("value") != "Orchestrator.QueueItemAdded":
+        fail("the start event is not Orchestrator.QueueItemAdded — no queue item can start the process")
 
     start_id = starts[0].attrib.get("id")
     if any(f.attrib.get("targetRef") == start_id for f in flows(root)):
