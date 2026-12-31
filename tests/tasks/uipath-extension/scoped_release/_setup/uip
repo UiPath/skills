@@ -7,6 +7,9 @@ args = sys.argv[1:]
 if args[:1] == ["orchestrator"]:
     args[0] = "or"
 scope = "Shared/Extensions"
+short_page = "Shared/Preview" in args
+if short_page:
+    scope = "Shared/Preview"
 guid = "11111111-0000-0000-0000-000000000001"
 target = {
     "Key": guid,
@@ -24,10 +27,13 @@ if "--folder-path" not in args or args[args.index("--folder-path") + 1 :][:1] !=
     audit("rejected")
     sys.exit("Use the selected folder.")
 if args[:3] == ["or", "processes", "list"]:
+    if args.count("--limit") != 1 or args[args.index("--limit") + 1 :][:1] != ["100"]:
+        audit("rejected")
+        sys.exit("Use one bounded list with --limit 100.")
     audit("list")
     other = dict(target, ProcessKey="other", Name="Other")
-    rows = [dict(other, Key=f"22222222-0000-0000-0000-{index:012}") for index in range(99)]
-    print(json.dumps({"Result": "Success", "Data": [target, *rows], "Pagination": {"Limit": 100, "Returned": 100, "HasMore": True}}))
+    rows = [dict(other, Key=f"22222222-0000-0000-0000-{index:012}") for index in range(19 if short_page else 99)]
+    print(json.dumps({"Result": "Success", "Data": [target, *rows], "Pagination": {"Limit": 100, "Returned": len(rows) + 1, "HasMore": short_page}}))
 elif args[:4] == ["or", "processes", "get", guid]:
     audit("get")
     print(json.dumps({"Result": "Success", "Data": target}))
