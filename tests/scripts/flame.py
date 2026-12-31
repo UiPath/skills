@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""TEST ONLY, not for main: where the time of one answer went, as numbers and fixed words, for the public job log."""
+"""TEST ONLY, not for main: where the time of one answer went, as numbers and fixed words, for the public job log.
+
+Reads only the result files the harness writes, by the same layout rule as scrub-run-artifacts.py, never a file an agent
+left. Every value printed is a number or one of a fixed set; anything else, or any error, prints nothing and exits 1.
+Usage: flame.py <run_dir> <arms.txt> "<task id> <task id> ..."
+"""
 
 import json
 import pathlib
@@ -7,6 +12,11 @@ import re
 import sys
 from datetime import datetime
 
+RUN, ARMS, IDS = pathlib.Path(sys.argv[1]), {x.split()[0] for x in open(sys.argv[2], encoding="utf-8") if x.strip() and not x.startswith("#")}, set(sys.argv[3].split())
+STATUS = {"SUCCESS", "FAILURE", "ERROR", "BUILD_FAILED", "TIMEOUT", "MAX_TURNS_EXHAUSTED"}
+FILES = {"model.mjs", "finish.mjs", "add.mjs", "upload.mjs", "fast.mjs", "build.mjs"}
+KINDS = {"text", "thinking", "tool_use", "tool_result"}
+RESULTS = {"success", "error", "unknown", None}
 TOOLS = {"Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill", "AskUserQuestion", "Task", "Agent", "TodoWrite"}
 SCRIPTS = re.compile(r"scripts/(model|finish|add|upload|fast|build)\.mjs")
 at = lambda x: datetime.fromisoformat(x).timestamp() * 1000 if x else None
@@ -21,29 +31,51 @@ def tool(c: dict) -> str:
     return "uip" if name == "Bash" and re.search(r"\buip\b", text) else name
 
 
-for p in sorted(pathlib.Path(sys.argv[1]).rglob("task.json")):
-    r = json.loads(p.read_text(encoding="utf-8"))
-    for turn in r.get("iterations") or []:
-        said = [m for m in turn.get("messages") or [] if m.get("role") == "assistant" and m.get("started_at")]
-        if not said:
+def main() -> list[str]:
+    out = []
+    for p in sorted(RUN.glob("*/*/*/task.json")):
+        if p.is_symlink() or "artifacts" in p.parts or not p.parent.name.isdigit() or not p.resolve().is_relative_to(RUN.resolve()):
             continue
-        zero = min(at(m["started_at"]) for m in said) - (turn.get("harness_startup_ms") or 0)
-        # one row per model call; the CLI splits a call into one message per kind of block
-        rows, calls = [], {}
-        for m in said:
-            k = m.get("message_id") or id(m)
-            c = calls.setdefault(k, {"from": at(m["started_at"]), "to": 0, "out": 0, "think": 0, "kinds": [], "in": 0, "write": 0, "read": 0})
-            c["to"] = max(c["to"], at(m["completed_at"]))
-            for a, b in (("out", "output_tokens"), ("think", "reasoning_tokens"), ("in", "input_tokens"), ("write", "cache_creation_tokens"), ("read", "cache_read_tokens")):
-                c[a] += m.get(b) or 0
-            c["kinds"] += [b["block_type"] for b in m.get("content_blocks") or []]
-        for c in calls.values():
-            rows.append((c["from"], ["model", round(c["from"] - zero), round(c["to"] - c["from"]), c["out"], c["think"], c["in"] + c["write"], c["read"], "+".join(c["kinds"])]))
-        for c in turn.get("commands") or []:
-            a, b = at(c.get("execution_started_at")), at(c.get("execution_completed_at"))
-            if a and b:
-                rows.append((a, [tool(c), round(a - zero), round(b - a), c.get("result_status")]))
-        rows.sort(key=lambda x: x[0])
-        ok = {"text", "thinking", "tool_use", "tool_result", "success", "error", "unknown", None}
-        assert all(isinstance(v, (int, float)) or v in ok or v in TOOLS | {"other", "uip", "model"} or v.endswith(".mjs") or set(v.split("+")) <= ok | {""} for _, x in rows for v in x)
-        print("FLAME " + json.dumps({"arm": r.get("variant_id"), "task": r.get("task_id"), "status": r.get("final_status"), "score": r.get("weighted_score"), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
+        r = json.loads(p.read_text(encoding="utf-8"))
+        if r.get("variant_id") not in ARMS or r.get("task_id") not in IDS:
+            continue
+        for turn in r.get("iterations") or []:
+            said = [m for m in turn.get("messages") or [] if m.get("role") == "assistant" and m.get("started_at")]
+            if not said:
+                continue
+            zero = min(at(m["started_at"]) for m in said) - (turn.get("harness_startup_ms") or 0)
+            # one row per model call; the CLI splits a call into one message per kind of block
+            rows, calls = [], {}
+            for m in said:
+                k = m.get("message_id") or id(m)
+                c = calls.setdefault(k, {"from": at(m["started_at"]), "to": 0, "out": 0, "think": 0, "kinds": [], "in": 0, "write": 0, "read": 0})
+                c["to"] = max(c["to"], at(m["completed_at"]))
+                for a, b in (("out", "output_tokens"), ("think", "reasoning_tokens"), ("in", "input_tokens"), ("write", "cache_creation_tokens"), ("read", "cache_read_tokens")):
+                    c[a] += m.get(b) or 0
+                c["kinds"] += [b["block_type"] for b in m.get("content_blocks") or []]
+            for c in calls.values():
+                rows.append((c["from"], ["model", round(c["from"] - zero), round(c["to"] - c["from"]), c["out"], c["think"], c["in"] + c["write"], c["read"], "+".join(c["kinds"])]))
+            for c in turn.get("commands") or []:
+                a, b = at(c.get("execution_started_at")), at(c.get("execution_completed_at"))
+                if a and b:
+                    rows.append((a, [tool(c), round(a - zero), round(b - a), c.get("result_status")]))
+            rows.sort(key=lambda x: x[0])
+            def safe(row: list) -> bool:
+                head, *rest = row
+                if head == "model":
+                    *numbers, kinds = rest
+                    return all(type(v) in (int, float) for v in numbers) and set(kinds.split("+")) <= KINDS | {""}
+                return head in TOOLS | FILES | {"other", "uip"} and all(type(v) in (int, float) for v in rest[:-1]) and rest[-1] in RESULTS
+
+            if not all(safe(x) for _, x in rows):
+                raise ValueError
+            number = lambda v: v if type(v) in (int, float) else None
+            out.append("FLAME " + json.dumps({"arm": r["variant_id"], "task": r["task_id"], "status": r.get("final_status") if r.get("final_status") in STATUS else "OTHER", "score": number(r.get("weighted_score")), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
+    return out
+
+
+if __name__ == "__main__":
+    try:
+        print("\n".join(main()))
+    except Exception:  # its text could hold a value from the file
+        sys.exit(1)

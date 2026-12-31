@@ -858,7 +858,7 @@ jobs:
           pid="$(cat "$RUNNER_TEMP/auth-refresher.pid" 2>/dev/null || true)"
           if [ -n "$pid" ]; then kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true; fi
           # TEST ONLY, not for main: timings as numbers and fixed words, kept outside the run dir and printed only after a good scrub.
-          python3 tests/scripts/flame.py /tmp/runs > "$RUNNER_TEMP/flame.txt" || true
+          python3 tests/scripts/flame.py /tmp/runs tests/experiments/arms.txt "$TASK_IDS" > "$RUNNER_TEMP/flame.txt" 2>/dev/null || echo "FLAME failed" > "$RUNNER_TEMP/flame.txt"
           python3 .github/scripts/scrub-run-artifacts.py /tmp/runs --expect-ids "$TASK_IDS"
 
       - name: Report auth refresher status
