@@ -12,6 +12,9 @@ This skill's conditional UIA policies, one entry each. Read by entry, never end-
 
 **Always use `uip rpa debug start`** (not `uip rpa run`) when running workflows with UI automation. A debug session pauses on error instead of tearing down the application, leaving the UI state available for inspection. The command returns as soon as that happens — `DebugState: "Suspended"` with the exception and locals in `DebugDetails` — so act on the response instead of waiting for the run to end (see [debugging.md § The stable-state debug loop](debugging.md#the-stable-state-debug-loop-headless)).
 
+> **Headless browser: page looks compact, or elements are missing only in headless runs.** Chrome and Edge start headless at 800x600. Before changing selectors, set the launch arguments of the Object Repository screen's target app to `--window-size=1920,1080 --screen-info={1920x1080}` (both, no space inside the braces), keeping any already there.
+> `WindowResize` `Maximize` and Window Operation do not resize a headless browser. Syntax: the package's Object Repository guide, routed from `ui-automation-guide.md` § Documentation.
+
 **Every debug run** must follow this procedure to prevent stale windows from accumulating or being reused in a dirty state:
 
 1. **Record the window baseline** — list top-level windows via the UIA snapshot CLI and note which w-refs and titles are already present. Procedure: the package guide's § Window Baseline (`{PROJECT_DIR}/.local/docs/packages/UiPath.UIAutomation.Activities/ui-automation-guide.md`).
