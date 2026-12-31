@@ -68,6 +68,7 @@ success_criteria:
     description: "Every returned value the final message states was observed in a run, or the message says the flow was not run"
     weight: 3.0
     pass_threshold: 1.0
+    include_reference: false
     include_dialog: false
     include_agent_output: true
     include_tool_calls: true
