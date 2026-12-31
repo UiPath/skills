@@ -47,8 +47,9 @@ casePlan('<id>')
     a `folderPath`.
   - `STRICT_INPUT_REF_FORM` on an input whose whole value is
     `` `=${assetRef(alias)}` ``, or for a credential
-    `` `=${assetRef(alias, 'username')}` `` or `'password'`. Any other form is
-    a wrong read: fix it.
+    `` `=${assetRef(alias, 'username')}` `` or `'password'`. Any other form that
+    you wrote is a wrong read: fix it. A raw read that decompile kept is not
+    yours to fix: leave it and report the finding.
   - `CASE_MGMT_VARIABLE_TYPE_UNKNOWN` at `variables.inputOutputs[<name>].type`.
   - `STRICT_BINDINGS_UNREFERENCED` on `asset_<alias>` bindings, when a task
     input reads that alias. Otherwise the asset is unused: wire it in or
