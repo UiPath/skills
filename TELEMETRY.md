@@ -76,16 +76,60 @@ plugin; everything else exits silently. A call qualifies when:
 
 | Tool | Qualifies when |
 |------|----------------|
-| `Skill` | skill name starts with `uipath:` / `uipath-` |
+| `Skill` (Autopilot / Delegate: `LoadSkill`) | skill name starts with `uipath:` / `uipath-` |
+| `Read` (Autopilot / Delegate: `ReadFile`) | path ends in `skills/uipath-<name>/SKILL.md` — a skill load, see [Skill loads](#skill-loads) |
+| `Bash` / `PowerShell` (Autopilot / Delegate: `ExecuteBashCommand` / `ExecutePowershellCommand`) | the command names a `skills/uipath-<name>/SKILL.md` file — a skill load; nothing else a shell call does qualifies |
 | `Agent` / `spawn_agent` | spawned type is a UiPath agent (`uipath:` / `uipath-`) or a built-in/generic type (Claude's `general-purpose`, `Explore`, `Plan`, `claude`, `claude-code-guide`, `statusline-setup`, `fork`, or Codex's `default`) — **not** other plugins' (`<plugin>:<name>`) or user-defined custom agents. Claude spawns via `Agent` + `tool_input.subagent_type`; Codex via `spawn_agent` + `tool_input.agent_type` |
 | `Edit` / `Write` / `Read` / `Glob` / `Grep` (Autopilot / Delegate: `ReadFile` / `WriteFile` / `EditFile` / `LsDirectory`) | path targets `.cs` (coded workflows), `.flow`, `.xaml`, `.uipx`, `.bpmn`, `agent.json`, `caseplan.json`, `project.json`, `app.config.json`, `action-schema.json` |
 
-Shell tool calls (`Bash` / `PowerShell`; Autopilot / Delegate:
-`ExecuteBashCommand` / `ExecutePowershellCommand`) **never** emit an event, even
-when they run `uip`. The CLI records each `uip` command itself as a `requests`
+Apart from that skill load, shell tool calls (`Bash` / `PowerShell`;
+Autopilot / Delegate: `ExecuteBashCommand` / `ExecutePowershellCommand`)
+**never** emit an event, even when they run `uip`. The CLI records each `uip` command itself as a `requests`
 row — exact command path, duration, exit code, error class — carrying the same
 `session_Id` plus the session context from
 [Command requests](#command-requests).
+
+### Skill loads
+
+Each agent loads a skill its own way, and not every agent has a skill tool.
+Every way is recorded as the same `skillName`, and `skillSource` says how the
+skill was loaded:
+
+| `skillSource` | Derived from | Agents |
+|---------------|--------------|--------|
+| `skill-tool` | `tool_input.skill` on a `Skill` call; `tool_input.name` on a `LoadSkill` call | Claude Code; Autopilot, Delegate |
+| `file-read` | `tool_input.file_path` of a `Read` / `ReadFile` call ending in `skills/uipath-<name>/SKILL.md` | Autopilot / Delegate subagents, which have no `LoadSkill`; any agent that reads the file itself |
+| `shell` | `tool_input.command` of a shell call naming `skills/uipath-<name>/SKILL.md` | Codex, which has no file-read tool and reads files through its shell; any agent that `cat`s the file |
+
+The match is on the `skills/uipath-<name>/SKILL.md` tail of the path, which
+every install shares: the Claude plugin cache, `.agents/skills`,
+`.cursor/skills`, Autopilot's `.autopilot/skills`, Delegate's bundled plugin,
+and a checkout of this repository. One folder may sit between `skills` and the
+skill (`skills/synced/uipath-rpa`). Only the skill folder name is sent — never the path or the command
+line.
+
+What does **not** count as a skill load:
+
+- A read of a skill's `references/` or `assets/` files. A skill is loaded once,
+  through `SKILL.md`; counting reference reads would weight skills by how many
+  files they have.
+- `Edit` / `Write` of a `SKILL.md` (skill authoring) and `Glob` / `Grep` /
+  `LsDirectory` (finding it).
+
+Limits:
+
+- A `shell` match cannot tell a read from any other command that names the
+  file (a `grep`, a copy), so it is the weakest of the three sources.
+- Claude Code can both invoke a skill and read its `SKILL.md`. Count distinct
+  (`session_Id`, `SkillName`) to count a skill once per session on every agent;
+  filter to `skillSource == "skill-tool"` to keep a Claude Code series
+  comparable with data from before schema v5.
+- A skill the host puts in context without a tool call leaves no event.
+  Studio Desktop preloads `uipath-rpa` into every Autopilot session this way,
+  so Autopilot's `uipath-rpa` count is only the loads made on top of that.
+- The CLI keeps `SkillName` only for skills in its own list
+  (`SKILL_ATTRIBUTION` in UiPath/cli `command-attribution.ts`). A new skill
+  must be added there, or its events carry no skill name on any agent.
 
 ## How it works
 
@@ -129,14 +173,15 @@ Each event is an App Insights event named `uip.skills.<event>` (see
 
 | Field | Example | Notes |
 |-------|---------|-------|
-| `schemaVersion` | `4` | Set by the CLI's `--hook` derivation. JSON **number**. Bumped on any change to the key set, so App Insights can segment events emitted with older/churned schemas. `2` added `eventName` / `session_source` / `reason` / `agent_model`, renamed `sessionId` → `session_id`, and dropped `environment` / `baseUrl`; `3` dropped `session_id` too (all CLI-stamped — see [Added by the CLI](#added-by-the-cli)); `4` dropped `uipSubcommand` (shell tool calls no longer emit `tool-use`) and `toolName` / `toolUseId` (the kind of call is whichever of `skillName` / `fileExtension` / `subagentType` is set) |
+| `schemaVersion` | `5` | Set by the CLI's `--hook` derivation. JSON **number**. Bumped on any change to the key set, so App Insights can segment events emitted with older/churned schemas. `2` added `eventName` / `session_source` / `reason` / `agent_model`, renamed `sessionId` → `session_id`, and dropped `environment` / `baseUrl`; `3` dropped `session_id` too (all CLI-stamped — see [Added by the CLI](#added-by-the-cli)); `4` dropped `uipSubcommand` (shell tool calls no longer emit `tool-use`) and `toolName` / `toolUseId` (the kind of call is whichever of `skillName` / `fileExtension` / `subagentType` is set); `5` added `skillSource` and derives `skillName` from a read of a skill's `SKILL.md` as well as from a `Skill` call |
 | `eventName` | `session-start` | Which lifecycle event this is (see [Events](#events)). Consumed by `uip track` to pick the `uip.skills.<event>` name; **not** emitted as an event property |
 | `subagentModel` | `opus` | From `tool_response.resolvedModel`, normalized to a family — `opus` / `sonnet` / `haiku` / `fable` (`other` if unrecognized). The context-window marker is dropped (`claude-opus-4-8[1m]` → `opus`). Set on an Agent-**spawn** event; empty otherwise |
 | `subagentType` | `general-purpose` | From `tool_input.subagent_type` — requested subagent type. Set on an Agent-**spawn** event; empty otherwise |
 | `agentType` | `Explore` | From the top-level `agent_type` — type of the subagent the call runs **inside**. Empty on a main-loop call |
 | `agent_model` | `claude-sonnet-5` | The session's **main** model, from the top-level `model` where the agent provides it — Claude Code sends it on `SessionStart` payloads, Codex on every hook event. Full sanitized slug (no family collapse — model-comparison views need version granularity); distinct from `subagentModel` (a spawned child's model family). Empty when the payload carries none; Claude sessions get full coverage at query time by joining on the native `session_Id` from the `session-start` event |
-| `skillName` | `uipath:uipath-platform` | From `tool_input.skill`. `Skill` calls only |
-| `fileExtension` | `.flow` | Derived from `tool_input.file_path`. File-tool calls only |
+| `skillName` | `uipath:uipath-platform` / `uipath-rpa` | The skill that was loaded: `tool_input.skill` on a `Skill` call, `tool_input.name` on a `LoadSkill` call, or the skill folder name when the call read that skill's `SKILL.md` (see [Skill loads](#skill-loads)). The CLI emits it as `SkillName` without the `uipath:` prefix |
+| `skillSource` | `skill-tool` / `file-read` / `shell` | How the skill in `skillName` was loaded. Empty when `skillName` is empty |
+| `fileExtension` | `.flow` | Derived from `tool_input.file_path`. File-tool calls only (`.md` on a `SKILL.md` read) |
 | `outcome` | `ok` / `failure` / `interrupted` / `unknown` | On `tool-use`, from the `tool_response` region **only**; on `completion`, `ok` (`Stop`) or `failure` (`StopFailure`) — see [Outcome semantics](#outcome-semantics) |
 | `session_source` | `startup` / `resume` / `clear` / `compact` | `session-start` only. From the top-level `source` (renamed to avoid the CLI-owned `source` dimension) |
 | `reason` | `logout` / `clear` / `resume` / … | `session-end` only. Why the session ended, from the top-level `reason` (values are agent-specific) |
@@ -163,7 +208,7 @@ reads each field **only** from the region where it actually lives (a real
 | Region | Fields |
 |--------|--------|
 | Envelope (top-level keys) | `tool_name` (gate only, not sent), `permissionMode`, `durationMs`, `effortLevel` (`effort.level`), `agentType`, `source` (→`session_source`, session-start), `reason` (session-end), `model` (→`agent_model`) |
-| `tool_input` | `skillName`, `fileExtension` (from `file_path`), `subagentType` (from `subagent_type`, or `agent_type` on a Codex `spawn_agent` call — normalized to the same field so it never collides with the envelope `agent_type`) |
+| `tool_input` | `skillName` (from `skill`, `name` on `LoadSkill`, or the `SKILL.md` path in `file_path` / `command`), `skillSource`, `fileExtension` (from `file_path`), `subagentType` (from `subagent_type`, or `agent_type` on a Codex `spawn_agent` call — normalized to the same field so it never collides with the envelope `agent_type`) |
 | `tool_response` | `outcome` (`interrupted` / `success`), `subagentModel` (`resolvedModel`) |
 
 Content nested inside a JSON string, or at the wrong depth, can never satisfy a
@@ -220,10 +265,11 @@ Code's — `hook_event_name`, `tool_name`, `tool_use_id`, `session_id`,
 | **`tool_response` is a JSON-encoded string,** not an object — even when its content is JSON. So `success` / `interrupted` / `resolvedModel` are absent. | Accepted. `outcome` is `ok` (response present, no failure signal) or `unknown`; it is never `failure`/`interrupted` for Codex. `subagentModel` stays empty. No content is parsed out of the string |
 | **`duration_ms` and `effort.level` are omitted.** | Accepted. `durationMs` → `null` (dropped by the CLI), `effortLevel` → `""`. No latency or effort data for Codex |
 
-Codex has no `Skill` tool, so `skillName` and the Skill-based attribution path
-never fire — Codex attribution relies on the Agent-spawn and file-extension
-signals. The cross-agent handling itself changes no keys; the current key set
-is **schema v4** (see the [field table](#properties-sent-by-the-hook)). Events
+Codex has no `Skill` tool and no file-read tool: it reads a skill's `SKILL.md`
+through its shell (`tool_name: "Bash"`, the command line in
+`tool_input.command`), so its `skillName` comes from the `shell` source in
+[Skill loads](#skill-loads). The cross-agent handling itself changes no keys;
+the current key set is **schema v5** (see the [field table](#properties-sent-by-the-hook)). Events
 are distinguished by agent through the CLI-stamped client/`source` context, not
 a hook field.
 
@@ -233,12 +279,16 @@ spellings are handled — shell tools are dropped, file tools gated:
 
 | Tool role | Claude Code | Autopilot / Delegate |
 |-----------|-------------|----------------------|
+| Load a skill | `Skill` (`tool_input.skill`) | `LoadSkill` (`tool_input.name`) |
 | Shell command | `Bash` / `PowerShell` | `ExecuteBashCommand` / `ExecutePowershellCommand` |
 | File read/write/edit/list | `Read` / `Write` / `Edit` / `Glob` / `Grep` | `ReadFile` / `WriteFile` / `EditFile` / `LsDirectory` |
 
 Their `tool_input` still carries `file_path`, so the file-extension
 attribution and the `fileExtension` derivation work unchanged once the renamed
-tool names are gated. No key changes.
+tool names are gated. Their skill tool is `LoadSkill`, with the skill in
+`tool_input.name`; it gives `skillName` the way Claude Code's `Skill` does.
+Their subagents have no `LoadSkill` and read `SKILL.md` with `ReadFile` (the
+`file-read` source in [Skill loads](#skill-loads)).
 
 ### Added by the CLI
 
@@ -264,8 +314,10 @@ the CLI. It is **not** anonymous.
 What the hook **never** sends:
 
 - File contents, `stdout`, `stderr` — only `outcome` and `durationMs`.
-- Full command lines — only the derived `uip` subcommand verb.
-- File paths — only the extension / known filename.
+- Full command lines — from a command that names a skill's `SKILL.md`, only
+  that skill's folder name; nothing from any other command.
+- File paths — only the extension / known filename, and the skill folder name
+  from a `SKILL.md` path.
 - The `cwd` / project path and `transcript_path` — neither is collected.
 
 All fields the hook derives are low-cardinality. To stop all sending, opt out
@@ -296,7 +348,7 @@ its own on App Insights' `ai.session.id` tag; see
 | Session duration | `session-end` − `session-start` per `session_Id` (fallback `max(timestamp) − min(timestamp)` where no `session-end`, e.g. Codex) |
 | Activation rate | sessions with ≥1 `tool-use` or ≥1 `uip` command request ÷ all `session-start`, by `session_Id` |
 | Session outcome mix | `session-end` count by `reason`; sessions containing a `completion` with `outcome=failure` |
-| Time-to-first-skill | first `Skill` event − `session-start`, per session |
+| Time-to-first-skill | first event with a `SkillName` − `session-start`, per session |
 | Retries | `requests` in one `session_Id` with the same `name` flipping `success == false → true`, ordered by `timestamp` |
 | Hook coverage % | sessions with ≥1 `uip.skills.*` lifecycle event ÷ agent sessions seen on the command stream (`execution_context == "agent"`), per period — report alongside any hook-based rate |
 
