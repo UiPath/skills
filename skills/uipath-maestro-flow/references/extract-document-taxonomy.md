@@ -73,11 +73,11 @@ Read sample documents, design and write the taxonomy, fix rejections, and valida
 }), { label: 'Extract Invoice' })
 ```
 
-Read documents first: relying only on the user's sentence misses actual fields and invents absent ones.
+Read documents first (a business rule's document inputs excepted: step 1): relying only on the user's sentence misses actual fields and invents absent ones.
 
 ## The loop
 
-1. **Collect samples.** Check and decode uploaded documents ([The documents uploaded to the node](#the-documents-uploaded-to-the-node)). Without samples, ask for representative documents even if fields were listed; if none are supplied, design from the stated fields and say so in the report.
+1. **Collect samples.** For a business rule's document inputs, skip to step 4 and paste that source's `Schema` from `uip rules inputs list --dmn <DMN> --from document --format taxonomy --output json` as it is; never design it from samples. Otherwise check and decode uploaded documents ([The documents uploaded to the node](#the-documents-uploaded-to-the-node)). Without samples, ask for representative documents even if fields were listed; if none are supplied, design from the stated fields and say so in the report.
 2. **Read them.** Perform one full `Read` per decoded document; it returns text and image for digital and scanned files, so PDF tooling is unnecessary.
 3. **Design** the taxonomy under the rules below.
 4. **Write it** into the step's `schema` in the source: the complete document, every existing group, field, id, and field type included ([Editing a taxonomy that already exists](#editing-a-taxonomy-that-already-exists)). A taxonomy the user supplied as a file is pasted in as the value of `schema`.

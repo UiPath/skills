@@ -10,7 +10,7 @@ The goal of Level 1.75 is to produce a concrete list of projects the SDD will co
 
 ### Pass A — Select products to include (multi-select)
 
-**Gate the option list first.** Before composing the questions, drop every product the [Constraint Gate](../shared/product-selection-guide.md#constraint-gate) blocks for this delivery model (matrix block or user exclusion) — do not show a blocked product as a selectable option. When a dropped product had matching Level 1 signals, say so in the question preamble with the alternative from the availability matrix. When the matrix lists no alternative (e.g., Coded Apps on Automation Suite — no on-prem equivalent), state that and mark the touchpoint `[SME REVIEW]`; do not substitute a product the planner cannot build.
+**Gate the option list first.** Before composing the questions, drop every product the [Constraint Gate](../shared/product-selection-guide.md#constraint-gate) blocks for this delivery model (matrix block or user exclusion) — do not show a blocked product as a selectable option. A Business Rules decision (gate item 5) removes Flow only as the orchestrator: it stays an option as a component its BPMN or Case host runs. When a dropped product had matching Level 1 signals, say so in the question preamble with the alternative from the availability matrix. When the matrix lists no alternative (e.g., Coded Apps on Automation Suite — no on-prem equivalent), state that and mark the touchpoint `[SME REVIEW]`; do not substitute a product the planner cannot build.
 
 Caps per prompt and per question: [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget). Pass A is one prompt with **two multi-select questions (8 option slots)** covering **9 candidate products**: Maestro Flow and Maestro BPMN share one **"Maestro orchestration"** option, disambiguated by a follow-up (Pass A.5) only when that option is selected. Both sets of selections return together.
 
@@ -62,6 +62,7 @@ Assume the question tool has no pre-selection field (options carry only label / 
 
 "Maestro orchestration" resolves to **Maestro Flow** or **Maestro BPMN**. Resolve without a prompt when possible:
 
+- A Business Rules decision the Flow itself would evaluate, or one with `uipath:fromDocument` inputs → **BPMN**, no prompt ([Constraint Gate](../shared/product-selection-guide.md#constraint-gate) item 5); a Flow stays only as its component.
 - Exactly one of Flow / BPMN Level 1 signals matched and the user did not override → record that engine; **skip the follow-up**.
 - Neither matched → **Flow**, no prompt.
 - Both matched → ask one follow-up, appending "(Recommended)" to the engine label the stronger signals favour (no pre-selection field exists):
@@ -81,7 +82,7 @@ Assume the question tool has no pre-selection field (options carry only label / 
 }
 ```
 
-Selecting both is legal (rare) — one Flow project plus one BPMN project. Feed the chosen engine(s) into the project list as the product for that row. BPMN is never the silent default: choose it only on matched structure or an explicit user pick.
+Selecting both is legal (rare) — one Flow project plus one BPMN project. Feed the chosen engine(s) into the project list as the product for that row. BPMN is never the silent default: choose it only on matched structure, a Business Rules decision, or an explicit user pick.
 
 ### Pass B — Resolve quantities per product
 

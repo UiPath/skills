@@ -442,11 +442,16 @@ spelled per case-data-and-time-guide.md § External names. -->
 ### Processes & RPA
 
 <!-- Also the deployed Maestro Flows, Business Rules and Coded Functions a task calls (`flow-process`,
-`business-rule`, `function`). A function still to be built is a § Coded Functions row instead. -->
+`business-rule`, `function`). A function still to be built is a § Coded Functions row instead. A Flow still to be built
+that extracts a rule's document inputs (business-rules-guide.md § 1) is a `flow-process` row with `<UNRESOLVED>` Folder and
+Resource ID, built by uipath-maestro-flow before the case. Rule Document Inputs: one Extract document node of that Flow per
+entry of `uip rules inputs list --format taxonomy`, so one `flow-process` row per entry, holding one `<RULES_PROJECT>: <SOURCE>` line per rules project that reads it, the
+source exactly as the rule's `uipath:fromDocument` `source` (nothing after the colon when its inputs name none); `—` on
+every other row. -->
 
-| Resource | Type | Folder | Resource ID (+version) | Used By Tasks |
-|----------|------|--------|------------------------|---------------|
-| <resource name> | <process \| rpa \| flow-process \| business-rule \| function> | <folder path or <UNRESOLVED>> | <processOrchestrationId or the resource's registry id (+version), or <UNRESOLVED>> | <task names> |
+| Resource | Type | Folder | Resource ID (+version) | Used By Tasks | Rule Document Inputs |
+|----------|------|--------|------------------------|---------------|----------------------|
+| <resource name> | <process \| rpa \| flow-process \| business-rule \| function> | <folder path or <UNRESOLVED>> | <processOrchestrationId or the resource's registry id (+version), or <UNRESOLVED>> | <task names> | <RULES_PROJECT>: <SOURCE><br><RULES_PROJECT>: <SOURCE> or — |
 
 ### Business Rules
 

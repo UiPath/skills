@@ -68,7 +68,9 @@ STUDIOWEB_OVERRIDE = os.path.join(_REPO, "skill-flavors", "studioweb", "uipath-m
 # move to a reference the agent loads on demand.
 # +~146 (32,563, ~57 tok): that rule's shell-quoting sentence. A tenant value can
 # reach any command the agent types, so it stays resident with the rule.
-MAX_BYTES = 32_650
+# +~110 in MST-19740 (32,674, ~43 tok): the opt-in sentence says a rule's
+# `uipath:fromDocument` inputs take an Extract document node and links its gate.
+MAX_BYTES = 32_750
 MAX_LINES = 320
 
 # Per H2, ported from flow-builder-sdk skill-router-docs.test.ts.
