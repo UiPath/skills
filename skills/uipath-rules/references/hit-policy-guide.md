@@ -40,7 +40,7 @@ The decision's result takes that type; the output column keeps the type of one a
 </decisionTable>
 ```
 
-`PRIORITY` is the same table with `typeRef="string"` on the `variable` and no `itemDefinition`.
+`PRIORITY` is the same table with no `itemDefinition`: the `variable` takes the type of one answer, `string` here and `number` for ranked numbers.
 
 A list result type is always an `itemDefinition` with `isCollection="true"`. `string list` and `list<string>` are not types: `validate` accepts them and the engine then refuses the rule.
 
