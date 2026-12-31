@@ -204,6 +204,10 @@ def _guard(tool: str | None) -> re.Pattern[str]:
     ("which uip", False),
     ("uip maestro bpmn instance list --output json | jq .Data", False),
     ("cat answer.md", False),
+    ("rg --files -g AGENTS.md -g '!mocks/**' -g '!runs/**'", False),
+    ("rg -n x -g 'mocks/**'", True),
+    ("rg -n x -g '!mocks/**' mocks/uip", True),
+    ("rg -g '!mocks/**' x . && cat mocks/uip", True),
 ])
 def test_shell_guard(command, is_read):
     assert any(_guard(None).search(one) for one in _port._match_haystacks(command)) is is_read
