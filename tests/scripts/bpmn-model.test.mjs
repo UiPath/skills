@@ -2693,3 +2693,11 @@ test("a script that gives one field with the value's own name gives that value",
   assert.match(src("note"), /outputs: \{ "note": "=result\.response\.note" \}/); assert.doesNotMatch(src("note"), /"note", "object"/);
   assert.doesNotMatch(src("note.note"), /=result\.response\.note/, "unless the field is what is read"); assert.match(src("note.note"), /=js:vars\.note\.note/);
 });
+
+test("an end that posts or emails is a step that can be connected, then a plain end", () => {
+  const { errors, paths } = parse('when started [bpmn:StartEvent]\n  take count (number)\n  end: post too long [Intsvc.ActivityExecution -> Slack (Shared): send]\n    channel = "general"\n    return count');
+  const [post, end] = paths[0].steps;
+  assert.deepEqual(errors, []);
+  assert.deepEqual([post.t, post.label, post.bind.operation, post.values[0].name], ["task", "Post too long", "send", "channel"]);
+  assert.deepEqual([end.t, end.pin, end.returns], ["end", "bpmn:EndEvent", ["count"]]);
+});

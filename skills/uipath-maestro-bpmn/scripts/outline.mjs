@@ -322,6 +322,13 @@ function tidy(lines, typed, bad) {
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
     // "startRow, endRow = work out rows [...]" keeps several results
     if (tag && (m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=(?!=)\s*(.+)$/.exec(tag[1]))) { l.s = `${m[2]} [${tag[2]}]`; lines.splice(k + 1, 0, ...m[1].split(',').map((x) => ({ ...l, ind: kid?.ind ?? l.ind + 2, s: `${x.trim()} <- ${x.trim()}` }))); continue; }
+    // an end that posts or emails is that step, which can be connected and given values, and then a plain end
+    if (tag && /^Intsvc\.ActivityExecution\b/.test(tag[2]) && (m = /^end:\s*(.+)$/i.exec(tag[1]))) {
+      let to = k + 1; while (lines[to]?.ind > l.ind) to++;
+      const under = lines.slice(k + 1, to), back = under.filter((x) => /^return\s/i.test(x.s));
+      l.s = `${m[1]} [${tag[2]}]`; lines.splice(k + 1, under.length, ...under.filter((x) => !back.includes(x)), { ...l, s: `end: ${m[1]}` }, ...back);
+      k--; continue;
+    }
     // "quote = 5 + (2 * weight) [...]" is all there is to work out: a value the process sets, or a script's code
     if (tag && !kid && /^(bpmn:(Service|Script)?Task|BPMN\.ScriptTask)$/i.test(tag[2]) && (m = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(tag[1])) && valueOf(m[2])?.type) {
       if (/Script/i.test(tag[2]) && !jsReads(valueOf(m[2]).js).includes(m[1])) put(k, { s: `${m[1]} = set ${m[1]} [${tag[2]}]` }, { s: `js: return ${valueOf(m[2]).js}`, ind: l.ind + 2 }); else l.s = tag[1];
