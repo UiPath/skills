@@ -24,7 +24,7 @@ export default flow('harbour-radio-line')
       'Answer the harbour information line. Give tide times and berth availability, '
       + 'and take a message for the harbourmaster if you cannot help.',
     callContext: out('start', 'callContext'),
-    voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore' },
+    voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore', temperature: 1 },
   }))
   .step('hangUp', endCall({ callContext: out('start', 'callContext') }))
   .return({ callSummary: out('greet') })

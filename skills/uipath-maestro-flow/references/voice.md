@@ -14,7 +14,7 @@ export default flow('support-line')
     systemPrompt: 'Greet {{input.customerName}} and find out why they called.',
     inputs: { customerName: input('customerName') },
     callContext: out('start', 'callContext'),
-    voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore' },
+    voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore', temperature: 1 },
   }))
   .step('hangUp', endCall({ callContext: out('start', 'callContext') }))
   .build();
@@ -25,6 +25,7 @@ export default flow('support-line')
   systemPrompt: 'Remind {{input.customerName}} about {{input.amount}}.',
   inputs: { customerName: input('customerName'), amount: input('amount') },
   callContext: out('dial', 'callContext'),
+  voice: { temperature: 1 },
 }))
 ```
 
@@ -33,14 +34,14 @@ export default flow('support-line')
 Talk to someone on a phone call. The call is identified by a `callContext`
 OBJECT — pass the whole thing, never a field inside it.
 
-Signatures: `.trigger(voiceTrigger())`; `createOutgoingCall({ from, to })`; `endCall({ callContext })`; `voiceAgent({ systemPrompt, inputs?, callContext, voice?, maxIterations?, tools?, context?, escalation? })`.
+Signatures: `.trigger(voiceTrigger())`; `createOutgoingCall({ from, to })`; `endCall({ callContext })`; `voiceAgent({ systemPrompt, inputs?, callContext, voice?, maxIterations?, tools?, context? })`.
 
 ```ts
 .step('dial', createOutgoingCall({ from: input('callerNumber'), to: input('phone') }))
 .step('talk', voiceAgent({ systemPrompt: 'Confirm {{input.customerName}}\'s delivery window.',
   inputs: { customerName: input('customerName') },
   callContext: out('dial', 'callContext'),
-  voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore' } }))
+  voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore', temperature: 1 } }))
 .step('bye', endCall({ callContext: out('dial', 'callContext') }))
 ```
 
@@ -75,8 +76,10 @@ number; ask for it when you do not know it.
 | `gemini-3.1-flash-live-preview` (default) | Aoede, Charon, Fenrir, Kore, Leda, Orus, Puck, Zephyr |
 | `gpt-realtime-2` | alloy, ash, ballad, coral, echo, sage, shimmer, verse |
 
-Omit `voice` entirely for the platform default. `maxIterations` is capped at
-**8**, tighter than a text agent's 100, because a caller is waiting on the turn.
+Always set `temperature` in `voice`, from 0.5 to 1 (the product's default is 1): the SDK writes `0`
+when you leave it out, and below 0.5 a Gemini voice can go silent. `check` does not report it.
+
+`maxIterations` is capped at **8**, tighter than a text agent's 100, because a caller is waiting on the turn.
 The caller's turn arrives as audio, but the system prompt can use flow context.
 Declare each value under `inputs` and reference it as `{{input.<name>}}`; compile
 emits the runtime bindings and matching sidecar schema. There are no declared
@@ -86,10 +89,9 @@ the `.flow`.
 
 ## Tools, context and escalations
 
-`voiceAgent` takes the same `tools`, `context` and `escalation` options as
+`voiceAgent` takes the same `tools` and `context` options as
 `inlineAgent`, written the same way ([agent-resources.md](agent-resources.md)).
-Each one becomes a resource node on the agent's `tool`, `context` or
-`escalation` handle:
+Each one becomes a resource node on the agent's `tool` or `context` handle:
 
 ```ts
 .step('serviceAgent', voiceAgent({
@@ -98,6 +100,9 @@ Each one becomes a resource node on the agent's `tool`, `context` or
   tools: [{ kind: 'api', key: '<guid>', name: 'LookupCustomer', folderPath: 'Shared/ContactCenter' }],
 }))
 ```
+
+Never pass `escalation`: the product's current voice agent node no longer takes one,
+though `check` accepts it. When a person must decide, add a human task ([hitl.md](hitl.md)) after the call.
 
 The SDK version these options need, their `check` codes, and what decompile
 does not carry back yet:

@@ -33,7 +33,7 @@ export default flow('pottery-studio-callback')
       + 'for collection, and offer a weekday or weekend pickup.',
     inputs: { customerName: input('customerName'), pieceCount: input('pieceCount') },
     callContext: out('dial', 'callContext'),
-    voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore' },
+    voice: { model: 'gemini-3.1-flash-live-preview', persona: 'Kore', temperature: 1 },
     maxIterations: 4,
   }))
   .step('hangUp', endCall({ callContext: out('dial', 'callContext') }))
