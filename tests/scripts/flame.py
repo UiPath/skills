@@ -19,6 +19,11 @@ KINDS = {"text", "thinking", "tool_use", "tool_result"}
 RESULTS = {"success", "error", "unknown", None}
 TOOLS = {"Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill", "AskUserQuestion", "Task", "Agent", "TodoWrite"}
 SCRIPTS = re.compile(r"scripts/(model|finish|add|upload|fast|build)\.mjs")
+# what the script asks for, or refuses, by its own fixed texts: only these names and how often each was found are printed
+WHY = {"nothing goes in": r"nothing goes in yet", "comes with": r"\(comes with ", "no step sets": r"\(no step sets it\)", "nothing reads": r"nothing reads", "nothing sets or takes": r"nothing sets it and no",
+       "how to tell": r"nothing says how to tell", "only one is left": r"only one of them is left", "one after another": r"one after another, since", "ends only": r"ends only ", "each round": r"each round:", "no time": r"no time given",
+       "after a timeout": r"as if what it waited for had come", "has to say": r": has to say ", "found": r'"found"', "only ends": r'"onlyEnds"', "open values": r'"openValues"', "lines": r'"lines"', "nothing catches": r"nothing catches",
+       "build failed": r" failed\.", "run again": r"run the same command again", "whole reply": r"your whole reply is"}
 at = lambda x: datetime.fromisoformat(x).timestamp() * 1000 if x else None
 
 
@@ -91,6 +96,10 @@ def main() -> list[str]:
                 raise ValueError
             if "# outlines" in pathlib.Path(sys.argv[2]).read_text(encoding="utf-8") and r["task_id"].startswith("skill-bpmn-request-"):
                 out += outline(r, turn)
+            for c in turn.get("commands") or []:
+                if tool(c) == "model.mjs":
+                    said = str(c.get("result_summary") or "")
+                    out.append("WHY " + json.dumps([r["variant_id"], r["task_id"], c.get("result_status") if c.get("result_status") in RESULTS else None, len(said), {k: n for k, v in WHY.items() if (n := len(re.findall(v, said)))}]))
             number = lambda v: v if type(v) in (int, float) else None
             out.append("FLAME " + json.dumps({"arm": r["variant_id"], "task": r["task_id"], "status": r.get("final_status") if r.get("final_status") in STATUS else "OTHER", "score": number(r.get("weighted_score")), "zero": round(zero), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
     return out
