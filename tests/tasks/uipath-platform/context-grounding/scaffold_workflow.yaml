@@ -32,36 +32,41 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  # Lifecycle checks: each verb is called as `context-grounding <verb>` or, at command
+  # position, through a shell function that forwards to `context-grounding "$@"`.
+  - type: file_matches_regex
+    description: "Script creates the index"
+    path: "provision-index.sh"
+    pattern: '(?ms)context-grounding create|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{(?=[^}]*context-grounding[ \t]+"\$@")(?=.*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+create\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: file_contains
     description: "Script creates the index from a bucket source"
     path: "provision-index.sh"
     includes:
-      - "context-grounding create"
       - "--bucket-source"
-    weight: 2.0
+    weight: 1.0
     pass_threshold: 1.0
 
-  - type: file_contains
+  - type: file_matches_regex
     description: "Script triggers ingestion separately (create does not ingest)"
     path: "provision-index.sh"
-    includes:
-      - "context-grounding ingest"
+    pattern: '(?ms)context-grounding ingest|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{(?=[^}]*context-grounding[ \t]+"\$@")(?=.*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+ingest\b)'
     weight: 2.0
     pass_threshold: 1.0
 
-  - type: file_contains
+  - type: file_matches_regex
     description: "Script polls index status with retrieve before searching"
     path: "provision-index.sh"
-    includes:
-      - "context-grounding retrieve"
+    pattern: '(?ms)context-grounding retrieve|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{(?=[^}]*context-grounding[ \t]+"\$@")(?=.*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+retrieve\b)'
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: file_contains
+  - type: file_matches_regex
     description: "Script searches the index"
     path: "provision-index.sh"
-    includes:
-      - "context-grounding search"
+    pattern: '(?ms)context-grounding search|^[ \t]*(\w+)[ \t]*\(\)[ \t]*\{(?=[^}]*context-grounding[ \t]+"\$@")(?=.*(?:^|[;&|]|(?<!=)\()[ \t]*\1[ \t]+search\b)'
     weight: 1.5
     pass_threshold: 1.0
 
