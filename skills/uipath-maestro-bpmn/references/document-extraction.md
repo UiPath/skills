@@ -21,6 +21,7 @@ Ask the user when several deployments fit, or when none does.
 
 <!--skill-flavor:ixp-declare:start-->
 When the project is in a solution, add the deployment to it with the `uipath-solution` skill: a remote `IxpDeployment` named `<DEPLOYMENT_TITLE>` in folder `<FOLDER>`.
+Without that skill, run this from the solution folder: `uip solution resources add --source remote --kind IxpDeployment --name '<DEPLOYMENT_TITLE>' --folder-path '<FOLDER>' --output json`.
 <!--skill-flavor:ixp-declare:end-->
 Refreshing the project or the solution does not add it and `validate` does not notice, but Studio Web reports the model as not found in the solution.
 
@@ -72,7 +73,7 @@ inputRows: [
 
 For example, `1-3`.
 The run reads the one in the `input` body and Studio Web shows the header row; `validate` accepts either one alone.
-After an edit in Studio Web, check that the `input` body still has `pageRange`.
+A save from the Studio Web designer writes the `input` body without `pageRange` and keeps the header row: copy the header's value back into the body.
 
 ## Read the result
 
