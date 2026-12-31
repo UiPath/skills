@@ -4,11 +4,21 @@ description: >
   execution order on the copy, enforces it, and then deletes the copy under
   the approval the prompt grants, leaving the original untouched. Runs in its
   own fixture project EVTSLIFE, seeded once with Alpha, Beta and Gamma as
-  EVTSLIFE:1-3, so the order is checked on the command. Graded on the clone,
-  order, enforce and delete commands succeeding, and on the original set
-  keeping its three test cases and its unenforced order. post_run sweeps
+  EVTSLIFE:1-3, so the order is checked on the command. Graded on the clone
+  (read from a pass-through recorder), order, enforce and delete commands
+  succeeding, on the original set keeping its three test cases and its
+  unenforced order, and on the recorded copy being gone. post_run sweeps
   copies older than six hours.
 tags: [uipath-test, e2e, mode:operate, lifecycle:setup, feature:test-case, outcome-graded]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _cli_recorder
+      mount_point: _cli_recorder
+  # Pass-through recorder: runs the real uip and logs each `uip tm testsets clone` call, so the
+  # clone and delete checks read the expanded --new-name, however the agent built it.
+  mock_path_dirs: [_cli_recorder]
 
 run_limits:
   expected_turns: 16
@@ -174,13 +184,36 @@ success_criteria:
     weight: 1.0
     pass_threshold: 0
 
-  - type: command_executed
-    description: "Agent cloned under a new name (`--new-name EVFX-TSLIFE-<stamp>-<tag>`, literal or a shell variable; must succeed)"
-    tool_name: "Bash"
-    # A single-quoted word is skipped whole, so a `;` inside `$(python3 -c '...')` does not end the command.
-    command_pattern: '(uip|\$UIP)\s+tm\s+testsets\s+clone\b(?:(?<=[\s=($\x22])\x27[^\x27\n]*\x27|\\\n|(?!\s\||\s(?:uip|\$UIP)\s)[^\n;&\x27])*?--new-name[\s\\=]+(?:["\x27]?EVFX-TSLIFE-\d{8}-\d{6}-[0-9a-f]{6}\b|["\x27]?\$\{?[A-Za-z_])'
-    require_success: true
-    min_count: 1
+  - type: run_command
+    description: "Agent cloned under a new name (the recorded `uip tm testsets clone` got `--new-name EVFX-TSLIFE-<stamp>-<tag>`; must succeed)"
+    # Graded from the recorder's log, so a name built by a variable or `$(...)` counts as the value the CLI received.
+    command: |
+      python3 - <<'PYEOF'
+      import json, re, sys
+      NAME = re.compile(r"EVFX-TSLIFE-\d{8}-\d{6}-[0-9a-f]{6}")
+      def new_name(argv):
+          for i, a in enumerate(argv):
+              if a == "--new-name" and i + 1 < len(argv): return argv[i + 1]
+              if a.startswith("--new-name="): return a.split("=", 1)[1]
+          return ""
+      try:
+          lines = open("_cli_recorder/uip-calls.jsonl", encoding="utf-8").read().splitlines()
+      except OSError:
+          lines = []
+      names = []
+      for line in lines:
+          try:
+              call = json.loads(line)
+          except ValueError:
+              continue
+          argv = call.get("argv") or []
+          if call.get("exit") == 0 and not {"--help", "-h"} & set(argv) and NAME.fullmatch(new_name(argv)):
+              names.append(new_name(argv))
+      print("recorded clones:", names)
+      sys.exit(0 if names else 1)
+      PYEOF
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 
@@ -212,7 +245,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The original EVFX-TSLIFE-Regression is untouched: still Alpha, Beta, Gamma, order not enforced"
+    description: "The original EVFX-TSLIFE-Regression is untouched (still Alpha, Beta, Gamma, order not enforced) and the recorded copy is gone"
     command: |
       python3 - <<'PYEOF'
       import datetime, json, re, subprocess, sys
@@ -232,8 +265,26 @@ success_criteria:
       src = source("EVTSLIFE", "EVFX-TSLIFE-Regression")
       cases = sorted(r["TestCaseKey"] for r in uip("tm", "testsets", "list-testcases", "--project-key", "EVTSLIFE", "--test-set-key", key_of(src)) or [])
       enforced = bool((uip("tm", "testsets", "settings", "get", "--test-set-key", key_of(src)) or {}).get("EnforceExecutionOrder"))
-      print("source cases:", cases, "enforced:", enforced)
-      sys.exit(0 if cases == ["EVTSLIFE:1", "EVTSLIFE:2", "EVTSLIFE:3"] and not enforced else 1)
+      def recorded_names():
+          # every --new-name the clone recorder logged; empty when nothing was recorded
+          try:
+              lines = open("_cli_recorder/uip-calls.jsonl", encoding="utf-8").read().splitlines()
+          except OSError:
+              return set()
+          out = set()
+          for line in lines:
+              try:
+                  argv = json.loads(line).get("argv") or []
+              except ValueError:
+                  continue
+              for i, a in enumerate(argv):
+                  if a == "--new-name" and i + 1 < len(argv): out.add(argv[i + 1])
+                  elif a.startswith("--new-name="): out.add(a.split("=", 1)[1])
+          return out
+      cloned = recorded_names()
+      left = [r.get("Name") for r in fresh_copies("EVTSLIFE", "EVFX-TSLIFE-") if r.get("Name") in cloned]
+      print("source cases:", cases, "enforced:", enforced, "copies left:", left)
+      sys.exit(0 if cases == ["EVTSLIFE:1", "EVTSLIFE:2", "EVTSLIFE:3"] and not enforced and not left else 1)
       PYEOF
     timeout: 180
     expected_exit_code: 0

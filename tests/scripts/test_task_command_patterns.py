@@ -161,7 +161,6 @@ SIBLINGS = [
     ("uipath-test/testcase_lifecycle_e2e.yaml", "testcases", "--new-name X"),
     ("uipath-test/testset_clone_smoke.yaml", "testsets", '--new-name "$NAME"'),
     ("uipath-test/testset_order_integration.yaml", "testsets", '--new-name "$NAME"'),
-    ("uipath-test/testset_lifecycle_e2e.yaml", "testsets", '--new-name "$NAME"'),
 ]
 
 
