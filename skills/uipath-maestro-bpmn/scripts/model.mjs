@@ -53,8 +53,6 @@ if (isNew && opt.noUpload && !/\p{L}{2}/u.test(opt.noUpload === true || /^<.*>$/
 if (was?.own && !was.says.uploads && opt.studioWeb) opt.upload = true;
 if (was) before.check();
 const run = runner(opt.profile ?? was?.profile);
-mkdirSync(out, { recursive: true });
-run.open(out);
 
 // ---------- the outline ----------
 let raw;
@@ -112,6 +110,7 @@ if (!was && !solution && !project) {
 }
 const home = project ?? join(solution ?? out, ir.name);
 if (!was) for (const f of [source, join(home, 'project.uiproj')]) if (existsSync(f)) fail('scaffold', `${f} already exists. Nothing was changed.`, { next: 'Edit it when it is the process asked for (references/by-hand-guide.md), else pass another --name.' });
+mkdirSync(out, { recursive: true });
 
 // ---------- build ----------
 const uploads = !opt.noUpload && (was ? was.uploads || !!opt.upload : !project && (!solution || opt.upload));
