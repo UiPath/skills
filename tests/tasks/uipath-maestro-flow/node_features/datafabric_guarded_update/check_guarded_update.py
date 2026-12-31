@@ -29,6 +29,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -41,6 +42,7 @@ PACK_TIMEOUT_SECONDS = 100
 
 ENTITY = "FlowEvalInvoices"
 READ = "core.datafabric.read"
+UPDATE = "core.datafabric.update"
 BPMN = "{http://www.omg.org/spec/BPMN/20100524/MODEL}"
 UIPATH = "{http://uipath.org/schema/bpmn}"
 QUERY = re.compile(r'=datafabric\.(?P<entity>\w+)\["(?P<kind>qe[sm]):(?P<body>.*)"\]', re.DOTALL)
@@ -110,10 +112,26 @@ def _pack(flow_file: Path) -> str:
             return package.read(names[0]).decode("utf-8")
 
 
+def _restore(found: dict[str, Any], moved: dict[str, str]) -> dict[str, Any]:
+    """One object of a packed query, with the literals the packer moved put back."""
+    if "value" in found:
+        found = {**found, "value": moved.get(str(found["value"]), found["value"])}
+    if "valueList" in found:
+        found = {**found, "valueList": [moved.get(str(item), item) for item in found["valueList"]]}
+    return found
+
+
 def packed_queries(bpmn: str) -> dict[str, dict[str, Any]]:
     """Each Data Fabric read's query, by node id."""
     queries = {}
-    for task in ET.fromstring(bpmn).iter(f"{BPMN}task"):
+    root = ET.fromstring(bpmn)
+    # The packer moves a literal with a space or a quote into a variable of its own.
+    moved = {
+        f"=vars.{variable.get('id')}": variable.get("default")
+        for variable in root.iter(f"{UIPATH}inputOutput")
+        if variable.get("internal") == "true"
+    }
+    for task in root.iter(f"{BPMN}task"):
         for body in task.iter(f"{UIPATH}input"):
             if body.get("name") != "body" or "=datafabric" not in (body.text or ""):
                 continue
@@ -123,7 +141,7 @@ def packed_queries(bpmn: str) -> dict[str, dict[str, Any]]:
                 _fail(f"cannot read the packed query of {task.get('id')!r}: {reference!r}")
             if match["entity"] != ENTITY:
                 _fail(f"{task.get('id')!r} reads {match['entity']}, not {ENTITY}")
-            query = json.loads(match["body"])
+            query = json.loads(match["body"], object_hook=lambda found: _restore(found, moved))
             queries[task.get("id")] = {
                 "single": match["kind"] == "qes",
                 "filterGroup": query.get("filterGroup"),
@@ -155,6 +173,17 @@ def _replay(flow: dict[str, Any], queries: dict[str, Any]) -> list[dict[str, Any
     return json.loads(result.stdout)
 
 
+def _is_now(value: Any) -> bool:
+    """A date or a time within a day of now, so that any format and timezone of today passes."""
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return abs(datetime.now(timezone.utc) - stamp) < timedelta(days=1, hours=14)
+
+
 def _check_trace(name: str, target: dict[str, Any] | None, trace: dict[str, Any]) -> None:
     error = trace.get("error")
     if error and not trace.get("faulted"):
@@ -169,7 +198,7 @@ def _check_trace(name: str, target: dict[str, Any] | None, trace: dict[str, Any]
     if written != [target["Id"]]:
         _fail(f"{name}: updated {written}; expected [{target['Id']!r}]" + (f" ({error})" if error else ""))
     values = trace["steps"][0]["inputs"]["set"]
-    if values.get("Status") != "Paid" or values.get("PaidBy") != PAYER or not values.get("PaidOn"):
+    if values.get("Status") != "Paid" or values.get("PaidBy") != PAYER or not _is_now(values.get("PaidOn")):
         _fail(f"{name}: wrote {values}; expected Status 'Paid', PaidBy {PAYER!r} and PaidOn the current time")
     if extra := sorted(set(values) - {"Status", "PaidBy", "PaidOn"}):
         _fail(f"{name}: also wrote {extra}")
@@ -180,8 +209,12 @@ def _check_trace(name: str, target: dict[str, Any] | None, trace: dict[str, Any]
 
 
 def grade(flow: dict[str, Any], queries: dict[str, Any]) -> None:
-    if not any(node.get("type") == READ for node in flow.get("nodes") or []):
+    nodes = flow.get("nodes") or []
+    if not any(node.get("type") == READ for node in nodes):
         _fail(f"no {READ} node, so there is no packed query to grade")
+    for node in nodes:
+        if node.get("type") == UPDATE and (entity := node["inputs"]["entityConfig"].get("entityName")) != ENTITY:
+            _fail(f"{node.get('id')!r} writes to {entity}, not {ENTITY}")
     for (name, (_, target)), trace in zip(SCENARIOS.items(), _replay(flow, queries)):
         _check_trace(name, target, trace)
 

@@ -75,16 +75,24 @@ const COMPARE = {
   '!=': (actual, wanted) => actual !== wanted,
   in: (actual, wanted) => [wanted].flat().includes(actual),
   contains: (actual, wanted) => String(actual ?? '').includes(wanted),
+  startswith: (actual, wanted) => String(actual ?? '').startsWith(wanted),
+  endswith: (actual, wanted) => String(actual ?? '').endsWith(wanted),
 };
+
+// A packed expression starts with `=js:`, or with `=` for a plain reference, and names the variables `vars`.
+function packed(value, $vars) {
+  const expression = /^=(?:js:|(?=vars\.))/;
+  if (!expression.test(value)) return value;
+  return run(`const vars = $vars; return (${value.replace(expression, '')});`, $vars);
+}
 
 function meets(row, { logicalOperator, queryFilters = [], filterGroups = [] }, $vars) {
   const results = [
-    ...queryFilters.map(({ fieldName, operator, value }) => {
+    ...queryFilters.map(({ fieldName, operator, value, valueList }) => {
       if (!(fieldName in row)) throw new Error(`the entity has no column ${fieldName}`);
       if (!Object.hasOwn(COMPARE, operator)) throw new Error(`cannot follow the '${operator}' filter on ${fieldName}`);
-      // A packed value names the variables `vars`, not `$vars`.
-      const packed = String(value).startsWith('=js:');
-      const wanted = packed ? run(`const vars = $vars; return (${value.slice(4)});`, $vars) : value;
+      // `in` packs its values as `valueList`.
+      const wanted = valueList ? valueList.map((item) => packed(item, $vars)).flat() : packed(value, $vars);
       return COMPARE[operator](row[fieldName], wanted);
     }),
     ...filterGroups.map((group) => meets(row, group, $vars)),
