@@ -40,22 +40,25 @@ casePlan('<id>')
   bindings and a `reference` variable `<alias>`, which the designer shows as
   `vars.<alias>`. Never write those by hand, and never add them to
   `bindings.json`.
-- `uip` 1.208.1 reports a correct asset read as wrong. Leave exactly these
-  findings as they are:
-  - `CASE_MGMT_BINDING_KEY_MISMATCH` (error, `case check` and `case validate`)
-    at `bindings[<name>]`, where `<name>` is exactly the `name` of an
-    `.asset()` that has a `folderPath`. At any other path it is a real error.
-  - `CASE_MGMT_VARIABLE_TYPE_UNKNOWN` (error, `case validate`) at
-    `variables.inputOutputs[<name>].type`, for type `reference`.
-  - `STRICT_INPUT_REF_FORM` (warning in `case check`, error in
-    `case validate --strict`) on an input that reads `assetRef`.
-  - `STRICT_BINDINGS_UNREFERENCED` (warning, `case validate --strict`) on
-    `asset_<alias>` and `asset_<alias>_folderPath`.
+- `uip` 1.208.1 reports a correct asset read as wrong. `case check` reports
+  the first two findings below and `case validate --strict` all four. Expect
+  only these (`<name>` is the asset's `name`, or its alias when omitted):
+  - `CASE_MGMT_BINDING_KEY_MISMATCH` at `bindings[<name>]`, when the asset has
+    a `folderPath`.
+  - `STRICT_INPUT_REF_FORM` on an input whose whole value is
+    `` `=${assetRef(alias)}` ``, or for a credential
+    `` `=${assetRef(alias, 'username')}` `` or `'password'`. Any other form is
+    a wrong read: fix it.
+  - `CASE_MGMT_VARIABLE_TYPE_UNKNOWN` at `variables.inputOutputs[<name>].type`.
+  - `STRICT_BINDINGS_UNREFERENCED` on `asset_<alias>` bindings, when a task
+    input reads that alias. Otherwise the asset is unused: wire it in or
+    remove it.
 
-  Fix every other finding, then compile: `case compile` works even though
-  `case check` exits non-zero. When `case validate --strict` reports only
-  these, validation is done and the case is not unfinished: say they are
-  expected. Don't drop `folderPath`, rewrite the read or edit the plan.
+  Handle any other finding as the rest of this skill says. When `case check`
+  has only expected ones left, compile anyway. When `validate --strict` does,
+  the plan counts as passed: report it as `validated`, do the upload or next
+  step the request asks for, and note the leftover errors on `Unverified:`.
+  Don't drop `folderPath`, rewrite the read or edit the plan to clear them.
 
 ## Where `assetRef` works
 
