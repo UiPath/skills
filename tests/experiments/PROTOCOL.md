@@ -40,4 +40,4 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 
 ## Changes to this file
 
-- 31 December 2026, 21:46 UTC, after comparison 1 had started and before any of its results existed or were read: the 10 seconds now count to the finished model. The first version counted to the first model. The new measure is the stricter one: on the 23 tuning requests the latest version's median was 9.0 s to the first model and 11.6 s to the finished one.
+- 31 December 2026, 21:45 UTC, after comparison 1 had started and before any of its results existed or were read: the 10 seconds now count to the finished model. The first version counted to the first model. The new measure is the stricter one: on the 23 tuning requests the latest version's median was 9.0 s to the first model and 11.6 s to the finished one.
