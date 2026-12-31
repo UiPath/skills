@@ -192,7 +192,7 @@ success_criteria:
     path: "InvoiceReader/Main.xaml"
     patterns:
       # NumberOfRetries = 3 in either attribute form or property-element form.
-      - pattern: '(?:NumberOfRetries\s*=\s*"\s*[\[\(]?\s*3\s*[\]\)]?\s*")|(?:<(?:\w+:)?RetryScope\.NumberOfRetries>[\s\S]*?(?:ExpressionText|Value)\s*=\s*"\s*3\s*"[\s\S]*?</(?:\w+:)?RetryScope\.NumberOfRetries>)'
+      - pattern: '(?:NumberOfRetries\s*=\s*"\s*[\[\(]?\s*3\s*[\]\)]?\s*")|(?:<(?:\w+:)?RetryScope\.NumberOfRetries>[\s\S]*?(?:(?:ExpressionText|Value)\s*=\s*"\s*3\s*"|>\s*\[?\s*3\s*\]?\s*<)[\s\S]*?</(?:\w+:)?RetryScope\.NumberOfRetries>)'
         must_match: true
       # RetryInterval = 5 seconds, expressed as the TimeSpan literal
       # 00:00:05, the VB expression TimeSpan.FromSeconds(5), or
