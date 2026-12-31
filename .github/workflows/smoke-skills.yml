@@ -815,7 +815,7 @@ jobs:
           fi
           echo "Validating $(printf '%s\n' "$YAMLS" | wc -l | xargs) task YAML(s) against the pinned coder_eval."
           status=0
-          for experiment in smoke smoke-windows nightly; do
+          for experiment in smoke smoke-windows nightly activation; do
             echo "::group::plan -e $experiment.yaml"
             printf '%s\n' "$YAMLS" | tr '\n' '\0' \
               | xargs -0 coder-eval plan -e "tests/experiments/$experiment.yaml" \

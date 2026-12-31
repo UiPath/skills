@@ -266,7 +266,7 @@ have all been promoted: their trees live in `skills/uipath-maestro-{flow,case,bp
 (the default catalog, so `nightly.yaml` runs them too), and
 `preview/skills/uipath-maestro-{flow,case,bpmn}` are real folders, forks of them for the
 version 7 preview of `@uipath/maestro-builder-sdk`, so this arm loads those forks. The preview root also holds the next generation of
-`uipath-solution` (not a symlink, not promoted yet), so this arm loads it as its
+`uipath-solution` (not promoted yet), so this arm loads it as its
 solution skill. It routes between two authoring paths: the `uip solution` commands of
 today's skill (agents, RPA and other solutions with no Flow, Case or BPMN project) and
 the solution file with `solution-sdk` (a `*.solution.ts`, or a Flow, Case or BPMN
@@ -284,11 +284,9 @@ Delegate SDK appends `/skills` to it, Codex and Antigravity accept it. Skills lo
 as `uipath-preview:uipath-maestro-flow` (the repo-root catalog is `uipath:`). Never
 point `plugins.path` at a bare directory of skill folders: Claude Code loads
 nothing from it and says so only as a per-task WARNING in task.log (every v2 run
-08-20 → 09-03 ran that way). coder-eval mounts `plugins.path` by itself; the
-experiment adds only `tests/scripts`, for its `pre_run`. Do not mount the repo root:
-it holds the graders. The symlink needs a
-checkout with symlinks enabled (the default on Linux and macOS; on Windows,
-`git config core.symlinks true` before cloning); the arm runs in the Linux
+08-20 → 09-03 ran that way). coder-eval supplies the skills under `plugins.path` to
+the container by itself; the experiment adds only `tests/scripts`, for its `pre_run`.
+Do not mount the repo root: it holds the graders. The arm runs in the Linux
 container. For a single preview task, run the following from `tests/`.
 
 ```bash

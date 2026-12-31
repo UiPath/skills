@@ -56,12 +56,12 @@ defaults:
         # login is visible to the task, including during token rotation.
         - $UIPATH_AUTH_SEED:/.uipath-host:ro
         # For the second pre_run below. Do not mount the repo root: it holds the
-        # graders, and coder-eval mounts the plugin path by itself.
+        # graders, and coder-eval supplies the plugin's skills by itself.
         - $SKILLS_REPO_PATH/tests/scripts:$SKILLS_REPO_PATH/tests/scripts:ro
 
   agent:
     plugins:
-      # PREVIEW ONLY. coder-eval mounts this path in the container by itself.
+      # PREVIEW ONLY. coder-eval supplies its skills to the container by itself.
       # Must stay the plugin ROOT (holds .claude-plugin/ + skills/), never preview/skills.
       - type: "local"
         path: "$SKILLS_REPO_PATH/preview"
