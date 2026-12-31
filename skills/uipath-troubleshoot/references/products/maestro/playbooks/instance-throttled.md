@@ -33,10 +33,10 @@ Substitute `<type>` with `bpmn`, `flow` or `case`.
 3. See where the time went: `uip maestro <type> instance element-executions <instance-id> --folder-key <folder-key> --output json`
    - Many steps, each slower than usual: this fits throttling
    - One step holds most of the time, or waits for a job, a person or a message: throttling does not explain that wait, even with `IsThrottled: true`. Follow that step: check its job in Orchestrator, or see [bpmn-job-stuck.md](./bpmn-job-stuck.md)
-4. Find which limit applies: `uip maestro <type> processes list --output json`
-   - `ThrottledCount` above `0` for this process: its instances are over their own limit
-   - `0` while the instance shows `IsThrottled: true`: the tenant total is the likelier cause. Look for other processes with many running instances
-   - Loops, multi-instance markers and parallel branches in `uip maestro <type> instance asset <instance-id> --folder-key <folder-key> --output json` support the first cause. They do not prove it
+4. Find which limit applies: `uip maestro <type> processes list --output json`. The count lags `IsThrottled` by up to a few minutes, so read it several times over that period
+   - `ThrottledCount` above `0` for this process: at least one of its instances is over its own limit. It may not be this one, and the tenant can be over its limit at the same time
+   - Stays `0` while the instance shows `IsThrottled: true`: the tenant total is the likelier cause. Look for other processes with many running instances
+   - Loops, multi-instance markers and parallel branches in `uip maestro <type> instance asset <instance-id> --folder-key <folder-key> --output json` support that this instance is over its own limit. They do not prove it
 
 Throttling is the reason when `IsThrottled` is `true`, no incident is open, and the time is spread over many steps. If only the flag is there, say that the instance is throttled and that something else holds it up.
 
