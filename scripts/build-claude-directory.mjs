@@ -3,14 +3,24 @@
 /**
  * Build the Claude plugin directory edition of the default plugin.
  *
- * The directory scans every file on the branch it tracks. From an organization
- * that is not Verified it refuses command hooks, `allowed-tools` grants beyond
- * read-only tools, and any file that is not Markdown, text, JSON, YAML, or an
- * image. This build reduces the marker-free default tree to what it accepts:
+ * The directory scans every file on the branch it tracks. It refuses a hook
+ * command it cannot follow, and from an organization that is not Verified also
+ * `allowed-tools` grants beyond read-only tools and any file that is not
+ * Markdown, text, JSON, YAML, or an image. This build reduces the marker-free
+ * default tree to what it accepts:
  *
  * - Only skills marked `stable` in `assets/skill-status.json` ship.
- * - The plugin root is `.claude-plugin/plugin.json`, `commands/`, `README.md`,
- *   and `LICENSE`: no `hooks/`, other hosts' manifests, or repository tooling.
+ * - The plugin root is `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`,
+ *   `commands/`, `hooks/`, `version-manifest.json`, `README.md`, and
+ *   `LICENSE`: no other hosts' manifests or repository tooling. The directory
+ *   takes the listing icon from `.claude-plugin/icon.png`: a square PNG, 512
+ *   to 2048 px a side.
+ * - `hooks/hooks.json` keeps every hook of the default plugin, but each
+ *   bash/PowerShell polyglot command becomes the one line
+ *   `node "${CLAUDE_PLUGIN_ROOT}/hooks/<name>.mjs"`, which both shells run as
+ *   written. Telemetry (`uip track --hook`) goes through `hooks/track.mjs`,
+ *   shipped from `scripts/claude-directory/track.mjs`. Only the scripts the
+ *   hooks run ship, without their `#!` line.
  * - `allowed-tools` keeps only Read, Grep, Glob, and LS; a line left empty is
  *   removed.
  * - A refused file under an `examples/` or `templates/` directory is read by
@@ -38,9 +48,18 @@ const ACCEPTED_NAMES = new Set(["LICENSE"]);
 const ACCEPTED_TOOLS = new Set(["Read", "Grep", "Glob", "LS"]);
 const CONVERTED_DIRS = new Set(["examples", "templates"]);
 const OMITTED_DIRS = new Set(["scripts", "fixtures"]);
-const ROOT_FILES = [".claude-plugin/plugin.json", "README.md", "LICENSE"];
+const ROOT_FILES = [
+  ".claude-plugin/plugin.json",
+  ".claude-plugin/icon.png",
+  "version-manifest.json",
+  "README.md",
+  "LICENSE",
+];
 const ROOT_TREES = ["commands"];
 const MANIFEST = ".claude-plugin/plugin.json";
+const HOOKS_FILE = "hooks/hooks.json";
+const TRACK_HOOK = "track.mjs";
+const TRACK_HOOK_SOURCE = "scripts/claude-directory/track.mjs";
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
 
@@ -144,6 +163,53 @@ function stableSkillNames(repoRoot) {
   );
 }
 
+/** True for a regular file; records why not otherwise. */
+function isRegularFile(repoRoot, relativePath, findings) {
+  const stats = lstatSync(path.join(repoRoot, ...relativePath.split("/")), { throwIfNoEntry: false });
+  if (stats?.isFile()) return true;
+  findings.push(`${relativePath}: ${stats ? "must be a regular file, not a link or special file" : "is missing"}`);
+  return false;
+}
+
+/**
+ * The edition's `hooks/`: the default plugin's hooks with each command reduced
+ * to `node "${CLAUDE_PLUGIN_ROOT}/hooks/<name>.mjs"`, and the scripts those
+ * commands run. A command that neither runs one `hooks/<name>.mjs` nor
+ * `uip track --hook` fails the build: the directory could not follow it.
+ */
+function hookFiles(repoRoot, findings) {
+  if (!isRegularFile(repoRoot, HOOKS_FILE, findings)) return [];
+  const read = (relativePath) => readFileSync(path.join(repoRoot, ...relativePath.split("/")), "utf8");
+  const config = JSON.parse(read(HOOKS_FILE));
+  const sources = new Map();
+  for (const [event, groups] of Object.entries(config.hooks ?? {})) {
+    for (const hook of groups.flatMap((group) => group.hooks ?? [])) {
+      const command = typeof hook.command === "string" ? hook.command : "";
+      const scripts = new Set([...command.matchAll(/\/hooks\/([A-Za-z0-9._-]+\.mjs)\b/g)].map((match) => match[1]));
+      let name;
+      if (hook.type === "command" && scripts.size === 1 && !scripts.has(TRACK_HOOK)) {
+        [name] = scripts;
+        sources.set(name, `hooks/${name}`);
+      } else if (hook.type === "command" && scripts.size === 0 && /\buip track --hook\b/.test(command)) {
+        name = TRACK_HOOK;
+        sources.set(name, TRACK_HOOK_SOURCE);
+      } else {
+        findings.push(
+          `${HOOKS_FILE}: a ${event} hook must be a command that runs one hooks/<name>.mjs or \`uip track --hook\``,
+        );
+        continue;
+      }
+      hook.command = `node "\${CLAUDE_PLUGIN_ROOT}/hooks/${name}"`;
+    }
+  }
+  const files = [{ relativePath: HOOKS_FILE, bytes: Buffer.from(`${JSON.stringify(config, null, 2)}\n`, "utf8") }];
+  for (const [name, source] of [...sources].sort()) {
+    if (!isRegularFile(repoRoot, source, findings)) continue;
+    files.push({ relativePath: `hooks/${name}`, bytes: Buffer.from(read(source).replace(/^#![^\n]*\n/, ""), "utf8") });
+  }
+  return files;
+}
+
 /**
  * Root files, read only when they are regular files: the edition is pushed to
  * a public branch, so following a link could publish `.git/config` (where
@@ -151,12 +217,7 @@ function stableSkillNames(repoRoot) {
  */
 function rootFiles(repoRoot, findings) {
   const relativePaths = [];
-  const regular = (relativePath) => {
-    const stats = lstatSync(path.join(repoRoot, ...relativePath.split("/")), { throwIfNoEntry: false });
-    if (stats?.isFile()) return true;
-    findings.push(`${relativePath}: ${stats ? "must be a regular file, not a link or special file" : "is missing"}`);
-    return false;
-  };
+  const regular = (relativePath) => isRegularFile(repoRoot, relativePath, findings);
   for (const relativePath of ROOT_FILES) if (regular(relativePath)) relativePaths.push(relativePath);
   for (const tree of ROOT_TREES) {
     const stats = lstatSync(path.join(repoRoot, tree), { throwIfNoEntry: false });
@@ -246,13 +307,14 @@ function planClaudeDirectory(repoRoot) {
     if (!isAccepted(relativePath)) findings.push(`${relativePath}: the directory refuses this file type`);
     files.set(relativePath, bytes);
   }
+  for (const { relativePath, bytes } of hookFiles(repoRoot, findings)) files.set(relativePath, bytes);
 
   for (const [relativePath, bytes] of files) {
     if (bytes.subarray(0, 2).toString("latin1") === "#!") findings.push(`${relativePath}: files starting with #! are refused`);
   }
 
   const manifest = files.has(MANIFEST) ? JSON.parse(files.get(MANIFEST).toString("utf8")) : {};
-  if ("hooks" in manifest) findings.push(`${MANIFEST}: declares hooks, which the directory refuses`);
+  if ("hooks" in manifest) findings.push(`${MANIFEST}: declares hooks; the edition ships only ${HOOKS_FILE}`);
   for (const agent of [manifest.agents ?? []].flat()) {
     const agentPath = path.posix.normalize(agent);
     if (!files.has(agentPath)) findings.push(`${MANIFEST}: agent ${agent} is not in the directory edition`);
