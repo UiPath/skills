@@ -1,5 +1,6 @@
 # TEST ONLY, not for main: the versions one run compares, "<name> <commit>".
 # repeats 1
 v74 3abbf78d732c8a6448271f9f62df13fbbc475f8e
-build 7a85aa84b5163691110ea763356c46f2095233bf
-hook 4577e15a2ed5f55152b1eface9282840147404d2
+hook febf164c498f549a34668df07c72cdea51d5b756
+low 4e25f19b8d6e954a50928156140945a5fe8d26c6
+direct 8f82bf42098e981f99bca4afce0f22b070f62247
