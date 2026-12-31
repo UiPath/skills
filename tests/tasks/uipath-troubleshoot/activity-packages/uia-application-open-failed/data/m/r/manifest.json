@@ -11,6 +11,16 @@
       "file": "017b497036.json"
     },
     {
+      "match": "or jobs list --folder-key defb8e05-e36b-4c36-bf11-0b4d08ce6cd1 --state Faulted",
+      "file": "017b497036.json",
+      "_doc": "The skill's state-filtered job lookup (with or without --process-name / --limit); serves the recorded ERN job list."
+    },
+    {
+      "match": "or jobs list --folder-path Shared --state Faulted",
+      "file": "017b497036.json",
+      "_doc": "Same lookup addressed by folder path instead of folder key."
+    },
+    {
       "match": "or jobs get \"e4237b15-1574-4c7a-8657-fe0b0be2aa75\" --output json",
       "file": "14d9b4ac94.json"
     },
