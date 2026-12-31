@@ -590,7 +590,7 @@ jobs:
             experiments/nightly.yaml "$seeded_experiment" || exit 1
           # TEST ONLY, not for main: one arm per line of tests/experiments/arms.txt, "<name> <commit>", all in one run.
           python3 - "$seeded_experiment" "$RUNNER_TEMP" experiments/arms.txt <<'PY' || exit 1
-          import pathlib, subprocess, sys
+          import json, pathlib, subprocess, sys
           path, temp, arms = sys.argv[1:]
           text, old, new = open(path, encoding='utf-8').read(), 'variants:\n  - variant_id: default', 'variants:\n'
           assert text.count(old) == 1
@@ -603,6 +603,18 @@ jobs:
               subprocess.run(['git', '-C', '..', 'fetch', '-q', '--depth', '1', 'origin', sha], check=True)
               tar = subprocess.run(['git', '-C', '..', 'archive', sha], check=True, stdout=subprocess.PIPE).stdout
               subprocess.run(['tar', 'x', '-C', str(root)], input=tar, check=True)
+              # The harness hides every folder of a plugin but skills/, so the hook that hands over the skill would never run.
+              if (root / 'hooks/bpmn-skill.mjs').is_file():
+                  (root / 'skills/hooks').mkdir()
+                  hook = (root / 'hooks/bpmn-skill.mjs').read_text(encoding='utf-8')
+                  assert hook.count("'..', 'skills', ") == 1
+                  (root / 'skills/hooks/bpmn-skill.mjs').write_text(hook.replace("'..', 'skills', ", "'..', "), encoding='utf-8')
+                  entries = json.loads((root / 'hooks/hooks.json').read_text(encoding='utf-8'))['hooks']['UserPromptSubmit']
+                  mine = [{**e, 'hooks': [h for h in e['hooks'] if 'bpmn-skill' in h['command']]} for e in entries]
+                  mine = json.dumps({'hooks': {'UserPromptSubmit': [e for e in mine if e['hooks']]}})
+                  (root / 'skills/hooks/hooks.json').write_text(mine.replace('/hooks/', '/skills/hooks/'), encoding='utf-8')
+                  manifest = root / '.claude-plugin/plugin.json'
+                  manifest.write_text(json.dumps({**json.loads(manifest.read_text(encoding='utf-8')), 'hooks': './skills/hooks/hooks.json'}), encoding='utf-8')
               new += f'  - variant_id: {name}\n    agent:\n      plugins:\n        - type: local\n          path: "{root}"\n'
           open(path, 'w', encoding='utf-8').write(text.replace(old, new))
           PY
