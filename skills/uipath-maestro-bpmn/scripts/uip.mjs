@@ -2,7 +2,9 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { delimiter, isAbsolute, join, resolve } from 'node:path';
+import { address, BUILDS, lines, serve } from './serve.mjs';
 
 export const now = () => performance.now();
 export function fail(stage, error, extra = {}) { console.log(JSON.stringify({ ok: false, stage, error, ...extra }, null, 1)); process.exit(1); }
@@ -28,7 +30,7 @@ export function options(argv, { value = {}, flag = {}, maybe = {} }, opt) {
 export const PATH_DIRS = (process.env.PATH ?? process.env.Path ?? '').split(delimiter).filter((d) => isAbsolute(d));
 // On Windows npm installs uip as a uip.cmd shim, which spawn cannot start without a shell; its entry script is run with
 // this node instead, so no argument is ever read by cmd.exe.
-function uipCommand() {
+export function uipCommand() {
   if (process.platform !== 'win32') return ['uip'];
   for (const dir of PATH_DIRS) {
     const shim = join(dir, 'uip.cmd'), m = existsSync(shim) && /"%dp0%\\([^"]+)"\s+%\*/.exec(readFileSync(shim, 'utf8'));
@@ -37,7 +39,7 @@ function uipCommand() {
   return fail('arguments', 'No uip.cmd on PATH names its entry script; install uip through npm.');
 }
 // the run's uip must not update itself between two steps
-const ENV = { ...process.env, UIPATH_CLI_DISABLE_VERSION_SYNC: '1', UIPATH_CLI_DISABLE_TOOL_LINE_CHECK: '1' };
+export const ENV = { ...process.env, UIPATH_CLI_DISABLE_VERSION_SYNC: '1', UIPATH_CLI_DISABLE_TOOL_LINE_CHECK: '1' };
 // Runs one uip command. The JSON answer is on stdout; stderr carries log lines, which may hold braces of their own.
 export function runner(profile) {
   const UIP = uipCommand(), live = new Set();
@@ -54,31 +56,20 @@ export function runner(profile) {
     c.on('error', (e) => { live.delete(c); res({ ok: false, data: {}, detail: String(e) }); });
     c.on('close', (code) => { live.delete(c); res(answer(code, out, err)); });
   });
-  // A uip process takes longer to start than to do a build step, so one that stays open does them all, one after the other.
   let open = null, queue = Promise.resolve();
   const start = (cwd) => {
-    const c = spawn(UIP[0], [...UIP.slice(1), 'mcp', 'serve', '--allow-destructive'], { cwd, env: ENV, stdio: ['pipe', 'pipe', 'ignore'] }), waiting = new Map();
-    live.add(c);
-    let text = '', n = 0;
-    const dead = () => { live.delete(c); open = false; waiting.forEach((r) => r(null)); waiting.clear(); };
-    c.on('error', dead); c.on('close', dead); c.stdin.on('error', dead);
-    c.stdout.on('data', (d) => {
-      text += d;
-      for (let i; (i = text.indexOf('\n')) >= 0; text = text.slice(i + 1)) try { const m = JSON.parse(text.slice(0, i)); waiting.get(m.id)?.(m.result ?? null); waiting.delete(m.id); } catch {}
-    });
-    const send = (method, params) => new Promise((r) => { waiting.set(++n, r); c.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n'); });
-    const ready = send('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'uipath-maestro-bpmn', version: '1' } });
-    ready.then(() => open && c.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n'));
-    return { cwd, call: (args) => ready.then((r) => r && send('tools/call', { name: 'run_argv', arguments: { args } })) };
+    const own = () => { const s = serve(UIP, ENV, cwd); live.add(s.child); return s; };
+    const warm = connect(address(cwd)), line = lines(warm, warm);
+    let s = new Promise((r) => { warm.on('connect', () => { warm.unref(); r({ over: line.over, call: async (args) => { warm.ref(); const a = await line.ask('run', { args }); warm.unref(); return a; } }); }); warm.on('error', () => r(own())); });
+    return { cwd, call: async (args) => { let u = await s; if (u.over()) u = await (s = Promise.resolve(own())); return u.call(args); } };
   };
   const run = (args, cwd) => {
     const all = [...args, ...(profile ? ['--profile', profile] : [])], at = resolve(cwd ?? '.');
     if (open === null && BUILDS.test(args.join(' '))) open = start(at);
     if (!open || open.cwd !== at || !BUILDS.test(args.join(' '))) return once(all, cwd);
     const mine = queue.then(async () => {
-      const r = open && (await open.call(all));
-      let a; try { a = JSON.parse(r.content[0].text); } catch {}
-      return typeof a?.exitCode === 'number' ? answer(a.exitCode, a.stdout ?? '', a.stderr ?? '') : once(all, cwd);
+      const a = await open.call(all);
+      return a ? answer(a.exitCode, a.stdout ?? '', a.stderr ?? '') : once(all, cwd);
     });
     queue = mine.catch(() => {});
     return mine;
@@ -86,7 +77,6 @@ export function runner(profile) {
   run.open = (cwd) => { open ??= start(resolve(cwd ?? '.')); };
   return run;
 }
-const BUILDS = /^(maestro bpmn (init|compile|format|validate|refresh|check)|solution init)\b/;
 // A fingerprint of a .bpmn file: line ends do not count as a change.
 export const fingerprint = (file) => createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim()).digest('hex');
 
