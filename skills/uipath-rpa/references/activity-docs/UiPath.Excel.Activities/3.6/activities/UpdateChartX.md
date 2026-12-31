@@ -42,13 +42,10 @@ Child modification activities are added inside the `UpdateChartX` body. Each mod
     Chart="[chartRef]"
     DisplayName="Update Chart">
     <excel:UpdateChartX.Body>
-      <ActivityAction x:TypeArguments="excel:UpdateChartXDescriptor">
-        <ActivityAction.Argument>
-          <DelegateInArgument x:TypeArguments="excel:UpdateChartXDescriptor" Name="UpdateChartXDescriptor" />
-        </ActivityAction.Argument>
+      <ActivityAction>
         <Sequence DisplayName="Do">
           <!-- Add modification activities here, e.g.: -->
-          <!-- <excel:ModifyChartTitleModification ... /> -->
+          <!-- <ueabc:ModifyChartTitleModification ... /> -->
         </Sequence>
       </ActivityAction>
     </excel:UpdateChartX.Body>
@@ -57,6 +54,7 @@ Child modification activities are added inside the `UpdateChartX` body. Each mod
 ```
 
 ## Notes
+- `ueabc` is `xmlns:ueabc="clr-namespace:UiPath.Excel.Activities.Business.ChartModifications;assembly=UiPath.Excel.Activities"`.
 - This activity inherits from `BaseParentActivityWithDescriptor` and executes its child modification activities sequentially.
 - At least one child modification activity is required; otherwise a runtime error occurs.
 - The chart reference is typically obtained from the output of `InsertExcelChartX` or by referencing an existing chart.

@@ -43,13 +43,19 @@ Each child activity represents a single argument passed to the VBA Sub/Function.
   DisplayName="Invoke VBA"
   Workbook="[workbookHandle]"
   EntryMethodName="[&quot;Main&quot;]"
-  CodeFilePath="[&quot;C:\Scripts\macro.vb&quot;]"
-  Result="[vbaResult]">
+  CodeFilePath="[&quot;C:\Scripts\macro.vb&quot;]">
   <excel:InvokeVBAX.Body>
-    <excel:InvokeVBAArgumentX
-      DisplayName="VBA Argument"
-      ArgumentValue="[argValue]" />
+    <ActivityAction>
+      <Sequence DisplayName="Do">
+        <excel:InvokeVBAArgumentX
+          DisplayName="VBA Argument"
+          ArgumentValue="[argValue]" />
+      </Sequence>
+    </ActivityAction>
   </excel:InvokeVBAX.Body>
+  <excel:InvokeVBAX.Result>
+    <OutArgument x:TypeArguments="x:String">[vbaResult]</OutArgument>
+  </excel:InvokeVBAX.Result>
 </excel:InvokeVBAX>
 ```
 

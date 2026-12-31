@@ -31,8 +31,11 @@ Finds data in a range or sheet using Excel's VLOOKUP function.
     Label="[SearchValue]"
     ColumnIndex="3"
     ExactMatch="True"
-    Value="[Result]"
-    DisplayName="VLookup" />
+    DisplayName="VLookup">
+    <excel:VLookupX.Value>
+      <OutArgument x:TypeArguments="x:String">[Result]</OutArgument>
+    </excel:VLookupX.Value>
+  </excel:VLookupX>
 </excel:ExcelApplicationCard>
 ```
 

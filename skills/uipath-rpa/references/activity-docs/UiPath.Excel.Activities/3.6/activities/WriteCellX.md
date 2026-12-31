@@ -29,7 +29,7 @@ Writes a value or formula to a specified Excel cell. Supports an auto-increment 
 ```xml
 <excel:ExcelApplicationCard DisplayName="Use Excel File">
   <excel:WriteCellX
-    Cell="[cellRef]"
+    Cell="[Excel.Sheet(&quot;Sheet1&quot;).Cell(&quot;B5&quot;)]"
     Value="[valueToWrite]"
     AutoIncrementRow="False"
     DisplayName="Write Cell" />

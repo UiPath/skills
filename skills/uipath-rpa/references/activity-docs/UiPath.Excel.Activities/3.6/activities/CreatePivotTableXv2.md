@@ -85,10 +85,7 @@ Each child activity defines a single pivot table field. Add one per field using 
     ValuesMode="Columns"
     DisplayName="Create Pivot Table">
     <excel:CreatePivotTableXv2.Body>
-      <ActivityAction x:TypeArguments="excel:PivotTableDescriptor">
-        <ActivityAction.Argument>
-          <DelegateInArgument x:TypeArguments="excel:PivotTableDescriptor" Name="PivotTableDescriptor" />
-        </ActivityAction.Argument>
+      <ActivityAction>
         <Sequence DisplayName="Do">
           <!-- PivotTableFieldX child activities here -->
         </Sequence>

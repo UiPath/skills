@@ -46,15 +46,13 @@ Each sort column is configured as a child `SortColumnX` activity inside the `Sor
     HasHeaders="True"
     DisplayName="Sort Range">
     <excel:SortX.Body>
-      <ActivityAction x:TypeArguments="x:Object">
-        <ActivityAction.Handler>
-          <Sequence>
-            <excel:SortColumnX
-              ColumnName="[&quot;Name&quot;]"
-              SortDirection="Ascending"
-              DisplayName="Sort Column Configuration" />
-          </Sequence>
-        </ActivityAction.Handler>
+      <ActivityAction>
+        <Sequence DisplayName="Do">
+          <excel:SortColumnX
+            ColumnName="[&quot;Name&quot;]"
+            SortDirection="Ascending"
+            DisplayName="Sort Column Configuration" />
+        </Sequence>
       </ActivityAction>
     </excel:SortX.Body>
   </excel:SortX>

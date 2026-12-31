@@ -41,13 +41,19 @@ Each child activity represents a single argument passed to the macro. Add one pe
 <excel:ExecuteMacroX
   DisplayName="Run Spreadsheet Macro"
   Workbook="[workbookHandle]"
-  MacroName="[&quot;MyMacro&quot;]"
-  Result="[macroResult]">
+  MacroName="[&quot;MyMacro&quot;]">
   <excel:ExecuteMacroX.Body>
-    <excel:ExecuteMacroArgumentX
-      DisplayName="Macro Argument"
-      ArgumentValue="[argValue]" />
+    <ActivityAction>
+      <Sequence DisplayName="Do">
+        <excel:ExecuteMacroArgumentX
+          DisplayName="Macro Argument"
+          ArgumentValue="[argValue]" />
+      </Sequence>
+    </ActivityAction>
   </excel:ExecuteMacroX.Body>
+  <excel:ExecuteMacroX.Result>
+    <OutArgument x:TypeArguments="x:String">[macroResult]</OutArgument>
+  </excel:ExecuteMacroX.Result>
 </excel:ExecuteMacroX>
 ```
 

@@ -40,7 +40,7 @@ Reads the value of an Excel range as a DataTable.
 ```xml
 <excel:ExcelApplicationCard DisplayName="Excel Application Scope">
   <excel:ReadRangeX
-    Range="[MyRange]"
+    Range="[Excel.Sheet(&quot;Sheet1&quot;).Range(&quot;A1:C10&quot;)]"
     HasHeaders="True"
     VisibleOnly="True"
     SaveTo="[OutputDataTable]"

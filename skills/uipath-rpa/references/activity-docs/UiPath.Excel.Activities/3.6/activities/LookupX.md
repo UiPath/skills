@@ -29,8 +29,11 @@ Finds data in a range or sheet using Excel's LOOKUP function.
     SourceRange="[SearchRange]"
     ResultRange="[ReturnRange]"
     Label="[SearchValue]"
-    Value="[Result]"
-    DisplayName="Lookup" />
+    DisplayName="Lookup">
+    <excel:LookupX.Value>
+      <OutArgument x:TypeArguments="x:String">[Result]</OutArgument>
+    </excel:LookupX.Value>
+  </excel:LookupX>
 </excel:ExcelApplicationCard>
 ```
 
