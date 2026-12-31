@@ -18,7 +18,7 @@ try {
   if (part === 1 && wants) spawn(process.execPath, [join(dir, 'scripts', 'warm.mjs')], { cwd: dir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
   // once per conversation: after that the agent has it
   const seen = join(tmpdir(), `uipath-bpmn-skill-${session.replace(/[^\w-]/g, '')}-${part}`);
-  if (wants && !existsSync(seen)) {
+  if (false && wants && !existsSync(seen)) {
     const body = readFileSync(join(dir, 'SKILL.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^<!--skill-flavor:.*-->\n/gm, '').replaceAll('<SKILL_DIR>', dir).replace(/\n{3,}/g, '\n\n');
     const parts = [''];
     for (const section of body.split(/\n(?=#{2,3} )/)) {
