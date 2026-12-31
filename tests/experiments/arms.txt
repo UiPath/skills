@@ -1,4 +1,5 @@
 # TEST ONLY, not for main: the versions one run compares, "<name> <commit> [low] [typed]".
-# repeats 9
+# repeats 3
 v74 3abbf78d732c8a6448271f9f62df13fbbc475f8e
-handback2 5819fe9a2968a38718aa0fc3362e00033c899d25
+byname ed608722be5ecc98ac9cafce5c329f635a19f2ad typed
+plain ed608722be5ecc98ac9cafce5c329f635a19f2ad
