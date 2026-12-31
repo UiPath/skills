@@ -157,8 +157,10 @@ def _it_answered(q, web, save):
     there = r"!==?\s*(null|undefined|\"\")|!\(\s*vars\.\w+ ===? (null|undefined)"
     told = [f for f in q.g.flows if answers & set(re.findall(r"vars\.(\w+)", f["cond"]))]
     given = [f for f in told if re.search(there, f["cond"])]
-    # "if it is missing ... else": the other way is taken when it answered
-    given += [x for f in told if re.search(r"[^!=]==\s*null", f["cond"]) for x in q.g.flows if x["a"] == f["a"] and x is not f and not x["cond"]]
+    # "if it is missing ... else": the other way is taken when it answered. Only when nothing else is in the condition.
+    missing = r"=js:\s*\(?vars\.(\w+) ===? null(?: \|\| vars\.\1\.length ===? 0)?\)?"
+    gone = [f for f in told if (m := re.fullmatch(missing, f["cond"].strip())) and m[1] in answers]
+    given += [x for f in gone for x in q.g.flows if x["a"] == f["a"] and x is not f and not x["cond"]]
     return any(set(save) & q.g.reach([f["b"]]) and q.g.always([f["b"]], save) for f in given)
 
 
@@ -293,6 +295,8 @@ def unpaid(q):
     rem = rest(m, agency)
     # a handler that covers the whole process starts with the event itself
     paid = waits(q) + [i for i, x in q.n.items() if x["k"] == "startEvent" and x["ev"] == "message" and x["parent"] and q.n[x["parent"]]["event"]]
+    called = {i: " ".join([q.n[i]["name"], q.n[i]["message"], *(q.n[u]["name"] for u in g.up(i)[:1] if q.n[u]["event"])]) for i in paid}
+    paid = [i for i in paid if re.search(r"pay|paid|xero|money|settle", called[i], re.I)]
     # or it looks in Xero again and again, and stops everything once it's paid
     look = [i for i in app(q, "xero|payment|paid|status") if i in g.after(i) and any(q.n[j]["ev"] == "terminate" for j in g.after(i) if j in q.n)]
     xero = app(q, "xero|payment|paid|status")

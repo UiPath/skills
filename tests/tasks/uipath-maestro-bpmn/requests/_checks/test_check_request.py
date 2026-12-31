@@ -312,6 +312,18 @@ TURNED_ROUND = [
         "euros", "right-when-it-is-not-missing", "(vars.latest == null || vars.latest.length === 0)", "vars.latest != null",
         "b: every new rate is saved",
     ),
+    (
+        "euros", "right-when-it-is-not-missing", "(vars.latest == null || vars.latest.length === 0)", "!(vars.latest == null)",
+        "b: every new rate is saved",
+    ),
+    (
+        "euros", "right-when-it-is-not-missing", "(vars.latest == null || vars.latest.length === 0)", "vars.latest == null &amp;&amp; vars.amount &gt; 100",
+        "b: every new rate is saved",
+    ),
+    (
+        "euros", "right-when-it-is-not-missing", "(vars.latest == null || vars.latest.length === 0)", "vars.latest.error == null",
+        "b: every new rate is saved",
+    ),
 ]  # fmt: skip
 
 
@@ -322,6 +334,14 @@ def test_a_choice_that_goes_the_wrong_way(tmp_path: Path, request_name: str, bui
     path = tmp_path / f"{built}.bpmn"
     path.write_text(text.replace(right, wrong), encoding="utf-8")
     assert need in missed(request_name, path)
+
+
+def test_only_the_payment_counts_as_the_payment(tmp_path: Path) -> None:
+    text, changed = re.subn("payment in Xero", "address change in CRM", (BUILT / "unpaid" / "right-stopped-from-anywhere.bpmn").read_text(encoding="utf-8"), flags=re.I)
+    assert changed
+    path = tmp_path / "UnpaidInvoices.bpmn"
+    path.write_text(text, encoding="utf-8")
+    assert "e: waits for the payment itself, or keeps looking for it" in missed("unpaid", path)
 
 
 def test_the_amount_of_an_open_step_can_stand_in_its_notes(tmp_path: Path) -> None:
