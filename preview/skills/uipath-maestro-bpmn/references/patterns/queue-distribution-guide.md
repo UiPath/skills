@@ -35,6 +35,8 @@ The performer's start event **is** the queue trigger, so this shape always begin
 It cannot be inserted into an existing path or nested in a sub-process.
 It is the registry type `Orchestrator.QueueItemAdded`, authored with `.activity()`: it names the queue through two `queue` bindings and returns the item it took.
 Keep both output rows. Without the `Error` row, `refresh` fails with `Orchestrator.QueueItemAdded is missing required output "Error"`, although `check` and `compile` pass.
+`compile` warns that this type is not in the SDK's snapshot and that the build needed a tenant.
+It did not: `uip` ships the type, so this compiles without a login.
 
 The start event does not create the trigger in Orchestrator.
 After publishing, [check that the queue has one](../operate.md#start-a-process-from-a-queue).
@@ -83,7 +85,7 @@ Neither needs discovery.
 | Variable | Type | Holds |
 | --- | --- | --- |
 | `item` | jsonSchema | The item that started the process, the `QueueItem` each marking step names |
-| `startError` | jsonSchema | Why the start could not take an item |
+| `startError` | jsonSchema | Target of the required `Error` row. No step can use it: a start that gets no item faults the instance, so read the reason in its incident |
 | `itemOutcome` | string | `success`, `failure`, or `defer` |
 | `failureReason` | string | Why it failed, for `setFailed` |
 
