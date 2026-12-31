@@ -79,9 +79,8 @@ Read potentially long fields with connector `get-entity-record-by-id` ([The conn
 ## The four verbs
 
 ```ts
-.step('lookup', dataFabricRead({ entity: 'Invoices', filters: [
-  { field: 'InvoiceId', value: input('invoiceId') },
-  { field: 'Status', operator: '!=', value: 'Paid', or: true }, ] }))
+.step('lookup', dataFabricRead({ entity: 'Invoices',
+  filters: [{ field: 'InvoiceId', value: input('invoiceId') }] }))
 .step('markPaid', dataFabricUpdate({ entity: 'Invoices',
   record: { fromRead: 'lookup' }, set: { Status: 'Paid', PaidBy: js`$vars.lookup.output.Approver` } }))
 .step('logIt', dataFabricCreate({ entity: 'PaymentLog', values: { InvoiceId: input('invoiceId'), PaidOn: js`new Date().toISOString()` } }))
@@ -91,6 +90,8 @@ Read potentially long fields with connector `get-entity-record-by-id` ([The conn
 ## Filters and targeting
 
 A filter is `{ field, operator?, value, or? }`; `operator` defaults to `'='` and must be exactly one of `=` `!=` `>` `>=` `<` `<=` `contains` `starts with` `ends with` `in`. There is no `not in`, `not contains`, or null check; unsupported serialization takes down the whole query. `in` works only with `resultMode: 'multiple'`.
+
+**A single-record read takes exactly one `=` filter.** The packed query keeps only the first filter, always as `=`, and drops the rest, so it can return a record the request excluded. `validate` refuses that only under a `fromRead` write (`ENTITY_WRITE_READ_NODE_FILTER_INCOMPLETE`); pointing `byId` at the same read hides the error and writes to that record. For any other condition, read with `resultMode: 'multiple'`, branch on `output.results.length`, and pass `output.results[0].Id` to `byId`.
 
 The query is disjunctive: `or: true` starts an alternative rather than joining one row to the one before it (ignored on the first row), each alternative ANDs its rows, and results are `alt1 OR alt2 OR …`. Express `(A OR B) AND C` as `(A AND C) OR (B AND C)`. Filter values cannot be blank or reference `$self`; either makes serialization refuse the whole query, publishes nothing, and strands downstream `$vars` reads. This build's `check` does not report either: a bad `operator` is refused by name, a blank value is not, so keep every value real. Choice-set filters require numeric `numberId`, never the label; labels silently match nothing.
 
