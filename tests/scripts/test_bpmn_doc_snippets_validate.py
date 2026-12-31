@@ -300,6 +300,29 @@ def _check_review_gate(bpmn: Path) -> None:
     assert json.loads(evaluated.stdout) == [taken for _vars, taken in _GATE_CASES], condition
 
 
+def test_queue_start_spec_compiles_the_same_without_a_type_lookup(sdk_dir: Path) -> None:
+    """A host that cannot start `uip` cannot look the type up, so the guide gives its `spec`."""
+    guide = (PATTERNS / "queue-distribution-guide.md").read_text(encoding="utf-8")
+    spec = re.search(r"`(spec: \{.*\})`", guide)
+    assert spec, "the guide gives no `spec` for the queue start"
+    source = next(source for _name, source in _programs() if _program_id(source) == "claim-worker")
+    with_spec = source.replace("typeVersion: 'v2',", f"typeVersion: 'v2', {spec[1]},", 1)
+    assert with_spec != source
+    outputs = []
+    for slug, program, text in (("looked-up", "claim-worker", source), ("inline", "", with_spec)):
+        (sdk_dir / f"{slug}.ts").write_text(text, encoding="utf-8")
+        compiled = subprocess.run(
+            [str(_uip(sdk_dir)), "maestro", "bpmn", "compile", f"{slug}.ts", "-o", f"{slug}.bpmn"],
+            cwd=sdk_dir,
+            env=_env(sdk_dir, program),
+            capture_output=True,
+            text=True,
+        )
+        assert compiled.returncode == 0, compiled.stderr or compiled.stdout
+        outputs.append((sdk_dir / f"{slug}.bpmn").read_text(encoding="utf-8"))
+    assert outputs[0] == outputs[1]
+
+
 def test_snippet_set_is_nonempty() -> None:
     assert len(_programs()) >= 10
     assert len(_inline_calls()) == 2

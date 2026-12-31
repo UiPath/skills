@@ -69,6 +69,9 @@ export default bpmn('claim-worker')
   .build();
 ```
 
+`compile` looks `Orchestrator.QueueItemAdded` up through `uip`. Where it cannot, as in Studio Web, it answers `BPMN_TYPE_UNKNOWN`: add this to the `start` call, which compiles the same XML.
+`spec: { element: 'bpmn:StartEvent', tag: 'uipath:event', eventDefinition: 'bpmn:messageEventDefinition', inputPattern: 'none', context: [{ name: 'queueName', type: 'string' }, { name: 'folderPath', type: 'string' }, { name: '_label', type: 'string' }], inputs: [], output: null }`
+
 Each outcome arm BEGINS with the activity that marks the transaction.
 Three arms going straight to three end events is not the mechanism; telling the queue is.
 `Orchestrator.SetTransactionStatus` and `Orchestrator.PostponeTransactionItem` are registry types with no typed method, so they go through `.activity()` with the registry's field names as `inputs`.
