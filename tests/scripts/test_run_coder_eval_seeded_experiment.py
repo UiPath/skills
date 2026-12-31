@@ -33,7 +33,7 @@ def test_docker_experiments_seed_login_first(name, defaults):
     if name in {"flow-v2-preview.yaml", "use-case-tiers.yaml"}:
         expected = ["$UIPATH_AUTH_SEED:/.uipath-host:ro"]
         if name == "flow-v2-preview.yaml":
-            expected.append("$SKILLS_REPO_PATH:$SKILLS_REPO_PATH:ro")
+            expected.append("$SKILLS_REPO_PATH/tests/scripts:$SKILLS_REPO_PATH/tests/scripts:ro")
         assert mounts == expected
     else:
         assert [mount for mount in mounts if mount.startswith("~/.uipath:")] == ["~/.uipath:/.uipath-host:ro"]

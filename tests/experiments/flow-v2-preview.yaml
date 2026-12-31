@@ -22,13 +22,11 @@ description: >-
 # SDK skill; their prompts also mandated the v1 registry/raw-XML mechanism, and
 # named v1-only reference files that do not exist under preview/.
 #
-# Those are fixed, but the leak is NARROWED, NOT CLOSED: extra_mounts below still
-# binds $SKILLS_REPO_PATH read-only, so the v1 BPMN skill (now
-# classic/skills/uipath-maestro-bpmn) stays readable from inside the preview container. The cwd copy
-# — where agents demonstrably tripped over it — is gone; a `grep -r` or a prompt
-# naming references/structural-bpmn.md still lands there. So prompts must not
-# name a v1 reference file. See the "Arm neutrality" section of
-# tests/tasks/uipath-maestro-bpmn/README.md before adding tasks or prompts here.
+# Those are fixed, and the repo root is not mounted, so the v1 skills under
+# classic/ are not in the container. A prompt must still not name a v1 reference
+# file: the agent would look for a file that is not there. See the "Arm
+# neutrality" section of tests/tasks/uipath-maestro-bpmn/README.md before adding
+# tasks or prompts here.
 
 defaults:
   run_limits:
@@ -57,18 +55,13 @@ defaults:
         # Launch through tests/scripts/with-uipath-seed.py. Only the filtered
         # login is visible to the task, including during token rotation.
         - $UIPATH_AUTH_SEED:/.uipath-host:ro
-        # Repo root. Narrowing plugins.path to preview/ drops the automatic
-        # repo-root mount this experiment otherwise relies on for plugin
-        # discovery. (No criterion shells out to $SKILLS_REPO_PATH any more —
-        # that addressing was replaced by sandbox.template_sources +
-        # $REFERENCE_DIR; this mount is unrelated to grading.) Destination must
-        # be the host path, which the framework only expands from 0.11.2 on
-        # (UiPath/coder_eval#128); earlier versions reject it at load.
-        - $SKILLS_REPO_PATH:$SKILLS_REPO_PATH:ro
+        # For the second pre_run below. Do not mount the repo root: it holds the
+        # graders, and coder-eval mounts the plugin path by itself.
+        - $SKILLS_REPO_PATH/tests/scripts:$SKILLS_REPO_PATH/tests/scripts:ro
 
   agent:
     plugins:
-      # PREVIEW ONLY. Also the source of the automatic repo-path bind mount.
+      # PREVIEW ONLY. coder-eval mounts this path in the container by itself.
       # Must stay the plugin ROOT (holds .claude-plugin/ + skills/), never preview/skills.
       - type: "local"
         path: "$SKILLS_REPO_PATH/preview"
