@@ -3,7 +3,8 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { connect } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 
 // The steps it does; everything else gets a process of its own. Creating the project runs beside it, so a run that is cut
@@ -15,7 +16,8 @@ export const CHECKS = /^maestro bpmn check\b/;
 // folder is read or run by it. It listens there, for this user only.
 const HOME = join(homedir(), '.cache', 'uipath-maestro-bpmn', 'warm');
 export function home() { mkdirSync(HOME, { recursive: true, mode: 0o700 }); return HOME; }
-// Its address and key are random and kept in that private folder, so no other user can pose as it or give it commands.
+// Its address and key are random and kept in that private folder. Each side proves that it holds the key and neither sends
+// it, so another user can't give it commands, or take over the address of one that ended.
 const NOTE = () => join(home(), 'warm.json');
 export function publish() {
   const key = randomBytes(16).toString('hex'), name = randomBytes(16).toString('hex');
@@ -23,6 +25,21 @@ export function publish() {
   return { at, key, open: () => writeFileSync(NOTE(), JSON.stringify({ at, key, pid: process.pid }), { mode: 0o600 }), close: () => { if (known()?.at === at) rmSync(NOTE(), { force: true }); if (process.platform !== 'win32') rmSync(at, { force: true }); } };
 }
 export function known() { try { return JSON.parse(readFileSync(NOTE(), 'utf8')); } catch { return null; } }
+export const nonce = () => randomBytes(16).toString('hex');
+export const proof = (who, { at, key }, theirs, ours) => createHmac('sha256', key).update(JSON.stringify([who, at, theirs, ours])).digest('hex');
+export const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+// Connects to it and resolves to { socket, line, proof }, or to null, with its note removed, when it doesn't answer as itself.
+export function greet(there) {
+  return new Promise((done) => {
+    const socket = connect(there.at), line = lines(socket, socket), mine = nonce();
+    const no = () => { clearTimeout(late); socket.destroy(); if (known()?.at === there.at) rmSync(NOTE(), { force: true }); done(null); };
+    const late = setTimeout(no, 1000);
+    line.ask('hello', { nonce: mine }).then((r) => {
+      if (typeof r?.nonce !== 'string' || !same(r.proof, proof('server', there, mine, r.nonce))) return no();
+      clearTimeout(late); done({ socket, line, proof: proof('client', there, r.nonce, mine) });
+    });
+  });
+}
 // A folder with its own SDK, or with connections recorded for it, needs a uip process that runs in it.
 export function plain(cwd) {
   for (let d = resolve(cwd); ; d = dirname(d)) {

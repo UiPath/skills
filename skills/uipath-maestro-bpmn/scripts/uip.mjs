@@ -2,9 +2,8 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { connect } from 'node:net';
 import { delimiter, isAbsolute, join, resolve } from 'node:path';
-import { BUILDS, CHECKS, known, lines, plain, serve } from './serve.mjs';
+import { BUILDS, CHECKS, greet, known, plain, serve } from './serve.mjs';
 
 export const now = () => performance.now();
 export function fail(stage, error, extra = {}) { console.log(JSON.stringify({ ok: false, stage, error, ...extra }, null, 1)); process.exit(1); }
@@ -61,8 +60,11 @@ export function runner(profile) {
     const own = () => { const s = serve(UIP, ENV, cwd); live.add(s.child); return { ...s, call: (args) => (CHECKS.test(args.join(' ')) ? null : s.call(args)) }; };
     const there = plain(cwd) ? known() : null;
     if (!there) { const s = own(); return { cwd, call: (args) => s.call(args) }; }
-    const warm = connect(there.at), line = lines(warm, warm);
-    let pending = 0, s = new Promise((r) => { warm.on('error', () => r(own())); warm.on('connect', () => { warm.unref(); r({ over: line.over, call: async (args) => { if (!pending++) warm.ref(); const a = await line.ask('run', { key: there.key, args }); if (!--pending) warm.unref(); return a; } }); }); });
+    let pending = 0, s = greet(there).then((w) => {
+      if (!w) return own();
+      w.socket.unref();
+      return { over: w.line.over, call: async (args) => { if (!pending++) w.socket.ref(); const a = await w.line.ask('run', { proof: w.proof, args }); if (!--pending) w.socket.unref(); return a; } };
+    });
     return { cwd, call: async (args) => { let u = await s; if (u.over()) u = await (s = Promise.resolve(own())); return u.call(args); } };
   };
   const run = async (args, cwd) => {
