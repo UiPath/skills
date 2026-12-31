@@ -588,6 +588,8 @@ jobs:
           seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
           python3 ../.github/scripts/seed-nightly-experiment.py \
             experiments/nightly.yaml "$seeded_experiment" || exit 1
+          # TEST ONLY, not for main: the prompt starts with the user's own words, as in a real session, so "/<skill>" works.
+          sed -i '0,/^initial_prompt:/s//working_directory_prefix: false\ninitial_prompt:/' tasks/uipath-maestro-bpmn/requests/*/*.yaml
           # TEST ONLY, not for main: one arm per line of tests/experiments/arms.txt, "<name> <commit> [low] [typed]", all in one run.
           python3 - "$seeded_experiment" "$RUNNER_TEMP" experiments/arms.txt <<'PY' || exit 1
           import json, pathlib, subprocess, sys
