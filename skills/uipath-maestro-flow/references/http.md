@@ -55,8 +55,9 @@ body remains opaque unless its live media type establishes a scalar contract. An
 offline local run is not evidence for the product-CLI contract either way: follow
 the task's named evidence mode and use live debug for product response shape.
 
-The definitions default `timeout` to `PT15M` and `retryCount` to `0`. Override
-them only when the scenario calls for different operational behavior.
+`timeout` is the wait before each retry, not a limit on how long the request may take; without `retryCount` it does nothing.
+The defaults are `retryCount: 0` and `timeout: 'PT15M'`, so `retryCount: 2` alone waits 15 minutes before each retry: set both, such as `retryCount: 2, timeout: 'PT10S'`.
+Every failure is retried, a 4xx too; the SDK's comment on `retryCount` is wrong there.
 
 ## Managed authentication
 
@@ -149,6 +150,5 @@ An offline replay proves the graph and chosen response shape. A live request is
 the evidence for endpoint reachability, response media type, authentication,
 and the service's actual status/body behavior.
 
-The node defaults to `timeout: 'PT15M'` and `retryCount: 0` when omitted.
-It deserializes the response body, so read `out('fetch', 'body.items')`
+The node deserializes the response body, so read `out('fetch', 'body.items')`
 and let `returns` declare the body's top-level fields.
