@@ -588,7 +588,7 @@ jobs:
           seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
           python3 ../.github/scripts/seed-nightly-experiment.py \
             experiments/nightly.yaml "$seeded_experiment" || exit 1
-          # TEST ONLY, not for main: one arm per line of tests/experiments/arms.txt, "<name> <commit> [effort]", all in one run.
+          # TEST ONLY, not for main: one arm per line of tests/experiments/arms.txt, "<name> <commit> [low] [typed]", all in one run.
           python3 - "$seeded_experiment" "$RUNNER_TEMP" experiments/arms.txt <<'PY' || exit 1
           import json, pathlib, subprocess, sys
           path, temp, arms = sys.argv[1:]
@@ -597,7 +597,7 @@ jobs:
           for line in open(arms, encoding='utf-8'):
               if not line.strip() or line.startswith('#'):
                   continue
-              name, sha, *effort = line.split()
+              name, sha, *more = line.split()
               root = pathlib.Path(temp) / f'arm-{name}'
               root.mkdir(parents=True)
               subprocess.run(['git', '-C', '..', 'fetch', '-q', '--depth', '1', 'origin', sha], check=True)
@@ -615,7 +615,7 @@ jobs:
                   (root / 'skills/hooks/hooks.json').write_text(mine.replace('/hooks/', '/skills/hooks/'), encoding='utf-8')
                   manifest = root / '.claude-plugin/plugin.json'
                   manifest.write_text(json.dumps({**json.loads(manifest.read_text(encoding='utf-8')), 'hooks': './skills/hooks/hooks.json'}), encoding='utf-8')
-              new += f'  - variant_id: {name}\n    agent:\n      plugins:\n        - type: local\n          path: "{root}"\n' + ''.join(f'      sdk_options:\n        effort: {e}\n' for e in effort)
+              new += f'  - variant_id: {name}\n    agent:\n      plugins:\n        - type: local\n          path: "{root}"\n' + ('      sdk_options:\n        effort: low\n' if 'low' in more else '') + ('    prompt_mutations:\n      - type: prefix\n        content: "/uipath:uipath-maestro-bpmn"\n        separator: " "\n' if 'typed' in more else '')
           open(path, 'w', encoding='utf-8').write(text.replace(old, new))
           PY
           args=(-e "$seeded_experiment" --repeats "$(sed -nE 's/^# repeats ([0-9]+)$/\1/p' experiments/arms.txt | grep . || echo 1)")

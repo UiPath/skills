@@ -1,5 +1,5 @@
-# TEST ONLY, not for main: the versions one run compares, "<name> <commit> [effort]".
+# TEST ONLY, not for main: the versions one run compares, "<name> <commit> [low] [typed]".
 # repeats 2
 v74 3abbf78d732c8a6448271f9f62df13fbbc475f8e
-header 42990fdd8e16e278e4d16db0ff6a5cbdee9ac9b3
-lowall a541c2de87e8d2f209d36c80266e32ca46868bcf low
+typed a541c2de87e8d2f209d36c80266e32ca46868bcf typed
+typedlow 42990fdd8e16e278e4d16db0ff6a5cbdee9ac9b3 typed
