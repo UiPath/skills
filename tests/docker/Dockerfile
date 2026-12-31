@@ -410,3 +410,6 @@ RUN set -euo pipefail && \
     uip --version && \
     uip maestro bpmn registry catalog --output json | jq -e '.Data.Entries | length > 80' && \
     uip maestro bpmn registry list --limit 1 --output json | jq -e '.Result == "Success"'
+
+# TEST ONLY, not for main: the newest Claude Code (2.1.358), which can change the effort in the middle of a turn.
+RUN pip install --no-cache-dir claude-agent-sdk==0.2.205 && python -c "from claude_agent_sdk._cli_version import __cli_version__ as v; print(\"claude code\", v); assert v == \"2.1.358\""
