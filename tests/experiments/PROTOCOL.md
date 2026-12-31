@@ -41,3 +41,17 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 ## Changes to this file
 
 - 31 December 2026, 21:45 UTC, after comparison 1 had started and before any of its results existed or were read: the 10 seconds now count to the finished model. The first version counted to the first model. The new measure is the stricter one: on the 23 tuning requests the latest version's median was 9.0 s to the first model and 11.6 s to the finished one.
+
+## Results
+
+**Comparison 1**, 31 December 2026. Runs 53042806329, 53042831378, 53042858474, 53042883625, 53042909851, 53042935299, 53042961036, 53042987790, 53043014113. All 636 tries finished, none repeated, no check changed.
+
+| | Version 74 | Latest (`20a3aa91`) |
+|---|---|---|
+| Right | 310 of 318 (97.5%) | 312 of 318 (98.1%) |
+| Median to the finished model, 95% bound | 13.8 s, 17.2 s | 10.4 s, 13.0 s |
+| Finished under 10 s | 69 of 318 | 146 of 318 |
+| Median to the first model | 11.2 s | 8.9 s |
+| Median to the finished model on GitHub | 22.3 s | 17.7 s |
+
+Accuracy, latest minus 74: +0.6 points, 90% interval -1.9 to +3.1: pass. Speed: fail.
