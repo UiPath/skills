@@ -117,6 +117,8 @@ Read response fields rather than assuming the shape. `Data.IsPlaywright: true` m
 
 ## Step 6 — Run
 
+If tests need values or secrets, follow [Values and secrets](#values-and-secrets) instead of `testsets run`.
+
 For a scoped run, run:
 ```bash
 uip tm testsets run --test-set-key <TEST_SET_KEY> \
@@ -132,6 +134,29 @@ Wait in bounded chunks:
 uip tm wait --execution-id <EXECUTION_ID> --timeout 120 --output json
 ```
 Loop it, or run `uip tm executions get-stats` every 30–60 s, for at most 20 min in total (10 `wait` rounds). A single `--wait` may be silent for minutes and trigger watchdogs/timeouts. `wait` polls every 60 s; use a `--timeout` that is a multiple of 60. At its timeout it exits 4 with `ErrorCode: "timeout"` and `Last status: <status>` in `Message`: the execution is still running, so poll again within the cap. Past the cap, stop and tell the user the `ExecutionId` and last `Status`, and that `uip tm executions get-stats --execution-id <EXECUTION_ID> --project-key <PROJECT_KEY> --output json` shows the result later. Never loop beyond it.
+
+### Values and secrets
+
+Playwright tests get neither `testsets run --input-path` parameters nor bindings from the package. Pass values and secrets as environment variables through a test environment; never put a secret in the package or the config. These commands need `uip` 1.209 or later and are not in Studio Web. On `unknown command`, tell the user to run these steps in a terminal with that version.
+
+1. Ask the user to create each secret as a `Secret` asset in the execution folder, in Orchestrator, and to give you only its name. Never ask for the value or put it in a command. `Text`, `Integer` and `Bool` assets work too. A `Credential` asset, or an asset that is not in that folder, leaves the variable unset without an error.
+2. Create the environment. Each field name becomes the variable name; an `OrchestratorAsset` field takes the asset's **name**, never the secret:
+```bash
+uip tm test-environments create --project-key <PROJECT_KEY> --name '<ENV_NAME>' \
+    --field "BASE_URL:Text" --field "SHOP_PASSWORD:OrchestratorAsset" \
+    --variation-name Staging --parameter 'BASE_URL=<BASE_URL>' --parameter 'SHOP_PASSWORD=<ASSET_NAME>' --output json
+```
+3. Bind it to the test set (`<ENV_ID>` is `Data.Id` from step 2; `<TEST_SET_ID>` is the `Id` from `uip tm testsets list`) and read `VariationId`:
+```bash
+uip tm testsets environment set --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --source-environment-id <ENV_ID> --output json
+uip tm testsets environment variations list --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --output json
+```
+4. Run with this command **instead of** `testsets run`, which does not use the bound environment. Each returned `Id` is an `<EXECUTION_ID>`: wait on it as above.
+```bash
+uip tm testsets environment execute --project-key <PROJECT_KEY> --test-set-id <TEST_SET_ID> --variation-ids <VARIATION_ID> --output json
+```
+
+Tests read `process.env.SHOP_PASSWORD`. They can print it, and Playwright traces and reports can hold it: warn the user before enabling traces on a sign-in test.
 
 ## Step 7 — Results
 

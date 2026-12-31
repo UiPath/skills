@@ -1453,6 +1453,26 @@
         "file": "SKILL.md",
         "command": "tm prompts",
         "reason": "`uip tm prompts list|get|create` is an alternation the scanner reads as one token; the bundle runs all three."
+      },
+      {
+        "file": "references/playwright-first-mile-guide.md",
+        "command": "tm test-environments create",
+        "reason": "Not in the browser bundle yet. The guide sends the user to a terminal with a current CLI."
+      },
+      {
+        "file": "references/playwright-first-mile-guide.md",
+        "command": "tm testsets environment execute",
+        "reason": "Not in the browser bundle yet. The guide sends the user to a terminal with a current CLI."
+      },
+      {
+        "file": "references/playwright-first-mile-guide.md",
+        "command": "tm testsets environment set",
+        "reason": "Not in the browser bundle yet. The guide sends the user to a terminal with a current CLI."
+      },
+      {
+        "file": "references/playwright-first-mile-guide.md",
+        "command": "tm testsets environment variations list",
+        "reason": "Not in the browser bundle yet. The guide sends the user to a terminal with a current CLI."
       }
     ],
     "ceiling": {
