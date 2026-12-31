@@ -2,7 +2,7 @@
 
 Run a low-code autonomous agent end-to-end on Studio Web and stream the result — without publishing it to Orchestrator. Use this to test an agent against real inputs during iteration. `uip agent debug` **uploads the agent's enclosing solution** to Studio Web, starts it on the serverless debug runtime, polls to completion, and returns the agent's output.
 
-> The debug command is currently not supported for conversational agents, so only attempt to debug autonomous agents.
+> The debug command is currently not supported for conversational agents, so only attempt to debug autonomous agents. To test a conversational agent, deploy it and chat with it: [chat-with-deployed-agent-guide.md](chat-with-deployed-agent-guide.md).
 
 ## Pre-flight
 
