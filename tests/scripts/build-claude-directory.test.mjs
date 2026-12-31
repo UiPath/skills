@@ -111,6 +111,24 @@ test("omits scripts and fixtures and reports them", (t) => {
   assert.ok(!existsSync(join(out, "skills", "uipath-apps", "scripts")));
 });
 
+// The directory refuses these names in any case; its validator refused
+// uipath-coded-apps/references/sdk/agents.md for it.
+test("omits a skill's maintainer instructions and refuses an instruction file name anywhere else", (t) => {
+  const repo = fixtureRepo(t);
+  write(repo, "skills/uipath-stable/CLAUDE.md", "# Maintainer rules\n");
+  const { out, edition } = build(t, repo);
+  assert.deepEqual(edition.omitted, ["skills/uipath-stable/CLAUDE.md"]);
+  assert.ok(!existsSync(join(out, "skills", "uipath-stable", "CLAUDE.md")));
+
+  write(repo, "skills/uipath-stable/references/sdk/agents.md", "# Agents SDK\n");
+  write(repo, "commands/Claude.local.md", "# Notes\n");
+  assert.throws(() => build(t, repo), (error) => {
+    assert.match(error.message, /references\/sdk\/agents\.md: the directory refuses files named AGENTS\.md, CLAUDE\.md, or CLAUDE\.local\.md/);
+    assert.match(error.message, /commands\/Claude\.local\.md: the directory refuses/);
+    return true;
+  });
+});
+
 test("refuses a file no rule classifies and writes nothing", (t) => {
   const repo = fixtureRepo(t);
   write(repo, "skills/uipath-stable/references/probe.py", "print(1)\n");

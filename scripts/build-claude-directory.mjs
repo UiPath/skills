@@ -18,6 +18,10 @@
  *   and citations of it in the skill gain the `.md` suffix.
  * - A refused file under a `scripts/` or `fixtures/` directory is run or
  *   unpacked. It is omitted, so skill steps that run it do not work here.
+ * - A file named AGENTS.md, CLAUDE.md, or CLAUDE.local.md, in any case, is
+ *   refused: agents read those names as instructions. At a skill's root it
+ *   holds rules for the skill's maintainers and is omitted; anywhere else it
+ *   fails the build until it is renamed.
  *
  * Any other refused file fails the build instead of shipping or vanishing
  * silently; `tests/scripts/build-claude-directory.test.mjs` builds the real
@@ -41,11 +45,13 @@ const OMITTED_DIRS = new Set(["scripts", "fixtures"]);
 const ROOT_FILES = [".claude-plugin/plugin.json", "README.md", "LICENSE"];
 const ROOT_TREES = ["commands"];
 const MANIFEST = ".claude-plugin/plugin.json";
+const INSTRUCTION_NAMES = new Set(["agents.md", "claude.md", "claude.local.md"]);
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
 
 const isAccepted = (relativePath) =>
   ACCEPTED_FILE.test(relativePath) || ACCEPTED_NAMES.has(path.posix.basename(relativePath));
+const isInstructionFile = (relativePath) => INSTRUCTION_NAMES.has(path.posix.basename(relativePath).toLowerCase());
 
 /** Classify a refused skill file by the directories between the skill folder and the file. */
 function refusedFileRule(skillRelativePath) {
@@ -194,6 +200,10 @@ function planClaudeDirectory(repoRoot) {
     if (!stable.has(skill)) continue;
     const relativePath = `skills/${item.relativePath}`;
     const bytes = item.composedBytes ?? readFileSync(item.sourcePath);
+    if (isInstructionFile(relativePath) && item.relativePath.split("/").length === 2) {
+      omitted.push(relativePath);
+      continue;
+    }
     if (isAccepted(relativePath)) {
       files.set(relativePath, bytes);
       continue;
@@ -249,6 +259,9 @@ function planClaudeDirectory(repoRoot) {
 
   for (const [relativePath, bytes] of files) {
     if (bytes.subarray(0, 2).toString("latin1") === "#!") findings.push(`${relativePath}: files starting with #! are refused`);
+    if (isInstructionFile(relativePath)) {
+      findings.push(`${relativePath}: the directory refuses files named AGENTS.md, CLAUDE.md, or CLAUDE.local.md in any case; rename it`);
+    }
   }
 
   const manifest = files.has(MANIFEST) ? JSON.parse(files.get(MANIFEST).toString("utf8")) : {};
@@ -290,7 +303,7 @@ export function main(argv = process.argv.slice(2)) {
   try {
     const { files, omitted, skills } = buildClaudeDirectory(REPO_ROOT, outputDir);
     console.log(`Built Claude directory edition: ${files.size} files, ${skills.length} stable skills at ${outputDir}.`);
-    if (omitted.length) console.log(`Omitted ${omitted.length} scripts and fixtures:\n  ${omitted.join("\n  ")}`);
+    if (omitted.length) console.log(`Omitted ${omitted.length} scripts, fixtures, and maintainer instructions:\n  ${omitted.join("\n  ")}`);
     return 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
