@@ -71,6 +71,12 @@ def test_correct_rule_passes(tmp_path: Path, edits: list[tuple[str, str]]) -> No
     ([(LEFTOVER, ""), ('name="storageHours" typeRef="number" />',
                        'name="storageHours" typeRef="number"><defaultOutputEntry><text>72</text></defaultOutputEntry></output>')],
      "the designer cannot open it"),
+    # Neither name is a declared list: the file validates and the engine refuses it.
+    ([('name="parcelChecks" typeRef="tTextList"', 'name="parcelChecks" typeRef="string list"')], "result type 'string list'"),
+    ([(' isCollection="true"', "")], "result type 'tTextList'"),
+    ([("7.3 Chilled", "Chilled")], "expected clause number 7.3"),
+    ([("8.1 Chilled", "8.2 Chilled")], "expected clause number 8.1"),
+    ([("8.1 Chilled", "8.10 Chilled")], "expected clause number 8.1"),
     ([(LEVELS, '<text>"Economy,Standard,Express"</text>')], "allowed values are"),
     ([(LEVELS, '<text>"Economy","Express"</text>')], "allowed values are"),
     # The list as an attribute: the file validates and the column has no allowed values.
