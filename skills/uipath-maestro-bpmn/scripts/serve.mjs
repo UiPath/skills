@@ -1,9 +1,9 @@
 // One open `uip` process that does the build steps, since starting uip takes longer than a step. model.mjs opens its own,
 // or uses the one warm.mjs opened when the request came in.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { createHash } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 
 // The steps it does; everything else gets a process of its own. Creating the project runs beside it, so a run that is cut
@@ -15,7 +15,14 @@ export const CHECKS = /^maestro bpmn check\b/;
 // folder is read or run by it. It listens there, for this user only.
 const HOME = join(homedir(), '.cache', 'uipath-maestro-bpmn', 'warm');
 export function home() { mkdirSync(HOME, { recursive: true, mode: 0o700 }); return HOME; }
-export const address = () => (process.platform === 'win32' ? `\\\\.\\pipe\\uipath-maestro-bpmn-${createHash('sha256').update(HOME).digest('hex').slice(0, 16)}` : join(home(), 'warm.sock'));
+// Its address and key are random and kept in that private folder, so no other user can pose as it or give it commands.
+const NOTE = () => join(home(), 'warm.json');
+export function publish() {
+  const key = randomBytes(16).toString('hex'), name = randomBytes(16).toString('hex');
+  const at = process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : join(home(), `${name.slice(0, 12)}.sock`);
+  return { at, key, open: () => writeFileSync(NOTE(), JSON.stringify({ at, key, pid: process.pid }), { mode: 0o600 }), close: () => { if (known()?.at === at) rmSync(NOTE(), { force: true }); if (process.platform !== 'win32') rmSync(at, { force: true }); } };
+}
+export function known() { try { return JSON.parse(readFileSync(NOTE(), 'utf8')); } catch { return null; } }
 // A folder with its own SDK, or with connections recorded for it, needs a uip process that runs in it.
 export function plain(cwd) {
   for (let d = resolve(cwd); ; d = dirname(d)) {

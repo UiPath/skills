@@ -4,14 +4,14 @@
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { join } from 'node:path';
-import { address, BUILDS, CHECKS, home, serve } from './serve.mjs';
+import { BUILDS, CHECKS, home, known, publish, serve } from './serve.mjs';
 import { ENV, uipCommand } from './uip.mjs';
 
-const cwd = home(), at = address(), IDLE = 180_000;
-if (await new Promise((r) => { const c = connect(at); c.on('connect', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) process.exit(0);
-if (process.platform !== 'win32') rmSync(at, { force: true });
+const cwd = home(), IDLE = 180_000, there = known();
+if (there && await new Promise((r) => { const c = connect(there.at); c.on('connect', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) process.exit(0);
+const mine = publish();
 const uip = serve(uipCommand(), ENV, cwd), checker = serve(uipCommand(), ENV, cwd), temp = mkdtempSync(join(cwd, 'build-'));
-const stop = () => { uip.child.kill(); checker.child.kill(); rmSync(temp, { recursive: true, force: true }); if (process.platform !== 'win32') rmSync(at, { force: true }); process.exit(0); };
+const stop = () => { uip.child.kill(); checker.child.kill(); rmSync(temp, { recursive: true, force: true }); mine.close(); process.exit(0); };
 let last = setTimeout(stop, IDLE);
 uip.child.on('close', stop); checker.child.on('close', stop); process.on('SIGTERM', stop);
 {
@@ -26,8 +26,9 @@ createServer((c) => {
     clearTimeout(last); last = setTimeout(stop, IDLE); text += d;
     for (let i; (i = text.indexOf('\n')) >= 0; text = text.slice(i + 1)) {
       let m; try { m = JSON.parse(text.slice(0, i)); } catch { continue; }
-      const args = m.params?.args ?? [], command = args.join(' ');
+      if (m.params?.key !== mine.key) return c.destroy();
+      const args = m.params.args ?? [], command = args.join(' ');
       Promise.resolve(CHECKS.test(command) ? checker.call(args) : BUILDS.test(command) ? uip.call(args) : null).then((result) => c.destroyed || c.write(JSON.stringify({ id: m.id, result }) + '\n'));
     }
   });
-}).on('error', stop).listen(at, () => { if (process.platform !== 'win32') chmodSync(at, 0o600); });
+}).on('error', stop).listen(mine.at, () => { if (process.platform !== 'win32') chmodSync(mine.at, 0o600); mine.open(); });
