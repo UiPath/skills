@@ -58,6 +58,7 @@ the task's named evidence mode and use live debug for product response shape.
 `timeout` is the wait before each retry, not a limit on how long the request may take; without `retryCount` it does nothing.
 The defaults are `retryCount: 0` and `timeout: 'PT15M'`, so `retryCount: 2` alone waits 15 minutes before each retry: set both, such as `retryCount: 2, timeout: 'PT10S'`.
 Every failure is retried, a 4xx too; the SDK's comment on `retryCount` is wrong there.
+So add retries to a `POST` or `PATCH` only when sending it twice is safe.
 
 ## Managed authentication
 
