@@ -28,7 +28,7 @@ Searches an input string for all occurrences of a regular expression and returns
 | Name | Display Name | Kind | Type | Description |
 |------|-------------|------|------|-------------|
 | `FirstMatch` | First Match | OutArgument | `String` | The value of the first successful match, or `null` if no match was found. |
-| `Matches` | Matches | OutArgument | `IEnumerable<Match>` | A collection of all successful `System.Text.RegularExpressions.Match` objects found in the input. |
+| `Result` | Matches | OutArgument | `IEnumerable<Match>` | A collection of all successful `System.Text.RegularExpressions.Match` objects found in the input. |
 
 ### Enum Reference
 
@@ -43,12 +43,12 @@ Searches an input string for all occurrences of a regular expression and returns
   Pattern="[&quot;\b\w+\b&quot;]"
   RegexOption="IgnoreCase, Compiled"
   FirstMatch="[firstMatchResult]"
-  Matches="[allMatches]" />
+  Result="[allMatches]" />
 ```
 
 ## Notes
 
-- The `Matches` output is a collection of `System.Text.RegularExpressions.Match` objects. Access the matched string via `.Value` and capture groups via `.Groups`.
+- The `Result` output is a collection of `System.Text.RegularExpressions.Match` objects. Access the matched string via `.Value` and capture groups via `.Groups`.
 - `FirstMatch` is a convenience output containing only the `.Value` of the first match in the collection.
-- If the pattern finds no matches, `Matches` is an empty collection and `FirstMatch` is `null`.
+- If the pattern finds no matches, `Result` is an empty collection and `FirstMatch` is `null`.
 - Setting `TimeoutMS` prevents runaway backtracking on complex patterns. A `RegexMatchTimeoutException` is thrown if the timeout expires.

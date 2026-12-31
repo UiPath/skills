@@ -22,13 +22,13 @@ Generate a DataTable from structured text.
 
 | Name | Display Name | Type | Default | Description |
 |------|-------------|------|---------|-------------|
-| ParsingMethod | Parsing Method | Property (DataTableParsingMethod) | — | Determines how the text is split into columns. See **Enum Reference** below. |
+| CSVParsing | Parsing Method: CSV | InArgument (Boolean) | false | When true, parses the input as comma-separated values. Leave it out for custom or fixed-width parsing. |
 | AutoDetectTypes | Auto Detect Types | Property (Boolean) | true | When true, column data types are inferred from the parsed values. |
 | UseColumnHeader | Use Column Header | Property (Boolean) | false | When true, the first row of the text is treated as column headers. |
 | UseRowHeader | Use Row Header | Property (Boolean) | false | When true, the first column is treated as row labels. |
 | AllowMisalignedColumns | Allow Misaligned Columns | Property (Boolean) | false | When true, rows with a different number of columns than the header are accepted rather than causing an error. |
-| ColumnSeparators | Column Separators | InArgument | String | — | Custom column delimiter string(s). Visible only when `ParsingMethod` is `Custom`. |
-| NewLineSeparator | New Line Separator | InArgument | String | — | Custom row delimiter string. Visible only when `ParsingMethod` is `Custom`. |
+| ColumnSeparators | Column Separators | InArgument | String | — | Custom column delimiter string(s). Do not combine with `CSVParsing`. |
+| NewLineSeparator | New Line Separator | InArgument | String | — | Custom row delimiter string. Do not combine with `CSVParsing`. |
 
 ### Output
 
@@ -40,21 +40,12 @@ Generate a DataTable from structured text.
 
 | Mode | Required properties |
 |------|-------------------|
-| Parse from text | `Input` + `ParsingMethod` |
-| Custom delimiters | `Input` + `ParsingMethod` = `Custom` + `ColumnSeparators` and/or `NewLineSeparator` |
-
-## Enum Reference
-
-### DataTableParsingMethod
-
-| Value | Description |
-|-------|-------------|
-| `CSV` | Parses the input as comma-separated values. |
-| `Custom` | Uses the values supplied in `ColumnSeparators` and `NewLineSeparator` to split the text. |
+| CSV | `Input` + `CSVParsing` = `True` |
+| Custom delimiters | `Input` + `ColumnSeparators` and/or `NewLineSeparator` |
 
 ## Notes
 
-- `CSVParsing` (`isVisible: false`) is a hidden legacy argument; use `ParsingMethod` instead.
+- The **Parsing Method** dropdown exists only in the designer, which derives it from `CSVParsing`, `ColumnSeparators`, `NewLineSeparator` and `ColumnSizes`. Do not write `ParsingMethod` in XAML.
 - `PreserveNewLines` and `PreserveStrings` are hidden internal properties (`browsable: false`, `isVisible: false`) and should not be set manually.
 - `ColumnSizes` and `Positions` support fixed-width / positional parsing flows (e.g. outputs from document digitization) and are not used in standard text-to-table scenarios.
 
@@ -64,7 +55,7 @@ Generate a DataTable from structured text.
 <ui:GenerateDataTable DisplayName="Generate Data Table From Text"
                       AutoDetectTypes="True"
                       UseColumnHeader="True"
-                      ParsingMethod="CSV"
+                      CSVParsing="True"
                       xmlns:ui="clr-namespace:UiPath.Core.Activities;assembly=UiPath.System.Activities">
   <ui:GenerateDataTable.Input>
     <InArgument x:TypeArguments="x:String">[csvText]</InArgument>

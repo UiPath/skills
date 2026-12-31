@@ -26,7 +26,6 @@ Enables Process Tracking. This will track the execution of a Sequence as a Task 
 
 | Name | Display Name | Type | Default | Description |
 |------|-------------|------|---------|-------------|
-| `IsPTSEnabled` | Process tracking | `bool` | — | Enables or disables process tracking for this scope. Only visible when the Process Mining service is connected. |
 | `ProcessLogMode` | How to track | `ProcessTrackingMode` | `ProcessTrackingMode.CurrentTrace` | Determines in which Process Mining trace the task execution is recorded. |
 
 ## Valid Configurations
@@ -56,12 +55,13 @@ The properties shown and required depend on the `ProcessLogMode` value:
 <ui:ProcessTrackingScope
     xmlns:ui="clr-namespace:UiPath.Core.Activities.ProcessTracking;assembly=UiPath.System.Activities"
     DisplayName="Process Tracking Scope"
-    IsPTSEnabled="True"
     TaskName="[&quot;ProcessInvoice&quot;]"
     ProcessLogMode="CurrentTrace">
-  <Sequence>
-    <!-- automation activities here -->
-  </Sequence>
+  <ui:ProcessTrackingScope.Sequence>
+    <Sequence>
+      <!-- automation activities here -->
+    </Sequence>
+  </ui:ProcessTrackingScope.Sequence>
 </ui:ProcessTrackingScope>
 ```
 
@@ -70,20 +70,21 @@ The properties shown and required depend on the `ProcessLogMode` value:
 <ui:ProcessTrackingScope
     xmlns:ui="clr-namespace:UiPath.Core.Activities.ProcessTracking;assembly=UiPath.System.Activities"
     DisplayName="Process Tracking Scope"
-    IsPTSEnabled="True"
     TaskName="[&quot;ValidateInvoice&quot;]"
     ProcessLogMode="NewTrace"
     ProcessCaseName="[&quot;InvoiceProcessing&quot;]">
-  <Sequence>
-    <!-- automation activities here -->
-  </Sequence>
+  <ui:ProcessTrackingScope.Sequence>
+    <Sequence>
+      <!-- automation activities here -->
+    </Sequence>
+  </ui:ProcessTrackingScope.Sequence>
 </ui:ProcessTrackingScope>
 ```
 
 ## Notes
 
 - **Process Tracking Scope** is a container activity. All activities inside its body are tracked as part of the named task in Process Mining.
-- `IsPTSEnabled` is only visible in the designer when the Process Mining service is connected to the Studio project.
+- The **Process tracking** checkbox (`IsPTSEnabled`) exists only in the designer. Do not write it in XAML.
 - Use **Track Object** activities inside the scope to associate domain objects (invoices, documents, etc.) with the tracked task.
 - Use **Set Task Status** to explicitly set the outcome status of the task, and **Set Trace Status** to close and set the status of the enclosing trace.
 - `ObjectId` and `ObjectType` being required for `ExistingTrace` mode is enforced dynamically at runtime — the designer indicates this via the `IsRequired` flag on the respective properties.
