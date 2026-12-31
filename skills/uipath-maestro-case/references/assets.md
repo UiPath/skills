@@ -40,8 +40,22 @@ casePlan('<id>')
   bindings and a `reference` variable `<alias>`, which the designer shows as
   `vars.<alias>`. Never write those by hand, and never add them to
   `bindings.json`.
-- `case check --strict` still reports its input-form rule on an asset read.
-  That finding is expected; don't rewrite the read to silence it.
+- `uip` 1.208.1 reports a correct asset read as wrong. Leave exactly these
+  findings as they are:
+  - `CASE_MGMT_BINDING_KEY_MISMATCH` (error, `case check` and `case validate`)
+    at `bindings[<name>]`, where `<name>` is exactly the `name` of an
+    `.asset()` that has a `folderPath`. At any other path it is a real error.
+  - `CASE_MGMT_VARIABLE_TYPE_UNKNOWN` (error, `case validate`) at
+    `variables.inputOutputs[<name>].type`, for type `reference`.
+  - `STRICT_INPUT_REF_FORM` (warning in `case check`, error in
+    `case validate --strict`) on an input that reads `assetRef`.
+  - `STRICT_BINDINGS_UNREFERENCED` (warning, `case validate --strict`) on
+    `asset_<alias>` and `asset_<alias>_folderPath`.
+
+  Fix every other finding, then compile: `case compile` works even though
+  `case check` exits non-zero. When `case validate --strict` reports only
+  these, validation is done and the case is not unfinished: say they are
+  expected. Don't drop `folderPath`, rewrite the read or edit the plan.
 
 ## Where `assetRef` works
 
