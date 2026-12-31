@@ -4,7 +4,7 @@
 
 Before using any fetched data, verify it matches the user's reported problem:
 
-- **Activity** — the faulted activity is a classic DU activity (`UiPath.IntelligentOCR.Activities.DigitizeDocument`, `...ClassifyDocumentScope`, `...DataExtractionScope`, `...PresentValidationStation`, `...ExportExtractionResults`). Modern DU / IXP is a different surface.
+- **Activity** — the faulted activity is a classic DU activity (`UiPath.IntelligentOCR.Activities.DigitizeDocument`, `...ClassifyDocumentScope`, `...DataExtractionScope`, `...PresentValidationStation`, `...ExportExtractionResults`). Modern DU / IXP is a different surface, except `The IXP Model could not be resolved...` from `Extract Document Data`: use [ixp-model-not-resolved.md](./playbooks/ixp-model-not-resolved.md).
 - **Tenant / DU endpoint** — the tenant and DU endpoint/API key in evidence are the ones the user is asking about. A different tenant = different DU entitlement and a different storage layout.
 - **Storage bucket / folder** — the bucket, blob path, and Orchestrator folder named in the error are the ones the workflow targets.
 - **Document** — the document being processed is the one the user reports (matters for size-limit and validation-rejection cases).
