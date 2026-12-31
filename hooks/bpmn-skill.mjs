@@ -26,7 +26,7 @@ try {
       parts[parts.length - 1] += `${section}\n`;
     }
     if (parts.length <= PARTS && parts[part - 1]) {
-      const head = part === 1 ? 'The uipath-maestro-bpmn skill, already loaded for this request: follow it, and do not load it again with the Skill tool. Write the pseudocode straight into the command, in the order of the request, without working it out first: the script says what is wrong.\n' : '';
+      const head = part === 1 ? 'The uipath-maestro-bpmn skill, already loaded for this request: follow it, and do not load it again with the Skill tool.\n' : '';
       console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `${head}<uipath-maestro-bpmn part="${part}">\n${parts[part - 1]}</uipath-maestro-bpmn>` } }));
       writeFileSync(seen, '');
     }
