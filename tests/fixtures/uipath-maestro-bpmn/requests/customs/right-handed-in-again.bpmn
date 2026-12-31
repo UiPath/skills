@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Invoice arrives in customs mailbox (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="ImportDeclarations" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="file" name="file" type="file" elementId="Process_1" />
+        <uipath:inputOutput id="info" name="info" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="resultValue" name="resultValue" type="json" elementId="filedeclarationHandsInDeclaration" />
+        <uipath:inputOutput id="goods" name="goods" type="string" elementId="customsTeamCorrectsDetails" />
+        <uipath:inputOutput id="weight" name="weight" type="string" elementId="customsTeamCorrectsDetails" />
+        <uipath:inputOutput id="value" name="value" type="string" elementId="customsTeamCorrectsDetails" />
+        <uipath:inputOutput id="driverPhone" name="driverPhone" type="string" elementId="customsTeamCorrectsDetails" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Invoice arrives in customs mailbox">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="f07ac03a-1cd4-4491-88d9-9aebc805441f" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getGoodsWeightValueAnd</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="getGoodsWeightValueAnd" name="Get goods, weight, value and driver phone">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">IXP.Extraction</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getGoodsWeightValueAnd</bpmn:incoming>
+      <bpmn:outgoing>Flow_getGoodsWeightValueAnd_filedeclarationHandsInDeclaration</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="filedeclarationHandsInDeclaration" name="FileDeclaration hands in declaration">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"info":"=js:vars.info"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="resultValue" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getGoodsWeightValueAnd_filedeclarationHandsInDeclaration</bpmn:incoming>
+      <bpmn:incoming>Flow_resultStatusIsAccepted_filedeclarationHandsInDeclaration</bpmn:incoming>
+      <bpmn:outgoing>Flow_filedeclarationHandsInDeclaration_resultStatusIsRejected</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="resultStatusIsRejected" name="Result.status is rejected?" default="Flow_resultStatusIsRejected_resultStatusIsRejected_join">
+      <bpmn:incoming>Flow_filedeclarationHandsInDeclaration_resultStatusIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultStatusIsRejected_customsTeamCorrectsDetails</bpmn:outgoing>
+      <bpmn:outgoing>Flow_resultStatusIsRejected_resultStatusIsRejected_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="customsTeamCorrectsDetails" name="Customs team corrects details">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0347e6b6-0516-5f26-82cf-469026d49129","fields":[{"id":"result_reason","label":"Reason","type":"string","direction":"input","binding":"vars.resultValue.reason"},{"id":"goods","label":"Goods","type":"string","direction":"output","variable":"vars.goods"},{"id":"weight","label":"Weight","type":"string","direction":"output","variable":"vars.weight"},{"id":"value","label":"Value","type":"string","direction":"output","variable":"vars.value"},{"id":"driverPhone","label":"Driver phone","type":"string","direction":"output","variable":"vars.driverPhone"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="0347e6b6-0516-5f26-82cf-469026d49129" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"result_reason":"vars.resultValue.reason"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Customs team corrects details" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"result_reason":{"type":"string","title":"Reason"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"result_reason":"=js:vars.resultValue.reason"}]]></uipath:input>
+          <uipath:output name="goods" type="string" source="=goods" var="goods" custom="true" />
+          <uipath:output name="weight" type="string" source="=weight" var="weight" custom="true" />
+          <uipath:output name="value" type="string" source="=value" var="value" custom="true" />
+          <uipath:output name="driverPhone" type="string" source="=driverPhone" var="driverPhone" custom="true" />
+          <uipath:output name="info" type="json" source="=js:({ &quot;goods&quot;: vars.goods, &quot;weight&quot;: vars.weight, &quot;value&quot;: vars.value, &quot;driverPhone&quot;: vars.driverPhone })" var="info" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_resultStatusIsRejected_customsTeamCorrectsDetails</bpmn:incoming>
+      <bpmn:outgoing>Flow_customsTeamCorrectsDetails_resultStatusIsRejected_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="resultStatusIsRejected_join">
+      <bpmn:incoming>Flow_customsTeamCorrectsDetails_resultStatusIsRejected_join</bpmn:incoming>
+      <bpmn:incoming>Flow_resultStatusIsRejected_resultStatusIsRejected_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultStatusIsRejected_join_resultStatusIsAccepted</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="resultStatusIsAccepted" name="Result.status is accepted?" default="Flow_resultStatusIsAccepted_filedeclarationHandsInDeclaration">
+      <bpmn:incoming>Flow_resultStatusIsRejected_join_resultStatusIsAccepted</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultStatusIsAccepted_filedeclarationHandsInDeclaration</bpmn:outgoing>
+      <bpmn:outgoing>Flow_resultStatusIsAccepted_parallel</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_resultStatusIsAccepted_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_textDriverClearanceNumberThrough</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_warehouseKeepsADockFree</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sendTask id="textDriverClearanceNumberThrough" name="Text driver clearance number through Twilio">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_textDriverClearanceNumberThrough</bpmn:incoming>
+      <bpmn:outgoing>Flow_textDriverClearanceNumberThrough_parallel_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="warehouseKeepsADockFree" name="Warehouse keeps a dock free">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"4107c3da-8dd1-5e94-a86f-5ef16e2abbeb","fields":[{"id":"info_goods","label":"Goods","type":"string","direction":"input","binding":"vars.info.goods"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="4107c3da-8dd1-5e94-a86f-5ef16e2abbeb" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"info_goods":"vars.info.goods"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Warehouse keeps a dock free" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"info_goods":{"type":"string","title":"Goods"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"info_goods":"=js:vars.info.goods"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_warehouseKeepsADockFree</bpmn:incoming>
+      <bpmn:outgoing>Flow_warehouseKeepsADockFree_parallel_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_textDriverClearanceNumberThrough_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_warehouseKeepsADockFree_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_done</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_parallel_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getGoodsWeightValueAnd" sourceRef="Event_start" targetRef="getGoodsWeightValueAnd" />
+    <bpmn:sequenceFlow id="Flow_getGoodsWeightValueAnd_filedeclarationHandsInDeclaration" sourceRef="getGoodsWeightValueAnd" targetRef="filedeclarationHandsInDeclaration" />
+    <bpmn:sequenceFlow id="Flow_filedeclarationHandsInDeclaration_resultStatusIsRejected" sourceRef="filedeclarationHandsInDeclaration" targetRef="resultStatusIsRejected" />
+    <bpmn:sequenceFlow id="Flow_resultStatusIsRejected_customsTeamCorrectsDetails" name="Result.status is rejected" sourceRef="resultStatusIsRejected" targetRef="customsTeamCorrectsDetails">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.resultValue.status == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_customsTeamCorrectsDetails_resultStatusIsRejected_join" sourceRef="customsTeamCorrectsDetails" targetRef="resultStatusIsRejected_join" />
+    <bpmn:sequenceFlow id="Flow_resultStatusIsRejected_resultStatusIsRejected_join" name="Otherwise" sourceRef="resultStatusIsRejected" targetRef="resultStatusIsRejected_join" />
+    <bpmn:sequenceFlow id="Flow_resultStatusIsRejected_join_resultStatusIsAccepted" sourceRef="resultStatusIsRejected_join" targetRef="resultStatusIsAccepted" />
+    <bpmn:sequenceFlow id="Flow_resultStatusIsAccepted_filedeclarationHandsInDeclaration" name="Again" sourceRef="resultStatusIsAccepted" targetRef="filedeclarationHandsInDeclaration" />
+    <bpmn:sequenceFlow id="Flow_resultStatusIsAccepted_parallel" name="Done" sourceRef="resultStatusIsAccepted" targetRef="parallel">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.resultValue.status == "accepted"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_parallel_textDriverClearanceNumberThrough" sourceRef="parallel" targetRef="textDriverClearanceNumberThrough" />
+    <bpmn:sequenceFlow id="Flow_parallel_warehouseKeepsADockFree" sourceRef="parallel" targetRef="warehouseKeepsADockFree" />
+    <bpmn:sequenceFlow id="Flow_textDriverClearanceNumberThrough_parallel_join" sourceRef="textDriverClearanceNumberThrough" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_warehouseKeepsADockFree_parallel_join" sourceRef="warehouseKeepsADockFree" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_done" sourceRef="parallel_join" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_customsTeamCorrectsDetails" bpmnElement="customsTeamCorrectsDetails"><dc:Bounds x="738" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="1438" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_filedeclarationHandsInDeclaration" bpmnElement="filedeclarationHandsInDeclaration"><dc:Bounds x="488" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_getGoodsWeightValueAnd" bpmnElement="getGoodsWeightValueAnd"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel" bpmnElement="parallel"><dc:Bounds x="1088" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel_join" bpmnElement="parallel_join"><dc:Bounds x="1338" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_resultStatusIsAccepted" bpmnElement="resultStatusIsAccepted"><dc:Bounds x="988" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_resultStatusIsRejected" bpmnElement="resultStatusIsRejected"><dc:Bounds x="638" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_resultStatusIsRejected_join" bpmnElement="resultStatusIsRejected_join"><dc:Bounds x="888" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_textDriverClearanceNumberThrough" bpmnElement="textDriverClearanceNumberThrough"><dc:Bounds x="1188" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_warehouseKeepsADockFree" bpmnElement="warehouseKeepsADockFree"><dc:Bounds x="1188" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_customsTeamCorrectsDetails_resultStatusIsRejected_join" bpmnElement="Flow_customsTeamCorrectsDetails_resultStatusIsRejected_join"><di:waypoint x="838" y="232" /><di:waypoint x="888" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_getGoodsWeightValueAnd" bpmnElement="Flow_Event_start_getGoodsWeightValueAnd"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_filedeclarationHandsInDeclaration_resultStatusIsRejected" bpmnElement="Flow_filedeclarationHandsInDeclaration_resultStatusIsRejected"><di:waypoint x="588" y="232" /><di:waypoint x="638" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_getGoodsWeightValueAnd_filedeclarationHandsInDeclaration" bpmnElement="Flow_getGoodsWeightValueAnd_filedeclarationHandsInDeclaration"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_join_done" bpmnElement="Flow_parallel_join_done"><di:waypoint x="1388" y="232" /><di:waypoint x="1438" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_textDriverClearanceNumberThrough" bpmnElement="Flow_parallel_textDriverClearanceNumberThrough"><di:waypoint x="1138" y="232" /><di:waypoint x="1188" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_warehouseKeepsADockFree" bpmnElement="Flow_parallel_warehouseKeepsADockFree"><di:waypoint x="1138" y="232" /><di:waypoint x="1162" y="232" /><di:waypoint x="1162" y="362" /><di:waypoint x="1188" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_resultStatusIsAccepted_filedeclarationHandsInDeclaration" bpmnElement="Flow_resultStatusIsAccepted_filedeclarationHandsInDeclaration"><di:waypoint x="1038" y="232" /><di:waypoint x="1062" y="232" /><di:waypoint x="1062" y="313" /><di:waypoint x="462" y="313" /><di:waypoint x="462" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_resultStatusIsAccepted_parallel" bpmnElement="Flow_resultStatusIsAccepted_parallel"><di:waypoint x="1038" y="232" /><di:waypoint x="1088" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_resultStatusIsRejected_customsTeamCorrectsDetails" bpmnElement="Flow_resultStatusIsRejected_customsTeamCorrectsDetails"><di:waypoint x="688" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_resultStatusIsRejected_join_resultStatusIsAccepted" bpmnElement="Flow_resultStatusIsRejected_join_resultStatusIsAccepted"><di:waypoint x="938" y="232" /><di:waypoint x="988" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_resultStatusIsRejected_resultStatusIsRejected_join" bpmnElement="Flow_resultStatusIsRejected_resultStatusIsRejected_join"><di:waypoint x="688" y="232" /><di:waypoint x="712" y="232" /><di:waypoint x="712" y="296" /><di:waypoint x="862" y="296" /><di:waypoint x="862" y="232" /><di:waypoint x="888" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_textDriverClearanceNumberThrough_parallel_join" bpmnElement="Flow_textDriverClearanceNumberThrough_parallel_join"><di:waypoint x="1288" y="232" /><di:waypoint x="1338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_warehouseKeepsADockFree_parallel_join" bpmnElement="Flow_warehouseKeepsADockFree_parallel_join"><di:waypoint x="1288" y="362" /><di:waypoint x="1312" y="362" /><di:waypoint x="1312" y="232" /><di:waypoint x="1338" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

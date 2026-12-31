@@ -50,20 +50,43 @@ OPEN_KINDS = (
     (r"\([^)]*uipath-crewai|\([^)]*external agent", "Intsvc.AsyncExecution"),
 )
 
-# A choice on a fixed answer, such as =js:vars.decision == "approve", with nothing else in it.
-IS_TEXT = re.compile(r"""^\s*\(*vars\.(\w+)\s*(===?|!==?)\s*["']?((?<=["'])[^"']*(?=["'])|true|false|\d+)["']?\)*\s*$""")
+# A choice on a fixed answer, such as =js:vars.decision == "approve" or vars.result.status == "accepted", with nothing else in it.
+IS_TEXT = re.compile(r"""^\s*\(*vars\.(\w+(?:\.\w+)*)\s*(===?|!==?)\s*["']?((?<=["'])[^"']*(?=["'])|true|false|\d+)["']?\)*\s*$""")
+# A choice on a number, such as vars.tests < 3. It is kept as "is it >= 3", with yes or no.
+IS_BOUND = re.compile(r"^\s*\(*vars\.(\w+(?:\.\w+)*)\s*(<=?|>=?)\s*(\d+(?:\.\d+)?)\)*\s*$")
+BOUND = re.compile(r"(>=?)(\d+(?:\.\d+)?)")
 
 
 # what an answer holds until a step gives it one: "if the answer is yes" is not taken when nobody answered
 UNSET = "(nothing yet)"
 
 
+def _fact(part: str) -> tuple[str, str, bool] | None:
+    if m := IS_TEXT.search(part):
+        return m[1], m[3], m[2][0] == "="
+    if m := IS_BOUND.search(part):
+        return m[1], (">" if m[2] in (">", "<=") else ">=") + f"{float(m[3]):g}", m[2][0] == ">"
+    return None
+
+
 def _settled(cond: str) -> tuple[list[tuple[str, str, bool]], bool]:
     """What holds when this choice is taken, and whether that is all of it. "a or b" settles neither."""
     if re.search(r"\|\||\?|!\s*\(", cond):
         return [], False
-    parts = [IS_TEXT.search(part) for part in re.sub(r"^\s*=js:", "", cond).split("&&")]
-    return [(m[1], m[3], m[2][0] == "=") for m in parts if m], all(parts)
+    parts = [_fact(part) for part in re.sub(r"^\s*=js:", "", cond).split("&&")]
+    return [x for x in parts if x], all(parts)
+
+
+def _either(cond: str) -> list[list[tuple[str, str, bool]]]:
+    """For "a or b", what holds in each of the two. Nothing when the choice is more tangled than that."""
+    if "||" not in cond or re.search(r"\?|!\s*\(|\([^()]*\|\|[^()]*\)\s*&&|&&\s*\([^()]*\|\|", cond):
+        return []
+    return [_settled(part)[0] for part in re.sub(r"^\s*=js:", "", cond).split("||")]
+
+
+def _of(fact: tuple[str, str, bool]) -> str:
+    """The variable a fact is about: "result" for result.status."""
+    return fact[0].split(".")[0]
 
 
 def _fixed(var: str, xml: str) -> str | None:
@@ -83,7 +106,16 @@ def _fixed(var: str, xml: str) -> str | None:
 def _clash(x: tuple[str, str, bool], y: tuple[str, str, bool]) -> bool:
     if x[0] != y[0]:
         return False
-    return x[1] == y[1] and x[2] != y[2] or x[1] != y[1] and x[2] and y[2]
+    if x[1] == y[1]:
+        return x[2] != y[2]
+    bounds = [BOUND.fullmatch(z[1]) for z in (x, y)]
+    if not any(bounds):
+        return x[2] and y[2]
+    bound, fact, other = (bounds[0], x, y) if bounds[0] else (bounds[1], y, x)
+    if all(bounds) or not other[2] or not re.fullmatch(r"\d+(\.\d+)?", other[1]):
+        return False
+    value, limit = float(other[1]), float(bound[2])
+    return (value > limit or bound[1] == ">=" and value == limit) != fact[2]
 
 
 def _local(element: ET.Element) -> str:
@@ -250,11 +282,14 @@ class Graph:
             for f in ways:
                 here = told[f["b"]][0] if f["b"] in told else [(v, x, not same) for v, x, same in single]
                 self.known[i, f["b"]] = frozenset(here)
-        answers = {fact[0] for facts in self.known.values() for fact in facts}
+        self.either = {(f["a"], f["b"]): _either(f["cond"]) for f in self.flows}
+        told = [fact for facts in self.known.values() for fact in facts] + [x for ways in self.either.values() for way in ways for x in way]
+        answers = {_of(fact) for fact in told}
         writes = {i: set(re.findall(r'\bvar="(\w+)"', x["xml"])) & answers for i, x in self.n.items()}
         beside = [i for i, x in self.n.items() if x["k"] in ("parallelGateway", "inclusiveGateway") or x["event"] or not x["stops"]]
         shared = {v for i in self._walk([(i, frozenset()) for i in beside], (), {})[0] for v in writes.get(i, ())}
-        self.known = {way: frozenset(x for x in facts if x[0] not in shared) for way, facts in self.known.items()}
+        self.known = {way: frozenset(x for x in facts if _of(x) not in shared) for way, facts in self.known.items()}
+        self.either = {way: [[x for x in facts if _of(x) not in shared] for facts in ways] for way, ways in self.either.items()}
         self.sets = {i: {v: _fixed(v, self.n[i]["xml"]) for v in found} for i, found in writes.items() if found}
         self.options = {fact[0]: {"true", "false"} for facts in self.known.values() for fact in facts if fact[1] in ("true", "false")}
         for x in self.n.values():
@@ -279,16 +314,19 @@ class Graph:
             states[i].add(facts)
             for j in self.e.get(i, ()):
                 new = known.get((i, j), frozenset())
-                if j in walls or self._never(facts, new):
+                if j in walls or known and self._never(facts, new, (i, j)):
                     continue
                 todo += self._step(i, j, facts) if known else [(j, facts)]
         return set(states), states
 
-    def _never(self, facts: frozenset, new: Iterable[tuple[str, str, bool]]) -> bool:
+    def _never(self, facts: frozenset, new: Iterable[tuple[str, str, bool]], way: tuple[str, str]) -> bool:
         """This way is never taken: it contradicts what is settled, or it rules out the last answer that was left.
 
         A form with the buttons keep and send back gives nothing else, and a true or false is one of the two."""
         if any(_clash(x, y) for x in facts for y in new):
+            return True
+        either = self.either.get(way)
+        if either and all(any(_clash(x, y) for x in facts for y in each) for each in either):
             return True
         ruled_out = {(v, value) for v, value, same in facts | set(new) if not same}
         return any(v in self.options and all((v, o) in ruled_out for o in self.options[v]) for v, _, _ in new)
@@ -299,9 +337,9 @@ class Graph:
         if self.n.get(j, {}).get("on") == i and self.n[i]["k"] in STAGES:
             # what stops a stage can come at any moment in it, so an answer set in there is either the old one or the new
             changed = {v for x, found in self.sets.items() if self.inside(x, i) for v in found}
-            kept = {x for x in kept if x[0] not in changed}
+            kept = {x for x in kept if _of(x) not in changed}
         for v, fixed in self.sets.get(j, {}).items():
-            kept = {x for x in kept if x[0] != v} | ({(v, fixed, True)} if fixed else set())
+            kept = {x for x in kept if _of(x) != v} | ({(v, fixed, True)} if fixed else set())
         return [(j, frozenset(kept))]
 
     def reach(self, a, without: Iterable[str] = ()) -> set[str]:
@@ -316,7 +354,7 @@ class Graph:
                 for before in self.states.get(out, {frozenset()}):
                     facts = frozenset({x for x in before if x[0] not in {v for v, _, _ in given}} | set(given))
                     for j in self.e.get(out, ()):
-                        if j not in walls and not self._never(facts, self.known.get((out, j), ())):
+                        if j not in walls and not self._never(facts, self.known.get((out, j), ()), (out, j)):
                             found |= self._walk(self._step(out, j, facts), walls, self.known)[0]
         return found
 

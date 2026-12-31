@@ -170,8 +170,10 @@ def test_no_way_is_left_once_every_answer_has_its_own(tmp_path: Path) -> None:
 def test_an_and_settles_both_sides_and_an_or_neither(tmp_path: Path) -> None:
     both = [("a", "no", True), ("n", "3", True)]
     assert _settled('=js:vars.a == "no" && vars.n == 3') == (both, True)
-    assert _settled('=js:vars.a == "no" && vars.n < 3') == (both[:1], False)
-    for cond in ('=js:vars.a == "no" || vars.n == 3', '=js:!(vars.a == "no" && vars.n == 3)', "=js:vars.n < 3"):
+    assert _settled('=js:vars.a == "no" && vars.n < 3') == ([both[0], ("n", ">=3", False)], True)
+    assert _settled('=js:vars.a == "no" && vars.n < vars.m') == (both[:1], False)
+    assert _settled("=js:vars.r.n > 1.0") == ([("r.n", ">1", True)], True)
+    for cond in ('=js:vars.a == "no" || vars.n == 3', '=js:!(vars.a == "no" && vars.n == 3)', "=js:vars.n < vars.m"):
         assert _settled(cond) == ([], False)
 
 
@@ -282,8 +284,10 @@ ANOTHER_WAY = [
     ("privacy", "right-deadline-beside"),
     ("kundsvar", "right-looks-every-day"),
     ("customs", "right-turned-down-as-error"),
+    ("customs", "right-handed-in-again"),
     ("accounts", "right-closed-after-the-join"),
     ("paint", "right-three-tests-drawn"),
+    ("paint", "right-tested-again"),
 ]
 
 
@@ -291,6 +295,26 @@ ANOTHER_WAY = [
 def test_another_way_to_build_it(request_name: str, built: str) -> None:
     """A cancellation is no reply to the picture; a robot that is late is still waited for, also on the second try."""
     assert missed(request_name, BUILT / request_name / f"{built}.bpmn") == []
+
+
+STOPS_TOO_SOON = [
+    # leaves the loop after a correction that customs hasn't seen
+    (
+        "customs", "right-handed-in-again", 'vars.resultValue.status == "accepted"', 'vars.resultValue.status != "accepted"',
+        "b: nothing is final before the robot handed in the corrected one",
+    ),
+    # leaves it after the pigment, without another test
+    ("paint", "right-tested-again", "vars.tests &gt;= 3", "vars.tests &gt;= 1", "b: above that, pigment and then another test"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("request_name", "built", "right", "wrong", "need"), STOPS_TOO_SOON)
+def test_a_loop_that_stops_too_soon(tmp_path: Path, request_name: str, built: str, right: str, wrong: str, need: str) -> None:
+    text = (BUILT / request_name / f"{built}.bpmn").read_text(encoding="utf-8")
+    assert text.count(right) == 1
+    path = tmp_path / f"{built}.bpmn"
+    path.write_text(text.replace(right, wrong), encoding="utf-8")
+    assert need in missed(request_name, path)
 
 
 def test_the_amount_of_an_open_step_can_stand_in_its_notes(tmp_path: Path) -> None:

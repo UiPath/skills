@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="PaintBatches" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="batchNumber" name="batchNumber" type="string" elementId="Event_start" />
+        <uipath:input id="colour" name="colour" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="batchNumberIn" name="batchNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="colourIn" name="colourIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="tests" name="tests" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="outcome" name="outcome" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="plantManagerDecidesSecondChoice" />
+        <uipath:inputOutput id="difference" name="difference" type="number" elementId="labTestsASample" />
+        <uipath:inputOutput id="printlabelsPrintsTheLabels_processResponse" name="printlabelsPrintsTheLabels_processResponse" type="json" elementId="printlabelsPrintsTheLabels" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Production system calls with mixed batch">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="c9c70c03-8729-4eb1-86c1-b3c1e1efea19" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="batchNumber" type="string" source="=vars.batchNumber" var="batchNumberIn" />
+          <uipath:output name="colour" type="string" source="=vars.colour" var="colourIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setTests</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setTests" name="Set tests">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="tests" type="number" source="=js:0" var="tests" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setTests</bpmn:incoming>
+      <bpmn:outgoing>Flow_setTests_labTestsASample</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="labTestsASample" name="Lab tests a sample">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"5b994d75-77cc-54ea-b92e-effb5d6ff86e","fields":[{"id":"batchNumber","label":"Batch number","type":"string","direction":"input","binding":"vars.batchNumberIn"},{"id":"colour","label":"Colour","type":"string","direction":"input","binding":"vars.colourIn"},{"id":"difference","label":"Difference","type":"number","direction":"output","variable":"vars.difference"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="5b994d75-77cc-54ea-b92e-effb5d6ff86e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"batchNumber":"vars.batchNumberIn","colour":"vars.colourIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Lab tests a sample" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"batchNumber":{"type":"string","title":"Batch number"},"colour":{"type":"string","title":"Colour"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"batchNumber":"=js:vars.batchNumberIn","colour":"=js:vars.colourIn"}]]></uipath:input>
+          <uipath:output name="difference" type="number" source="=difference" var="difference" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setTests_labTestsASample</bpmn:incoming>
+      <bpmn:incoming>Flow_difference10OrTests_labTestsASample</bpmn:incoming>
+      <bpmn:outgoing>Flow_labTestsASample_setTests2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="after4Hours" name="After 4 hours" cancelActivity="false" attachedToRef="labTestsASample">
+      <bpmn:outgoing>Flow_after4Hours_messageShiftLeaderOnTeams</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT4H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="messageShiftLeaderOnTeams" name="Message shift leader on Teams">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after4Hours_messageShiftLeaderOnTeams</bpmn:incoming>
+      <bpmn:outgoing>Flow_messageShiftLeaderOnTeams_after4HoursDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after4HoursDone">
+      <bpmn:incoming>Flow_messageShiftLeaderOnTeams_after4HoursDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="setTests2" name="Set tests">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="tests" type="number" source="=js:(vars.tests || 0) + 1" var="tests" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_labTestsASample_setTests2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setTests2_difference10AndTests</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="difference10AndTests" name="Difference &gt; 1.0 and tests &lt; 3?" default="Flow_difference10AndTests_difference10AndTests_join">
+      <bpmn:incoming>Flow_setTests2_difference10AndTests</bpmn:incoming>
+      <bpmn:outgoing>Flow_difference10AndTests_productionAddsPigment</bpmn:outgoing>
+      <bpmn:outgoing>Flow_difference10AndTests_difference10AndTests_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="productionAddsPigment" name="Production adds pigment">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3cc40123-a78c-5484-8374-3565348f514d","fields":[{"id":"batchNumber","label":"Batch number","type":"string","direction":"input","binding":"vars.batchNumberIn"},{"id":"colour","label":"Colour","type":"string","direction":"input","binding":"vars.colourIn"},{"id":"difference","label":"Difference","type":"number","direction":"input","binding":"vars.difference"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="3cc40123-a78c-5484-8374-3565348f514d" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"batchNumber":"vars.batchNumberIn","colour":"vars.colourIn","difference":"vars.difference"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Production adds pigment" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"batchNumber":{"type":"string","title":"Batch number"},"colour":{"type":"string","title":"Colour"},"difference":{"type":"number","title":"Difference"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"batchNumber":"=js:vars.batchNumberIn","colour":"=js:vars.colourIn","difference":"=js:vars.difference"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_difference10AndTests_productionAddsPigment</bpmn:incoming>
+      <bpmn:outgoing>Flow_productionAddsPigment_difference10AndTests_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="difference10AndTests_join">
+      <bpmn:incoming>Flow_productionAddsPigment_difference10AndTests_join</bpmn:incoming>
+      <bpmn:incoming>Flow_difference10AndTests_difference10AndTests_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_difference10AndTests_join_difference10OrTests</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="difference10OrTests" name="Difference &lt;= 1.0 or tests &gt;= 3?" default="Flow_difference10OrTests_labTestsASample">
+      <bpmn:incoming>Flow_difference10AndTests_join_difference10OrTests</bpmn:incoming>
+      <bpmn:outgoing>Flow_difference10OrTests_labTestsASample</bpmn:outgoing>
+      <bpmn:outgoing>Flow_difference10OrTests_difference10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="difference10" name="Difference &lt;= 1.0?" default="Flow_difference10_plantManagerDecidesSecondChoice">
+      <bpmn:incoming>Flow_difference10OrTests_difference10</bpmn:incoming>
+      <bpmn:outgoing>Flow_difference10_releaseBatchInSap</bpmn:outgoing>
+      <bpmn:outgoing>Flow_difference10_plantManagerDecidesSecondChoice</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="releaseBatchInSap" name="Release batch in SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_difference10_releaseBatchInSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_releaseBatchInSap_setOutcome</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:task id="setOutcome" name="Set outcome">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="outcome" type="string" source="=js:&quot;released&quot;" var="outcome" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_releaseBatchInSap_setOutcome</bpmn:incoming>
+      <bpmn:outgoing>Flow_setOutcome_parallel</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_setOutcome_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_printlabelsPrintsTheLabels</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_emailSalesBatchIsReady</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="printlabelsPrintsTheLabels" name="PrintLabels prints the labels">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="printlabelsPrintsTheLabels_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_printlabelsPrintsTheLabels</bpmn:incoming>
+      <bpmn:outgoing>Flow_printlabelsPrintsTheLabels_parallel_join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailSalesBatchIsReady" name="Email sales batch is ready">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_emailSalesBatchIsReady</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailSalesBatchIsReady_parallel_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_printlabelsPrintsTheLabels_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailSalesBatchIsReady_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_difference10_join</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="plantManagerDecidesSecondChoice" name="Plant manager decides second choice or throw away">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"4e96b6f5-25d5-566e-963b-47d438a33090","fields":[{"id":"batchNumber","label":"Batch number","type":"string","direction":"input","binding":"vars.batchNumberIn"},{"id":"colour","label":"Colour","type":"string","direction":"input","binding":"vars.colourIn"},{"id":"difference","label":"Difference","type":"number","direction":"input","binding":"vars.difference"}],"outcomes":[{"id":"second-choice","name":"second choice","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="4e96b6f5-25d5-566e-963b-47d438a33090" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"batchNumber":"vars.batchNumberIn","colour":"vars.colourIn","difference":"vars.difference"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Plant manager decides second choice or throw away" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"batchNumber":{"type":"string","title":"Batch number"},"colour":{"type":"string","title":"Colour"},"difference":{"type":"number","title":"Difference"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"batchNumber":"=js:vars.batchNumberIn","colour":"=js:vars.colourIn","difference":"=js:vars.difference"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_difference10_plantManagerDecidesSecondChoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_plantManagerDecidesSecondChoice_decisionIsSecondChoice</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsSecondChoice" name="Decision is second choice?" default="Flow_decisionIsSecondChoice_setOutcome3">
+      <bpmn:incoming>Flow_plantManagerDecidesSecondChoice_decisionIsSecondChoice</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsSecondChoice_setOutcome2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsSecondChoice_setOutcome3</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="setOutcome2" name="Set outcome">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="outcome" type="string" source="=js:&quot;second choice&quot;" var="outcome" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsSecondChoice_setOutcome2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setOutcome2_addBatchToOutletList</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="addBatchToOutletList" name="Add batch to Outlet list in SharePoint">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setOutcome2_addBatchToOutletList</bpmn:incoming>
+      <bpmn:outgoing>Flow_addBatchToOutletList_decisionIsSecondChoice_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:task id="setOutcome3" name="Set outcome">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="outcome" type="string" source="=js:&quot;thrown away&quot;" var="outcome" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsSecondChoice_setOutcome3</bpmn:incoming>
+      <bpmn:outgoing>Flow_setOutcome3_emailWasteCompanyToPick</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="emailWasteCompanyToPick" name="Email waste company to pick up">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setOutcome3_emailWasteCompanyToPick</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailWasteCompanyToPick_decisionIsSecondChoice_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="decisionIsSecondChoice_join">
+      <bpmn:incoming>Flow_addBatchToOutletList_decisionIsSecondChoice_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailWasteCompanyToPick_decisionIsSecondChoice_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsSecondChoice_join_difference10_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="difference10_join">
+      <bpmn:incoming>Flow_parallel_join_difference10_join</bpmn:incoming>
+      <bpmn:incoming>Flow_decisionIsSecondChoice_join_difference10_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_difference10_join_addLineToBatchesTable</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="addLineToBatchesTable" name="Add line to Batches table">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">DataFabric.CreateRecord</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_difference10_join_addLineToBatchesTable</bpmn:incoming>
+      <bpmn:outgoing>Flow_addLineToBatchesTable_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_addLineToBatchesTable_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setTests" sourceRef="Event_start" targetRef="setTests" />
+    <bpmn:sequenceFlow id="Flow_setTests_labTestsASample" sourceRef="setTests" targetRef="labTestsASample" />
+    <bpmn:sequenceFlow id="Flow_after4Hours_messageShiftLeaderOnTeams" sourceRef="after4Hours" targetRef="messageShiftLeaderOnTeams" />
+    <bpmn:sequenceFlow id="Flow_messageShiftLeaderOnTeams_after4HoursDone" sourceRef="messageShiftLeaderOnTeams" targetRef="after4HoursDone" />
+    <bpmn:sequenceFlow id="Flow_labTestsASample_setTests2" sourceRef="labTestsASample" targetRef="setTests2" />
+    <bpmn:sequenceFlow id="Flow_setTests2_difference10AndTests" sourceRef="setTests2" targetRef="difference10AndTests" />
+    <bpmn:sequenceFlow id="Flow_difference10AndTests_productionAddsPigment" name="Difference &gt; 1.0 and tests &lt; 3" sourceRef="difference10AndTests" targetRef="productionAddsPigment">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.difference &gt; 1.0 &amp;&amp; vars.tests &lt; 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_productionAddsPigment_difference10AndTests_join" sourceRef="productionAddsPigment" targetRef="difference10AndTests_join" />
+    <bpmn:sequenceFlow id="Flow_difference10AndTests_difference10AndTests_join" name="Otherwise" sourceRef="difference10AndTests" targetRef="difference10AndTests_join" />
+    <bpmn:sequenceFlow id="Flow_difference10AndTests_join_difference10OrTests" sourceRef="difference10AndTests_join" targetRef="difference10OrTests" />
+    <bpmn:sequenceFlow id="Flow_difference10OrTests_labTestsASample" name="Again" sourceRef="difference10OrTests" targetRef="labTestsASample" />
+    <bpmn:sequenceFlow id="Flow_difference10OrTests_difference10" name="Done" sourceRef="difference10OrTests" targetRef="difference10">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.difference &lt;= 1.0 || vars.tests &gt;= 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_difference10_releaseBatchInSap" name="Difference &lt;= 1.0" sourceRef="difference10" targetRef="releaseBatchInSap">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.difference &lt;= 1.0</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_releaseBatchInSap_setOutcome" sourceRef="releaseBatchInSap" targetRef="setOutcome" />
+    <bpmn:sequenceFlow id="Flow_setOutcome_parallel" sourceRef="setOutcome" targetRef="parallel" />
+    <bpmn:sequenceFlow id="Flow_parallel_printlabelsPrintsTheLabels" sourceRef="parallel" targetRef="printlabelsPrintsTheLabels" />
+    <bpmn:sequenceFlow id="Flow_parallel_emailSalesBatchIsReady" sourceRef="parallel" targetRef="emailSalesBatchIsReady" />
+    <bpmn:sequenceFlow id="Flow_printlabelsPrintsTheLabels_parallel_join" sourceRef="printlabelsPrintsTheLabels" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_emailSalesBatchIsReady_parallel_join" sourceRef="emailSalesBatchIsReady" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_difference10_plantManagerDecidesSecondChoice" name="Otherwise" sourceRef="difference10" targetRef="plantManagerDecidesSecondChoice" />
+    <bpmn:sequenceFlow id="Flow_plantManagerDecidesSecondChoice_decisionIsSecondChoice" sourceRef="plantManagerDecidesSecondChoice" targetRef="decisionIsSecondChoice" />
+    <bpmn:sequenceFlow id="Flow_decisionIsSecondChoice_setOutcome2" name="Decision is second choice" sourceRef="decisionIsSecondChoice" targetRef="setOutcome2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "second choice"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setOutcome2_addBatchToOutletList" sourceRef="setOutcome2" targetRef="addBatchToOutletList" />
+    <bpmn:sequenceFlow id="Flow_decisionIsSecondChoice_setOutcome3" name="Otherwise" sourceRef="decisionIsSecondChoice" targetRef="setOutcome3" />
+    <bpmn:sequenceFlow id="Flow_setOutcome3_emailWasteCompanyToPick" sourceRef="setOutcome3" targetRef="emailWasteCompanyToPick" />
+    <bpmn:sequenceFlow id="Flow_addBatchToOutletList_decisionIsSecondChoice_join" sourceRef="addBatchToOutletList" targetRef="decisionIsSecondChoice_join" />
+    <bpmn:sequenceFlow id="Flow_emailWasteCompanyToPick_decisionIsSecondChoice_join" sourceRef="emailWasteCompanyToPick" targetRef="decisionIsSecondChoice_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_difference10_join" sourceRef="parallel_join" targetRef="difference10_join" />
+    <bpmn:sequenceFlow id="Flow_decisionIsSecondChoice_join_difference10_join" sourceRef="decisionIsSecondChoice_join" targetRef="difference10_join" />
+    <bpmn:sequenceFlow id="Flow_difference10_join_addLineToBatchesTable" sourceRef="difference10_join" targetRef="addLineToBatchesTable" />
+    <bpmn:sequenceFlow id="Flow_addLineToBatchesTable_done" sourceRef="addLineToBatchesTable" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_addBatchToOutletList" bpmnElement="addBatchToOutletList"><dc:Bounds x="1688" y="201" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_addLineToBatchesTable" bpmnElement="addLineToBatchesTable"><dc:Bounds x="2038" y="201" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_after4Hours" bpmnElement="after4Hours"><dc:Bounds x="520" y="393" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_after4HoursDone" bpmnElement="after4HoursDone"><dc:Bounds x="788" y="483" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsSecondChoice" bpmnElement="decisionIsSecondChoice"><dc:Bounds x="1413" y="346" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsSecondChoice_join" bpmnElement="decisionIsSecondChoice_join"><dc:Bounds x="1838" y="216" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_difference10" bpmnElement="difference10"><dc:Bounds x="1138" y="346" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_difference10_join" bpmnElement="difference10_join"><dc:Bounds x="1938" y="216" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_difference10AndTests" bpmnElement="difference10AndTests"><dc:Bounds x="788" y="346" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_difference10AndTests_join" bpmnElement="difference10AndTests_join"><dc:Bounds x="888" y="346" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_difference10OrTests" bpmnElement="difference10OrTests"><dc:Bounds x="1004.6666666666666" y="346" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="2188" y="223" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_emailSalesBatchIsReady" bpmnElement="emailSalesBatchIsReady"><dc:Bounds x="1688" y="461" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_emailWasteCompanyToPick" bpmnElement="emailWasteCompanyToPick"><dc:Bounds x="1688" y="331" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="353" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_labTestsASample" bpmnElement="labTestsASample"><dc:Bounds x="488" y="331" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_messageShiftLeaderOnTeams" bpmnElement="messageShiftLeaderOnTeams"><dc:Bounds x="638" y="461" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel" bpmnElement="parallel"><dc:Bounds x="1571.3333333333333" y="484.3333333333333" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_parallel_join" bpmnElement="parallel_join"><dc:Bounds x="1838" y="484.3333333333333" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_plantManagerDecidesSecondChoice" bpmnElement="plantManagerDecidesSecondChoice"><dc:Bounds x="1238" y="331" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_printlabelsPrintsTheLabels" bpmnElement="printlabelsPrintsTheLabels"><dc:Bounds x="1688" y="591" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_productionAddsPigment" bpmnElement="productionAddsPigment"><dc:Bounds x="988" y="216" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_releaseBatchInSap" bpmnElement="releaseBatchInSap"><dc:Bounds x="1238" y="469.3333333333333" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setOutcome" bpmnElement="setOutcome"><dc:Bounds x="1388" y="469.3333333333333" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setOutcome2" bpmnElement="setOutcome2"><dc:Bounds x="1538" y="201" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setOutcome3" bpmnElement="setOutcome3"><dc:Bounds x="1538" y="331" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setTests" bpmnElement="setTests"><dc:Bounds x="338" y="331" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setTests2" bpmnElement="setTests2"><dc:Bounds x="638" y="331" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_addBatchToOutletList_decisionIsSecondChoice_join" bpmnElement="Flow_addBatchToOutletList_decisionIsSecondChoice_join"><di:waypoint x="1788" y="241" /><di:waypoint x="1838" y="241" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_addLineToBatchesTable_done" bpmnElement="Flow_addLineToBatchesTable_done"><di:waypoint x="2138" y="241" /><di:waypoint x="2188" y="241" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_after4Hours_messageShiftLeaderOnTeams" bpmnElement="Flow_after4Hours_messageShiftLeaderOnTeams"><di:waypoint x="538" y="429" /><di:waypoint x="538" y="501" /><di:waypoint x="638" y="501" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsSecondChoice_join_difference10_join" bpmnElement="Flow_decisionIsSecondChoice_join_difference10_join"><di:waypoint x="1888" y="241" /><di:waypoint x="1938" y="241" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsSecondChoice_setOutcome2" bpmnElement="Flow_decisionIsSecondChoice_setOutcome2"><di:waypoint x="1463" y="371" /><di:waypoint x="1512" y="371" /><di:waypoint x="1512" y="241" /><di:waypoint x="1538" y="241" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsSecondChoice_setOutcome3" bpmnElement="Flow_decisionIsSecondChoice_setOutcome3"><di:waypoint x="1463" y="371" /><di:waypoint x="1538" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_difference10_join_addLineToBatchesTable" bpmnElement="Flow_difference10_join_addLineToBatchesTable"><di:waypoint x="1988" y="241" /><di:waypoint x="2038" y="241" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_difference10_plantManagerDecidesSecondChoice" bpmnElement="Flow_difference10_plantManagerDecidesSecondChoice"><di:waypoint x="1188" y="371" /><di:waypoint x="1238" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_difference10_releaseBatchInSap" bpmnElement="Flow_difference10_releaseBatchInSap"><di:waypoint x="1188" y="371" /><di:waypoint x="1212" y="371" /><di:waypoint x="1212" y="509.3333333333333" /><di:waypoint x="1238" y="509.3333333333333" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_difference10AndTests_difference10AndTests_join" bpmnElement="Flow_difference10AndTests_difference10AndTests_join"><di:waypoint x="838" y="371" /><di:waypoint x="888" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_difference10AndTests_join_difference10OrTests" bpmnElement="Flow_difference10AndTests_join_difference10OrTests"><di:waypoint x="938" y="371" /><di:waypoint x="1004.6666666666666" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_difference10AndTests_productionAddsPigment" bpmnElement="Flow_difference10AndTests_productionAddsPigment"><di:waypoint x="838" y="371" /><di:waypoint x="862" y="371" /><di:waypoint x="862" y="192" /><di:waypoint x="962" y="192" /><di:waypoint x="962" y="256" /><di:waypoint x="988" y="256" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_difference10OrTests_difference10" bpmnElement="Flow_difference10OrTests_difference10"><di:waypoint x="1054.6666666666665" y="371" /><di:waypoint x="1138" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_difference10OrTests_labTestsASample" bpmnElement="Flow_difference10OrTests_labTestsASample"><di:waypoint x="1054.6666666666665" y="371" /><di:waypoint x="1112" y="371" /><di:waypoint x="1112" y="565" /><di:waypoint x="462" y="565" /><di:waypoint x="462" y="371" /><di:waypoint x="488" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_emailSalesBatchIsReady_parallel_join" bpmnElement="Flow_emailSalesBatchIsReady_parallel_join"><di:waypoint x="1788" y="501" /><di:waypoint x="1813" y="501" /><di:waypoint x="1813" y="509.3333333333333" /><di:waypoint x="1838" y="509.3333333333333" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_emailWasteCompanyToPick_decisionIsSecondChoice_join" bpmnElement="Flow_emailWasteCompanyToPick_decisionIsSecondChoice_join"><di:waypoint x="1788" y="371" /><di:waypoint x="1812" y="371" /><di:waypoint x="1812" y="241" /><di:waypoint x="1838" y="241" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_setTests" bpmnElement="Flow_Event_start_setTests"><di:waypoint x="288" y="371" /><di:waypoint x="338" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_labTestsASample_setTests2" bpmnElement="Flow_labTestsASample_setTests2"><di:waypoint x="588" y="371" /><di:waypoint x="638" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_messageShiftLeaderOnTeams_after4HoursDone" bpmnElement="Flow_messageShiftLeaderOnTeams_after4HoursDone"><di:waypoint x="738" y="501" /><di:waypoint x="788" y="501" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_emailSalesBatchIsReady" bpmnElement="Flow_parallel_emailSalesBatchIsReady"><di:waypoint x="1621.3333333333333" y="509.3333333333333" /><di:waypoint x="1654.6666666666665" y="509.3333333333333" /><di:waypoint x="1654.6666666666665" y="501" /><di:waypoint x="1688" y="501" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_join_difference10_join" bpmnElement="Flow_parallel_join_difference10_join"><di:waypoint x="1888" y="509.3333333333333" /><di:waypoint x="1912" y="509.3333333333333" /><di:waypoint x="1912" y="241" /><di:waypoint x="1938" y="241" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_parallel_printlabelsPrintsTheLabels" bpmnElement="Flow_parallel_printlabelsPrintsTheLabels"><di:waypoint x="1621.3333333333333" y="509.3333333333333" /><di:waypoint x="1662" y="509.3333333333333" /><di:waypoint x="1662" y="631" /><di:waypoint x="1688" y="631" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_plantManagerDecidesSecondChoice_decisionIsSecondChoice" bpmnElement="Flow_plantManagerDecidesSecondChoice_decisionIsSecondChoice"><di:waypoint x="1338" y="371" /><di:waypoint x="1413" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_printlabelsPrintsTheLabels_parallel_join" bpmnElement="Flow_printlabelsPrintsTheLabels_parallel_join"><di:waypoint x="1788" y="631" /><di:waypoint x="1812" y="631" /><di:waypoint x="1812" y="509.3333333333333" /><di:waypoint x="1838" y="509.3333333333333" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_productionAddsPigment_difference10AndTests_join" bpmnElement="Flow_productionAddsPigment_difference10AndTests_join"><di:waypoint x="1088" y="256" /><di:waypoint x="1112" y="256" /><di:waypoint x="1112" y="192" /><di:waypoint x="862" y="192" /><di:waypoint x="862" y="371" /><di:waypoint x="888" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_releaseBatchInSap_setOutcome" bpmnElement="Flow_releaseBatchInSap_setOutcome"><di:waypoint x="1338" y="509.3333333333333" /><di:waypoint x="1388" y="509.3333333333333" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setOutcome_parallel" bpmnElement="Flow_setOutcome_parallel"><di:waypoint x="1488" y="509.3333333333333" /><di:waypoint x="1571.3333333333333" y="509.3333333333333" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setOutcome2_addBatchToOutletList" bpmnElement="Flow_setOutcome2_addBatchToOutletList"><di:waypoint x="1638" y="241" /><di:waypoint x="1688" y="241" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setOutcome3_emailWasteCompanyToPick" bpmnElement="Flow_setOutcome3_emailWasteCompanyToPick"><di:waypoint x="1638" y="371" /><di:waypoint x="1688" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setTests_labTestsASample" bpmnElement="Flow_setTests_labTestsASample"><di:waypoint x="438" y="371" /><di:waypoint x="488" y="371" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setTests2_difference10AndTests" bpmnElement="Flow_setTests2_difference10AndTests"><di:waypoint x="738" y="371" /><di:waypoint x="788" y="371" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
