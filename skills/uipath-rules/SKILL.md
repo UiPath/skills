@@ -69,6 +69,7 @@ Then choose each table's hit policy from how its rows relate:
 | Never overlap — every input matches at most one row | `UNIQUE` |
 | Overlap on purpose — a catch-all `-` row, or a narrow row before a broad one; the first match wins | `FIRST` |
 | Every matching row answers, and the caller reads the list | `COLLECT` |
+| The most serious match wins, the list comes back ranked, the matching rows give one total, lowest, highest or count, or a column has allowed values | Read the [Hit Policy Guide](references/hit-policy-guide.md) |
 
 A `-` entry matches every value in its column, so it overlaps any row that names a value there: `"Suite", "Weekend"` and `"Suite", -` both match a suite at the weekend. Before choosing `UNIQUE`, check each pair of rows. If one input can match both, use `FIRST` with the more specific row first, or write the `-` as the cases left over (`not("Weekend")`) and keep `UNIQUE`. Prefer `UNIQUE` when no pair overlaps; the engine then fails an input that matches two rows instead of silently taking the first.
 

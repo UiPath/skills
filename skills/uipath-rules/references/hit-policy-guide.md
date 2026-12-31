@@ -1,0 +1,68 @@
+# Hit Policies, Totals and Allowed Values
+
+`UNIQUE`, `FIRST` and a plain `COLLECT` need nothing here. Read this when the answer is the most serious match, a ranked list, or a total of the matching rows, or when a column has allowed values.
+
+## Pick the policy
+
+| The caller reads | `hitPolicy` | The table needs |
+|---|---|---|
+| One answer, the most serious of the rows that match | `PRIORITY` | `<outputValues>` listing the answers in rank order, highest first |
+| Every matching answer, ranked | `OUTPUT ORDER` | The same `<outputValues>`, and a list result type |
+| Every matching answer, in row order | `RULE ORDER` | A list result type |
+| The total, lowest or highest of the matching rows | `COLLECT` with `aggregation="SUM"`, `"MIN"` or `"MAX"` | A `number` output and a `number` result type |
+| How many rows match | `COLLECT` with `aggregation="SUM"`, every row answering `1` | The same. `COUNT` counts different answers: three matching rows that all answer `1` count as 1 |
+
+The rank comes from `<outputValues>`, not from the rows, so the rows stay in the policy's order. Never sort the rows, or add a second decision that sorts, to get a rank. Two matches of the same rank: the earlier row comes first.
+
+## Shape
+
+A ranked list needs a list type, declared before the first `<decision>`:
+
+```xml
+<itemDefinition id="itemDefinition_tTextList" name="tTextList" isCollection="true">
+  <typeRef>string</typeRef>
+</itemDefinition>
+```
+
+The decision's result takes that type, and the output lists its answers in rank order. The rest of the table is as usual:
+
+```xml
+<variable id="variable_repairs" name="repairs" typeRef="tTextList" />
+<decisionTable id="decisionTable_repairs" hitPolicy="OUTPUT ORDER">
+  …
+  <output id="output_repairs" label="Repairs" name="repairs" typeRef="string">
+    <outputValues id="outputValues_repairs">
+      <text>"Brakes","Tyres","Paint"</text>
+    </outputValues>
+  </output>
+  …
+</decisionTable>
+```
+
+`PRIORITY` is the same table with `typeRef="string"` on the `variable` and no `itemDefinition`.
+
+A list result type is always an `itemDefinition` with `isCollection="true"`. `string list` and `list<string>` are not types: `validate` accepts them and the engine then refuses the rule.
+
+## When no row matches
+
+A total, and `PRIORITY`, answer `null`; a list answers `[]`. When the request names another answer for "none of these", give it a row:
+
+- `SUM` and `MAX` with a default of 0: a last row of `-` cells answering `0`.
+- `PRIORITY`: a row of `-` cells answering the lowest rank.
+- `MIN`, or any default that could beat a real match: a last row that matches only what no other row does, written as each column's leftover cases, such as `not("Suite")` and `<= 14`. A row of `-` cells matches every time and would join every total.
+
+**Never write `<defaultOutputEntry>`.** `validate` and the engine accept it, but the designer cannot open a table that has one.
+
+## Allowed values
+
+`<inputValues>`, after the column's `<inputExpression>`, and `<outputValues>` each hold their list in a `<text>` child, every value quoted on its own, or a range such as `[0..100]`:
+
+```xml
+<inputValues id="inputValues_plan">
+  <text>"Free","Team","Business"</text>
+</inputValues>
+```
+
+Never write the list as an attribute (`<inputValues text="…" />`): `validate` passes and the column has no allowed values.
+
+An input outside the list does not fail the run. The engine reads it as `null`, which a `-` cell and a `not(…)` cell still match. When such a value must get no answer, write the allowed values in the row that means "everyone else", never `-`.
