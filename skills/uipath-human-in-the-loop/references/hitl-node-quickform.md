@@ -256,6 +256,14 @@ Wire one output handle per outcome to its downstream node — port `outcome-<out
 
 **Wire every outcome's port.** A HITL node with any outcome port left unwired blocks the flow forever on that branch. `outcome-completed` (or bare `completed`) is a placeholder that exists only on a schema with zero outcomes — it disappears the instant `inputs.schema.outcomes` has any entry, including the shipped default `Submit` (id `submit`, port `outcome-submit`). Never wire it once outcomes exist.
 
+**Outcome with no downstream node.** Brownfield inserts often name only approve path ("approve before posting"), and flow may have no End node. Reject still needs a target:
+
+1. Add End node `{ "id": "end1", "type": "core.control.end", "typeVersion": "1.0", "display": { "label": "Rejected" }, "inputs": {} }` (pick unused id).
+2. Add its `definitions[]` entry if `core.control.end` is absent. Get it with `uip maestro flow registry get core.control.end --output json`.
+3. Wire `outcome-reject` (or each unrouted outcome) to `end1` `input`.
+
+Before validate, confirm each `inputs.schema.outcomes[].id` has edge with `sourcePort` `outcome-<id>`. Validate does not flag unwired outcome port.
+
 ---
 
 ## `variables.nodes` — Regenerate After Every Node Add/Remove

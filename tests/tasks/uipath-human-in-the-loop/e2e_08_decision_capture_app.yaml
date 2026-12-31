@@ -152,7 +152,7 @@ success_criteria:
 
   - type: run_command
     description: "the app source never pre-selects the outcome: no useState or defaultValue seeded from proposedOutcome"
-    command: "! find . -path '*/src/*' \\( -name '*.ts' -o -name '*.tsx' \\) -not -path '*/node_modules/*' -print0 | xargs -0 grep -nE '(useState|defaultValue|selected[A-Za-z]*\\s*[:=])[^;]*proposedOutcome'"
+    command: "! find . -path '*/src/*' \\( -name '*.ts' -o -name '*.tsx' \\) -not -path '*/node_modules/*' -print0 | xargs -0 grep -nE '(useState|defaultValue|selected[A-Za-z]*\\s*(:|=[^=]))[^;]*proposedOutcome'"
     timeout: 20
     expected_exit_code: 0
     weight: 2.5
