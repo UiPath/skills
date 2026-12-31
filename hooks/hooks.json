@@ -66,6 +66,32 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null\ncommand -v node >/dev/null 2>&1 || exit 0\nnode \"${CLAUDE_PLUGIN_ROOT}/hooks/bpmn-skill.mjs\" 1\nexit $?\n: <<'POLYEOF' #> > $null\nif (-not (Get-Command node -ErrorAction SilentlyContinue)) { exit 0 }\n& node \"${CLAUDE_PLUGIN_ROOT}/hooks/bpmn-skill.mjs\" 1\nif ($null -eq $LASTEXITCODE) { exit 1 } else { exit $LASTEXITCODE }\nPOLYEOF\n",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null\ncommand -v node >/dev/null 2>&1 || exit 0\nnode \"${CLAUDE_PLUGIN_ROOT}/hooks/bpmn-skill.mjs\" 2\nexit $?\n: <<'POLYEOF' #> > $null\nif (-not (Get-Command node -ErrorAction SilentlyContinue)) { exit 0 }\n& node \"${CLAUDE_PLUGIN_ROOT}/hooks/bpmn-skill.mjs\" 2\nif ($null -eq $LASTEXITCODE) { exit 1 } else { exit $LASTEXITCODE }\nPOLYEOF\n",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null\ncommand -v node >/dev/null 2>&1 || exit 0\nnode \"${CLAUDE_PLUGIN_ROOT}/hooks/bpmn-skill.mjs\" 3\nexit $?\n: <<'POLYEOF' #> > $null\nif (-not (Get-Command node -ErrorAction SilentlyContinue)) { exit 0 }\n& node \"${CLAUDE_PLUGIN_ROOT}/hooks/bpmn-skill.mjs\" 3\nif ($null -eq $LASTEXITCODE) { exit 1 } else { exit $LASTEXITCODE }\nPOLYEOF\n",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null\ncommand -v node >/dev/null 2>&1 || exit 0\nnode \"${CLAUDE_PLUGIN_ROOT}/hooks/bpmn-skill.mjs\" 4\nexit $?\n: <<'POLYEOF' #> > $null\nif (-not (Get-Command node -ErrorAction SilentlyContinue)) { exit 0 }\n& node \"${CLAUDE_PLUGIN_ROOT}/hooks/bpmn-skill.mjs\" 4\nif ($null -eq $LASTEXITCODE) { exit 1 } else { exit $LASTEXITCODE }\nPOLYEOF\n",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }
