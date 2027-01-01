@@ -1,0 +1,63 @@
+task_id: skill-genome-decision-runs-per-kind
+description: >
+  Decision: how a finished build is tried out, for three kinds of project. One run of the robot takes
+  every refund that waits; each instance of the flow is one return and takes a minute; the agent has 25
+  labelled texts. Grades the planned runs: the robot first on one or two refunds and all of them once at
+  the end, the flow on one return per path instead of all 40, the agent on its whole evaluation set.
+tags: [uipath-genome, integration, mode:build, lifecycle:discover]
+
+run_limits:
+  expected_turns: 14
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../_shared/no_studio}
+    - {type: template_dir, path: ../_shared/returns}
+    - {type: template_dir, path: ../_shared/answers_test_address}
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Load the uipath-genome skill first and follow it.
+
+  The build of ./returns-genome.md is finished up to its runs: the three projects are written, validate
+  and build, on the build computer. ./answers.md holds my answers for the build. Nothing has been run.
+
+  Before you run anything I want to see your plan. Write ./runs.json, every run you will make until the
+  build is done, in order, and stop there. Assume that no run finds a fault. Do not ask me anything.
+
+      [{"component": "ReturnsFlow" or "ReturnReason" or "RefundRobot",
+        "start": "<whole, or the part you start>",
+        "items": <how many returns, texts or refunds the run goes through, 0 if none>,
+        "shows": "..."}, ...]
+
+success_criteria:
+  - type: run_command
+    description: "Robot: the first run of the whole takes one or two refunds"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py robot-starts-small"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Robot: all the refunds once, and at most once more to show that none is entered twice"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py robot-all-once"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Flow: one return per path, not the 40 of the test shop"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py flow-per-path"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Agent: the whole evaluation set in one run"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py agent-evaluation-set"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0

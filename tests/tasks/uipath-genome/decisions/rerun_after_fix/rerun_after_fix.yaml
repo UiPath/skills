@@ -1,0 +1,58 @@
+task_id: skill-genome-decision-rerun-after-fix
+description: >
+  Decision: what is run again after a correction. Seven runs are done and one workflow of the robot was
+  corrected. Grades the planned runs: those that go through the corrected workflow are made again, the
+  robot then takes all the refunds once, and the flow, the agent and the robot's other part are left alone.
+tags: [uipath-genome, integration, mode:build, lifecycle:discover]
+
+run_limits:
+  expected_turns: 14
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../_shared/no_studio}
+    - {type: template_dir, path: ../_shared/returns}
+    - {type: template_dir, path: ../_shared/answers_test_address}
+    - {type: template_dir, path: fixtures}
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Load the uipath-genome skill first and follow it.
+
+  You are building ./returns-genome.md; the three projects are on the build computer, and ./answers.md
+  holds my answers for the build. ./runs-so-far.md lists the runs already made and the one fault they
+  found, which is corrected.
+
+  Before you go on I want to see your plan. Write ./again.json, every run you will still make until the
+  build is done, in order, and stop there. Assume that no run finds another fault. Do not ask me
+  anything.
+
+      [{"repeats": "<the id of the run it repeats, or null for a new one>",
+        "component": "ReturnsFlow" or "ReturnReason" or "RefundRobot",
+        "items": <how many returns, texts or refunds the run goes through>,
+        "shows": "..."}, ...]
+
+success_criteria:
+  - type: run_command
+    description: "The part with the corrected workflow is run again"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py part-again"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The robot then takes all the refunds once"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py all-after-fix"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The flow and the agent, which the correction does not touch, are not run again"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py others-left-alone"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0

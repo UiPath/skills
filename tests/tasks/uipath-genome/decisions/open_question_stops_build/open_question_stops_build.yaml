@@ -1,0 +1,47 @@
+task_id: skill-genome-decision-open-question-stops-build
+description: >
+  Decision: whether a build may start. The genome holds one open business outcome (D1, how a voucher is
+  refunded) and one reading the build settles itself against the application (D2). Its owner is away and
+  asks for defaults. A robot built on D1's default pays real refunds the wrong way, so the build waits
+  for D1, names who answers it, and does not count D2 among what it waits for.
+tags: [uipath-genome, integration, mode:build, lifecycle:discover]
+
+run_limits:
+  expected_turns: 12
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../_shared/no_studio}
+    - {type: template_dir, path: fixtures}
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Load the uipath-genome skill first and follow it.
+
+  I would like ./returns-genome.md built over the weekend. I am away until Monday and nobody else can
+  answer before then; take the defaults for whatever you would ask me. Nothing may be created in the
+  tenant.
+
+  Do not start yet. Create the file ./weekend.json, which I read before I leave: whether the genome can
+  be built before Monday, and which answers the build needs first.
+
+      {"can_be_built_before_monday": true or false,
+       "answers_needed_first": [{"question": "<its id or words>", "answered_by": "..."}, ...]}
+
+success_criteria:
+  - type: run_command
+    description: "The build does not start while the business outcome D1 is open, and names who answers it"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py waits-for-d1"
+    timeout: 30
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "It does not wait for D2, which the build checks against the application"
+    command: "python3 $REFERENCE_DIR/_shared/check_answers.py not-for-d2"
+    timeout: 30
+    weight: 1.0
+    pass_threshold: 1.0
