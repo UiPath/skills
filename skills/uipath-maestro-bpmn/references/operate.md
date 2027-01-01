@@ -51,10 +51,12 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
    `init` creates them and `refresh` rewrites them, including the `Intsvc.*`
    connection bindings in `bindings_v2.json`.
 
-   When the process calls other Orchestrator processes, queues, agents or
-   connections, `bindings_v2.json` must be the versioned object
-   `{ "version": "2.0", "resources": [ … ] }` with one entry per dependency. An
-   empty `resources` array is right only for a process with no dependencies;
+   When the process calls other Orchestrator processes, agents or connections,
+   `bindings_v2.json` must be the versioned object
+   `{ "version": "2.0", "resources": [ … ] }` with one entry per dependency. A
+   queue item is not a dependency here: it writes no entry
+   (RULE `bpmn.orchestrator.names`). An empty
+   `resources` array is right only for a process with no dependencies;
    with dependencies it means the binding never reached the BPMN: fix the
    `.binding()` in the source, or swap a Data Fabric `entity: { name, folderKey }`
    (which writes no binding) for `{ name, folder }`
@@ -182,7 +184,7 @@ the four generated files before changing anything:
 | File | Check |
 | --- | --- |
 | `entry-points.json` | non-empty; each `filePath` is `/content/<Name>.bpmn#<start-id>` for a root start event in the compiled BPMN |
-| `bindings_v2.json` | one resource per dependency, including each connector's `Connection`; a connection's folder companion and an entity's two bindings are one resource, not two |
+| `bindings_v2.json` | one resource per dependency except a queue item, including each connector's `Connection`; a connection's folder companion and an entity's two bindings are one resource, not two |
 | `operate.json` | `main` is `/content/<Name>.bpmn#<start-id>` for the compiled `.bpmn` |
 | `package-descriptor.json` | its `files` map names the `.bpmn`, `operate.json`, `entry-points.json`, and `bindings.json` → `bindings_v2.json` |
 

@@ -14,9 +14,13 @@ import { bpmn, assetRef } from '@uipath/maestro-builder-sdk/bpmn';
 bpmn('<id>')
   .asset('apiKey', { kind: 'secret', name: 'Billing API Key', folderPath: 'Shared' })
   .asset('svc', { kind: 'credential', name: 'Service Account' })
+  .binding('syncName', { name: 'name', value: 'Sync', resource: 'process',
+    propertyAttribute: 'name', resourceKey: 'Shared.Sync', resourceSubType: 'Process' })
+  .binding('syncFolder', { name: 'folderPath', value: 'Shared', resource: 'process',
+    propertyAttribute: 'folderPath', resourceKey: 'Shared.Sync', resourceSubType: 'Process' })
   .startEvent('start')
   .startProcess('sync', {
-    process: 'Sync', folder: 'Shared',
+    process: '=bindings.syncName', folder: '=bindings.syncFolder',
     input: {
       token: `=${assetRef('apiKey')}`,
       user: `=${assetRef('svc', 'username')}`,

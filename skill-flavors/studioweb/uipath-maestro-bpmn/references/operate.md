@@ -5,18 +5,21 @@
 <!--skill-flavor:preflight-target:end-->
 
 <!--skill-flavor:preflight-host:start-->
-4. Make sure each connection is in the solution. Do not run
+4. Make sure each connection and called process is in the solution. Do not run
    `uip solution resources refresh` in Studio Web: the solution has no local
-   `.uipx`, so it fails. Read each `connection` row in `bindings_v2.json`. For
-   each one that the list does not show, add it:
+   `.uipx`, so it fails. Read each `connection` row, and each `process` row
+   with a `folderPath` value, in `bindings_v2.json`. For each one that the list
+   does not show, add it:
 
    ```bash
    uip solution resources list --source local --output json
    uip solution resources add --source remote --kind connection --cloud-key <ConnectionId> --output json
+   uip solution resources add --source remote --kind process --name '<PROCESS_NAME>' --folder-path '<FOLDER_PATH>' --output json
    ```
 
    A connection that is not in the solution fails at run time with a binding
-   error.
+   error. When a called process is not in the solution, the designer disables
+   Debug and Deploy.
 5. You are already signed in to the tenant of the user. Never run `uip login`
    or `uip login status`.
 <!--skill-flavor:preflight-host:end-->

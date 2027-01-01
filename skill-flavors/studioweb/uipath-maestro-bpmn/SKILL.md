@@ -34,7 +34,7 @@ The target is the `.bpmn` the user names, else the one at `CurrentFile.AbsoluteP
 **An existing `.bpmn` outside a `/solution` project** (mounted, for example under `/sandbox`, or loose in `/tmp`) has no `project.uiproj`. Outside `/solution` and `/tmp`, file tools, `cp` and `validate` reach it; `decompile`, `compile`, `merge` and `node` answer `ENOENT`, `the builder SDK works only on files under /solution and /tmp` or `path is outside /solution and /tmp`. Ignore the hint to pass a copy under `/solution`: copying it into a project fails (`binary writes are not supported`). Edit a copy:
 
 1. Run `cd /tmp && mkdir -p /tmp/bpmn-work/<Name>` and copy the target there as `<Name>.bpmn`. That folder replaces `/solution/<Project>` in the [Workflow](#workflow) and [Validation loop](#validation-loop); `<Draft>` is `/tmp/bpmn-draft/<Name>`.
-2. Run the loop there without `refresh`, whatever the rules say: with no `project.uiproj` it fails. Keep a seeded `.metadata({ entryPointId: false })`: only `refresh` needs the id, and deleting it stamps a new one on the start event. Skip the loop's **A process with connectors** bullet: it reads `bindings_v2.json`, which only `refresh` writes.
+2. Run the loop there without `refresh`, whatever the rules say: with no `project.uiproj` it fails. Keep a seeded `.metadata({ entryPointId: false })`: only `refresh` needs the id, and deleting it stamps a new one on the start event. Skip the loop's **A process with connectors** and **A process that calls deployed processes** bullets: they read `bindings_v2.json`, which only `refresh` writes.
 3. `cp` the result back over the target (`node` cannot reach it), then `validate` the target and `grep` it for what the edit added (for example `bpmn:subProcess`), since `validate` also passes on an unchanged file. To undo, `cp` the work folder's `.flow-sdk/original/<Name>.bpmn` back over the target.
 
 Never hand-edit the target's XML with `node`, `sed` or a regex instead: a command that answers an error did not run, so the edit is missing and the report must not claim it.
@@ -61,7 +61,7 @@ Some reference commands do not work in Studio Web:
 | `uip maestro registry search`, `describe`, `prepare` | Work: the connector library. Run `prepare` from the project folder. |
 | `uip maestro registry pull` | No effect: the session's library is always loaded. |
 | `uip solution resources add`, `list` | Work. |
-| `uip solution resources refresh` | Fails: no local `.uipx`. Add connections with `resources add` (the [Validation loop](#validation-loop)). |
+| `uip solution resources refresh` | Fails: no local `.uipx`. Add connections and processes with `resources add` (the [Validation loop](#validation-loop)). |
 | `uip solution publish`, `uip solution deploy run` | Work. Studio Web packages and signs in for `publish`. |
 | `uip maestro bpmn debug '<Project>' --inputs '{}'` | Works: a real run of the process open in the designer ([`references/operate.md`](references/operate.md)). |
 | `uip maestro bpmn debug-instances variables`, `variables-all`, `incidents` | Work, with the `Trace ID` that `debug` prints. |
@@ -192,13 +192,19 @@ uip maestro bpmn format <Name>.bpmn
   Never run `uip solution resources refresh`: it fails here.
   `check` does not read `.flow-sdk/bindings.json`; `compile` reports a binding
   name the file does not declare.
+- **A process that calls deployed processes** needs each one in the solution
+  too, or the designer shows `The selected process is not part of the solution.`
+  and disables Debug and Deploy. After step 4, for each `process` row in
+  `bindings_v2.json` with a `folderPath` value whose name that list does not
+  show as a `process`, run
+  `uip solution resources add --source remote --kind process --name '<PROCESS_NAME>' --folder-path '<FOLDER_PATH>'`.
 <!--skill-flavor:validation-loop:end-->
 
 <!--skill-flavor:operating:start-->
 Debug, publish, deploy, run a deployed process, inspect a job, and drive an
 instance's lifecycle; you are already signed in to the user's tenant.
 Before every publish or debug, run `uip maestro bpmn refresh .` and make sure
-each connection is in the solution ([Validation loop](#validation-loop)).
+each connection and called process is in the solution ([Validation loop](#validation-loop)).
 Run the process with `uip maestro bpmn debug '<Project>' --inputs '{}'`; its
 `Trace ID` is the debug instance id: report a value read with
 `uip maestro bpmn debug-instances variables <Trace ID> --output json`, never
