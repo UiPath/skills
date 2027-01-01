@@ -22,7 +22,7 @@ Turn a request into a working BPMN process, in the four steps [below](#step-1-wr
 ## Critical Rules
 
 1. Start writing at once. Read, look up and ask nothing first. When the user wants to see the process before it is built, as an outline, a draft or a sketch, the model from step 2 is the answer, never a description or a question.
-2. Up to step 4, a `message` block is your whole reply, copied exactly. Write nothing before or after it: no progress notes, no description of the process, no assumptions, no offer.
+2. Up to step 4, a `message` block is your whole reply, copied exactly. Write nothing before or after it, unless the script's `next` line says so: no progress notes, no description of the process, no assumptions, no offer.
 <!--skill-flavor:messages-filled:start-->
    The scripts fill in the `{braces}`, leave out a `[bracketed]` part with nothing in it, and return the text as `say` and `ask`.
 <!--skill-flavor:messages-filled:end-->
@@ -94,7 +94,7 @@ cannot be built:
 ## Step 3: Connect the steps
 
 <!--skill-flavor:step-connect:start-->
-Do what the script's `next` line says. When it found resources for your steps, name them in the same pseudocode, as [Connecting the steps](#connecting-the-steps) shows, and run the same command again. Name a resource only when its name and folder show it does that step's work. If several fit, take the one the request names, then the one marked `default`. Take one marked `personal` only when the user names it or says to use their own accounts. If none fits, leave the step open, and still write under it what goes in.
+Do what the script's `next` line says. When it found resources for your steps, name them in the same pseudocode, as [Connecting the steps](#connecting-the-steps) shows, and run the same command again. Name a resource only when its name and folder show it does that step's work. If several fit, take the one the request names, then the one marked `default`. Take one marked `personal` only when the user names it or says to use their own accounts. If none fits, leave the step open, with what goes in under it.
 
 **Message:** the one that fits, or a failure from step 2.
 
@@ -154,7 +154,8 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
         on error amount is negative:                        # in the loop it stops, like an "on" in a stage
           stop everything
         on error:                                           # a step failed for one line: the other lines go on
-          problem = "Line {line.loopCounter}: {error.message}"  # loopCounter starts at 1
+          tell finance about the line [Intsvc.ActivityExecution]
+            message = "Line {line.loopCounter}: {error.message}"  # a text, with values in it; loopCounter starts at 1
   risk = supplier.risk                                      # sets a value, with no element; also: checks = checks + 1
   if invoice.amount > 5000 and risk is not low:             # also: is, is missing, or, else if, else
     group Approval:                                         # a stage: an "on" line in it covers all of it
@@ -177,7 +178,8 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
     if supplier.status is new:
       add supplier to SAP [Intsvc.ActivityExecution]
     if invoice.currency is not EUR:
-      convert amount [BPMN.ScriptTask]
+      amount = convert amount [BPMN.ScriptTask]
+        js: return invoice.amount * invoice.rate            # what a script does, always
   wait 2 days                                               # also: wait until <a date>, wait for <message>
   wait for first of:                                        # the first to happen wins
     on payment confirmed [Intsvc.WaitForEvent]:

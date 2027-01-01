@@ -470,7 +470,7 @@ function unread(ir, every, held) {
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
     if (s.t !== 'loop') return;
     const next = list[i + 1], inside = (steps, asked) => steps.forEach((k) => {
-      if (k.t === 'end' && asked && !k.label.toLowerCase().split(/\W+/).includes(String(s.item).toLowerCase()) && k.pin === 'bpmn:EndEvent' && !k.error) (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only this round, and the other items still have their turn${next ? `, and then comes "${short(next.label ?? next.src ?? 'the next step')}"` : ''}. When everything ends here, write "stop everything"; when only this item is done, leave it`);
+      if (k.t === 'end' && asked && !k.label.toLowerCase().split(/\W+/).includes(String(s.item).toLowerCase()) && k.pin === 'bpmn:EndEvent' && !k.error) (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only this round, and the other items still have their turn${next ? `, and then comes "${short(next.label ?? next.src ?? 'the next step')}"` : ''}. When everything ends here, finish with "stop everything", after what the line does; when only this item is done, leave it`);
       for (const a of k.arms ?? []) inside(a.steps, asked || (!!a.kw && (s.sequential || readsOf({ arms: k.arms }).some((n) => answered.has(n.split('.')[0])))));
       if (k.t === 'repeat') inside(k.steps, asked);
     });
@@ -484,7 +484,7 @@ function unread(ir, every, held) {
     const next = list[i + 1] ?? after, inner = s.t === 'loop' || s.t === 'repeat' ? undefined : next;
     for (const l of [s.steps, ...(s.branches ?? []), ...(s.arms ?? []).map((a) => a.steps), ...(s.handlers ?? []).map((h) => h.steps)]) if (l) leaves(l, inner);
     if (s.t !== 'block' || !next || next.t === 'end') return;
-    for (const k of flat(s.steps)) if (k.t === 'end' && k !== s.steps.at(-1) && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
+    for (const k of flat(s.steps)) if (k.t === 'end' && k !== s.steps.at(-1) && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, finish with "stop everything", after what the line does; when it goes on, leave it`);
   });
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) leaves(list);
   // a way out of a person's answer that only ends, while another one does something

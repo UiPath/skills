@@ -2708,3 +2708,11 @@ test("a value's name may have letters an id cannot hold, and one thing in bracke
   assert.deepEqual(paths[0].steps[1].values.map((x) => [x.name, x.value.name]), [["ärende", "aerende"], ["läge", "oeppet"]]);
   assert.deepEqual([paths[0].steps[2].t, paths[0].steps[2].out], ["set", "svarar"]);
 });
+
+test("only the end's own return moves to the plain end, and a list is a list without a line that starts it", () => {
+  const { errors, paths } = parse('when started [bpmn:StartEvent]\n  take count (number)\n  end: post result [Intsvc.ActivityExecution]\n    on error:\n      end: could not post\n        return count');
+  const [post, end] = paths[0].steps;
+  assert.deepEqual(errors, []);
+  assert.deepEqual([post.handlers[0].steps[0].returns, end.returns ?? []], [["count"], []]);
+  assert.deepEqual(parse("when started [bpmn:StartEvent]\n  take bid (number)\n  bids = bids + [bid]").typed.find((x) => x[0] === "bids"), ["bids", "array"]);
+});

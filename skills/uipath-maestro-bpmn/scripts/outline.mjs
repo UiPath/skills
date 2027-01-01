@@ -321,13 +321,13 @@ function tidy(lines, typed, bad) {
     blocks(lines, k);
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
     // "offers = offers + [offer]" adds one to a list, and names no element
-    if ((m = /^([A-Za-z_]\w*)\s*=\s*\1\s*\+\s*\[\s*([A-Za-z_][\w.]*)\s*\]$/.exec(l.s))) { l.s = `${m[1]} = ${m[1]} + ${m[2]}`; continue; }
+    if ((m = /^([A-Za-z_]\w*)\s*=\s*\1\s*\+\s*\[\s*([a-z_][\w.]*)\s*\]$/.exec(l.s))) { l.s = `${m[1]} = ${m[1]} + ${m[2]}`; note(m[1], 'array'); continue; }
     // "startRow, endRow = work out rows [...]" keeps several results
     if (tag && (m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=(?!=)\s*(.+)$/.exec(tag[1]))) { l.s = `${m[2]} [${tag[2]}]`; lines.splice(k + 1, 0, ...m[1].split(',').map((x) => ({ ...l, ind: kid?.ind ?? l.ind + 2, s: `${x.trim()} <- ${x.trim()}` }))); continue; }
     // an end that posts or emails is that step, which can be connected and given values, and then a plain end
     if (tag && /^Intsvc\.ActivityExecution\b/.test(tag[2]) && (m = /^end:\s*(.+)$/i.exec(tag[1]))) {
       let to = k + 1; while (lines[to]?.ind > l.ind) to++;
-      const under = lines.slice(k + 1, to), back = under.filter((x) => /^return\s/i.test(x.s));
+      const under = lines.slice(k + 1, to), back = under.filter((x) => x.ind === under[0].ind && !x.code && /^return\s/i.test(x.s));
       l.s = `${m[1]} [${tag[2]}]`; lines.splice(k + 1, under.length, ...under.filter((x) => !back.includes(x)), { ...l, s: `end: ${m[1]}` }, ...back);
       k--; continue;
     }
