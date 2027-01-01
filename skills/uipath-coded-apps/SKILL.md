@@ -283,6 +283,7 @@ When you finish a task, report only what's applicable to the work actually done:
    - **Built but not packed:** ready to `uip codedapp pack` when the user wants to deploy
    - **Published but not deployed:** run `uip codedapp deploy` to go live
    - **Deployed (Web):** open/share the deployment URL; verify sign-in flow (apps with sign-in)
+   - **Another UiPath project beside a standalone app:** say they deploy separately, and offer to [move both into one solution](references/move-app-into-solution.md)
    - **Deployed (Action):** the app will render in Action Center human tasks triggered by Maestro/Agent workflows matching the routing name
 <!--skill-flavor:completion-next-steps:end-->
 5. **Open issues** — any auth failures, scope mismatches, missing folder key, skipped steps, or errors left unresolved
