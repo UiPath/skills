@@ -212,8 +212,9 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
-// the company's own website, shop, portal or app starts a process itself: there is no connector that reports it
-const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u, ownSite = (w) => { const x = w.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()); return OWN.test(x) && !/\p{Lu}/u.test(x); };
+// what an app reports; and the company's own website, shop or portal, which no connector does: that starts the process itself
+export const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|buzón|bo[iî]te|caixa de (?:entrada|correio)|casella|postfach|posteingang|postvak|skrzynk\p{L}*|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
+export const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u;
 const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(one at a time|one by one|one after (?:the other|another)|in (?:order|sequence)|sequentially)|(?:all )?(?:at the same time|at once|together|side by side|in parallel)))?$/i;
 const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string', file: 'file', document: 'file', files: 'array', json: 'object', record: 'object',
   whole: 'integer', int: 'integer', decimal: 'number', amount: 'number', money: 'number', currency: 'number', 'true/false': 'boolean', 'yes or no': 'boolean', 'yes/no': 'boolean', bool: 'boolean', checkbox: 'boolean' };
@@ -323,7 +324,7 @@ function tidy(lines, typed, bad) {
     blocks(lines, k);
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
     // "offers = offers + [offer]", or the same as code, adds one to a list, and names no element
-    if ((m = /^([A-Za-z_]\w*)\s*=\s*(?:\1\s*\+\s*\[\s*([a-z_][\w.]*)\s*\]|\1\.concat\(\[?\s*([a-z_][\w.]*)\s*\]?\)|\[\s*\.\.\.\1\s*,\s*([a-z_][\w.]*)\s*\])$/.exec(l.s))) { l.s = `${m[1]} = ${m[1]} + ${m[2] ?? m[3] ?? m[4]}`; note(m[1], 'array'); continue; }
+    if ((m = /^([A-Za-z_]\w*)\s*=\s*(?:\1\s*\+\s*\[\s*([a-z_][\w.]*)\s*\]|\1\.concat\(\[\s*([a-z_][\w.]*)\s*\]\)|\[\s*\.\.\.\1\s*,\s*([a-z_][\w.]*)\s*\])$/.exec(l.s))) { l.s = `${m[1]} = ${m[1]} + ${m[2] ?? m[3] ?? m[4]}`; note(m[1], 'array'); continue; }
     // "startRow, endRow = work out rows [...]" keeps several results
     if (tag && (m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=(?!=)\s*(.+)$/.exec(tag[1]))) { l.s = `${m[2]} [${tag[2]}]`; lines.splice(k + 1, 0, ...m[1].split(',').map((x) => ({ ...l, ind: kid?.ind ?? l.ind + 2, s: `${x.trim()} <- ${x.trim()}` }))); continue; }
     // an end that posts or emails is that step, which can be connected and given values, and then a plain end
@@ -574,7 +575,7 @@ export function parse(text) {
         if (!pin) bad(l, 'end the "when" line with its start element in square brackets, before the colon');
         const takes = written(l, m[1], pin, taken(l)), next = lines[i], on = next?.ind === 0 && /^when\b/i.test(next.s);
         // with no steps of its own, it starts the steps of the "when" after it
-        return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), label: short(m[1]), pin: pin === 'Intsvc.EventTrigger' && ownSite(m[1].trim()) ? 'bpmn:StartEvent' : pin, at: 'start', takes, on, steps: on ? [] : kids() };
+        return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), label: short(m[1]), pin: pin === 'Intsvc.EventTrigger' && OWN.test(m[1]) && !APP.test(m[1]) ? 'bpmn:StartEvent' : pin, at: 'start', takes, on, steps: on ? [] : kids() };
       }
       const h = /^(on|after|every)\b/i.test(head) && handler(l, head, pin);
       if (h) {
@@ -690,7 +691,7 @@ export function parse(text) {
       } else if ((m = /^([A-Za-z_]\w*(?: \w+)*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: join(m[1]), from: join(m[2].trim()), n: k.n, src: k.s }); }
       else if (!k.s.endsWith(':') && (m = /^"?([\p{L}_$][^="]*?)"?\s*=\s*(.+)$/u.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
         i++;
-        const value = valueOf(named(/^\p{L}[\p{L}\p{N}_]*(?:\.[\p{L}_][\p{L}\p{N}_]*)*$/u.test(m[2]) ? latin(m[2]) : m[2]));
+        const value = valueOf(named(/^\p{L}+$/u.test(m[2]) ? latin(m[2]) : m[2]));
         // a text to read needs no quotes; other words may stand for something the process holds, so they are told instead of written
         if (!value && /^(message|subject|body|text|title|note|comment|content|description|summary|reason)$/i.test(m[1].trim()) && /^[^"=[\]]+ [^"=[\]]+$/.test(m[2])) values.push({ name: m[1].trim(), value: valueOf(named(JSON.stringify(m[2]))), n: k.n, src: k.s });
         else if (!value && /^[\p{L}][^"=[\]{}()]* [^"=[\]{}()]+$/u.test(m[2])) vague.push(`${m[1].trim()} = ${m[2]} (write the name of the value that is, or a fixed text in quotes)`);
