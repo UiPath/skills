@@ -4,14 +4,19 @@ description: >
   cross-platform XAML text-file automation must scaffold, batch-author from the
   pattern card (ReadTextFile / AppendLine / LogMessage are all card-covered, so
   no per-activity discovery is needed), and pass the validate+build gate within
-  a hard 10-turn cap. Comparable pre-map task (skill-rpa-xaml-test-case)
+  a hard 16-turn cap. Comparable pre-map task (skill-rpa-xaml-test-case)
   budgets 36-40 turns; this task fails if the skill regresses to per-activity
-  discovery or validate-after-every-activity loops.
+  discovery (also gated by the get-default-xaml criterion) or
+  validate-after-every-activity loops.
 tags: [uipath-rpa, smoke, mode:build, lifecycle:generate]
 
 run_limits:
   expected_turns: 6
-  max_turns: 10
+  # codex and antigravity count every model call as a turn and do not reliably
+  # fold a whole journey row into one message. Passing codex runs used 8-11 calls
+  # (SKILL.md, guide + journey, init, write, gate; a repair cycle adds 2), so
+  # 10 was a coin flip. 16 leaves one repair cycle plus slack.
+  max_turns: 16
   turn_timeout: 900
 
 sandbox:
