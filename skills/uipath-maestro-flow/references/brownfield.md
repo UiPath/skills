@@ -149,6 +149,14 @@ flow-merge: wrote <source-uuid>/agent.json (carries messages[0].content)
 To add an instruction to a prompt, write it as a new line. Keep every existing
 line exactly as it is: add no words to it, and do not re-wrap it.
 
+When you fill an agent's `inputSchema.properties` in `agent.json` by hand, give
+each input the type of the value its binding passes, not the `type` of its
+`agentInputVariables` entry on the node, which can say `string` for an object.
+An input bound to `$vars.<step>.output` takes that step's `outputs.output.type`
+(often `object`); a JSON HTTP response body is `object`; a field keeps its own
+type. `flow validate` checks that each input is declared, not its type, so check
+each binding yourself.
+
 <!--skill-flavor:install-agent-files:start-->
 Merge writes the `.flow` and every agent file it carried into the project;
 there is nothing to copy. Fields the round trip does not reproduce (such as
