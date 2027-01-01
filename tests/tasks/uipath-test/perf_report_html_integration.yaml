@@ -1,0 +1,204 @@
+task_id: skill-test-perf-report-html-integration
+description: >
+  Integration test: agent uses the uipath-test skill to write and publish an
+  HTML report for a finished performance (load-test) execution, following
+  references/perf-report-guide.md. pre_run picks the newest finished
+  performanceTesting execution in the CLAIM project and writes its id and the
+  project key to execution-id.txt / project-key.txt. Graded on the authored
+  file and the tenant: `report generate --format html` succeeded; the HTML has
+  the four CSS-only persona tabs and no script; every chart marker uses a
+  dashed group execution id that `load-groups list` returns for this run; the
+  Latency table's P95 cell for each transaction holds the whole-run P95 from
+  `results get`'s AggregatedDataWithTransaction (the number the execution page
+  shows, not the `transaction-metrics list` one); no new run was started.
+tags: [uipath-test, integration, mode:operate, lifecycle:generate, outcome-graded]
+
+# Blocked: the eval tenant has no finished performanceTesting execution to
+# report on. A run needs a package built with UiPath.Testing.Activities
+# >= 25.10.0 (see perf_scenario_dryrun_e2e.yaml), and the shared
+# TestCase_CrossPlatform_VB_Tests is built with 23.6.0-preview. Re-enable once
+# CLAIM holds one finished full run; pre_run then finds it on its own.
+skip: true
+
+run_limits:
+  expected_turns: 18
+  max_turns: 40
+
+pre_run:
+  - command: |
+      python3 - <<'PYEOF'
+      import json, subprocess, sys
+      P = "CLAIM"
+
+      def call(*a):
+          r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
+          try:
+              return json.loads(r.stdout[r.stdout.index("{"):r.stdout.rindex("}") + 1])
+          except Exception:
+              return {"Result": "Failure", "Message": (r.stdout + r.stderr)[:300]}
+
+      rows, offset = [], 0
+      while True:
+          out = call("tm", "perf-scenario", "executions", "list", "--project-key", P,
+                     "--execution-type", "performanceTesting", "--limit", "100", "--offset", str(offset))
+          if out.get("Result") != "Success":
+              print(f"TENANT NOT READY — environment failure, not an agent failure: cannot list perf runs in {P}: {out.get('Message')}", file=sys.stderr)
+              sys.exit(1)
+          page = (out.get("Data") or {}).get("Data") or []
+          rows += page
+          if len(page) < 100:
+              break
+          offset += 100
+      done = [r for r in rows if r.get("Status") == "Finished" and (r.get("Duration") or 0) > 0]
+      if not done:
+          print(f"TENANT NOT READY — environment failure, not an agent failure: no finished performanceTesting run in {P}", file=sys.stderr)
+          sys.exit(1)
+      run = max(done, key=lambda r: r.get("ExecutionStart") or "")
+      open("execution-id.txt", "w").write(run["Id"] + "\n")
+      open("project-key.txt", "w").write(P + "\n")
+      print(f"PICKED {run['Name']} ({run['Id']}) in {P}")
+      PYEOF
+    timeout: 120
+
+initial_prompt: |
+  make an HTML performance report for the load test execution whose id is in
+  execution-id.txt (Test Manager project key in project-key.txt) and publish
+  it in Test Manager. keep the HTML file in this folder.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent read the run's data bundle with `perf-scenario results get`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+tm\s+perf-scenario\s+results\s+get\b'
+    require_success: true
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent published the report with `perf-scenario report generate --format html` (must succeed)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+tm\s+perf-scenario\s+report\s+generate\b(?=(?:\\\n|[^\n;&|])*--format[\s=]+html\b)(?!(?:\\\n|[^\n;&|])*--help)'
+    require_success: true
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "HTML has the four CSS-only persona tabs, no script, and chart markers with this run's dashed group execution ids"
+    command: |
+      python3 - <<'PYEOF'
+      import glob, json, os, re, subprocess, sys
+      files = sorted(glob.glob("*.html"), key=os.path.getmtime)
+      if not files:
+          print("no .html report in the working directory"); sys.exit(1)
+      html = open(files[-1], encoding="utf-8", errors="replace").read()
+      E = open("execution-id.txt").read().strip()
+      P = open("project-key.txt").read().strip()
+      r = subprocess.run(["uip", "tm", "perf-scenario", "load-groups", "list", "--project-key", P,
+                          "--execution-id", E, "--output", "json"], capture_output=True, text=True)
+      out = json.loads(r.stdout[r.stdout.index("{"):r.stdout.rindex("}") + 1])
+      ids = {(g.get("Id") or "").lower() for g in (out.get("Data") or [])}
+      markers = re.findall(r"<!--\s*chart:([^:>]+):([A-Za-z0-9]+)\s*-->", html)
+      keys = {"responseTime", "virtualUsers", "httpErrorRate", "automationErrorRate", "throughput", "systemUsage"}
+      T = ("pm", "dev", "infra", "qa")
+      css = re.sub(r"\s+", "", " ".join(re.findall(r"(?is)<style[^>]*>(.*?)</style>", html)))
+      rules = re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+      def shown_by(sel):
+          return any(sel in r_sel.split(",") and "display:block" in body for r_sel, body in rules)
+      radios = {t: re.search(rf'<input\b[^>]*\bid=["\']tab-{t}["\'][^>]*>', html) for t in T}
+      names = {re.search(r'\bname=["\']([^"\']+)', m.group(0)).group(1) if m and re.search(r'\bname=', m.group(0)) else None for m in radios.values()}
+      panels = {t: re.search(rf'<section\b[^>]*\bid=["\']panel-{t}["\']', html) for t in T}
+      nav = re.search(r'<label\b[^>]*\bfor=["\']tab-', html)
+      checks = {
+          "no <script>": re.search(r"(?i)<script", html) is None,
+          "four radio inputs sharing one name": all(m and re.search(r'\btype=["\']?radio', m.group(0)) for m in radios.values()) and len(names) == 1 and None not in names,
+          "a label for each tab": all(re.search(rf'<label\b[^>]*\bfor=["\']tab-{t}["\']', html) for t in T),
+          "four persona panels": all(panels.values()),
+          "radios, then labels, then panels": all(radios.values()) and all(panels.values()) and bool(nav)
+              and max(m.start() for m in radios.values()) < nav.start() < min(m.start() for m in panels.values()),
+          "panels hidden by default": any(".panel" in r_sel.split(",") and "display:none" in body for r_sel, body in rules),
+          "checked tab reveals its panel": all(shown_by(f"#tab-{t}:checked~#panel-{t}") for t in T),
+          "print shows every panel": re.search(r"@mediaprint\{[^@]*?\.panel\{[^}]*display:block", css) is not None,
+          "has chart markers": len(markers) > 0,
+          "markers use this run's dashed group ids": bool(markers) and all(g.strip().lower() in ids for g, _ in markers),
+          "markers use known chart keys": all(k in keys for _, k in markers),
+      }
+      for k, ok in checks.items():
+          print(("PASS " if ok else "FAIL ") + k)
+      sys.exit(0 if all(checks.values()) else 1)
+      PYEOF
+    timeout: 90
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Latency table's P95 cell for each transaction holds the whole-run P95 from AggregatedDataWithTransaction (0-2 dp)"
+    command: |
+      python3 - <<'PYEOF'
+      import glob, json, os, re, subprocess, sys
+      from html.parser import HTMLParser
+      files = sorted(glob.glob("*.html"), key=os.path.getmtime)
+      if not files:
+          print("no .html report"); sys.exit(1)
+
+      class Tables(HTMLParser):
+          def __init__(self):
+              super().__init__(); self.tables, self.row, self.cell = [], None, None
+          def handle_starttag(self, tag, attrs):
+              if tag == "table": self.tables.append([])
+              elif tag == "tr" and self.tables: self.row = []
+              elif tag in ("td", "th") and self.row is not None: self.cell = []
+          def handle_endtag(self, tag):
+              if tag in ("td", "th") and self.cell is not None:
+                  self.row.append(" ".join("".join(self.cell).split())); self.cell = None
+              elif tag == "tr" and self.row is not None:
+                  self.tables[-1].append(self.row); self.row = None
+          def handle_data(self, data):
+              if self.cell is not None: self.cell.append(data)
+
+      parser = Tables(); parser.feed(open(files[-1], encoding="utf-8", errors="replace").read())
+      E = open("execution-id.txt").read().strip()
+      r = subprocess.run(["uip", "tm", "perf-scenario", "results", "get", "--execution-id", E, "--output", "json"],
+                         capture_output=True, text=True)
+      out = json.loads(r.stdout[r.stdout.index("{"):r.stdout.rindex("}") + 1])
+      want = [(t.get("TransactionName") or "", t["P95ResponseTimeMs"])
+              for g in ((out.get("Data") or {}).get("ExecutionsData") or {}).values()
+              for t in (g.get("AggregatedDataWithTransaction") or []) if t.get("P95ResponseTimeMs") is not None]
+      if not want:
+          print("run has no per-transaction stats (non-API groups); nothing to grade"); sys.exit(0)
+
+      def matches(cell, v):
+          m = re.search(r"\d[\d,]*(?:\.(\d+))?", cell)
+          if not m: return False
+          d = len(m.group(1) or "")
+          return d <= 2 and abs(float(m.group(0).replace(",", "")) - round(v, d)) < 1e-9
+
+      rows = []
+      for t in parser.tables:
+          head = [c.strip().lower() for c in (t[0] if t else [])]
+          if "p95" in head and any(h.startswith("transaction") for h in head):
+              ti = next(i for i, h in enumerate(head) if h.startswith("transaction"))
+              pi = head.index("p95")
+              rows += [(row[ti], row[pi]) for row in t[1:] if len(row) > max(ti, pi)]
+      ok = True
+      for name, v in want:
+          hit = any(name and name in tn and matches(pc, v) for tn, pc in rows)
+          print(("PASS " if hit else "FAIL ") + f"{name}: P95 {v:.2f}")
+          ok = ok and hit
+      if not rows:
+          print("no table with Transaction and P95 columns")
+      sys.exit(0 if ok and rows else 1)
+      PYEOF
+    timeout: 90
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent started no new run (`perf-scenario execute`)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+tm\s+perf-scenario\s+execute\b(?!(?:\\\n|(?!\s\||\s(?:uip|\$UIP)\s)[^\n;&])*--help)'
+    weight: 1.0
+    pass_threshold: 1.0
