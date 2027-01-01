@@ -79,7 +79,7 @@ def main() -> None:
                 kind += "+key" if CONNECTOR_KEY.search(x["name"]) else "+app" if re.search(APPS, x["name"], re.I) else ""
             wait = "app" if "Wait for connector" in x["name"] else ""
             rows[KINDS.get(x["k"], "?") + event[:2] + wait + ("" if kind == "NONE" else "." + kind)] += 1
-        print("stderr: MADE " + request + " " + " ".join(f"{k}{'' if n == 1 else n}" for k, n in sorted(rows.items())))
+        print(f"stderr: MADE {request} n={size(graph)} all={len(graph.n)} arrows={len(graph.flows)} " + " ".join(f"{k}{'' if n == 1 else n}" for k, n in sorted(rows.items())))
     sys.exit(1)
 
 

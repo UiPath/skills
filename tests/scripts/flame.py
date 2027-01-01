@@ -71,6 +71,10 @@ def main() -> list[str]:
         r = json.loads(p.read_text(encoding="utf-8"))
         if r.get("variant_id") not in ARMS or r.get("task_id") not in IDS:
             continue
+        # the size of the finished process, as the check counted it, which only the log beside the result holds: numbers only
+        log = p.with_name("task.log")
+        if log.is_file() and not log.is_symlink() and (m := re.search(r"MADE \w+ n=(\d+) all=(\d+) arrows=(\d+)", log.read_text(encoding="utf-8", errors="replace"))):
+            out.append("SIZE " + json.dumps([r["variant_id"], r["task_id"], *map(int, m.groups())]))
         for turn in r.get("iterations") or []:
             said = [m for m in turn.get("messages") or [] if m.get("role") == "assistant" and m.get("started_at")]
             if not said:
@@ -110,9 +114,6 @@ def main() -> list[str]:
                 if tool(c) == "model.mjs":
                     said = str(c.get("result_summary") or "")
                     out.append("WHY " + json.dumps([r["variant_id"], r["task_id"], c.get("result_status") if c.get("result_status") in RESULTS else None, len(said), {k: n for k, v in WHY.items() if (n := len(re.findall(v, said)))}]))
-            # the size of the finished process, as the check counted it: numbers only
-            if m := re.search(r"NEEDS \w+ e=[01]* b=[01]* d=[01]* n=(\d+) all=(\d+) arrows=(\d+)", json.dumps(r)):
-                out.append("SIZE " + json.dumps([r["variant_id"], r["task_id"], *map(int, m.groups())]))
             number = lambda v: v if type(v) in (int, float) else None
             out.append("FLAME " + json.dumps({"arm": r["variant_id"], "task": r["task_id"], "status": r.get("final_status") if r.get("final_status") in STATUS else "OTHER", "score": number(r.get("weighted_score")), "zero": round(zero), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
     return out
