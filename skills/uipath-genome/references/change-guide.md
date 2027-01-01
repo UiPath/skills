@@ -52,7 +52,7 @@ A technical choice is no question. An answer that opens another question is foll
 
 Copy the projects of the running version into the working folder as the state before, and change them where they stand, or where the request wants them, through the skill that owns each: the workflows the change touches and nothing else. Every other behaviour, name, setting and file stays as it is, also one you would have built differently; what you notice about it goes into the final message. Change a workflow with edits, all of one file in one message, never by writing it anew.
 
-Run the changed step on each case of Steps 1 and 2 that the files at hand give, then the automation's existing tests, as far as Step 2 allows; the rest is read in the code.
+Run the changed step on each case of Steps 1 and 2 that the files at hand give, then the automation's existing tests, as far as Step 2 allows; the rest is read in the code, and a path whose own steps are as they were is not run.
 
 ### 4. Check
 

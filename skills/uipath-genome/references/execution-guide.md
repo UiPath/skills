@@ -119,11 +119,15 @@ Only what an answer allows is created, by this session, in the tenant and folder
 
 ### 2.4 Runs
 
-- **As far as the answers allow, and no further:** outside them nothing is submitted, saved, sent or confirmed. A migrated automation's settings hold real addresses and its mail leaves this machine's mailbox, so it is run only on the application, the stand-in, the copies and the test recipients an answer names.
-- A run sends mail or messages only to an address the user gave for tests; without one, sending is read in the code. Runs work on copies of the user's files.
-- **One run per path** the data in hand or the application gives: the normal course, a second run after it, each branch and failure that can be brought about from outside the project; each run settles every rule it passes. A case that needs a changed project or an invented screen is read in the code, and so is a failure that could lock an account or reach somebody. A stand-in confirms the code against the stand-in only.
-- Once the normal course works, prepare the other cases together and run one after another, as many to a command as end within four minutes, with a line per case: how it ended and what it left behind. A wait longer than a minute runs with a short value given as an argument or setting of that run. What only a run on this machine needs is never a change to the project.
-- Each workflow that only computes, parses or checks is run on a case whose result the genome or the source gives, since a value compared as text or a date read in another order validates and builds.
+- **As far as the answers allow, and no further:** outside them nothing is submitted, saved, sent or confirmed. Runs use the application or the stand-in, copies of the user's files and the test recipients an answer names, since settings and data hold real addresses.
+- **One run per path the data in hand or the application gives, on as few items as show it:** the normal course, a second run after it, each branch and failure that can be caused from outside the project. The normal course takes:
+  - **where one run takes every item that waits** (a robot): two items until it works, its input cut to them, since a step can pass once and fail the second time; all the data once, after the last correction;
+  - **where each item starts its own run** (a flow, a process, a case, an API workflow): one item per path, after the last correction too;
+  - **where the answers vary** (an agent): its evaluation set, in one go.
+- **A path within one part of a project is run on that part alone,** with test inputs, where the owning skill can start it. One that only computes, parses or checks gets a case whose result the genome or the source gives: a value compared as text still builds.
+- **Each run settles every rule it passes,** and none is run again for a criterion's wording.
+- **Read in the code, not run:** a case that needs a project changed beyond its settings, a faked value or an invented screen, since a run of anything but what ships never counts as *run* (§ 3.1), and a failure that could lock an account or reach somebody.
+- **The other cases are prepared together once the normal course works,** and run one after another, as many to a command as end within four minutes, their waits and retry intervals cut by an argument or setting, with a line per case: how it ended and what it left behind. What only a run on this machine needs is never a change to the project.
 - A REFramework consumer has one invented item driven through each exit ([reframework-build-guide.md § REFramework at build](reframework-build-guide.md)); a refactor runs its characterization tests, written before each step's logic ([refactor-guide.md § Characterization](refactor-guide.md)); a coded app is run, each screen captured in each theme and looked at ([platform-resources-guide.md § A coded app's local run](platform-resources-guide.md)). One that could not be run is in the README as not tried.
 - What a run changed in a system or a store is noted with how to undo it, and nothing is undone unasked.
 
@@ -191,7 +195,12 @@ What an existing project held unused before the build, and what a template ships
 
 ### 3.6 Correct and close
 
-Corrections are this session's; it opens the files a change needs and no other. A fix that makes a met criterion worse is undone before another is tried. Every run and test that exercises a touched file is made again, since a shared fix can break what had passed.
+Corrections are this session's; it opens the files a change needs and no other. A fix that makes a met criterion worse is undone before another is tried.
+
+Once all corrections are in, two things are run, once each:
+
+- **What a correction can have changed:** each path whose own steps, messages or values it changed, on its workflow alone where that shows it. Every other path keeps its result, also where the entry point or framework changed.
+- **The robot's normal course on all the data in hand,** also after two items showed the correction.
 
 Then close: every linked activity and card compared with its Object Repository element and screen ([ui-target-migration-guide.md § UI targets](ui-target-migration-guide.md), linking rule 2); each library that changed packed under a new version, which its `project.json` names too since the next pack takes it from there, its packed surface looked at, and installed in the projects that use it; every project that changed, or installs a library that did, analyzed, built and packed; last the solution packed again. The same after every later correction, one the user asks for after the final message included, with the genome and every file of the hand-off that states what changed.
 

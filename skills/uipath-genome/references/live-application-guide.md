@@ -22,7 +22,7 @@ Where the Healing pass answer allows it, once the targets are checked (a migrati
    - a target found only through a semantic step or another fallback, which a target carries only where the user or the owning skill's recovery added one: the run log warns `<target> was found using fallback method '<method>'.`, every lookup first waits out the strict step's timeout, on every item of a loop, and nothing confirms the fallback reached the intended control — a target is healed when its strict selector resolves it;
    - a read or a collection that came back empty while the screen showed something to find;
    - a pick whose verify passed on another entry than the step asked for.
-6. **A fix re-runs every workflow and test that uses what it changed**, as [execution-guide.md § 3.6](execution-guide.md) states for every correction.
+6. **A fix runs again what it can have changed**, as [execution-guide.md § 3.6](execution-guide.md) states for every correction.
 7. **Every data change the runs made** goes into the hand-off's README, under Data the runs changed ([handoff-guide.md](handoff-guide.md)).
 
 The runs are the local runs the acceptance verdicts cite ([execution-guide.md § 3.1](execution-guide.md)), and each `run` row closes with what its run showed.
