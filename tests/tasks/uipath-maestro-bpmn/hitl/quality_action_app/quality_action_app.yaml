@@ -1,0 +1,50 @@
+task_id: skill-bpmn-hitl-action-app
+description: >
+  Quality test: the request names a deployed Action App and its folder, so the
+  agent binds the human task to that app instead of writing an inline form, and
+  keeps the identity of whoever completed the task.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:hitl", "node:decision", "feature:approval-gate"]
+
+run_limits:
+  expected_turns: 24
+  max_turns: 105
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Create a UiPath Maestro BPMN project named "InvoiceReview". It starts manually
+  with an invoice id and an amount. A reviewer then approves or rejects the
+  invoice in our deployed Action App "InvoiceApproval", which lives in the
+  Finance folder. Approved invoices go to a script step that marks the invoice
+  approved; rejected ones go to a script step that marks it rejected. Also keep
+  the email of whoever completed the review in a process variable.
+
+  Build it and make sure `uip maestro bpmn validate` passes. Do not upload,
+  publish, deploy, debug, or run the process. Do not pause for approval,
+  confirmation, or feedback.
+
+success_criteria:
+  - type: run_command
+    description: "BPMN source was created"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py InvoiceReview"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The human task is bound to the named Action App and folder, and keeps the completer's email"
+    command: "python3 $REFERENCE_DIR/_shared/check_action_app_task.py InvoiceReview --app InvoiceApproval --folder Finance"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The project validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
