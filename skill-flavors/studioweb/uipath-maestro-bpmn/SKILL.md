@@ -63,7 +63,7 @@ Some reference commands do not work in Studio Web:
 | `uip solution resources add`, `list` | Work. |
 | `uip solution resources refresh` | Fails: no local `.uipx`. Add connections with `resources add` ([round trip](references/by-hand-guide.md#check-and-compile)). |
 | `uip solution publish`, `uip solution deploy run` | Work. Studio Web packages and signs in for `publish`. |
-| `uip maestro bpmn debug "<Project>" --inputs '{}'` | Works: a real run of the process open in the designer ([`references/operate.md`](references/operate.md)). |
+| `uip maestro bpmn debug '<Project>' --inputs '{}'` | Works: a real run of the process open in the designer ([`references/operate.md`](references/operate.md)). |
 | `uip maestro bpmn debug-instances variables`, `variables-all`, `incidents` | Work, with the `Trace ID` that `debug` prints. |
 | `uip maestro bpmn pack`, `uip solution pack`, `upload` | Not available. Studio Web owns the solution. |
 | `uip maestro bpmn eval` | Not available ([Evaluate](references/evaluate.md)). |

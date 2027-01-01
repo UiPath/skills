@@ -16,7 +16,7 @@ Entries may use `--expires` with `<INTEGER><m|h|d|w>` (for example, `15m`, `2h`,
 
 ```bash
 uip admin ip-restriction ip-ranges create \
-  --name "<DISPLAY_NAME>" \
+  --name '<DISPLAY_NAME>' \
   --cidr "<CIDR>" \
   --output json
 ```
@@ -25,7 +25,7 @@ uip admin ip-restriction ip-ranges create \
 
 ```bash
 uip admin ip-restriction ip-ranges create \
-  --name "<DISPLAY_NAME>" \
+  --name '<DISPLAY_NAME>' \
   --cidr "<CIDR_1>" \
   --cidr "<CIDR_2>" \
   --output json
@@ -35,7 +35,7 @@ uip admin ip-restriction ip-ranges create \
 
 ```bash
 uip admin ip-restriction ip-ranges create \
-  --name "<DISPLAY_NAME>" \
+  --name '<DISPLAY_NAME>' \
   --cidr "<CIDR>" \
   --expires 30d \
   --output json
@@ -45,7 +45,7 @@ uip admin ip-restriction ip-ranges create \
 
 ```bash
 uip admin ip-restriction ip-ranges create \
-  --name "<DISPLAY_NAME>" \
+  --name '<DISPLAY_NAME>' \
   --start-ip "<START_IP>" \
   --end-ip "<END_IP>" \
   --output json
@@ -80,7 +80,7 @@ Run only the needed patch command:
 **Rename:**
 
 ```bash
-uip admin ip-restriction ip-ranges update <ENTRY_ID> --name "<NEW_NAME>" --output json
+uip admin ip-restriction ip-ranges update <ENTRY_ID> --name '<NEW_NAME>' --output json
 ```
 
 **Replace CIDR(s):**
