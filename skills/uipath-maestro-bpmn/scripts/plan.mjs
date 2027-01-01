@@ -417,10 +417,10 @@ function goesOn(ir) {
   for (const s of every) {
     for (const h of [...(s.handlers ?? []), ...(s.t === 'race' ? s.arms.filter((a) => a.cuts) : [])]) {
       const only = h.steps.every((k) => k.t === 'set'), late = h.kind === 'error' || h.kind === 'timer' || !!h.timer;
-      if (h.interrupting === false || h.meanwhile || h.anywhere || eachItem(s, h) || !h.steps.length || ended(h.steps) || !(only || late)) continue;
+      if (h.interrupting === false || h.meanwhile || h.anywhere || eachItem(s, h) || !(h.steps.length || h.goesOn) || ended(h.steps) || !(only || late)) continue;
       h.rejoins = true;
       const line = `line ${h.n ?? s.n} "${h.src ?? s.src}"`, sets = new Set(flat(h.steps).flatMap(setsOf)), after = flat(next.get(s) ?? []), reader = (n, but = []) => after.find((k) => !but.includes(k) && readsOf(k).some((x) => x.split('.')[0] === n));
-      if (only && ![...sets].some((n) => reader(n))) tell(`${[...sets].join(', ')} (${line} sets it and nothing reads it: read it in a later step, or leave it out)`);
+      if (sets.size && only && ![...sets].some((n) => reader(n))) tell(`${[...sets].join(', ')} (${line} sets it and nothing reads it: read it in a later step, or leave it out)`);
       // a message about a step that failed doesn't do its work, so "charge card" could fail and the order still ship
       const says = (k) => k.t === 'task' && !isForm(k) && (/^(Intsvc\.ActivityExecution|bpmn:SendTask|Maestro\.SendMessageEvent)$/.test(k.pin ?? '') || TELLS.test(k.label) || SENDS.test(k.label)), then = after.find((k) => k.t !== 'end' || k.label !== 'Done');
       if (!only && !h.goesOn && !s.waits && s.t !== 'race' && !isForm(s) && !(says(s) && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) && then && !sets.size && h.steps.every((k) => says(k) || k.t === 'set')) tell(`${line}: after it the process goes on with "${short(then.label ?? then.src ?? then.untilAt?.src ?? then.arms?.[0]?.src ?? 'the next step')}", although "${short(s.label ?? s.src)}" was not done. When that must not happen, finish with "end: <name>", "fail: <what went wrong>" or "stop everything"; when it may, finish with "go on"`);

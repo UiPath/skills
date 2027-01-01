@@ -566,7 +566,7 @@ export function parse(text) {
   function node(inRace = false) {
     const l = lines[i++], opens = l.s.endsWith(':');
     const body = opens ? l.s.slice(0, -1).trim() : l.s, tagged = TAG.exec(body), [pin, bind] = boundTo(l, tagged?.[2]), head = tagged ? tagged[1] : body;
-    const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !(inRace && /^on\b/i.test(head)) && !/^(if|else)\b/i.test(head) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
+    const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !l.goesOn && !(inRace && /^on\b/i.test(head)) && !/^(if|else)\b/i.test(head) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
     let m;
     if (bind && (opens || /^end\b/i.test(head))) bad(l, `only a step can name a resource after "->". Write this line as "${head} [${pin}]${opens ? ':' : ''}"; it is connected by hand once the rest is (references/connectors.md#6-connector-events)`);
     if (opens) {
