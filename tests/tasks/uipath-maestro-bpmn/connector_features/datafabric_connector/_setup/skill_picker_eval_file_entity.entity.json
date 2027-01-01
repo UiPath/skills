@@ -1,0 +1,8 @@
+{
+  "displayName": "SkillPickerEvalFileEntity",
+  "description": "Folder entity with a FILE field for the folder-scoped Data Fabric file-activity evals.",
+  "fields": [
+    { "name": "title", "type": "STRING" },
+    { "name": "attachment", "type": "FILE" }
+  ]
+}

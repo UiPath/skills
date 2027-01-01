@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify Upload + Download + Delete file-record-field nodes exist on
-FlowCodeEvalEntity, each with a _fieldName that resolves to "file1", and
+FlowCodeEvalEntity — each, and the create, the V3 operation (`*_V3`
+objectName) — each with a _fieldName that resolves to "file1", and
 that upload's multipart file input carries a non-empty variable binding
 (any `=js:$vars.<var>...` expression — download output, typed file global,
 or start-input file parameter all pass).
@@ -15,7 +16,7 @@ import json
 import re
 import sys
 
-from df_entity import entity_name, plain_type
+from df_entity import entity_name, is_v3, plain_type
 
 ENTITY = "FlowCodeEvalEntity"
 FIELD = "file1"
@@ -127,6 +128,15 @@ def main() -> int:
             f"the platform reads entity, body and connection from detail, so these can never run."
             if unconfigured else ""
         )
+        not_v3 = [
+            f"{label} {node.get('id')} ({(node.get('inputs', {}).get('detail') or {}).get('objectName')!r})"
+            for label, node in (("create", create_node), ("download", download_node),
+                                ("upload", upload_node), ("delete", delete_node))
+            if node and not is_v3(node.get("inputs", {}).get("detail") or {})
+        ]
+        if not_v3:
+            print(f"FAIL: {path} — not the V3 (`*_V3` objectName) operation: {not_v3}", file=sys.stderr)
+            return 1
         resolved = {s: resolve_field(v, globals_by_id) for s, v in seen.items()}
         wrong = [(s, seen[s], resolved[s]) for s in REQUIRED if resolved[s] != FIELD]
         if wrong:

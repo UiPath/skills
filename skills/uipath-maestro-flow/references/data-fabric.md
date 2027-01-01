@@ -93,14 +93,20 @@ See also
     `<ENTITY>_<FIELD>` (`Movie_Genre = 'Drama'`), as Studio Web's filter builder
     writes it, with `=` or `!=` joined by `AND`/`OR`. A dotted field or an
     `IS NULL` check runs, but the designer shows no conditions;
-  - after its `prepare` it also requires `_joinType` (`INNER JOIN` or
-    `LEFT JOIN`), `_primaryEntityJoinField` and `_secondaryEntityJoinField` (a
-    field of each entity, e.g. `Id`); `registry describe` lists their values.
+  - always set `_joinType` (`INNER JOIN` or `LEFT JOIN`),
+    `_primaryEntityJoinField` and `_secondaryEntityJoinField` (a field of each
+    entity, e.g. `Id`) in the `connector()` inputs, for tenant and folder
+    scope alike; `registry describe` lists their values. `check` and `compile`
+    refuse the step without them. Never drop or patch them in the compiled
+    `.flow`: `validate` does not check them, and the run fails with HTTP 400
+    "Join fields are required when querying multiple entities".
 - **Record fields** come from `registry prepare uipath-uipath-dataservice
   --action <OPERATION>` given ONE scope's fields: `-f
   folderEntityName=<ENTITY_NAME>` or `-f tenantEntityName=<ENTITY_NAME>` (the
   two-entity query: `-f primaryFolderEntityName=<ENTITY_A> -f
-  secondaryFolderEntityName=<ENTITY_B>`). Without them compile refuses a record
+  secondaryFolderEntityName=<ENTITY_B>`, or on tenant scope `-f
+  primaryTenantEntityName=<ENTITY_A> -f secondaryTenantEntityName=<ENTITY_B>`).
+  Without them compile refuses a record
   field as an unknown input. When several folders hold the name, `prepare` says
   so: add `-f <PICKER>_folderKey=<FOLDER_KEY>` on that command for the picker
   that names it (`folderEntityName_folderKey`, or on the two-entity query

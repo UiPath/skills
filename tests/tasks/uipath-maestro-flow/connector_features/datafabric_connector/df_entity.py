@@ -9,6 +9,11 @@ def plain_type(node):
     return (node.get("type") or "").removesuffix(PREVIEW_SUFFIX)
 
 
+def is_v3(detail):
+    """The node runs the V3 operation: `detail.objectName` ends `_V3` (the operation key is plain on GA, `-preview-` on alpha, and on alpha the plain key is the v2 operation)."""
+    return str(detail.get("objectName") or "").endswith("_V3")
+
+
 def entity_name(detail):
     """v2 names it in `pathParameters.entityName`, V3 in `queryParameters.tenantEntityName`."""
     query = detail.get("queryParameters") or {}

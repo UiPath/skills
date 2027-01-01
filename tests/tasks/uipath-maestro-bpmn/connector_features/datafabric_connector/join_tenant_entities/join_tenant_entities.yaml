@@ -1,0 +1,78 @@
+task_id: skill-bpmn-datafabric-join-tenant-entities
+description: >
+  Integration: a BPMN process that joins two tenant-level Data Fabric entities
+  with the V3 two-entity query (QueryMultipleEntityRecords_V3) — tenant scope,
+  both entity names, an INNER JOIN on a non-Id field pair and a filter written
+  the way Studio Web's filter builder writes a two-entity filter.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", connector, "feature:entities"]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../../_setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+run_limits:
+  max_turns: 120
+  turn_timeout: 2400
+  task_timeout: 3600
+
+reference:
+  directory: ../../..
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-dataservice'
+    timeout: 120
+  - command: 'python3 "_setup/ensure_entity.py" "_setup/flow_code_eval_entity.entity.json"'
+    timeout: 60
+  - command: 'python3 "_setup/ensure_entity.py" "_setup/contract_registry.entity.json"'
+    timeout: 60
+
+initial_prompt: |
+  Build a UiPath Maestro BPMN process with a manual start that joins two
+  tenant-level Data Fabric entities and filters the result, using the Data
+  Fabric connector (uipath-uipath-dataservice, the tenant's Data Fabric
+  connection):
+
+  * Primary entity: FlowCodeEvalEntity
+  * Secondary entity: ContractRegistry
+  * Join type: INNER JOIN, matching FlowCodeEvalEntity's "title" to
+    ContractRegistry's "contractTitle"
+  * Filter: the primary entity's "title" equals "Matrix", written the way
+    Studio Web's filter builder writes a two-entity filter
+
+  The process will be opened and edited in Studio Web's designer, so the
+  filter must show as a condition there. The process is not complete until
+  `uip maestro bpmn validate` passes. Do NOT upload, publish, deploy, debug, or
+  run the process.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: run_command
+    description: "Final .bpmn passes `uip maestro bpmn validate`"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "V3 two-entity join on tenant scope: both entity names, INNER JOIN title = contractTitle, and the filter builder's queryExpression"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_join_entities.py tenant"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

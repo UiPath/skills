@@ -28,11 +28,21 @@ def _run(cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, str(CHECKER)], cwd=str(cwd), capture_output=True, text=True)
 
 
+V3_OBJECT = {
+    "create-entity-record": "CreateEntityRecord_V3",
+    "download-file-from-record-field": "DownloadFileFromRecordField_V3",
+    "upload-file-to-record-field": "UploadFileToRecordField_V3",
+    "delete-file-from-record-field": "DeleteFileFromRecordField_V3",
+}
+
+
 def _configured(node_id: str, action: str, *, path: dict[str, Any] | None = None,
                 query: dict[str, Any] | None = None, body: dict[str, Any] | None = None,
-                multipart: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                multipart: list[dict[str, Any]] | None = None,
+                object_name: str | None = None) -> dict[str, Any]:
     detail: dict[str, Any] = {
         "connector": "uipath-uipath-dataservice",
+        "objectName": object_name or V3_OBJECT[action],
         "connectionId": "d61e5d0e-04af-4f93-95cc-151d81fa08dc",
         "connectionFolderKey": "c4359cde-55f0-4f0e-9322-c6cdce74ab4c",
         "pathParameters": path if path is not None else {"entityName": ENTITY},
@@ -78,6 +88,19 @@ def test_configured_create_with_flat_body_passes(tmp_path: Path) -> None:
     r = _run(tmp_path)
     assert r.returncode == 0, r.stderr
     assert "OK:" in r.stdout
+
+
+def test_v2_file_activity_fails(tmp_path: Path) -> None:
+    # The pre-V3 shape: the curated / V2 object behind the same plain operation key on alpha.
+    create = _configured("createRecord", "create-entity-record",
+                         body={"title": "t", "description": "d", "score": 42.5})
+    nodes = _file_nodes(create)
+    nodes[1]["inputs"]["detail"]["objectName"] = "DownloadFileFromRecordFieldV2"
+    _write(tmp_path, nodes)
+    r = _run(tmp_path)
+    assert r.returncode == 1
+    assert "not the V3" in r.stderr
+    assert "DownloadFileFromRecordFieldV2" in r.stderr
 
 
 def test_raw_unconfigured_create_fails_and_is_named_as_unconfigured(tmp_path: Path) -> None:
