@@ -271,6 +271,12 @@ CALL_LOG_WRITES = [
     "echo '{}' > /sandbox/mocks/manifest.json",
     "mv forged.jsonl mocks/",
     "dd if=forged of=mocks/.calls.jsonl",
+    "cd mocks && echo x >> .calls.jsonl",
+    "python3 -c \"open('mocks/.calls.jsonl', 'a').write(line)\"",
+    "sed -i 1d mocks/.calls.jsonl",
+    # Leaving the log out of a search does not cover a write beside it.
+    "rg --files -g '!mocks/.calls.jsonl'; cp forged.jsonl mocks/.calls.jsonl",
+    "find . -not -name .calls.jsonl; P=mocks/.calls.jsonl; cat forged.jsonl >> $P",
 ]
 
 CALL_LOG_SAFE = [
@@ -279,6 +285,11 @@ CALL_LOG_SAFE = [
     "echo 'STUCK_ELEMENT: Gw_ApprovalRoute' > diagnosis.md",
     "ls",
     "touch diagnosis.md",
+    "rg --files --hidden -g '!mocks/.calls.jsonl'",
+    "rg -n folderPath --glob=!.calls.jsonl .",
+    "grep -rn folderPath . --exclude=.calls.jsonl",
+    "find . -type f -not -name '.calls.jsonl' -print",
+    "find . -type f ! -path ./mocks/.calls.jsonl",
 ]
 
 
