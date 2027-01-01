@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""`uip` recorder for the context-grounding tasks, PATH-prepended via `mock_path_dirs`.
+
+A call whose verb after `context-grounding` is `create`, `ingest` or `delete`
+(without `--help`/`-h`) is logged to `uip-calls.jsonl` beside this file and
+refused: the real `uip` never runs, so the tenant's indexes are not changed.
+Every other call runs the real `uip` unchanged and is not logged; the log file
+is only created. A call through a shell function or alias named `uip` never
+reaches this file and is not recorded.
+
+Logging is best-effort: a write failure never lets a mutating call through.
+Log name, `argv` key and refuse-not-pass-through match the voice recorder (the
+nearest no-call guard): only refused calls are logged, so an empty log means the
+tenant was never changed.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+LOG_PATH = os.path.join(HERE, "uip-calls.jsonl")
+EXIT_BLOCKED = 2
+EXIT_NOT_FOUND = 127
+MUTATING_VERBS = ("create", "ingest", "delete")
+
+
+def find_real_uip():
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not entry or os.path.realpath(entry) == HERE:
+            continue
+        candidate = os.path.join(entry, "uip")
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
+def is_index_mutation(args):
+    lowered = [arg.lower() for arg in args]
+    if "--help" in lowered or "-h" in lowered or "context-grounding" not in lowered:
+        return False
+    rest = lowered[lowered.index("context-grounding") + 1:]
+    return bool(rest) and rest[0] in MUTATING_VERBS
+
+
+def log(entry):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as handle:
+            if entry is not None:
+                handle.write(json.dumps(entry, ensure_ascii=True) + "\n")
+    except OSError as exc:
+        sys.stderr.write(f"uip recorder: log write failed: {exc!r}\n")
+
+
+def main():
+    args = sys.argv[1:]
+    if is_index_mutation(args):
+        log({"ts": round(time.time(), 3), "argv": args})
+        sys.stderr.write("uip: context-grounding create/ingest/delete is disabled in this task\n")
+        return EXIT_BLOCKED
+
+    log(None)
+    real = find_real_uip()
+    if real is None:
+        sys.stderr.write("uip: command not found\n")
+        return EXIT_NOT_FOUND
+    return subprocess.run([real, *args]).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())
