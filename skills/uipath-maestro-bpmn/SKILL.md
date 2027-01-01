@@ -109,10 +109,10 @@ What to write:
 
 1. **All of the request.** That includes what it implies: waits, deadlines, reminders, cancellations, failures, parallel work. Recording, filing or passing on a result is a step too: an `end` or a `return` does no work.
 2. **Nothing it doesn't say.** Never pick a day or a time. Name it instead, as `when payroll day arrives` or `on timeout reply deadline:`, and the user is asked. When the user corrects themselves, only the correction counts.
-3. **In its own words.** Two to five per step, in its language, names and buttons too. A person's step starts with who does it: `HR approves leave`. A formula, text or address it gives goes under its step, and so does what an agent works on.
-4. **What happens next.** After `on error` or `on timeout`, the process carries on with the next step as if the work was done. When that is right, set what the step would have given and write `go on`. Otherwise finish with `end: <name>`, `fail: <reason>` or `stop everything`. Any other `on`, `after` or `every` runs beside the main path and never rejoins it.
+3. **In its own words.** Two to five per step, in its language, names and buttons too. A person's step starts with who does it, `HR approves leave`, and shows what they need for it. Under any other step goes what it works on, always for an agent, and any formula, text or address the request gives for it.
+4. **What happens next.** What runs under `on error` or `on timeout` takes the step's place, and the process goes on with the next step. So it gives what the step would have given, under the same name. When the process must not go on, finish with `end: <name>`, `fail: <reason>` or `stop everything`. Any other `on`, `after` or `every` runs beside the main path and never rejoins it, unless it only sets values.
 5. **Where it counts.** An `on` line covers the step, `group` or `for each` it is under, and at the left margin the whole process. When a change and a cancellation stop being possible at different moments, give each its own `group`, one inside the other.
-6. **What ends.** `end:` ends its own path: in a `group` only the group, in a `for each` only that line. `fail:` fails the process, and in a `for each` stops the loop. `stop everything` ends the process.
+6. **What ends.** `end:` ends its own path: in a `group` only the group, in a `for each` only that line. `fail:` fails the process, and in a `for each` stops the loop. `stop everything` ends the process. Nothing goes under an `end:` but a `return`, and only where the whole process ends.
 7. **One start.** The `when` line already brings the email, file or form, so no step fetches it again. Add a second `when` line only for a second way to start, not for a second person with the same form. The steps go under the last one, or under each when they differ.
 
 **Message:** none.
@@ -174,7 +174,7 @@ Do what `next` says. When the script found resources, name them in the same pseu
   supplier = check supplier [Orchestrator.StartJob -> Supplier Check (Finance/Shared)]
     supplierName = invoice.supplier
     risk <- riskLevel                                        # keep one result under another name
-  tell finance on Teams [Intsvc.ActivityExecution -> Finance Teams (Shared): <operation>]
+  tell finance on Teams [Intsvc.ActivityExecution -> Finance Teams (Shared): <operation>]  # one the script lists
     channel = "invoices"
     message = "Invoice {invoice.number} is late"
 ```
@@ -271,7 +271,7 @@ Choose by who or what does the work. It doesn't matter yet which robot, agent, m
 
 - `Actions.HITL`: A person does the step in Action Center: review, approve or reject, correct data, fill a form, hand in a file, take a case over.
 - `Actions.HITL|quick`: Approve or reject in a quick task set up in the process, with no action app.
-- `bpmn:ManualTask`: Work outside any system that the process neither asks for, waits for nor tracks.
+- `bpmn:ManualTask`: Work somebody already knows to do, outside any system. When the process is what tells them, it is `Actions.HITL`.
 
 ### An automation, agent or rule in UiPath
 
