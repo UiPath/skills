@@ -151,3 +151,7 @@ Not a benchmark: no scores, and nothing in it counts for the 53. The 53 stop onc
 
 - Evals: the 10 of `connected/run_4`, the 6 of `get_running` in the pull request with the evals, `changes` (8) and `edit` (9). 3 tries each, the current skill (`1cadea96`) and the shorter one (`cd1d1ce4`, the version of comparison 7) in the same jobs.
 - Written before the run: an eval counts as different when one version passes at least 2 tries more than the other. Each of those gets 6 more tries on both, to tell chance from a fault in the text. What is reported is what works with one and not with the other.
+
+**Result**, 1 January 2027. Runs 53115629317, 53115642205, 53115655022, 53115667986, 53115680411, 53115693049, 53115706046, 53115719610, 53115732726, 53115745575. All 198 tries finished. No eval differs by 2 tries or more, so none was run again: nothing works with one version and not with the other.
+
+Two connect requests (`notice`, `purchase`) miss in all 3 tries on both versions, each time because a step stays open. They are the only two that take Slack from the folder `Shared/uipath-maestro-case`. The Outlook connection there works in `outreach` and `visit`, and Slack from the other folder works in six requests. So the likely cause is that Slack connection on the test tenant, not the skill. Not confirmed: the connection wasn't looked at.
