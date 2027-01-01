@@ -161,6 +161,7 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 - Triggers (Flow)
 - Evaluation Criteria (Agents)
 - Data model (optional; a solution's is in its overview SDD only): [sdd-data-model-guide.md](sdd-data-model-guide.md)
+- Data Fabric entities (optional, only with a shipped ontology; the entity table follows the Data model, in a solution's overview SDD or a single project's SDD, and a solution's project SDD names the objects it uses): [sdd-data-model-guide.md](sdd-data-model-guide.md) rule 8
 - **Non-Functional Requirements — always.** Each worded per [§ Writing Rules](#writing-rules) rule 2:
   - security — which credentials and data must be protected and from whom; each part reaches only the systems and data it needs; the fields that must not be shown or kept, and where;
   - performance — how fast each path must respond and how much it must handle;

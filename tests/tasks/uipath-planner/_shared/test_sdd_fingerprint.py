@@ -52,6 +52,128 @@ def test_late_handoff_rows_leave_the_fingerprint_unchanged(tmp_path):
     assert planner(sdd) == before
 
 
+def test_the_data_models_fields_and_links_listing_leaves_the_fingerprint_unchanged(tmp_path):
+    # the listing is a copy of the model, written again when the model changes: the design did not change
+    def sdd(listing_row, source="UiPath"):
+        return ("# SDD\n\n### Data model\n\nOntology: schema.ofn\n\n| Object | Source of record | Written by | Read by | Existing |\n"
+                f"|---|---|---|---|---|\n| Order | {source} | Intake | Billing | — |\n\nFields and links, copied from the model; the build reads the model:\n\n"
+                f"| Object | Fields | Links |\n|---|---|---|\n{listing_row}\nLifecycle: *not modelled*\n")
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd("| Order | number: xsd:string | — |\n"), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd("| Order | number: xsd:string (required), total: xsd:decimal | customer → Customer (to-one) |\n"), encoding="utf-8")
+    assert planner(path) == before
+    path.write_text(sdd("| Order | number: xsd:string | — |\n", source="Salesforce"), encoding="utf-8")
+    assert planner(path) != before
+
+
+def test_the_entities_copied_from_the_entity_set_leave_the_fingerprint_unchanged(tmp_path):
+    # the build fills `### Data Fabric entities` after the SDD is agreed: the table is a copy of the created entity set
+    def sdd(entities, reader="Billing"):
+        return ("# SDD\n\n### Data model\n\nOntology: schema.ofn\n\n| Object | Read by |\n|---|---|\n"
+                f"| Order | {reader} |\n\n### Data Fabric entities\n\n{entities}\n---\n\n## 6. People and Human Tasks\n\nNone.\n")
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd("Entities: written once the entity set is created.\n"), encoding="utf-8")
+    before = planner(path)
+    copied = ("| Object | Entities | Fields covered |\n|---|---|---|\n"
+              "| Order | Order (native): OrderNumber | 1 of 2 (not covered: total) |\n| Line | — | 0 of 1 |\n")
+    path.write_text(sdd(copied), encoding="utf-8")
+    assert planner(path) == before
+    # a rerun of the build covers more: still a copy
+    path.write_text(sdd(copied.replace("OrderNumber | 1 of 2 (not covered: total)", "OrderNumber, Total | 2 of 2")), encoding="utf-8")
+    assert planner(path) == before
+    # who reads an object is the design: a change there is a change to the SDD
+    path.write_text(sdd(copied, reader="Intake"), encoding="utf-8")
+    assert planner(path) != before
+    # and so is the text after the section
+    path.write_text(sdd(copied).replace("None.", "One approval."), encoding="utf-8")
+    assert planner(path) != before
+
+
+def test_a_table_of_the_listings_header_outside_the_data_model_is_part_of_the_fingerprint(tmp_path):
+    # only the listing under `### Data model` is a copy of the model: the same header elsewhere, or with one more
+    # column, is design
+    def sdd(row, extra="", section="## 6. Decisions"):
+        return (f"# SDD\n\n### Data model\n\nOntology: schema.ofn\n\n{extra}{section}\n\n"
+                f"| Object | Fields | Links |\n|---|---|---|\n{row}\nEnd.\n")
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd("| Order | number | — |\n"), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd("| Order | number, total | — |\n"), encoding="utf-8")
+    assert planner(path) != before
+    wide = "| Object | Fields | Links | Owner |\n|---|---|---|---|\n{row}\n"
+    path.write_text(sdd("| Order | number | — |\n", extra=wide.format(row="| Order | number | — | Intake |")), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd("| Order | number | — |\n", extra=wide.format(row="| Order | number | — | Billing |")), encoding="utf-8")
+    assert planner(path) != before
+
+
+def test_entity_lines_outside_their_section_are_part_of_the_fingerprint(tmp_path):
+    def sdd(fields):
+        return ("# SDD\n\n### Data Fabric entities\n\nEntities: written once the entity set is created.\n\n"
+                f"## 6. Decisions\n\n| Object | Entities | Fields covered |\n|---|---|---|\n| Order | Order (native): {fields} | 1 of 1 |\n")
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd("OrderNumber"), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd("OrderNumber, Total"), encoding="utf-8")
+    assert planner(path) != before
+
+
+@pytest.mark.parametrize("pending", [
+    "Entities: written once the entity set is created.\n\n",
+    "Entities: written once the entity set is created.\n",
+    "   Entities: written once the entity set is created.\n",
+    "\nEntities: written once the entity set is created.\n\n\n",
+])
+def test_recording_the_entities_keeps_the_fingerprint_however_the_pending_line_was_spaced(tmp_path, pending):
+    recorded = "| Object | Entities | Fields covered |\n|---|---|---|\n| Order | Order (native): OrderNumber | 1 of 1 |\n| Line | — | 0 of 1 |\n\n"
+    sdd = "# SDD\n\n### Data Fabric entities\n\n{body}---\n\n## 6. People and Human Tasks\n\nNone.\n"
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd.format(body=pending), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd.format(body=recorded), encoding="utf-8")
+    assert planner(path) == before
+    # a line of the section that the print does not write is design
+    path.write_text(sdd.format(body=recorded + "Reviewed by the data owner.\n\n"), encoding="utf-8")
+    assert planner(path) != before
+
+
+def test_a_project_sdds_objects_and_its_pointer_to_the_overview_are_part_of_the_fingerprint(tmp_path):
+    # a solution's project SDD holds no entity table: its two lines are written at design, and the build never writes them
+    def sdd(access="reads", pointer="Entities: see the solution overview SDD."):
+        return f"# SDD\n\n### Data Fabric entities\n\nObjects used: Order ({access})\n\n{pointer}\n\n---\n\n## 6. People and Human Tasks\n\nNone.\n"
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd(), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd(access="reads, writes"), encoding="utf-8")
+    assert planner(path) != before
+    path.write_text(sdd(pointer="Entities: see the overview."), encoding="utf-8")
+    assert planner(path) != before
+
+
+def test_a_section_of_that_name_the_planner_did_not_write_is_hashed_as_it_stands(tmp_path):
+    # an SDD written before `### Data Fabric entities` was the planner's may hold a section of that name of its own, with
+    # neither the pending line nor the entity table: its fingerprint stays the one its genome recorded, the sha256 of
+    # the SDD as it stands, blank lines included
+    text = ("# SDD\n\n## 5. Data\n\n### Data Fabric entities\n\nThe process stores its invoices in one entity.\n\n"
+            "| Entity | Fields |\n|---|---|\n| Invoice | Number, Total |\n\n## 6. People and Human Tasks\n\nNone.\n")
+    path = tmp_path / "x-sdd.md"
+    path.write_text(text, encoding="utf-8")
+    assert planner(path) == checker(path) == hashlib.sha256(text.encode("utf-8")).hexdigest()
+    closer = text.replace("one entity.\n\n", "one entity.\n")
+    path.write_text(closer, encoding="utf-8")
+    assert planner(path) == hashlib.sha256(closer.encode("utf-8")).hexdigest()
+    # a solution's project SDD holds neither as well: the build never writes it, and it is hashed as it stands too
+    project = "# SDD\n\n### Data Fabric entities\n\nObjects used: Order (reads)\n\nEntities: see the solution overview SDD.\n\n## 6. Decisions\n\nNone.\n"
+    path.write_text(project, encoding="utf-8")
+    assert planner(path) == hashlib.sha256(project.encode("utf-8")).hexdigest()
+
+
 def test_unreadable_sdd_is_a_usage_error(tmp_path):
     r = subprocess.run(["node", str(PLANNER), str(tmp_path / "missing.md")], capture_output=True, text=True)
     assert r.returncode == 1 and "cannot read" in r.stderr
