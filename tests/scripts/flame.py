@@ -23,6 +23,8 @@ SCRIPTS = re.compile(r"scripts/(model|finish|add|upload|fast|build)\.mjs")
 WHY = {"nothing goes in": r"nothing goes in yet", "comes with": r"\(comes with ", "no step sets": r"\(no step sets it\)", "nothing reads": r"nothing reads", "nothing sets or takes": r"nothing sets it and no",
        "how to tell": r"nothing says how to tell", "only one is left": r"only one of them is left", "one after another": r"one after another, since", "ends only": r"ends only ", "each round": r"each round:", "no time": r"no time given",
        "after a timeout": r"as if what it waited for had come", "has to say": r": has to say ", "found": r'"found"', "only ends": r'"onlyEnds"', "open values": r'"openValues"', "lines": r'"lines"', "nothing catches": r"nothing catches",
+       "on some ways": r"on only some of the ways", "goes on empty": r"which is empty then", "goes on undone": r"was not done\. When", "no script": r"no script yet", "comes back": r"nothing of this comes back", "tells nobody": r"tells nobody",
+       "shows nothing": r"shows nothing", "looks for words": r"looks for words", "replaces": r"replaces what line", "never runs": r"never runs", "in or out": r"gets nothing, and it takes", "app or robot": r"is an app or a system", "no app named": r"and names none", "vague": r"write the name of the value that is",
        "build failed": r" failed\.", "run again": r"run the same command again", "whole reply": r"your whole reply is"}
 at = lambda x: datetime.fromisoformat(x).timestamp() * 1000 if x else None
 
@@ -108,6 +110,9 @@ def main() -> list[str]:
                 if tool(c) == "model.mjs":
                     said = str(c.get("result_summary") or "")
                     out.append("WHY " + json.dumps([r["variant_id"], r["task_id"], c.get("result_status") if c.get("result_status") in RESULTS else None, len(said), {k: n for k, v in WHY.items() if (n := len(re.findall(v, said)))}]))
+            # the size of the finished process, as the check counted it: numbers only
+            if m := re.search(r"NEEDS \w+ e=[01]* b=[01]* d=[01]* n=(\d+) all=(\d+) arrows=(\d+)", json.dumps(r)):
+                out.append("SIZE " + json.dumps([r["variant_id"], r["task_id"], *map(int, m.groups())]))
             number = lambda v: v if type(v) in (int, float) else None
             out.append("FLAME " + json.dumps({"arm": r["variant_id"], "task": r["task_id"], "status": r.get("final_status") if r.get("final_status") in STATUS else "OTHER", "score": number(r.get("weighted_score")), "zero": round(zero), "startup": round(turn.get("harness_startup_ms") or 0), "total": round((turn.get("duration_seconds") or 0) * 1000), "rows": [x[1] for x in rows]}))
     return out

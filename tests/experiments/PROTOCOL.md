@@ -44,6 +44,8 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 - 31 December 2026, 21:45 UTC, after comparison 1 had started and before any of its results existed or were read: the 10 seconds now count to the finished model. The first version counted to the first model. The new measure is the stricter one: on the 23 tuning requests the latest version's median was 9.0 s to the first model and 11.6 s to the finished one.
 - 1 January 2027, 00:17 UTC, after comparison 1 and before comparison 2: the 53 requests are the only ones used from now on. Before, changes were tried on 23 other requests, and a last run on new requests was planned before shipping. The running round on the 23 was cancelled and its results aren't read.
 
+- 1 January 2027, 01:40 UTC, after comparison 2: a look at causes, not a test. Comparison 2 kept only counts of why a process was built again or refused. So its version `09b16dce` runs twice more on the requests of the set where that happened, with its pseudocode printed, every word masked that isn't already public. Nothing in it is scored or reported as a number. A cause is fixed only when it shows up across several requests. From comparison 3 on, each comparison prints the pseudocode and the size of each process itself, so this isn't needed again.
+
 ## Results
 
 **Comparison 1**, 31 December 2026. Runs 53042806329, 53042831378, 53042858474, 53042883625, 53042909851, 53042935299, 53042961036, 53042987790, 53043014113. All 636 tries finished, none repeated, no check changed.
