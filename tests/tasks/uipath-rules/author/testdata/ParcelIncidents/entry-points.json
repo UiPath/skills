@@ -1,0 +1,470 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/Business rule.dmn",
+      "uniqueId": "2866ed79-547a-427f-a1db-0151bf961771",
+      "type": "BusinessRules",
+      "displayName": "Decision",
+      "input": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "injury": {
+                "type": "boolean"
+              },
+              "hazardousGoods": {
+                "type": "boolean"
+              },
+              "photosAttached": {
+                "type": "boolean"
+              },
+              "packagingIntact": {
+                "type": "boolean"
+              },
+              "perishable": {
+                "type": "boolean"
+              },
+              "guaranteedDelivery": {
+                "type": "boolean"
+              },
+              "signatureOnFile": {
+                "type": "boolean"
+              },
+              "trackingActive": {
+                "type": "boolean"
+              },
+              "declaredValue": {
+                "type": "number"
+              },
+              "repairCost": {
+                "type": "number"
+              },
+              "daysLate": {
+                "type": "number"
+              },
+              "daysSinceLastScan": {
+                "type": "number"
+              }
+            },
+            "title": "incident"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "handling": {
+            "type": "object",
+            "properties": {
+              "handling": {
+                "type": "string"
+              }
+            }
+          },
+          "highValue": {
+            "type": "object",
+            "properties": {
+              "highValue": {
+                "type": "boolean"
+              }
+            }
+          },
+          "damagedParcel": {
+            "type": "object",
+            "properties": {
+              "damagedParcel": {
+                "type": "string"
+              }
+            }
+          },
+          "lateParcel": {
+            "type": "object",
+            "properties": {
+              "lateParcel": {
+                "type": "string"
+              }
+            }
+          },
+          "lostParcel": {
+            "type": "object",
+            "properties": {
+              "lostParcel": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_handling",
+      "uniqueId": "07bbce3a-7664-483d-af7b-e8be218c06d0",
+      "type": "BusinessRules",
+      "displayName": "Incident handling",
+      "input": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "injury": {
+                "type": "boolean"
+              },
+              "hazardousGoods": {
+                "type": "boolean"
+              },
+              "photosAttached": {
+                "type": "boolean"
+              },
+              "packagingIntact": {
+                "type": "boolean"
+              },
+              "perishable": {
+                "type": "boolean"
+              },
+              "guaranteedDelivery": {
+                "type": "boolean"
+              },
+              "signatureOnFile": {
+                "type": "boolean"
+              },
+              "trackingActive": {
+                "type": "boolean"
+              },
+              "declaredValue": {
+                "type": "number"
+              },
+              "repairCost": {
+                "type": "number"
+              },
+              "daysLate": {
+                "type": "number"
+              },
+              "daysSinceLastScan": {
+                "type": "number"
+              }
+            },
+            "title": "incident"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "handling": {
+            "type": "object",
+            "properties": {
+              "handling": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_highValue",
+      "uniqueId": "cda7f7f8-3028-42ed-b3eb-076fc9b07509",
+      "type": "BusinessRules",
+      "displayName": "High value parcel",
+      "input": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "injury": {
+                "type": "boolean"
+              },
+              "hazardousGoods": {
+                "type": "boolean"
+              },
+              "photosAttached": {
+                "type": "boolean"
+              },
+              "packagingIntact": {
+                "type": "boolean"
+              },
+              "perishable": {
+                "type": "boolean"
+              },
+              "guaranteedDelivery": {
+                "type": "boolean"
+              },
+              "signatureOnFile": {
+                "type": "boolean"
+              },
+              "trackingActive": {
+                "type": "boolean"
+              },
+              "declaredValue": {
+                "type": "number"
+              },
+              "repairCost": {
+                "type": "number"
+              },
+              "daysLate": {
+                "type": "number"
+              },
+              "daysSinceLastScan": {
+                "type": "number"
+              }
+            },
+            "title": "incident"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "highValue": {
+            "type": "object",
+            "properties": {
+              "highValue": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_damagedParcel",
+      "uniqueId": "7151d57c-27c1-4764-bbfc-57ed365f3a4e",
+      "type": "BusinessRules",
+      "displayName": "Damaged parcel handling",
+      "input": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "injury": {
+                "type": "boolean"
+              },
+              "hazardousGoods": {
+                "type": "boolean"
+              },
+              "photosAttached": {
+                "type": "boolean"
+              },
+              "packagingIntact": {
+                "type": "boolean"
+              },
+              "perishable": {
+                "type": "boolean"
+              },
+              "guaranteedDelivery": {
+                "type": "boolean"
+              },
+              "signatureOnFile": {
+                "type": "boolean"
+              },
+              "trackingActive": {
+                "type": "boolean"
+              },
+              "declaredValue": {
+                "type": "number"
+              },
+              "repairCost": {
+                "type": "number"
+              },
+              "daysLate": {
+                "type": "number"
+              },
+              "daysSinceLastScan": {
+                "type": "number"
+              }
+            },
+            "title": "incident"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "damagedParcel": {
+            "type": "object",
+            "properties": {
+              "damagedParcel": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_lateParcel",
+      "uniqueId": "33b60ad1-d6e5-4565-b33a-c50baf5f0fc2",
+      "type": "BusinessRules",
+      "displayName": "Late parcel handling",
+      "input": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "injury": {
+                "type": "boolean"
+              },
+              "hazardousGoods": {
+                "type": "boolean"
+              },
+              "photosAttached": {
+                "type": "boolean"
+              },
+              "packagingIntact": {
+                "type": "boolean"
+              },
+              "perishable": {
+                "type": "boolean"
+              },
+              "guaranteedDelivery": {
+                "type": "boolean"
+              },
+              "signatureOnFile": {
+                "type": "boolean"
+              },
+              "trackingActive": {
+                "type": "boolean"
+              },
+              "declaredValue": {
+                "type": "number"
+              },
+              "repairCost": {
+                "type": "number"
+              },
+              "daysLate": {
+                "type": "number"
+              },
+              "daysSinceLastScan": {
+                "type": "number"
+              }
+            },
+            "title": "incident"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "lateParcel": {
+            "type": "object",
+            "properties": {
+              "lateParcel": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_lostParcel",
+      "uniqueId": "4b593cc4-fb69-4852-abfa-1a9089526702",
+      "type": "BusinessRules",
+      "displayName": "Lost parcel handling",
+      "input": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "injury": {
+                "type": "boolean"
+              },
+              "hazardousGoods": {
+                "type": "boolean"
+              },
+              "photosAttached": {
+                "type": "boolean"
+              },
+              "packagingIntact": {
+                "type": "boolean"
+              },
+              "perishable": {
+                "type": "boolean"
+              },
+              "guaranteedDelivery": {
+                "type": "boolean"
+              },
+              "signatureOnFile": {
+                "type": "boolean"
+              },
+              "trackingActive": {
+                "type": "boolean"
+              },
+              "declaredValue": {
+                "type": "number"
+              },
+              "repairCost": {
+                "type": "number"
+              },
+              "daysLate": {
+                "type": "number"
+              },
+              "daysSinceLastScan": {
+                "type": "number"
+              }
+            },
+            "title": "incident"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "lostParcel": {
+            "type": "object",
+            "properties": {
+              "lostParcel": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    }
+  ]
+}
