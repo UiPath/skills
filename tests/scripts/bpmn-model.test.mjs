@@ -2497,6 +2497,9 @@ test("a deadline around a loop that collects keeps the answers that came in befo
   const more = s(true, ["late = true"], "", `    A ${T}\n`);
   assert.match(more.ir.maybeEmpty.join(), /on timeout 2 days:" \(line \d+\) comes first, what came in until then is missing/, "with other work in the group the deadline stays there, and the loss is told");
   assert.ok(!s(true, ["scores = []"], "", `    A ${T}\n`).ir.maybeEmpty?.some((x) => /is missing/.test(x)), "nothing is lost that the lines under it throw away");
+  assert.match(s(true, ["fail: too late"], "    on error FINANCE_DOWN:\n      late = true\n").ir.maybeEmpty.join(), /"on error FINANCE_DOWN:"/, "an error the outline doesn't raise itself can come from a step");
+  assert.ok(!s(true, ["fail: too late"], "    on error too late:\n      late = true\n").ir.maybeEmpty?.some((x) => /is missing/.test(x)), "the deadline's own error comes after the answers are together");
+  assert.match(String(build(`when run starts [bpmn:StartEvent]:\n  A ${T}\n  end: done\non timeout 2 days:\n  go on`, EVERY).errors), /stops the whole process/);
   const turns = build(`when run starts [bpmn:StartEvent]:\n  take reviewers (list)\n  scores = []\n  for each reviewer in reviewers:\n    verdict = reviewer decides [Actions.HITL]\n      ask score (number)\n    if verdict is approve:\n      scores = scores + score\n    on timeout 2 days:\n      late = true\n  verdict = boss decides [Actions.HITL]\n    show scores, late\n  if verdict is approve:\n    A ${T}\n  end: done`, EVERY);
   assert.equal(turns.errors, undefined, String(turns.errors)); assert.match(turns.source, /sequential: true \} \}, \(t\) => t\n\s+\.onTimer\("P2D"/, "items that take turns share the one deadline"); assert.doesNotMatch(turns.source, /scoresItem/, "and add to what the process holds, so nothing is lost");
 });

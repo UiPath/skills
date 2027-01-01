@@ -65,10 +65,12 @@ function collect(ir) {
   const fresh = (own) => { while (known.has(own) || known.has(`${own}s`)) own += 'Part'; known.add(own).add(`${own}s`); return own; };
   // what ends the loop, or the group it is in, before the parts are together: [the handler, what it is on]
   const stops = (s) => [...(s.handlers ?? []), ...(s.steps ?? []).filter((k) => k.t === 'handler')].map((h) => [h, s]);
-  const loses = (s, [h, on], n) => {
-    if (h.interrupting === false || (h.kind === 'error' && h.code && ![...escapes(s.steps)].some((x) => x.toLowerCase() === h.code.toLowerCase())) || h.steps.some((k) => k.out === n && k.t === 'set' && !k.values[0].value.own && !keeps(k))) return false;
-    const has = (list) => list.some((x) => x.split('.')[0] === n);
-    return has(reads({ starts: [], anywhere: [], paths: [{ steps: h.steps.filter((k) => !keeps(k)) }] })) || (!h.anywhere && !ended(h.steps) && has(reads(ir, flat([{ ...on, handlers: [] }, ...on.steps]))));
+  const loses = ([h, on], n, moved) => {
+    // an error that only the lines of a moved deadline raise comes after the parts are together
+    const fails = h.kind === 'error' && h.code ? all(ir).filter((k) => k.error && k.label.toLowerCase() === h.code.toLowerCase()) : [];
+    if (h.interrupting === false || (fails.length && fails.every((k) => moved.includes(k)))) return false;
+    const anew = h.steps.some((k) => k.out === n && k.t === 'set' && !k.values[0].value.own && !keeps(k)), has = (list) => list.some((x) => x.split('.')[0] === n);
+    return has(reads({ starts: [], anywhere: [], paths: [{ steps: h.steps.filter((k) => !keeps(k)) }] })) || (!anew && !h.anywhere && !ended(h.steps) && has(reads(ir, flat([{ ...on, handlers: [] }, ...on.steps]))));
   };
   const within = (steps, again, over, around) => {
     for (let i = 0; i < steps.length; i++) {
@@ -76,7 +78,8 @@ function collect(ir) {
       for (const k of kids) within(k, again || each || s.t === 'repeat', k === s.steps ? [...over, ...stops(s)] : over, k === s.steps && onlyLoop(s) ? [[s, steps], ...around] : []);
       const adds = each ? gathers(s) : null; if (!adds || shared(ir, s, adds.map(([k]) => k.out)).mixed) continue;
       const late = [[s, steps], ...around].flatMap(([x, at]) => (x.handlers ?? []).filter(deadline).map((h) => [h, x, at]));
-      const lost = [...over, ...stops(s)].filter((o) => !late.some(([h]) => h === o[0]) && adds.some(([k]) => loses(s, o, k.out)))[0]?.[0];
+      const moved = flat(late.flatMap(([h]) => h.steps));
+      const lost = [...over, ...stops(s)].filter((o) => !late.some(([h]) => h === o[0]) && adds.some(([k]) => loses(o, k.out, moved)))[0]?.[0];
       if (lost && !people(s)) continue;
       if (lost) (ir.maybeEmpty ??= []).push(`${adds[0][0].out} (line ${s.n}): what the items give is put together after the loop, so when "${lost.src}" (line ${lost.n}) comes first, what came in until then is missing. When it counts, ${lost.kind === 'timer' && !lost.anywhere ? 'put that deadline under the step in the loop' : 'add ", one at a time" to the loop'}; when not, leave it`);
       const sums = adds.map(([k, part]) => {

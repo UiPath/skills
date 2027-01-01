@@ -785,6 +785,7 @@ export function parse(text) {
   // a handler in the "when" block, or at the left margin, covers the whole process: an event sub-process
   for (const w of whens) w.steps = fold(w.steps);
   const anywhere = [...whens.flatMap((w) => w.steps.filter(isHandler)), ...fold(top.filter(isHandler))].map((h) => Object.assign(h, { anywhere: true, at: 'eventStart' }));
+  for (const h of anywhere) if (h.goesOn && !h.steps.length) bad({ n: h.n, s: h.src }, 'this stops the whole process, so nothing goes on after it: put it under the step or group it is about, or leave it out');
   // the paths of the process: each has its steps, and one start or more that lead into them
   const paths = []; let starts = [];
   for (const w of whens) { const { steps, on, ...start } = w; starts.push(start); if (!on) { paths.push({ starts, steps: steps.filter((k) => !isHandler(k)) }); starts = []; } }
