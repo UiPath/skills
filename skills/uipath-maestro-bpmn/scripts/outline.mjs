@@ -320,6 +320,8 @@ function tidy(lines, typed, bad) {
     }
     blocks(lines, k);
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
+    // "offers = offers + [offer]" adds one to a list, and names no element
+    if ((m = /^([A-Za-z_]\w*)\s*=\s*\1\s*\+\s*\[\s*([A-Za-z_][\w.]*)\s*\]$/.exec(l.s))) { l.s = `${m[1]} = ${m[1]} + ${m[2]}`; continue; }
     // "startRow, endRow = work out rows [...]" keeps several results
     if (tag && (m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=(?!=)\s*(.+)$/.exec(tag[1]))) { l.s = `${m[2]} [${tag[2]}]`; lines.splice(k + 1, 0, ...m[1].split(',').map((x) => ({ ...l, ind: kid?.ind ?? l.ind + 2, s: `${x.trim()} <- ${x.trim()}` }))); continue; }
     // an end that posts or emails is that step, which can be connected and given values, and then a plain end
@@ -684,9 +686,9 @@ export function parse(text) {
       } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: \w[\w.]*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: \w[\w.]*){0,5})*)$/.exec(k.s))) {
         i++; (m[1] === 'show' ? shows : asks).push(...named(m[2]).split(/\s*,\s*/).map(join));
       } else if ((m = /^([A-Za-z_]\w*(?: \w+)*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: join(m[1]), from: join(m[2].trim()), n: k.n, src: k.s }); }
-      else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
+      else if (!k.s.endsWith(':') && (m = /^"?([\p{L}_$][^="]*?)"?\s*=\s*(.+)$/u.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
         i++;
-        const value = valueOf(named(m[2]));
+        const value = valueOf(named(/^\p{L}+$/u.test(m[2]) ? latin(m[2]) : m[2]));
         // a text to read needs no quotes; other words may stand for something the process holds, so they are told instead of written
         if (!value && /^(message|subject|body|text|title|note|comment|content|description|summary|reason)$/i.test(m[1].trim()) && /^[^"=[\]]+ [^"=[\]]+$/.test(m[2])) values.push({ name: m[1].trim(), value: valueOf(named(JSON.stringify(m[2]))), n: k.n, src: k.s });
         else if (!value && /^[\p{L}][^"=[\]{}()]* [^"=[\]{}()]+$/u.test(m[2])) vague.push(`${m[1].trim()} = ${m[2]} (write the name of the value that is, or a fixed text in quotes)`);

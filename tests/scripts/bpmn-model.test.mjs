@@ -2283,7 +2283,7 @@ test("people score side by side, and take turns only when one needs what the oth
   assert.match(systems, /sequential: true/, "no person works in it, so taking turns costs little"); assert.doesNotMatch(systems, /totalItem/);
   const pay = build("when run starts [bpmn:StartEvent]:\n  take people (list)\n  salary = 0\n  for each person in people:\n    hours = person fills in hours [Actions.HITL]\n      ask hours (number)\n    salary = salary + hours\n  end: done", EVERY);
   assert.doesNotMatch(pay.source, /"id":"person"/, "beside a private sum the rest stays hidden too");
-  for (const more of ["    if total > 100:\n      note it [bpmn:Task]\n", "    total = total + 1\n"]) { const turns = s("", more); assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.openValues.some((x) => /one after another/.test(x))); }
+  for (const more of ["    if total > 100:\n      note it [bpmn:Task]\n", "    total = total + 1\n"]) { const turns = s("", more); assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.notes.some((x) => /one after another/.test(x))); }
 });
 
 test("a loop in a loop hands its sum on once, and names the user wrote are not taken", () => {
@@ -2475,7 +2475,7 @@ test("a type with a note is a field to fill in, not buttons", () => {
 
 test("a loop in which systems add up takes turns, and says so", () => {
   const s = build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  for each shop in shops:\n    quote = get quote [Orchestrator.StartJob]\n    quotes = quotes + quote\n  end: done\n    return quotes`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
-  assert.match(s.source, /sequential: true/); assert.ok(s.ir.openValues.some((x) => /one after another, so that what they add up comes out right/.test(x)));
+  assert.match(s.source, /sequential: true/); assert.ok(s.ir.notes.some((x) => /one after another, so that what they add up comes out right/.test(x)));
 });
 
 test("what a person can press is what the conditions compare with", () => {
@@ -2700,4 +2700,11 @@ test("an end that posts or emails is a step that can be connected, then a plain 
   assert.deepEqual(errors, []);
   assert.deepEqual([post.t, post.label, post.bind.operation, post.values[0].name], ["task", "Post too long", "send", "channel"]);
   assert.deepEqual([end.t, end.pin, end.returns], ["end", "bpmn:EndEvent", ["count"]]);
+});
+
+test("a value's name may have letters an id cannot hold, and one thing in brackets is added to a list", () => {
+  const { errors, paths } = parse("when ärende kommer [bpmn:StartEvent]\n  take ärende\n  svarar = []\n  svar = agent skriver [Orchestrator.StartAgentJob]\n    ärende = ärende\n    läge = öppet\n  svarar = svarar + [svar]");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(paths[0].steps[1].values.map((x) => [x.name, x.value.name]), [["ärende", "aerende"], ["läge", "oeppet"]]);
+  assert.deepEqual([paths[0].steps[2].t, paths[0].steps[2].out], ["set", "svarar"]);
 });
