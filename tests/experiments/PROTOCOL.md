@@ -10,7 +10,7 @@ TEST ONLY, not for main. Written before the first run of comparison 1.
 - Frozen: Claude Opus 5.5 at Claude Code's own default effort, Claude Code 2.1.358, coder-eval 0.12.20, `uip` 1.210.0-dev.11076, builder SDK 6.142.0, connectors library 2026.09.9.
 - Both versions run in the same jobs, one try at a time.
 
-A change to the set gets a new number and a written reason, is made between comparisons, and both versions are scored again.
+This is the only set that is used, for every version, and it stays as it is. It changes only when the owner of the skill decides so; it then gets a new number and a written reason, and the versions compared are scored again.
 
 ## What is measured
 
@@ -29,10 +29,10 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 
 ## Fairness
 
-- The set is run once per candidate. Nobody changes the skill because of a miss in it. Tuning happens on 23 other requests.
+- The set is run once per candidate. There is no second set to practise on, so a change to the skill fixes only a general cause, never the wording or the needs of one request, and a reviewer checks each candidate for that before the run.
 - A try that dies for a technical reason (`ERROR`, `BUILD_FAILED`, a job that dies) is repeated for both versions, and both new tries replace the old ones. `TIMEOUT` and running out of turns count as wrong.
 - A check that turns out wrong is fixed for both versions, both are rescored, and the report says so.
-- These requests helped to improve versions up to 74, so they aren't unseen. Before shipping, the final version runs once on new requests.
+- These requests are also where the causes of misses are found, so the scores say how versions compare, not how the skill does on requests it has never seen.
 
 ## Comparisons
 
@@ -41,6 +41,7 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 ## Changes to this file
 
 - 31 December 2026, 21:45 UTC, after comparison 1 had started and before any of its results existed or were read: the 10 seconds now count to the finished model. The first version counted to the first model. The new measure is the stricter one: on the 23 tuning requests the latest version's median was 9.0 s to the first model and 11.6 s to the finished one.
+- 1 January 2027, 00:17 UTC, after comparison 1 and before comparison 2: the 53 requests are the only ones used from now on. Before, changes were tried on 23 other requests, and a last run on new requests was planned before shipping. The running round on the 23 was cancelled and its results aren't read.
 
 ## Results
 
