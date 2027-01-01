@@ -38,7 +38,7 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 
 1. Version 74 (`5b53bdc4`) against the latest version in the pull request (`20a3aa91`: low effort, check beside the compile, one sentence about a person's changes).
 2. Version 74 (`5b53bdc4`) against the next version (`09b16dce`). It goes after the second build: the example shows what goes into a step and builds with nothing left open, wordings the script refused are read, and remarks that need no change no longer ask for a build. A reviewer checked it for fitting single requests and found none; the faults it found are fixed.
-3. Version 74 (`5b53bdc4`) against the next version (`9ab3cf07`). Two kinds of change. Fewer builds that change nothing: the remarks that came up in several requests are only made where something would go wrong, and the example shows how to keep what every item of a loop gives. And a loop that gathers answers runs at the same time when the request says so; this is a commit of its own, still to be decided on, and if it is taken out the set is run again. A reviewer checked both for fitting single requests and for wrong processes built in silence; what it found is fixed or taken out. This run also prints the pseudocode and the number of elements of every process.
+3. Version 74 (`5b53bdc4`) against the next version (`9ab3cf07`). Two kinds of change. Fewer builds that change nothing: the remarks that came up in several requests are only made where something would go wrong, and the example shows how to keep what every item of a loop gives. And a loop that gathers answers runs at the same time when the request says so; this is a commit of its own, and it was decided at 02:34 UTC, before any result, that it stays. A reviewer checked both for fitting single requests and for wrong processes built in silence; what it found is fixed or taken out. This run also prints the pseudocode and the number of elements of every process.
 
 ## Changes to this file
 
@@ -73,3 +73,16 @@ Accuracy, latest minus 74: +0.6 points, 90% interval -1.9 to +3.1: pass. Speed: 
 | Built more than once | 154 of 318 | 66 of 318 |
 
 Accuracy, next minus 74: -1.3 points, 90% interval -5.0 to +1.9: fail, by less than 0.1 point. Speed: fail, the bound is 0.3 s over. 6 of the 10 misses have one cause: a loop that gathers answers takes its items in turn, also when the request says at the same time.
+
+**Comparison 3**, 1 January 2027. Runs 53074539691, 53074554719, 53074569207, 53074583483, 53074597916, 53074611996, 53074625298, 53074638725, 53074652568. All 636 tries finished, none repeated, no check changed.
+
+| | Version 74 | Next (`9ab3cf07`) |
+|---|---|---|
+| Right | 309 of 318 (97.2%) | 311 of 318 (97.8%) |
+| Median to the finished model, 95% bound | 14.1 s, 17.5 s | 9.2 s, 9.7 s |
+| Finished under 10 s | 64 of 318 | 195 of 318 |
+| Median to the first model | 11.4 s | 8.9 s |
+| Median to the finished model on GitHub | 23.0 s | 17.6 s |
+| Built more than once | 146 of 318 | 40 of 318 |
+
+Accuracy, next minus 74: +0.6 points, 90% interval -1.3 to +2.5: pass. Speed: pass. 4 of the 7 misses are still `quotes`: the two hours were written around the whole loop, where stopping it would lose the prices that came in, so the loop takes its items in turn. Two things to keep in mind: causes seen in this set guided the changes, and this was the third version tried on it, so new requests may come out somewhat slower.
