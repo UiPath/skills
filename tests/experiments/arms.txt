@@ -1,6 +1,5 @@
 # TEST ONLY, not for main: the versions one run compares, "<name> <commit> [low] [typed]".
-# repeats 6
+# repeats 3
 # outlines
-v74 5b53bdc4b47baa4df069e729e549e18209f7eb29
 now 1cadea96af40b10b88019da15ab2b5da6305c660
 short cd1d1ce46a5ea6469f625716911d9612e8b671b0

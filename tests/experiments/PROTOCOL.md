@@ -130,9 +130,24 @@ Accuracy, next minus 74: +2.2 points, 90% interval +0.3 to +4.7: pass. Speed: fa
 
 Accuracy, next minus 74: -0.3 points, 90% interval -3.1 to +1.9: pass. Speed: fail, the bound is 0.3 s over. Agents built again less often than in comparison 5, but wrote more before the first build (632 tokens against 595), since every step was now to say what it works on. "Under the same name" made them give a person's answer the name of the agent's in 3 of 6 tries of `lab`, and the process then asked the person twice. Part of the time is the service: version 74 was slower too.
 
+**Comparison 7**, 1 January 2027. Runs 53105456788, 53105480361, 53105503643, 53105528209, 53105552829, 53105582850, 53105609986, 53105635698, 53105661122. All 954 tries finished, none repeated, no check changed.
+
+| | Version 74 | In the pull request (`1cadea96`) | Shorter text (`cd1d1ce4`) |
+|---|---|---|---|
+| Right | 313 of 318 (98.4%) | 312 of 318 (98.1%) | 316 of 318 (99.4%) |
+| Median to the finished model, 95% bound | 15.7 s, 18.7 s | 9.5 s, 10.0 s | 9.6 s, 10.1 s |
+| Finished under 10 s | 54 of 318 | 183 of 318 | 178 of 318 |
+| Median to the first model | 11.5 s | 9.1 s | 9.4 s |
+| Median to the finished model on GitHub | 24.2 s | 16.7 s | 17.3 s |
+| Built more than once | 159 of 318 | 48 of 318 | 43 of 318 |
+
+Accuracy minus 74: pull request -0.3 points, 90% interval -1.9 to +1.3: pass. Shorter text +0.9 points, +0.0 to +2.2: pass. Speed: both fail, by 0.1 s or less over on the bound. The pull request's version passed in comparison 4 with 9.0 s and 9.6 s, and nothing in it changed: version 74 took 15.7 s here against 14.2 s there. So the rule in seconds depends on the hour as well as on the version. The rule stays as it is, and both are recorded as a fail.
+
+Shorter text minus pull request, the question this run was for: +0.15 s, 90% interval -0.2 to +0.5, and +1.3 points, -0.3 to +2.8. No difference beyond chance in either. The seconds interval was worked out after the run, with the same draws over the requests.
+
 ## A safety check beside the comparisons
 
 Not a benchmark: no scores, and nothing in it counts for the 53. The 53 stop once the model is finished, so they can't show whether the shorter text on connecting, on getting the rest running and on changing a process still works. The owner of the skill agreed to this check.
 
-- Evals: the 10 of `connected/run_4`, the 6 of `get_running` in the pull request with the evals, `changes` (8) and `edit` (9). 3 tries each, the current skill (`1cadea96`) and the shorter one (the version of comparison 6) in the same jobs.
+- Evals: the 10 of `connected/run_4`, the 6 of `get_running` in the pull request with the evals, `changes` (8) and `edit` (9). 3 tries each, the current skill (`1cadea96`) and the shorter one (`cd1d1ce4`, the version of comparison 7) in the same jobs.
 - Written before the run: an eval counts as different when one version passes at least 2 tries more than the other. Each of those gets 6 more tries on both, to tell chance from a fault in the text. What is reported is what works with one and not with the other.
