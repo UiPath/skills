@@ -83,7 +83,7 @@ Field meanings are in [debugging.md § Output Format](debugging.md#output-format
 
 - **Helm passes only when** `hasErrors` is `false`, `errorMessage` is `null`, and `debugState` is `null` or `"Completed"`. A fault, validation failure, or missing entry point returns outer `Result: "Failure"` with the same fields JSON-encoded in `Message` (`hasErrors: true`, `errorMessage` containing the failure). A faulted Helm `debug start` returns `Result: "Success"` with `hasErrors: false`, `debugState: "Suspended"`, the exception in `debugDetails` and command guidance in `errorMessage` — the session is still alive; cancel or continue it.
 - **Desktop passes only when** `errors` is empty and `output` is `"Session ended"`. A missing entry point can return `Result: "Success"`, `errors: []`, `logEntries: []`, and `output: "Failed to open the file <absolute path>"`. Undeclared `--input-arguments` keys are silently accepted with `"Session ended"`.
-- Never treat outer `Result: "Success"` alone as a pass or infer failure from `Warning`/`Error` log levels; `Log Message` can emit any level.
+- Never treat outer `Result: "Success"` alone as a pass or infer failure from `Warning`/`Error` log levels; `Log Message` can emit any level. A test case's failed check is the exception: only its `Error` line shows it ([testing-guide.md § Assertion Results](testing-guide.md#assertion-results)).
 
 ### Capturing the verdict
 
@@ -133,6 +133,8 @@ uip rpa packages install --packages 'id=UiPath.System.Activities,version=23.10.1
 ```
 
 Rules: `count=42` sends string `"42"`; `count:=42` sends number `42`. `debug test-activity` and `debug start-from-here` require VB/C# expression strings, so always use `=`. Single-quote tokens containing spaces, commas, or leading `@`; bare identifiers/numbers need no quotes. Windows PowerShell 5.1 strips inline double quotes: write such values to a UTF-8 file with `Set-Content -Encoding UTF8`, then use `key=@file`, `'@file'`, or `--<flag>-file`. Prefer pairs or files to inline JSON. `key=` passes an empty string and overrides a coded workflow's declared default; omit the flag to use the default.
+
+A Dictionary argument takes a JSON object, a DataTable a JSON array of row objects. Its whole numbers arrive as Int64, decimals as Double, a date with a time as DateTime, a date alone as a string and `null` as an empty string, which can differ from what the real source delivers: a rule on dates or amounts is tried on the real type too.
 
 ## validate
 
