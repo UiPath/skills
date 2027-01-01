@@ -1046,6 +1046,22 @@ jobs:
                           print(x[x.index('ROUNDLOG '):][:1600])
                       if 'SHAPE ' in x and ' in=' in x and ' loop=' in x:
                           print('SHAPEOF ' + x[x.index('SHAPE '):][:710])
+              # TEST ONLY: commands that name the stand-in's own files, with every other word masked.
+              import re
+              known = set("""rg grep find ls cat sed awk head tail less jq python python3 node bash sh lc git diff status tee touch mv cp rm echo printf
+              mocks fixtures calls jsonl files hidden glob not path prune print type name maxdepth f d g n e o a i l r and or exclude dir true null dev test
+              xargs wc sort uniq diagnosis md json uip maestro bpmn instance instances incidents asset output pwd cd for in do done if then fi read write open""".split())
+              def texts(o):
+                  if isinstance(o, str):
+                      yield o
+                  elif isinstance(o, (dict, list)):
+                      for v in (o.values() if isinstance(o, dict) else o):
+                          yield from texts(v)
+              seen = set()
+              for x in texts(r):
+                  if re.search(r'mocks|fixtures|calls\.jsonl', x) and len(x) < 2500 and 'don\'t open' not in x and x not in seen:
+                      seen.add(x)
+                      print(f"NAMES {r.get('task_id')} " + re.sub(r'\w+', lambda m: m[0] if m[0].lower() in known else '_', x).replace('\n', ' // ')[:900])
               if r.get('final_status') == 'SUCCESS':
                   continue
               print(f"\n## {r.get('task_id')} {r.get('final_status')} {r.get('error_phase')} {r.get('duration_seconds')}s")
