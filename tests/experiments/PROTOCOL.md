@@ -42,6 +42,7 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 4. Version 74 (`5b53bdc4`) against the next version (`1cadea96`). One cause from comparison 3: a deadline written around the whole loop that gathers answers no longer throws away the answers that are already in, with systems and with people. Each item has that deadline, and the lines under it come once, after the answers are put together. "go on" alone is accepted under an "on". It also holds the changes on main since, among them one sentence in the skill about quoting. A reviewer checked it twice; what it found is fixed. This is the fourth version tried on this set.
 5. Version 74 (`5b53bdc4`) against the same version as in comparison 4 with a shorter `SKILL.md` (`9572acab`): 2,919 words instead of 3,676, one table of elements, and no change to what the scripts do. The question is whether it stays under 10 s and as right as it is. Somebody who had never seen the skill read the old text and wrote down what was hard to follow; what the scripts say was checked against the new text.
 6. Version 74 (`5b53bdc4`) against the shorter text with what it had lost put back (`d95837fc`, 2,966 words): what takes a failed step's place, what may go under an `end`, when a person's work is a task, what goes under a step, and that an operation comes from the script's list. Each goes back to a remark that came up in several requests of comparison 5. A reviewer found none of it fitted to one request; two sentences were corrected after the review.
+7. Three versions side by side: version 74 (`5b53bdc4`), the version in the pull request (`1cadea96`), and the shorter text (`cd1d1ce4`, 2,949 words). The pull request's version is in it because the seconds move with the service: version 74's first model came at 10.9 s in comparison 4 and at 11.4 s in comparison 6. Both newer versions are held to the rule, and the shorter text is also compared with the pull request's version, which is the question it has to answer. The two sentences that did harm in comparison 6 are back to earlier, tested wordings.
 
 ## Changes to this file
 
@@ -115,6 +116,19 @@ Accuracy, next minus 74: +2.2 points, 90% interval +0.0 to +5.0: pass. Speed: pa
 | Built more than once | 146 of 318 | 57 of 318 |
 
 Accuracy, next minus 74: +2.2 points, 90% interval +0.3 to +4.7: pass. Speed: fail, the bound is 0.2 s over. The shorter text makes agents build a second time more often. In the first builds the script says more often that a value is empty after a failure (13 tries in 5 requests, 4 in comparison 4), that a person is never told of their work (10 in 4 requests, was 3), and that nothing may go under an `end` (6 in 3 requests, was 0). Each goes back to a sentence the shorter text lost.
+
+**Comparison 6**, 1 January 2027. Runs 53097983118, 53097996694, 53098009861, 53098023508, 53098037444, 53098051136, 53098063602, 53098077240, 53098090676. All 636 tries finished, none repeated, no check changed.
+
+| | Version 74 | Next (`d95837fc`) |
+|---|---|---|
+| Right | 310 of 318 (97.5%) | 309 of 318 (97.2%) |
+| Median to the finished model, 95% bound | 15.3 s, 18.5 s | 9.7 s, 10.3 s |
+| Finished under 10 s | 59 of 318 | 172 of 318 |
+| Median to the first model | 11.4 s | 9.4 s |
+| Median to the finished model on GitHub | 23.6 s | 17.9 s |
+| Built more than once | 152 of 318 | 46 of 318 |
+
+Accuracy, next minus 74: -0.3 points, 90% interval -3.1 to +1.9: pass. Speed: fail, the bound is 0.3 s over. Agents built again less often than in comparison 5, but wrote more before the first build (632 tokens against 595), since every step was now to say what it works on. "Under the same name" made them give a person's answer the name of the agent's in 3 of 6 tries of `lab`, and the process then asked the person twice. Part of the time is the service: version 74 was slower too.
 
 ## A safety check beside the comparisons
 
