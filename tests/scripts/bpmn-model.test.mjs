@@ -2480,7 +2480,22 @@ test("a loop in which systems add up takes turns and says so, unless they are as
   assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.notes.some((x) => /one after another, so that what they add up comes out right/.test(x)));
   assert.doesNotMatch(side.source, /sequential/); assert.match(side.source, /"quotesItem": "=js:vars\.quote"/, "each keeps its own, and they are put together after the loop"); assert.ok(!side.ir.notes);
   const cut = build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  group Ask:\n    for each shop in shops, at the same time:\n      quote = get quote [Orchestrator.StartJob]\n      quotes = quotes + quote\n    on timeout 2 days:\n      late = true\n  end: done\n    return quotes, late`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
-  assert.equal(cut.errors, undefined); assert.match(cut.source, /sequential: true/, "a deadline around the loop would lose what came in"); assert.ok(cut.ir.notes?.length);
+  assert.equal(cut.errors, undefined); assert.doesNotMatch(cut.source, /sequential/, "each has the deadline of its own");
+});
+
+test("a deadline around a loop that collects keeps the answers that came in before it", () => {
+  const s = (around, lines, more = "", first = "") => build(`when run starts [bpmn:StartEvent]:\n  take reviewers (list), boss\n  scores = []\n  late = false\n${around ? `  group Ask:\n${first}` : ""}${`  for each reviewer in reviewers:\n    score = reviewer scores it [Actions.HITL]\n      ask score (number)\n    scores = scores + score\n${around ? "" : `    on timeout 2 days:\n${lines.map((x) => `      ${x}\n`).join("")}`}`.replace(/^/gm, around ? "  " : "").replace(/ +$/, "")}${around ? `    on timeout 2 days:\n${lines.map((x) => `      ${x}\n`).join("")}${more}` : ""}  end: done\n    return scores, late`, EVERY);
+  for (const around of [false, true]) {
+    const flag = s(around, ["late = true"]), x = flag.source;
+    assert.equal(flag.errors, undefined, String(flag.errors)); assert.doesNotMatch(x, /sequential: true/);
+    const at = ["setScoresItem", '"P2D"', '"lateItem": "=js:true"', '"name":"lateItems"', "vars.scoresItems ||", "lateItems || []).includes(true)", '"late": "=js:true"'].map((k) => x.indexOf(k));
+    assert.ok(at.every((n, i) => n > (at[i - 1] ?? 0)), `the deadline is each item's, and its lines come once, after the answers are together: ${at}`);
+    assert.doesNotMatch(s(around, ["scores = scores"]).source, /lateItem/, "lines that only keep what there is need nothing after the loop");
+  }
+  const ends = s(true, ["late = true", "end: too late"]).source;
+  assert.ok(ends.indexOf('"ask_end"') < ends.indexOf('"tooLate"'), "an end under the group's deadline still ends the process");
+  const more = s(true, ["late = true"], "", `    A ${T}\n`);
+  assert.match(more.ir.maybeEmpty.join(), /stops the whole loop, and what came in before it is lost/, "with other work in the group the deadline stays there, and the loss is told");
 });
 
 test("what a person can press is what the conditions compare with", () => {

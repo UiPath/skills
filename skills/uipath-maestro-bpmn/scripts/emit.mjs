@@ -37,30 +37,63 @@ function settle(steps) {
 // and a step after it adds them up. A loop that also reads the value, or adds to it more than once for an item, takes turns.
 // Only for a loop in which a person does something, or that is asked to run at the same time: an engine before release S207 can give two items that finish at the same
 // moment each other's part, which people hardly do, while systems do and lose only minutes by taking turns.
+// What a loop adds up, when every item can keep its own part of it: [the step, what it adds].
+function gathers(s) {
+  const inner = s.t === 'loop' && !s.sequential ? flat(s.steps) : [];
+  if (!s.together && !people(s)) return null;
+  const often = new Set([...inner.filter((k) => ['loop', 'repeat'].includes(k.t)), ...inner.filter((k) => k.t === 'handler' && !k.interrupting)].flatMap((k) => flat(k.steps)));
+  const adds = inner.filter((k) => k.t === 'set' && k.values[0].value.own), rest = new Set(reads({ starts: [], anywhere: [], paths: [{ steps: s.steps }] }, adds).map((x) => x.split('.')[0]));
+  const parts = adds.map((k) => /^\(vars\.(\w+) \|\| (?:0|"")\) \+ (.+)$/.exec(k.values[0].value.js));
+  return adds.length && adds.every((k, j) => parts[j]?.[1] === k.out && !k.values[0].value.items && !new RegExp(`\\bvars\\.${k.out}\\b`).test(parts[j][2]) && !often.has(k) && !rest.has(k.out) && inner.filter((x) => setsOf(x).includes(k.out)).length === 1) ? adds.map((k, j) => [k, parts[j][2]]) : null;
+}
+const people = (s) => flat(s.steps).some((k) => k.t === 'task' && (isForm(k) || k.target?.element === 'bpmn:UserTask'));
+const names = (ir) => new Set([...reads(ir), ...all(ir).flatMap(setsOf)].map((x) => x.split('.')[0]));
+// A deadline on such a loop, or on a group that is only the loop, would take the answers that are already in with it. All items
+// start together, so each gets that deadline: the late ones end with nothing and say so, and the lines under it come after the loop.
+// A loop over an empty list gives nothing new, so in another round it is asked whether there were any items.
+function deadlines(ir, tops) {
+  const known = names(ir), only = (s) => { const own = s.t === 'block' ? s.steps.filter((k) => k.t !== 'handler') : []; return own.at(-1)?.t === 'loop' && own.slice(0, -1).every((k) => k.t === 'set'); };
+  const walk = (list, again, around) => {
+    for (const s of [...list]) {
+      const adds = s.t === 'loop' ? gathers(s) : null;
+      for (const [x, at] of adds ? [[s, list], ...(around ?? [])] : []) for (const h of (x.handlers ?? []).filter((k) => k.kind === 'timer' && k.interrupting !== false && !k.anywhere && !k.span)) {
+        x.handlers = x.handlers.filter((k) => k !== h);
+        const work = s.steps.filter((k) => k.t !== 'handler'), then = h.steps.filter((k) => !(k.t === 'set' && k.values.every((v) => v.value.name === v.name)));
+        let late = 'lateItem'; while (known.has(late) || known.has(`${late}s`)) late += 'Part';
+        const one = work.length === 1 && work[0].t === 'block' ? work[0] : { t: 'block', label: short(s.label.replace(/^For each /, '').replace(/^./, (c) => c.toUpperCase())), steps: work };
+        const own = { ...h, steps: [] }; (one.handlers ??= []).push(own);
+        s.steps = [one, ...s.steps.filter((k) => k.t === 'handler')];
+        if (!then.length) continue;
+        own.steps.push({ t: 'set', late: own, label: h.event, out: late, values: [{ name: late, value: { lit: true } }] });
+        known.add(late).add(`${late}s`); (s.gives ??= []).push({ of: late, from: late, to: `${late}s` });
+        at.splice(at.indexOf(x) + 1, 0, { t: 'choose', n: h.n, src: h.src, arms: [{ t: 'arm', n: h.n, src: h.src, kw: 'if', text: `js: (vars.${late}s || []).includes(true)${again && /^[A-Za-z_][\w.]*$/.test(s.list) ? ` && (vars.${s.list} || []).length > 0` : ''}`, late: own, steps: then }] });
+      }
+      for (const k of [...(s.arms ?? []).map((a) => a.steps), ...(s.branches ?? []), ...(s.handlers ?? []).map((h) => h.steps)]) walk(k, again);
+      if (s.steps) walk(s.steps, again || s.t !== 'block', only(s) ? [[s, list], ...(around ?? [])] : null);
+    }
+  };
+  for (const l of tops) walk(l, false);
+}
 function collect(ir) {
-  const known = new Set([...reads(ir), ...all(ir).flatMap(setsOf)].map((x) => x.split('.')[0]));
+  const known = names(ir);
   // what stops the loop early also stops what is put together after it
   const stops = (s) => [...(s.handlers ?? []), ...(s.steps ?? []).filter((k) => k.t === 'handler')];
-  const cuts = (hs, n) => hs.some((h) => h.interrupting !== false && ((!h.anywhere && !ended(h.steps)) || reads({ starts: [], anywhere: [], paths: [{ steps: h.steps }] }).some((x) => x.split('.')[0] === n)));
+  const cuts = (h, n) => h.interrupting !== false && ((!h.anywhere && !ended(h.steps)) || reads({ starts: [], anywhere: [], paths: [{ steps: h.steps }] }).some((x) => x.split('.')[0] === n));
   const within = (steps, again, over) => {
     for (let i = 0; i < steps.length; i++) {
       const s = steps[i], each = s.t === 'loop', kids = [...(s.arms ?? []).map((a) => a.steps), ...(s.branches ?? []), ...(s.steps ? [s.steps] : []), ...(s.handlers ?? []).map((h) => h.steps)];
       for (const k of kids) within(k, again || each || s.t === 'repeat', k === s.steps ? [...over, ...stops(s)] : over);
-      const inner = each ? flat(s.steps) : [];
-      const people = inner.some((k) => k.t === 'task' && (isForm(k) || k.target?.element === 'bpmn:UserTask'));
-      if (s.sequential || !s.together && !people) continue;
-      const often = new Set([...inner.filter((k) => ['loop', 'repeat'].includes(k.t)), ...inner.filter((k) => k.t === 'handler' && !k.interrupting)].flatMap((k) => flat(k.steps)));
-      const adds = inner.filter((k) => k.t === 'set' && k.values[0].value.own), rest = new Set(reads({ starts: [], anywhere: [], paths: [{ steps: s.steps }] }, adds).map((x) => x.split('.')[0]));
-      const parts = adds.map((k) => /^\(vars\.(\w+) \|\| (?:0|"")\) \+ (.+)$/.exec(k.values[0].value.js));
-      if (!people && adds.some((k) => cuts([...over, ...stops(s)], k.out))) continue;
-      if (!adds.length || !adds.every((k, j) => parts[j]?.[1] === k.out && !k.values[0].value.items && !new RegExp(`\\bvars\\.${k.out}\\b`).test(parts[j][2]) && !often.has(k) && !rest.has(k.out) && inner.filter((x) => setsOf(x).includes(k.out)).length === 1)) continue;
-      s.gives = adds.map((k, j) => {
+      const adds = each ? gathers(s) : null; if (!adds) continue;
+      const cut = [...over, ...stops(s)].filter((h) => adds.some(([k]) => cuts(h, k.out))), lost = cut.find((h) => !h.anywhere);
+      if (cut.length && !people(s)) continue;
+      if (lost) (ir.maybeEmpty ??= []).push(`${adds[0][0].out} (line ${s.n}): "${lost.src}" (line ${lost.n}) stops the whole loop, and what came in before it is lost. When it still counts, put that line under the step in the loop that it is about; when not, leave it`);
+      s.gives = [...(s.gives ?? []), ...adds.map(([k, part], j) => {
         const name = k.out, value = k.values[0].value; let own = `${name}Item`; while (known.has(own) || known.has(`${own}s`)) own += 'Part';
         const sum = { ...k, label: k.label, values: [{ ...k.values[0], value: { ...value, js: `(vars.${name} || ${value.type === 'string' ? '""' : 0}) + vars.${own}s`, items: `${own}s`, again } }] };
-        Object.assign(k, { out: own, label: short(`${k.label} item`), values: [{ ...k.values[0], name: own, value: /^vars\.[\w.]+$/.test(parts[j][2]) ? { name: parts[j][2].slice(5) } : /^-?[\d.]+$/.test(parts[j][2]) ? { lit: Number(parts[j][2]) } : { js: parts[j][2], type: value.type } }] });
+        Object.assign(k, { out: own, label: short(`${k.label} item`), values: [{ ...k.values[0], name: own, value: /^vars\.[\w.]+$/.test(part) ? { name: part.slice(5) } : /^-?[\d.]+$/.test(part) ? { lit: Number(part) } : { js: part, type: value.type } }] });
         steps.splice(i + 1 + j, 0, sum);
         return { of: name, from: own, to: `${own}s` };
-      });
+      })];
     }
   };
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) within(list, false, ir.anywhere);
@@ -151,8 +184,9 @@ function translate(ir, T) {
 export function emit(ir, seed = {}, reserved = new Set()) {
   const tops = [...ir.paths.map((p) => p.steps), ir.anywhere];
   const T = words(language([...ir.starts.map((s) => s.label), ...all(ir).flatMap((s) => [s.t === 'task' && !/^wait\b/i.test(s.src ?? '') || s.t === 'end' || s.t === 'block' ? s.label : '', s.t === 'handler' || s.kind ? s.message ?? s.code ?? '' : ''])].filter(Boolean)));
-  tops.forEach((l) => perItem(l, T)); tops.forEach(settle);
+  tops.forEach((l) => perItem(l, T)); deadlines(ir, tops); tops.forEach(settle);
   if (T.lang !== 'en') translate(ir, T);
+  for (const s of all(ir)) { if (s.late) s.label = cap(s.late.event); for (const a of s.arms ?? []) if (a.late) a.says = a.late.event; }
   // a name written with a letter or hyphen an id cannot hold is shown as it was written
   if (ir.spelled?.size) for (const s of all(ir)) if (['set', 'loop'].includes(s.t) || s.script) s.label = s.label.replace(/[A-Za-z_]\w*/g, (w) => ir.spelled.get(w) ?? (/^[A-Z]/.test(w) ? cap(ir.spelled.get(w[0].toLowerCase() + w.slice(1)) ?? w) : w));
   if (ir.spelled?.size) for (const s of all(ir)) for (const x of [s, ...(s.arms ?? [])]) if (x.says) x.says = x.says.replace(/[A-Za-z_]\w*/g, (w) => ir.spelled.get(w) ?? w);
