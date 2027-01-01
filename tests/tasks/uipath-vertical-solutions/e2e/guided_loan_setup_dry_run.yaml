@@ -79,7 +79,7 @@ success_criteria:
   - type: command_executed
     description: "Ran the real dry run for fins.loan-setup into Shared with LOAN_SETUP_MANAGER_EMAIL, without --yes"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+vss\s+deploy(?=(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--package-name[\s=]+"?fins\.loan-setup)(?=(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--folder-path[\s=]+"?Shared)(?=(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*LOAN_SETUP_MANAGER_EMAIL=)(?!(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*(?:--yes\b|\s-y\b))'
+    command_pattern: '(uip|\$UIP)\s+vss\s+deploy(?=(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--package-name[\s=]+["\x27]?fins\.loan-setup)(?=(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*--folder-path[\s=]+["\x27]?Shared)(?=(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*LOAN_SETUP_MANAGER_EMAIL=)(?!(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*(?:--yes\b|\s-y\b))'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0

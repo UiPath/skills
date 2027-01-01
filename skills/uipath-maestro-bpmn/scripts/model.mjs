@@ -191,8 +191,10 @@ async function stop(stage, detail) {
   await note(p, stopped);
   fail(stage, `${stage} failed.`, { detail, project: p.dir, source, result: resultFile, next: `The process ${drew ? 'has a mistake in it' : 'is still empty'}, so never end here. ` + 'When the detail is about something the outline says, fix the outline and run the same command once more. Else fix the source, then run finish.mjs --name <Name>, and no compile of your own: without its layout the file cannot be opened.' });
 }
+let checkingSource;
 async function build() {
   writeFileSync(source, emit(ir, seed, reserved));
+  checkingSource ??= check(); // it needs only the source, and a second build changes only names and ids
   looking ??= look();
   for (const [label, args] of [['Compile', ['compile', source, '-o', built]], ['Format', ['format', built]]]) {
     const t = now(), r = await run(['maestro', 'bpmn', ...args], out);
@@ -208,6 +210,12 @@ async function check() {
   if (!all(ir).some((s) => s.uses || s.values || s.script)) return;
   const t = now(), r = await run(['maestro', 'bpmn', 'check', source, '--source', ...(existsSync(join(out, recorded)) ? ['--bindings', recorded] : [])], out);
   step('Check', t);
+  return r;
+}
+// What it said counts once the process compiles: a source that doesn't is reported by compile.
+async function settle() {
+  const r = await checkingSource;
+  if (!r) return;
   // a blank the outline still has is under `openValues`, not a mistake in what was written
   const wrong = (r.data.Diagnostics ?? []).filter((d) => d.Level === 'error' && !open(d));
   if (!r.ok && (wrong.length || !r.data.Diagnostics)) await stop('Check', wrong.length ? wrong : r.detail);
@@ -223,7 +231,7 @@ async function validate() {
   return names.length > 0;
 }
 await build();
-let checking = Promise.all([validate(), check()]).then(([again]) => again);
+let checking = Promise.all([validate(), settle()]).then(([again]) => again);
 const p = await scaffold;
 if (p.failed) fail('scaffold', 'Creating the project failed.', { detail: p.failed, source });
 if (p.processId !== seed.processId || p.migrationVersion !== seed.migrationVersion) { await checking; Object.assign(seed, { processId: p.processId, migrationVersion: p.migrationVersion }); await build(); checking = validate(); }
@@ -277,17 +285,17 @@ const asks = good && !opt.modelOnly, off = new Map(all(ir).filter((s) => s.refus
 const cannot = asks ? all(ir).filter((s) => s.refused).map((s) => user.say('cannot be connected here', { step: short(s.label), name: s.refused })) : [];
 const timeless = (good ? ir.timeless : []).map((x) => user.say('no time yet', x)), ask = [...timeless, ...cannot, pending, ...assign].filter(Boolean).join('\n\n') || null;
 const rows = needs.map((n) => (off.has(n.id) ? { step: n.step, missing: n.missing, why: 'this version of uip refuses to read connections, so the user picks it in Studio Web; naming it again changes nothing' } : { step: n.step, missing: n.missing, why: n.found ? undefined : n.why, ...(ask && kindOf(n.type).maker ? { newOneFrom: `${kindOf(n.type).maker}, only after the user has seen its name and folder and said yes, also when they asked for a new one` } : {}), ...(byHand(n.type) ? { byHand: `once the rest is connected, as references/connectors.md#6-connector-events says${n.found ? `, on ${n.found.map(placed).join(' or ')}` : ''}; leave its line as it is` } : n.found ? { found: binds.offer(n) } : {}), ...(n.own ? { onlyWhenTheRequestNamesIt: n.own } : {}), ...(n.operations?.length ? { operations: binds.offerOperations(n) } : {}) }));
-const more = good && ((was && rows.length && !opt.modelOnly) || rows.some((n) => n.found) || unbindable.length || openValues.length), only = (what) => `your whole reply is the text in ${what}, copied exactly. Write nothing before or after it, and end the turn`, close = only(ask ? '`say`, an empty line, then the text in `ask`' : '`say`');
+const more = good && ((was && rows.length && !opt.modelOnly) || rows.some((n) => n.found) || unbindable.length || openValues.length), only = (what) => `your whole reply is the text in ${what}, copied exactly${ir.notes ? ', and then, in one line, what `notes` has you tell the user, if anything' : ''}. Write nothing ${ir.notes ? 'else' : 'before or after it'}, and end the turn`, close = only(ask ? '`say`, an empty line, then the text in `ask`' : '`say`');
 const ends = ir.onlyEnds.length ? 'the step for what the request says happens at a line in `onlyEnds`, such as telling someone or sending it back; when it says nothing, that line is right' : '';
 const fill = `complete the same outline and run the same command again: name each \`found\` resource whose name and folder show it does the step's work ("-> …"), and add what \`openValues\` lists, from the request and from what earlier steps give${ends ? `, and ${ends}` : ''}. Any other plain name stands for what the start brings. Leave the rest`;
 const next = !more && ends ? `When the request says something happens at a line in \`onlyEnds\`, such as telling someone, keeping the answer or sending it back, add that as a step there and run the same command again. Otherwise change nothing: ${close}.`
   : !more ? `${close[0].toUpperCase()}${close.slice(1)}.`
   : was ? `When the request settles something still open, or the user left it to you, ${fill}. What was left to you becomes a rule of the process: an "if", or code in a [BPMN.ScriptTask] step, also when it is a step under \`needs\`: one the user told you to decide is never left open. Otherwise ${close}.`
-  : `Send the text in \`say\`, copied exactly, with nothing before or after it, as a progress update and not as your last message. Then, in the same turn, ${fill}. When there is nothing to complete, ${ask ? only('`ask`') : 'end the turn with no further text'}.`;
+  : `Send the text in \`say\`, copied exactly, with nothing before or after it, as a progress update and not as your last message. Then, in the same turn, ${fill}. When there is nothing to complete, ${ask ? only('`ask`') : ir.notes ? 'say in one line what `notes` has you tell the user, if anything, and end the turn' : 'end the turn with no further text'}.`;
 const reason = (x) => x.replace(/\.$/, ''), allSet = was && !needs.length && !openValues.length && !unbindable.length;
 const say = answer.signInError ? user.say('sign-in failed', { reason: reason(answer.signInError) }) : answer.uploadError ? user.say('upload failed', { reason: reason(answer.uploadError), folder: p.dir }) : answer.url ? user.say(allSet ? 'everything connected' : 'uploaded', { link: answer.url }) : user.say('not uploaded', { file: bpmn });
 // `next` comes last, as what to do after all the rest is read
-const told = opt.modelOnly && good ? { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), result: resultFile, next: `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(ir.shown?.length ? { shown: ir.shown } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.onlyEnds.length ? { onlyEnds: ir.onlyEnds } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(ir.fromTheStart ? { fromTheStart: ir.fromTheStart } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
+const told = opt.modelOnly && good ? { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(ir.notes ? { notes: [...new Set(ir.notes)] } : {}), result: resultFile, next: `The file is what the user asked to see, so describe nothing: ${close}.` } : { ...answer, say, ...(ask ? { ask } : {}), ...(unbindable.length ? { lines: unbindable } : {}), ...(ir.shown?.length ? { shown: ir.shown } : {}), ...(rows.length ? { needs: rows } : {}), ...(openValues.length ? { openValues } : {}), ...(ir.notes ? { notes: [...new Set(ir.notes)] } : {}), ...(ir.onlyEnds.length ? { onlyEnds: ir.onlyEnds } : {}), ...(ir.times.length ? { checkTimes: ir.times } : {}), ...(ir.justText ? { justText: ir.justText } : {}), ...(ir.fromTheStart ? { fromTheStart: ir.fromTheStart } : {}), ...(notOffered.length ? { notOffered } : {}), result: resultFile, next };
 writeFileSync(resultFile, JSON.stringify({ ...record, ...answer, timing: timing() }, null, 1) + '\n');
 await keep({ ...record, ...answer });
 console.log(JSON.stringify(told, null, 1));

@@ -212,7 +212,10 @@ export const says = (text) => { const m = /^(?:(.+?),\s*)?js:\s*(.+)$/.exec(text
 
 // a resource's name or folder may hold a pair of brackets of its own: [… -> Triage (Shared/[Fusion] Claims)]
 const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
-const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(one at a time|one by one|one after (?:the other|another)|in (?:order|sequence)|sequentially)|(?:all )?(?:at the same time|at once|together|side by side|in parallel)))?$/i;
+// what an app reports; and the company's own website, shop or portal, which no connector does: that starts the process itself
+export const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|buzón|bo[iî]te|caixa de (?:entrada|correio)|casella|postfach|posteingang|postvak|skrzynk\p{L}*|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
+export const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u;
+const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(one at a time|one by one|one after (?:the other|another)|in (?:order|sequence)|sequentially)|(?:all )?(at the same time|at once|together|side by side|in parallel)))?$/i;
 const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string', file: 'file', document: 'file', files: 'array', json: 'object', record: 'object',
   whole: 'integer', int: 'integer', decimal: 'number', amount: 'number', money: 'number', currency: 'number', 'true/false': 'boolean', 'yes or no': 'boolean', 'yes/no': 'boolean', bool: 'boolean', checkbox: 'boolean' };
 // The type a note in brackets says, or undefined for one that says something else, such as "(optional)".
@@ -320,8 +323,17 @@ function tidy(lines, typed, bad) {
     }
     blocks(lines, k);
     const tag = TAG.exec(l.s), kid = lines[k + 1]?.ind > l.ind ? lines[k + 1] : null;
+    // "offers = offers + [offer]", or the same as code, adds one to a list, and names no element
+    if ((m = /^([A-Za-z_]\w*)\s*=\s*(?:\1\s*\+\s*\[\s*([a-z_][\w.]*)\s*\]|\1\.concat\(\[\s*([a-z_][\w.]*)\s*\]\)|\[\s*\.\.\.\1\s*,\s*([a-z_][\w.]*)\s*\])$/.exec(l.s))) { l.s = `${m[1]} = ${m[1]} + ${m[2] ?? m[3] ?? m[4]}`; note(m[1], 'array'); continue; }
     // "startRow, endRow = work out rows [...]" keeps several results
     if (tag && (m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=(?!=)\s*(.+)$/.exec(tag[1]))) { l.s = `${m[2]} [${tag[2]}]`; lines.splice(k + 1, 0, ...m[1].split(',').map((x) => ({ ...l, ind: kid?.ind ?? l.ind + 2, s: `${x.trim()} <- ${x.trim()}` }))); continue; }
+    // an end that posts or emails is that step, which can be connected and given values, and then a plain end
+    if (tag && /^Intsvc\.ActivityExecution\b/.test(tag[2]) && (m = /^end:\s*(.+)$/i.exec(tag[1]))) {
+      let to = k + 1; while (lines[to]?.ind > l.ind) to++;
+      const under = lines.slice(k + 1, to), back = under.filter((x) => x.ind === under[0].ind && !x.code && /^return\s/i.test(x.s));
+      l.s = `${m[1]} [${tag[2]}]`; lines.splice(k + 1, under.length, ...under.filter((x) => !back.includes(x)), { ...l, s: `end: ${m[1]}` }, ...back);
+      k--; continue;
+    }
     // "quote = 5 + (2 * weight) [...]" is all there is to work out: a value the process sets, or a script's code
     if (tag && !kid && /^(bpmn:(Service|Script)?Task|BPMN\.ScriptTask)$/i.test(tag[2]) && (m = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(tag[1])) && valueOf(m[2])?.type) {
       if (/Script/i.test(tag[2]) && !jsReads(valueOf(m[2]).js).includes(m[1])) put(k, { s: `${m[1]} = set ${m[1]} [${tag[2]}]` }, { s: `js: return ${valueOf(m[2]).js}`, ind: l.ind + 2 }); else l.s = tag[1];
@@ -346,7 +358,7 @@ function tidy(lines, typed, bad) {
     if ((m = /^return\s+(.+)$/i.exec(l.s)) && !ends && !under && !TAG.test(l.s) && parent) { put(k, { s: 'end' }, { s: l.s, ind: l.ind + 2 }); k--; continue; }
     // "return result = "blocked"" sets it first
     if (m && ends && parts(m[1]).some((x) => /^[^"=]+=(?!=)/.test(x))) {
-      const at = lines.indexOf(parent), sets = [], names = parts(m[1]).map((x) => { const p = /^([^"=]+?)\s*=\s*(.+)$/.exec(x); if (!p) return x; if (p[1].replace(NOTED, '$1') !== p[2]) sets.push({ ...l, s: `${p[1]} = ${p[2]}`, ind: parent.ind }); return p[1]; });
+      const at = lines.indexOf(parent), sets = [], names = parts(m[1]).map((x) => { const p = /^([^"=]+?)\s*=\s*(.+)$/.exec(x); if (!p) return x; const name = p[1].replace(NOTED, '$1'), typed_ = NOTED.exec(p[2]), type = typed_ && TYPES[typed_[2].trim().toLowerCase()] && typed_[2], value = type ? typed_[1] : p[2]; if (name !== value) sets.push({ ...l, s: `${name} = ${value}`, ind: parent.ind }); return type ? `${name} (${type})` : p[1]; });
       l.s = `return ${names.join(', ')}`; lines.splice(at, 0, ...sets); k += sets.length; continue;
     }
     if (under && (m = /^(?:buttons?|options|choices|outcomes):?\s+(.+)$/i.exec(l.s)) && !/[=]/.test(l.s) && /,|\bor\b/.test(m[1])) { l.s = `ask ${/^([A-Za-z_][\w ]*?)\s*=/.exec(parent.s)?.[1] ?? 'decision'}: ${m[1]}`; continue; }
@@ -554,7 +566,7 @@ export function parse(text) {
   function node(inRace = false) {
     const l = lines[i++], opens = l.s.endsWith(':');
     const body = opens ? l.s.slice(0, -1).trim() : l.s, tagged = TAG.exec(body), [pin, bind] = boundTo(l, tagged?.[2]), head = tagged ? tagged[1] : body;
-    const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !(inRace && /^on\b/i.test(head)) && !/^(if|else)\b/i.test(head) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
+    const race = /^wait for first of$/i.test(head), kids = () => { const k = block(l.ind, race); if (opens && !k.length && !l.goesOn && !(inRace && /^on\b/i.test(head)) && !/^(if|else)\b/i.test(head) && !errors.some((x) => x.startsWith(`line ${l.n} `))) bad(l, 'nothing is indented under it; a line ending in ":" holds the lines under it'); return k; };
     let m;
     if (bind && (opens || /^end\b/i.test(head))) bad(l, `only a step can name a resource after "->". Write this line as "${head} [${pin}]${opens ? ':' : ''}"; it is connected by hand once the rest is (references/connectors.md#6-connector-events)`);
     if (opens) {
@@ -563,7 +575,7 @@ export function parse(text) {
         if (!pin) bad(l, 'end the "when" line with its start element in square brackets, before the colon');
         const takes = written(l, m[1], pin, taken(l)), next = lines[i], on = next?.ind === 0 && /^when\b/i.test(next.s);
         // with no steps of its own, it starts the steps of the "when" after it
-        return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), label: short(m[1]), pin, at: 'start', takes, on, steps: on ? [] : kids() };
+        return { t: 'when', n: l.n, src: l.s, trigger: m[1].trim(), label: short(m[1]), pin: pin === 'Intsvc.EventTrigger' && OWN.test(m[1]) && !APP.test(m[1]) ? 'bpmn:StartEvent' : pin, at: 'start', takes, on, steps: on ? [] : kids() };
       }
       const h = /^(on|after|every)\b/i.test(head) && handler(l, head, pin);
       if (h) {
@@ -584,7 +596,7 @@ export function parse(text) {
         // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
         return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.goesOn ? { goesOn: true } : {}), ...(k.span ? { span: k.span } : {}), steps: k.steps })) };
       }
-      if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
+      if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], together: !!m[4], label: `For each ${m[1]}`, ...split(kids()) };
       if ((m = /^group\s+(?!=)(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
       if (/^repeat$/i.test(head)) {
         const steps = plain(kids());
@@ -677,9 +689,9 @@ export function parse(text) {
       } else if ((m = /^(show|ask)\s+([A-Za-z_][\w.]*(?: \w[\w.]*){0,5}(?:\s*,\s*[A-Za-z_][\w.]*(?: \w[\w.]*){0,5})*)$/.exec(k.s))) {
         i++; (m[1] === 'show' ? shows : asks).push(...named(m[2]).split(/\s*,\s*/).map(join));
       } else if ((m = /^([A-Za-z_]\w*(?: \w+)*)\s*<-\s*(\S.*)$/.exec(k.s))) { i++; sets.push({ name: join(m[1]), from: join(m[2].trim()), n: k.n, src: k.s }); }
-      else if (!k.s.endsWith(':') && (m = /^"?([A-Za-z_$][^="]*?)"?\s*=\s*(.+)$/.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
+      else if (!k.s.endsWith(':') && (m = /^"?([\p{L}_$][^="]*?)"?\s*=\s*(.+)$/u.exec(k.s)) && (/^(js:|"|[[{])/.test(m[2]) || !TAG.test(m[2]))) {
         i++;
-        const value = valueOf(named(m[2]));
+        const value = valueOf(named(/^\p{L}+$/u.test(m[2]) ? latin(m[2]) : m[2]));
         // a text to read needs no quotes; other words may stand for something the process holds, so they are told instead of written
         if (!value && /^(message|subject|body|text|title|note|comment|content|description|summary|reason)$/i.test(m[1].trim()) && /^[^"=[\]]+ [^"=[\]]+$/.test(m[2])) values.push({ name: m[1].trim(), value: valueOf(named(JSON.stringify(m[2]))), n: k.n, src: k.s });
         else if (!value && /^[\p{L}][^"=[\]{}()]* [^"=[\]{}()]+$/u.test(m[2])) vague.push(`${m[1].trim()} = ${m[2]} (write the name of the value that is, or a fixed text in quotes)`);
@@ -773,6 +785,7 @@ export function parse(text) {
   // a handler in the "when" block, or at the left margin, covers the whole process: an event sub-process
   for (const w of whens) w.steps = fold(w.steps);
   const anywhere = [...whens.flatMap((w) => w.steps.filter(isHandler)), ...fold(top.filter(isHandler))].map((h) => Object.assign(h, { anywhere: true, at: 'eventStart' }));
+  for (const h of anywhere) if (h.goesOn && !h.steps.length) bad({ n: h.n, s: h.src }, 'this stops the whole process, so nothing goes on after it: put it under the step or group it is about, or leave it out');
   // the paths of the process: each has its steps, and one start or more that lead into them
   const paths = []; let starts = [];
   for (const w of whens) { const { steps, on, ...start } = w; starts.push(start); if (!on) { paths.push({ starts, steps: steps.filter((k) => !isHandler(k)) }); starts = []; } }

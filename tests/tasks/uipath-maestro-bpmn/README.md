@@ -14,6 +14,7 @@ They grade what the user gets. A correct process passes however it was built; on
 - `get_running/` — step 4: open steps get their robot, agent, queue or connection, on a tenant that only exists in the sandbox.
 - `edit/` — change an existing `.bpmn`; everything not asked for stays as it was.
 - `diagnose/`, `operate-diagnose/`, `debug/`, `evaluate/`, `publish/`, `safety/` — look at runs, test, publish. Runs are mocked unless the task says otherwise.
+- `operate/` — act on a deployed process. `filter_runs_by_variable/` tags a variable so runs can be found by its value, and grades the saved tags and the runs named in the answer.
 - `_shared/` — graders and their helpers, reached through `$REFERENCE_DIR`, never copied into the agent's folder.
 
 ## Rules for prompts

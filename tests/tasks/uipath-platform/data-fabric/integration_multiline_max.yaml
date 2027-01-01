@@ -40,7 +40,7 @@ success_criteria:
   - type: command_executed
     description: "Agent issued the CEMultilineMaxTest entity creation"
     tool_name: "Bash"
-    command_pattern: 'uip\s+df\s+entities\s+create\s+"?CEMultilineMaxTest'
+    command_pattern: 'uip\s+df\s+entities\s+create\s+["\x27]?CEMultilineMaxTest'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0

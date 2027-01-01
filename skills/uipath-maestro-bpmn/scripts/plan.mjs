@@ -1,7 +1,7 @@
 // What each step takes and gives, read from the outline and from what its resource declares. Pure: no network.
 import { all, ended, flat } from './elements.mjs';
 import { isActivity, takesGiven } from './recipes.mjs';
-import { condition, valueReads, pieces, short } from './outline.mjs';
+import { condition, valueReads, pieces, short, APP, OWN } from './outline.mjs';
 import { PATTERN, bare, gives, ofError, strays, fieldless, unheld } from './code.mjs';
 import { language } from './language.mjs';
 
@@ -35,7 +35,7 @@ const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|e
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
-  const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])])];
+  const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.picks ?? []).map((x) => x.name), ...(s.t === 'loop' ? [s.item] : [])])];
   for (const s of every) if (s.t === 'task' && isScript(s) && !s.bind) errors.push(...code(s));
   errors.push(...every.filter((s) => s.script && s.sets).flatMap(kept));
   // the loop a step is in, whose count its code may read by its bare name
@@ -92,8 +92,7 @@ export function misread(ir, held = new Map()) {
   // a plain start is somebody or something that calls the process, and the calendar calls nobody
   for (const s of ir.starts) { const x = s.pin === 'bpmn:StartEvent' && /(?<![\p{L}-])(day|week|weekend|month|quarter|year|morning|evening|night)(?![\p{L}-])/iu.exec(s.trigger ?? '')?.[1]; if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): this starts only when somebody starts it. When the ${x} itself starts it, end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition], and the user is asked for the time`); }
   // an app's event needs an app: a form on the company's own site has none, and the user would be asked for it
-  const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
-  const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u, by = (s) => s.trigger?.replace(/^./u, (c) => (/^\p{Lu}\p{Ll}/u.test(s.trigger) ? c.toLowerCase() : c)) ?? s.label.replace(/^./u, (c) => c.toLowerCase());
+  const by = (s) => s.trigger?.replace(/^./u, (c) => (/^\p{Lu}\p{Ll}/u.test(s.trigger) ? c.toLowerCase() : c)) ?? s.label.replace(/^./u, (c) => c.toLowerCase());
   for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && (!APP.test(s.trigger ?? by(s)) || (OWN.test(by(s)) && !/\p{Lu}/u.test(by(s))))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal, app or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
   given(ir, every);
   buttons(ir, every, new Set(reads(ir).map((x) => x.split('.')[0])));
@@ -373,7 +372,9 @@ function handBack(ir, every, held) {
   const fieldOf = (n) => { const of = every.filter((s) => s.script && s.out && [...s.script.matchAll(/\breturn\s*\{([^]*?)\}/g)].some((m) => new RegExp(`(^|[,\\s])${n}\\s*(,|:|$)`).test(m[1]))); return of.length === 1 ? of[0].out : null; };
   for (const s of ends) s.returns = s.returns.map((n) => { const root = n.split('.')[0]; if (set.has(root)) return n; const from = fieldOf(root); if (from) return `${from}.${n}`; if (!open) errors.push(`line ${s.n} "${s.src}": nothing sets "${n}", which it returns. Keep it from the step that finds it, with "${n} <- <its result>" under that step. Only when no step finds it and whoever starts the process gives it, add it to the "take" line`); return n; });
   // a value set on only some of the ways to an end is empty on the others
-  const said = new Set(), check = (s, has) => { for (const n of s.returns ?? []) { const root = n.split('.')[0]; if (!has.has(root) && set.has(root) && !said.has(root)) { said.add(root); (ir.maybeEmpty ??= []).push(`${root} (returned at line ${s.n} and set on only some of the ways there, so it comes back empty on the others: set it before the ways part, unless the request means it to be empty)`); } } };
+  // a yes or no that is only ever set to true is a no on the ways that don't set it: "reviewed = true" after a person looked at it
+  const flags = new Set([...(ir.typed ?? []), ...ends.flatMap((s) => s.returnTypes ?? [])].filter(([n, type]) => type === 'boolean' && every.every((s) => !setsOf(s).includes(n) || (s.t === 'set' && s.values.every((v) => v.name !== n || v.value?.lit === true)))).map(([n]) => n));
+  const said = new Set(), check = (s, has) => { for (const n of s.returns ?? []) { const root = n.split('.')[0]; if (!has.has(root) && set.has(root) && !said.has(root)) { said.add(root); if (flags.has(n)) (ir.noYet ??= new Set()).add(n); else (ir.maybeEmpty ??= []).push(`${root} (returned at line ${s.n} and set on only some of the ways there, so it comes back empty on the others: set it before the ways part, unless the request means it to be empty)`); } } };
   const walk = (steps, before) => {
     let has = new Set(before);
     const halves = []; // an "if" with no "else", and what it sets: "if x < 5" after "if x >= 5" is its other half
@@ -416,16 +417,23 @@ function goesOn(ir) {
   for (const s of every) {
     for (const h of [...(s.handlers ?? []), ...(s.t === 'race' ? s.arms.filter((a) => a.cuts) : [])]) {
       const only = h.steps.every((k) => k.t === 'set'), late = h.kind === 'error' || h.kind === 'timer' || !!h.timer;
-      if (h.interrupting === false || h.meanwhile || h.anywhere || eachItem(s, h) || !h.steps.length || ended(h.steps) || !(only || late)) continue;
+      if (h.interrupting === false || h.meanwhile || h.anywhere || eachItem(s, h) || !(h.steps.length || h.goesOn) || ended(h.steps) || !(only || late)) continue;
       h.rejoins = true;
-      const line = `line ${h.n ?? s.n} "${h.src ?? s.src}"`, sets = new Set(flat(h.steps).flatMap(setsOf)), after = flat(next.get(s) ?? []), reader = (n) => after.find((k) => readsOf(k).some((x) => x.split('.')[0] === n));
-      if (only && ![...sets].some(reader)) tell(`${[...sets].join(', ')} (${line} sets it and nothing reads it: read it in a later step, or leave it out)`);
+      const line = `line ${h.n ?? s.n} "${h.src ?? s.src}"`, sets = new Set(flat(h.steps).flatMap(setsOf)), after = flat(next.get(s) ?? []), reader = (n, but = []) => after.find((k) => !but.includes(k) && readsOf(k).some((x) => x.split('.')[0] === n));
+      if (sets.size && only && ![...sets].some((n) => reader(n))) tell(`${[...sets].join(', ')} (${line} sets it and nothing reads it: read it in a later step, or leave it out)`);
       // a message about a step that failed doesn't do its work, so "charge card" could fail and the order still ship
       const says = (k) => k.t === 'task' && !isForm(k) && (/^(Intsvc\.ActivityExecution|bpmn:SendTask|Maestro\.SendMessageEvent)$/.test(k.pin ?? '') || TELLS.test(k.label) || SENDS.test(k.label)), then = after.find((k) => k.t !== 'end' || k.label !== 'Done');
       if (!only && !h.goesOn && !s.waits && s.t !== 'race' && !isForm(s) && !(says(s) && [TELLS, SENDS, MAIL].some((x) => x.test(s.label))) && then && !sets.size && h.steps.every((k) => says(k) || k.t === 'set')) tell(`${line}: after it the process goes on with "${short(then.label ?? then.src ?? then.untilAt?.src ?? then.arms?.[0]?.src ?? 'the next step')}", although "${short(s.label ?? s.src)}" was not done. When that must not happen, finish with "end: <name>", "fail: <what went wrong>" or "stop everything"; when it may, finish with "go on"`);
       // what the stopped step would have given, and the lines under the "on" don't
       for (const n of new Set((s.t === 'race' ? [] : flat([{ ...s, handlers: [] }])).flatMap(setsOf))) if (!sets.has(n) && !before.has(n)) {
-        const k = reader(n), sees = [...(k?.arms ?? []).map((a) => a.text), k?.until].some((t) => t && condition(t)?.parts?.some((c) => c.lhs === n && c.rhs === 'null')); // "if rate is missing" sees to it
+        // an "if" that only names what it is does nothing when it is empty, which is meant when the lines under the "on" say what holds instead
+        const parts_ = (a) => (a.kw !== 'else' && condition(a.text)?.parts) || [];
+        const named = (a) => { const c = parts_(a), own = c.filter((p) => p.lhs === n); return own.length && own.every((p) => p.op === '==' && p.rhs !== 'null') && (!c.includes('||') || c.every((p) => !p.lhs || p.lhs === n)); };
+        // and what stands under "if answer is missing" is not run after the lines under the "on" gave the answer
+        const fixed = new Set(h.steps.flatMap((k) => (k.t === 'set' ? k.values.filter((x) => (x.value?.lit ?? null) !== null).map((x) => x.name) : []))), passed = (a, x) => !parts_(a).includes('||') && parts_(a).some((p) => fixed.has(p.lhs) && p.op === '==' && p.rhs === 'null' && ![...h.steps.filter((k) => k.t !== 'set'), ...after.slice(0, after.indexOf(x))].some((k) => setsOf(k).includes(p.lhs)));
+        const still = sets.size ? after.filter((x) => x.t === 'choose').flatMap((x) => [...(x.arms.every(named) ? [x, ...x.arms] : x.arms.filter((a) => passed(a, x)))].flatMap((a) => [a, ...flat(a.steps ?? [])])) : [];
+        const k = reader(n, still), sees = [...(k?.arms ?? []).map((a) => a.text), k?.until].some((t) => t && condition(t)?.parts?.some((c) => c.lhs === n && c.rhs === 'null')) // "if rate is missing" sees to it, and so does code that checks for it
+          || (k?.script && new RegExp(`(?<![\\w$.])(?:!\\s*(?:vars\\.)?${n}\\b(?!\\.)|(?:vars\\.)?${n}\\s*(?:&&|\\|\\||\\?\\?|[=!]==?\\s*(?:null|undefined)\\b))`).test(k.script));
         if (k && !sees) tell(`${n} (${line} goes on with the next step, and "${short(k.label ?? k.src ?? k.untilAt?.src ?? k.arms?.[0]?.src ?? 'a later step')}" reads ${n}, which is empty then: have a step under that line give it, as "${n} = ..." or "ask ${n}", or finish with "end: <name>", "fail: <what went wrong>" or "stop everything")`);
       }
     }
@@ -470,7 +478,7 @@ function unread(ir, every, held) {
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere].flatMap(rows)) list.forEach((s, i) => {
     if (s.t !== 'loop') return;
     const next = list[i + 1], inside = (steps, asked) => steps.forEach((k) => {
-      if (k.t === 'end' && asked && !k.label.toLowerCase().split(/\W+/).includes(String(s.item).toLowerCase()) && k.pin === 'bpmn:EndEvent' && !k.error) (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only this round, and the other items still have their turn${next ? `, and then comes "${short(next.label ?? next.src ?? 'the next step')}"` : ''}. When everything ends here, write "stop everything"; when only this item is done, leave it`);
+      if (k.t === 'end' && asked && !k.label.toLowerCase().split(/\W+/).includes(String(s.item).toLowerCase()) && k.pin === 'bpmn:EndEvent' && !k.error) (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only this round, and the other items still have their turn${next ? `, and then comes "${short(next.label ?? next.src ?? 'the next step')}"` : ''}. When everything ends here, finish with "stop everything", after what the line does; when only this item is done, leave it`);
       for (const a of k.arms ?? []) inside(a.steps, asked || (!!a.kw && (s.sequential || readsOf({ arms: k.arms }).some((n) => answered.has(n.split('.')[0])))));
       if (k.t === 'repeat') inside(k.steps, asked);
     });
@@ -484,7 +492,7 @@ function unread(ir, every, held) {
     const next = list[i + 1] ?? after, inner = s.t === 'loop' || s.t === 'repeat' ? undefined : next;
     for (const l of [s.steps, ...(s.branches ?? []), ...(s.arms ?? []).map((a) => a.steps), ...(s.handlers ?? []).map((h) => h.steps)]) if (l) leaves(l, inner);
     if (s.t !== 'block' || !next || next.t === 'end') return;
-    for (const k of flat(s.steps)) if (k.t === 'end' && k !== s.steps.at(-1) && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, write "stop everything"; when it goes on, leave it`);
+    for (const k of flat(s.steps)) if (k.t === 'end' && k !== s.steps.at(-1) && k.pin === 'bpmn:EndEvent' && !k.error && k.label !== 'Done') (ir.maybeEmpty ??= []).push(`"${k.src}" (line ${k.n}): ends only the group, and the process goes on with "${short(next.label ?? next.src ?? 'the next step')}". When everything ends here, finish with "stop everything", after what the line does; when it goes on, leave it`);
   });
   for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) leaves(list);
   // a way out of a person's answer that only ends, while another one does something

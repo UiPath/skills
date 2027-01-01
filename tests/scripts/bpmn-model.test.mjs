@@ -2283,7 +2283,7 @@ test("people score side by side, and take turns only when one needs what the oth
   assert.match(systems, /sequential: true/, "no person works in it, so taking turns costs little"); assert.doesNotMatch(systems, /totalItem/);
   const pay = build("when run starts [bpmn:StartEvent]:\n  take people (list)\n  salary = 0\n  for each person in people:\n    hours = person fills in hours [Actions.HITL]\n      ask hours (number)\n    salary = salary + hours\n  end: done", EVERY);
   assert.doesNotMatch(pay.source, /"id":"person"/, "beside a private sum the rest stays hidden too");
-  for (const more of ["    if total > 100:\n      note it [bpmn:Task]\n", "    total = total + 1\n"]) { const turns = s("", more); assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.openValues.some((x) => /one after another/.test(x))); }
+  for (const more of ["    if total > 100:\n      note it [bpmn:Task]\n", "    total = total + 1\n"]) { const turns = s("", more); assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.notes.some((x) => /one after another/.test(x))); }
 });
 
 test("a loop in a loop hands its sum on once, and names the user wrote are not taken", () => {
@@ -2344,7 +2344,8 @@ test("a list of values stops where the next comparison starts, and a button is r
 test("an app event names its app", () => {
   const list = { Entries: [...LIST.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })]), el("Actions.HITL", [at("step", "bpmn:UserTask")])] };
   const start = (said) => build(`when ${said} [Intsvc.EventTrigger]:\n  look at it [bpmn:Task]\n`, list).errors?.join() ?? "";
-  for (const x of ["customer confirms order on website", "somebody leaves a phone number", "klant vraagt offerte aan"]) assert.match(start(x), /names none.*\[bpmn:StartEvent\]/, x);
+  for (const x of ["somebody leaves a phone number", "klant vraagt offerte aan"]) assert.match(start(x), /names none.*\[bpmn:StartEvent\]/, x);
+  assert.equal(parse("when customer confirms order on website [Intsvc.EventTrigger]:\n  look at it [bpmn:Task]").paths[0].starts[0].pin, "bpmn:StartEvent", "its own site starts the process itself");
   for (const x of ["invoice received by email", "new row added", "Typeform response received", "ServiceNow alarm raised", "order placed in an app", "pull request opened"]) assert.equal(start(x), "", x);
 });
 
@@ -2473,9 +2474,34 @@ test("a type with a note is a field to fill in, not buttons", () => {
   assert.match(s.source, /outcomes: \["text","file"\]/, "two things to pick from are still buttons");
 });
 
-test("a loop in which systems add up takes turns, and says so", () => {
-  const s = build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  for each shop in shops:\n    quote = get quote [Orchestrator.StartJob]\n    quotes = quotes + quote\n  end: done\n    return quotes`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
-  assert.match(s.source, /sequential: true/); assert.ok(s.ir.openValues.some((x) => /one after another, so that what they add up comes out right/.test(x)));
+test("a loop in which systems add up takes turns and says so, unless they are asked to run at the same time", () => {
+  const s = (how = "") => build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  for each shop in shops${how}:\n    quote = get quote [Orchestrator.StartJob]\n    quotes = quotes + quote\n  end: done\n    return quotes`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
+  const turns = s(), side = s(", at the same time");
+  assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.notes.some((x) => /one after another, so that what they add up comes out right/.test(x)));
+  assert.doesNotMatch(side.source, /sequential/); assert.match(side.source, /"quotesItem": "=js:vars\.quote"/, "each keeps its own, and they are put together after the loop"); assert.ok(!side.ir.notes);
+  const cut = build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  group Ask:\n    for each shop in shops, at the same time:\n      quote = get quote [Orchestrator.StartJob]\n      quotes = quotes + quote\n    on timeout 2 days:\n      late = true\n  end: done\n    return quotes, late`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
+  assert.equal(cut.errors, undefined); assert.doesNotMatch(cut.source, /sequential/, "each has the deadline of its own");
+});
+
+test("a deadline around a loop that collects keeps the answers that came in before it", () => {
+  const s = (around, lines, more = "", first = "") => build(`when run starts [bpmn:StartEvent]:\n  take reviewers (list), boss\n  scores = []\n  late = false\n${around ? `  group Ask:\n${first}` : ""}${`  for each reviewer in reviewers:\n    score = reviewer scores it [Actions.HITL]\n      ask score (number)\n    scores = scores + score\n${around ? "" : `    on timeout 2 days:\n${lines.map((x) => `      ${x}\n`).join("")}`}`.replace(/^/gm, around ? "  " : "").replace(/ +$/, "")}${around ? `    on timeout 2 days:\n${lines.map((x) => `      ${x}\n`).join("")}${more}` : ""}  end: done\n    return scores, late`, EVERY);
+  for (const around of [false, true]) {
+    const flag = s(around, ["late = true"]), x = flag.source;
+    assert.equal(flag.errors, undefined, String(flag.errors)); assert.doesNotMatch(x, /sequential: true/);
+    const at = ["setScoresItem", '"P2D"', '"lateItem": "=js:true"', '"name":"lateItems"', "vars.scoresItems ||", "lateItems || []).includes(true)", '"late": "=js:true"'].map((k) => x.indexOf(k));
+    assert.ok(at.every((n, i) => n > (at[i - 1] ?? 0)), `the deadline is each item's, and its lines come once, after the answers are together: ${at}`);
+    for (const rest of ["scores = scores", "go on"]) { const kept = s(around, [rest]); assert.equal(kept.errors, undefined, String(kept.errors)); assert.doesNotMatch(kept.source, /lateItem/, "lines that only keep what there is need nothing after the loop"); }
+  }
+  const ends = s(true, ["late = true", "end: too late"]).source;
+  assert.ok(ends.indexOf('"ask_end"') < ends.indexOf('"tooLate"'), "an end under the group's deadline still ends the process");
+  const more = s(true, ["late = true"], "", `    A ${T}\n`);
+  assert.match(more.ir.maybeEmpty.join(), /on timeout 2 days:" \(line \d+\) comes first, what came in until then is missing/, "with other work in the group the deadline stays there, and the loss is told");
+  assert.ok(!s(true, ["scores = []"], "", `    A ${T}\n`).ir.maybeEmpty?.some((x) => /is missing/.test(x)), "nothing is lost that the lines under it throw away");
+  assert.match(s(true, ["fail: too late"], "    on error FINANCE_DOWN:\n      late = true\n").ir.maybeEmpty.join(), /"on error FINANCE_DOWN:"/, "an error the outline doesn't raise itself can come from a step");
+  assert.ok(!s(true, ["fail: too late"], "    on error too late:\n      late = true\n").ir.maybeEmpty?.some((x) => /is missing/.test(x)), "the deadline's own error comes after the answers are together");
+  assert.match(String(build(`when run starts [bpmn:StartEvent]:\n  A ${T}\n  end: done\non timeout 2 days:\n  go on`, EVERY).errors), /stops the whole process/);
+  const turns = build(`when run starts [bpmn:StartEvent]:\n  take reviewers (list)\n  scores = []\n  for each reviewer in reviewers:\n    verdict = reviewer decides [Actions.HITL]\n      ask score (number)\n    if verdict is approve:\n      scores = scores + score\n    on timeout 2 days:\n      late = true\n  verdict = boss decides [Actions.HITL]\n    show scores, late\n  if verdict is approve:\n    A ${T}\n  end: done`, EVERY);
+  assert.equal(turns.errors, undefined, String(turns.errors)); assert.match(turns.source, /sequential: true \} \}, \(t\) => t\n\s+\.onTimer\("P2D"/, "items that take turns share the one deadline"); assert.doesNotMatch(turns.source, /scoresItem/, "and add to what the process holds, so nothing is lost");
 });
 
 test("what a person can press is what the conditions compare with", () => {
@@ -2570,7 +2596,9 @@ test("a start by the calendar in other words, the user's own app, an email as a 
   assert.match(s("market day plan is needed", plain), /starts only when somebody starts it.*When the day itself/);
   for (const x of ["holiday request comes in", "customer calls"]) assert.doesNotMatch(s(x, plain), /somebody starts it/, x);
   for (const x of ["damage claim comes in from the guest app", "contact form message arrives", "message sent on our website"]) assert.match(s(x, app), /names none/, x);
-  for (const x of ["order placed in an app", "row added in the Excel app", "email arrives in the shared mailbox"]) assert.doesNotMatch(s(x, app), /names none/, x);
+  for (const x of ["order comes in on our web shop", "claim sent in through the portal"]) assert.equal(parse(`when ${x} [${app}]:\n  A ${T}`).paths[0].starts[0].pin, plain, x);
+  for (const x of ["Shopify order comes in from our webshop", "email arrives from our website"]) assert.equal(parse(`when ${x} [${app}]:\n  A ${T}`).paths[0].starts[0].pin, app, x);
+  for (const x of ["order placed in an app", "row added in the Excel app", "email arrives in the shared mailbox", "llega factura al buzón de contabilidad"]) assert.doesNotMatch(s(x, app), /names none/, x);
   assert.match(s("run starts", plain, "email applicant the answer [bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition]"), /so no email goes out/);
   const look = (js) => s("run starts", plain, `x = read it [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`);
   for (const js of ["return /change/i.test(vars.reply)", 'return reply.toLowerCase().includes("change")']) assert.match(look(js), /looks for words in/, js);
@@ -2692,4 +2720,53 @@ test("a script that gives one field with the value's own name gives that value",
   const src = (back) => build(`when run starts [bpmn:StartEvent]:\n  take id (text)\n  note = clean it [BPMN.ScriptTask]\n    js: return { note: vars.id.trim() }\n  end: done\n    return ${back}\n`, list).source;
   assert.match(src("note"), /outputs: \{ "note": "=result\.response\.note" \}/); assert.doesNotMatch(src("note"), /"note", "object"/);
   assert.doesNotMatch(src("note.note"), /=result\.response\.note/, "unless the field is what is read"); assert.match(src("note.note"), /=js:vars\.note\.note/);
+});
+
+test("an end that posts or emails is a step that can be connected, then a plain end", () => {
+  const { errors, paths } = parse('when started [bpmn:StartEvent]\n  take count (number)\n  end: post too long [Intsvc.ActivityExecution -> Slack (Shared): send]\n    channel = "general"\n    return count');
+  const [post, end] = paths[0].steps;
+  assert.deepEqual(errors, []);
+  assert.deepEqual([post.t, post.label, post.bind.operation, post.values[0].name], ["task", "Post too long", "send", "channel"]);
+  assert.deepEqual([end.t, end.pin, end.returns], ["end", "bpmn:EndEvent", ["count"]]);
+});
+
+test("a value's name may have letters an id cannot hold, and one thing in brackets is added to a list", () => {
+  const { errors, paths } = parse("when ärende kommer [bpmn:StartEvent]\n  take ärende\n  svarar = []\n  svar = agent skriver [Orchestrator.StartAgentJob]\n    ärende = ärende\n    läge = öppet\n  svarar = svarar + [svar]");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(paths[0].steps[1].values.map((x) => [x.name, x.value.name]), [["ärende", "aerende"], ["läge", "oeppet"]]);
+  assert.deepEqual([paths[0].steps[2].t, paths[0].steps[2].out], ["set", "svarar"]);
+});
+
+test("only the end's own return moves to the plain end, and a list is a list without a line that starts it", () => {
+  const { errors, paths } = parse('when started [bpmn:StartEvent]\n  take count (number)\n  end: post result [Intsvc.ActivityExecution]\n    on error:\n      end: could not post\n        return count');
+  const [post, end] = paths[0].steps;
+  assert.deepEqual(errors, []);
+  assert.deepEqual([post.handlers[0].steps[0].returns, end.returns ?? []], [["count"], []]);
+  assert.deepEqual(parse("when started [bpmn:StartEvent]\n  take bid (number)\n  bids = bids + [bid]").typed.find((x) => x[0] === "bids"), ["bids", "array"]);
+});
+
+test("what an end gives back: a yes or no some ways never set, and a type beside a fixed text", () => {
+  const run = (body) => build(`when run starts [bpmn:StartEvent]:\n  take text, language\n${body}`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
+  const flag = run(`  if language is English:\n    end: already English\n      return text, reviewed (true or false)\n  person corrects it [Actions.HITL]\n    show text\n    ask text\n  reviewed = true\n  end: done\n    return text, reviewed (true or false)`);
+  assert.equal(flag.errors, undefined); assert.match(flag.source, /vars\.reviewed \|\| false/); assert.ok(!flag.ir.openValues.some((x) => /reviewed/.test(x)));
+  const other = run(`  if language is English:\n    end: already English\n      return text, note\n  note = "translated"\n  end: done\n    return text, note`);
+  assert.ok(other.ir.openValues.some((x) => /^note \(returned at line .*only some of the ways/.test(x)), "a text nobody set is asked about");
+  for (const x of ["if language is English:\n    reviewed = false", "if language is English:\n    reviewed = look at it [Orchestrator.StartJob]\n      text = text"]) assert.ok(run(`  ${x}\n  end: done\n    return reviewed (true or false)`).ir.openValues.some((v) => /^reviewed \(returned/.test(v)), "never checked is not the same as no");
+  for (const x of ['status = "good" (text)', 'status (text) = "good"']) { const s = run(`  end: done\n    return ${x}, text`); assert.equal(s.errors, undefined, x); assert.match(s.source, /"status": ?"good"/, x); }
+});
+
+test("a value a deadline leaves empty is no question when an \"if\" or the code sees to it", () => {
+  const ask = (after) => { const b = build(`when run starts [bpmn:StartEvent]:\n  take text\n  person decides on it [Actions.HITL]\n    show text\n    ask decision (clear or blocked)\n    on timeout 24 hours:\n      verdict = "blocked"\n${after}  end: done\n    return verdict`, EVERY); assert.equal(b.errors, undefined); return b.ir.openValues.filter((x) => /is empty then/.test(x)); };
+  assert.deepEqual(ask(`  if decision is clear:\n    verdict = "clear"\n`), []);
+  assert.equal(ask(`  if decision is clear:\n    verdict = "clear"\n  else:\n    verdict = "sent on"\n`).length, 1, "an else would run on an empty answer");
+  assert.deepEqual(ask(`  if verdict is missing:\n    verdict = work it out [BPMN.ScriptTask]\n      js: return decision + "!"\n`), [], "the deadline gave the verdict, so this is not run");
+  assert.equal(ask(`  verdict = null\n  if verdict is missing:\n    verdict = work it out [BPMN.ScriptTask]\n      js: return decision + "!"\n`).length, 1, "emptied in between");
+  assert.equal(ask(`  if decision is not blocked:\n    verdict = "clear"\n`).length, 1, "what it is not also holds for an empty answer");
+  assert.equal(ask(`  if decision is clear:\n    verdict = "clear"\n  verdict = work it out [BPMN.ScriptTask]\n    js: return decision + "!"\n`).length, 1, "a later step reads it too");
+  assert.deepEqual(ask(`  verdict = work it out [BPMN.ScriptTask]\n    js: return decision && decision + "!"\n`), []);
+  for (const js of ['decision + "!"', 'decision === "clear" ? "clear" : "blocked"']) assert.equal(ask(`  verdict = work it out [BPMN.ScriptTask]\n    js: return ${js}\n`).length, 1, js);
+});
+
+test("adding to a list may be written as code", () => {
+  for (const x of ["bids.concat([bid])", "[...bids, bid]"]) assert.deepEqual(parse(`when started [bpmn:StartEvent]\n  take bid (number)\n  bids = ${x}`).typed.find((x) => x[0] === "bids"), ["bids", "array"]);
 });

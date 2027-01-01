@@ -50,7 +50,7 @@ Signing is opt-in. `--signing-certificate-path` signs each packed project `.nupk
 uip solution pack ./MySolution ./output --version "<VERSION>" \
   --signing-certificate-path ./cert.pfx \
   --signing-certificate-password env.SIGNING_PASSWORD \
-  --signing-timestamp-server "<TIMESTAMP_SERVER_URL>" --output json
+  --signing-timestamp-server '<TIMESTAMP_SERVER_URL>' --output json
 ```
 
 `--signing-certificate-password` and `--signing-timestamp-server` are optional. Pass the password as `env.<VAR_NAME>` so it is read from an environment variable and stays out of shell history and CI logs.
