@@ -18,7 +18,7 @@ Explore the connector before writing XAML (requires `uip login` — see Prereq b
 uip is connectors list --output json                                # connector keys available to the tenant
 uip is activities list <connector-key> --output json                # activity names + method + operation
 uip is resources list <connector-key> --output json                 # data objects/resources exposed
-uip is resources describe <connector-key> <object-name> --operation Create --output json   # field schema
+uip is resources describe <connector-key> '<object-name>' --operation Create --output json   # field schema
 ```
 
 `resources describe` is the authoritative field schema — full usage in [Step 5](#step-5--read-the-operations-field-schema).
@@ -70,7 +70,7 @@ Same principle throughout: **pass the selector the activity needs, get back its 
 
 ```bash
 uip login                                                       # production (cloud.uipath.com)
-uip login --authority "<AUTHORITY_URL>"                         # non-default host (Automation Suite, dedicated)
+uip login --authority '<AUTHORITY_URL>'                         # non-default host (Automation Suite, dedicated)
 ```
 
 The command is **interactive** (opens a browser). If you need the user to run it themselves, ask them to type `! uip login` so the token lands in the current session.
@@ -87,7 +87,7 @@ uip rpa packages install --packages id=UiPath.IntegrationService.Activities --pr
 ### Step 2 — Find the operation's `activityTypeId`
 
 ```bash
-uip rpa activities find --query "<search terms>" --project-dir "<PROJECT_DIR>" --output json
+uip rpa activities find --query '<search terms>' --project-dir "<PROJECT_DIR>" --output json
 ```
 
 In each result, look for:
@@ -148,7 +148,7 @@ The response contains the complete `ConnectorActivity` element with:
 uip rpa activities get-default-xaml --activity-type-id "<TYPE_ID>" --connection-id "<CONN>" --project-dir "<P>" --output json
 # 2. feed those field names back inline to expand the rest
 uip rpa activities get-default-xaml --activity-type-id "<TYPE_ID>" --connection-id "<CONN>" \
-    --field-values <fieldFromStep1>=<value> --project-dir "<P>" --output json
+    --field-values <fieldFromStep1>='<value>' --project-dir "<P>" --output json
 ```
 
 When you already know valid criteria values up front, the second call alone does both.
@@ -213,7 +213,7 @@ A named event auto-resolves its single object, so `--object-name` is only needed
 For each field you want to bind, you need its declared `name` and `dataType`. Read the schema from Integration Service:
 
 ```bash
-uip is resources describe <connector-key> <object-name> --operation Create --output json
+uip is resources describe <connector-key> '<object-name>' --operation Create --output json
 ```
 
 The second positional is the **object/resource name** (from `uip is resources list`), not the operation; the operation goes in `--operation`. Note: it's `resources describe` (not `activities describe`). `activities` only has `list`.
@@ -415,7 +415,7 @@ Some "edit/update record" operations surface only their prerequisite fields by d
 uip rpa activities get-default-xaml \
     --activity-type-id "<TYPE_ID>" \
     --connection-id "<LIVE_CONNECTION_ID>" \
-    --field-values <criteria1>=<value> --field-values <criteria2>=<value> \
+    --field-values <criteria1>='<value>' --field-values <criteria2>='<value>' \
     --project-dir "$P" --output json
 ```
 

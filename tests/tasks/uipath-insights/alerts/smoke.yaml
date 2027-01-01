@@ -69,7 +69,7 @@ success_criteria:
   - type: command_executed
     description: "Agent ran alert-history get-metrics with a mandatory --time-grouping"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+alert-history\s+get-metrics(?:(?!uip\s)[^&;|])*--time-grouping[\s=]+"?(FifteenMinutes|Hour|Day)\b'
+    command_pattern: 'uip\s+insights\s+alert-history\s+get-metrics(?:(?!uip\s)[^&;|])*--time-grouping[\s=]+["\x27]?(FifteenMinutes|Hour|Day)\b'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0

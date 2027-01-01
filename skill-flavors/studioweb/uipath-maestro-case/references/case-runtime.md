@@ -38,5 +38,5 @@
 <!--skill-flavor:docextraction-declare:start-->
   After discovery, add the deployment to the solution:
   `uip solution resources add --source remote --kind IxpDeployment
-  --name "<DeploymentTitle>" --folder-path "<Folder>" --output json`
+  --name '<DeploymentTitle>' --folder-path '<Folder>' --output json`
 <!--skill-flavor:docextraction-declare:end-->
