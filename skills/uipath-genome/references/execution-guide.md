@@ -120,7 +120,7 @@ Only what an answer allows is created, by this session, in the tenant and folder
 ### 2.4 Runs
 
 - **As far as the answers allow, and no further:** outside them nothing is submitted, saved, sent or confirmed. A migrated automation's settings hold real addresses and its mail leaves this machine's mailbox, so it is run only on the application, the stand-in, the copies and the test recipients an answer names.
-- A run sends mail or messages only to an address the user gave for tests; without one, sending is read in the code. Runs work on copies of the user's files.
+- Runs work on copies of the user's files.
 - **One run per path** the data in hand or the application gives: the normal course, a second run after it, each branch and failure that can be brought about from outside the project; each run settles every rule it passes. A case that needs a changed project or an invented screen is read in the code, and so is a failure that could lock an account or reach somebody. A stand-in confirms the code against the stand-in only.
 - Once the normal course works, prepare the other cases together and run one after another, as many to a command as end within four minutes, with a line per case: how it ended and what it left behind. A wait longer than a minute runs with a short value given as an argument or setting of that run. What only a run on this machine needs is never a change to the project.
 - Each workflow that only computes, parses or checks is run on a case whose result the genome or the source gives, since a value compared as text or a date read in another order validates and builds.
