@@ -3,7 +3,7 @@
  *
  * Every other example here was authored to demonstrate one capability. This one was
  * exported from a live tenant, scrubbed, and decompiled with `bpmn-decompile --style
- * nested` (its connector tasks then lifted with `--library`), so it shows what the SDK
+ * nested` (its connector tasks then lifted), so it shows what the SDK
  * produces from a process someone actually runs: 71 elements, wide gateway routing,
  * and six node types in one graph.
  *
