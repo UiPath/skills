@@ -2344,7 +2344,8 @@ test("a list of values stops where the next comparison starts, and a button is r
 test("an app event names its app", () => {
   const list = { Entries: [...LIST.Entries, el("Intsvc.EventTrigger", [at("start", "bpmn:StartEvent", "bpmn:MessageEventDefinition", { Scope: "root" })]), el("Actions.HITL", [at("step", "bpmn:UserTask")])] };
   const start = (said) => build(`when ${said} [Intsvc.EventTrigger]:\n  look at it [bpmn:Task]\n`, list).errors?.join() ?? "";
-  for (const x of ["customer confirms order on website", "somebody leaves a phone number", "klant vraagt offerte aan"]) assert.match(start(x), /names none.*\[bpmn:StartEvent\]/, x);
+  for (const x of ["somebody leaves a phone number", "klant vraagt offerte aan"]) assert.match(start(x), /names none.*\[bpmn:StartEvent\]/, x);
+  assert.equal(parse("when customer confirms order on website [Intsvc.EventTrigger]:\n  look at it [bpmn:Task]").paths[0].starts[0].pin, "bpmn:StartEvent", "its own site starts the process itself");
   for (const x of ["invoice received by email", "new row added", "Typeform response received", "ServiceNow alarm raised", "order placed in an app", "pull request opened"]) assert.equal(start(x), "", x);
 });
 
@@ -2569,8 +2570,8 @@ test("a start by the calendar in other words, the user's own app, an email as a 
   const s = (when, start, body = `A ${T}`) => { const b = build(`when ${when} [${start}]:\n  take reply\n  ${body}`, list); return b.errors ? String(b.errors) : [...b.ir.openValues, ...placeholders(b.ir)].join("\n"); }, plain = "bpmn:StartEvent", app = "Intsvc.EventTrigger";
   assert.match(s("market day plan is needed", plain), /starts only when somebody starts it.*When the day itself/);
   for (const x of ["holiday request comes in", "customer calls"]) assert.doesNotMatch(s(x, plain), /somebody starts it/, x);
-  for (const x of ["damage claim comes in from the guest app", "contact form message arrives", "message sent on our website"]) assert.match(s(x, app), /names none/, x);
-  for (const x of ["order placed in an app", "row added in the Excel app", "email arrives in the shared mailbox"]) assert.doesNotMatch(s(x, app), /names none/, x);
+  for (const x of ["damage claim comes in from the guest app", "contact form message arrives", "message sent on our website"]) assert.equal(parse(`when ${x} [${app}]:\n  A ${T}`).paths[0].starts[0].pin, plain, x);
+  for (const x of ["order placed in an app", "row added in the Excel app", "email arrives in the shared mailbox", "llega factura al buzón de contabilidad"]) assert.doesNotMatch(s(x, app), /names none/, x);
   assert.match(s("run starts", plain, "email applicant the answer [bpmn:IntermediateThrowEvent|bpmn:MessageEventDefinition]"), /so no email goes out/);
   const look = (js) => s("run starts", plain, `x = read it [BPMN.ScriptTask]\n    js: ${js}\n  if x is true:\n    A ${T}`);
   for (const js of ["return /change/i.test(vars.reply)", 'return reply.toLowerCase().includes("change")']) assert.match(look(js), /looks for words in/, js);
@@ -2715,4 +2716,29 @@ test("only the end's own return moves to the plain end, and a list is a list wit
   assert.deepEqual(errors, []);
   assert.deepEqual([post.handlers[0].steps[0].returns, end.returns ?? []], [["count"], []]);
   assert.deepEqual(parse("when started [bpmn:StartEvent]\n  take bid (number)\n  bids = bids + [bid]").typed.find((x) => x[0] === "bids"), ["bids", "array"]);
+});
+
+test("what an end gives back: a yes or no no way set, a step's own value, and a type beside a fixed text", () => {
+  const run = (body) => build(`when run starts [bpmn:StartEvent]:\n  take text, language\n${body}`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
+  const flag = run(`  if language is English:\n    end: already English\n      return text, reviewed (true or false)\n  person corrects it [Actions.HITL]\n    show text\n    ask text\n  reviewed = true\n  end: done\n    return text, reviewed (true or false)`);
+  assert.equal(flag.errors, undefined); assert.match(flag.source, /vars\.reviewed \|\| false/); assert.ok(!flag.ir.openValues.some((x) => /reviewed/.test(x)));
+  const other = run(`  if language is English:\n    end: already English\n      return text, note\n  note = "translated"\n  end: done\n    return text, note`);
+  assert.ok(other.ir.openValues.some((x) => /^note \(returned at line .*only some of the ways/.test(x)), "a text nobody set is asked about");
+  const own = run(`  application = send in the application [Orchestrator.StartJob]\n    text = text\n  end: done\n    return application number (text)`);
+  assert.equal(own.errors, undefined); assert.match(own.source, /"applicationNumber": ?"=result\.applicationNumber"/);
+  for (const x of ['status = "good" (text)', 'status (text) = "good"']) { const s = run(`  end: done\n    return ${x}, text`); assert.equal(s.errors, undefined, x); assert.match(s.source, /"status": ?"good"/, x); }
+});
+
+test("a value a deadline leaves empty is no question when an \"if\" or the code sees to it", () => {
+  const ask = (after) => { const b = build(`when run starts [bpmn:StartEvent]:\n  take text\n  person decides on it [Actions.HITL]\n    show text\n    ask decision (clear or blocked)\n    on timeout 24 hours:\n      result = "blocked"\n${after}  end: done\n    return result`, EVERY); assert.equal(b.errors, undefined); return b.ir.openValues.filter((x) => /is empty then/.test(x)); };
+  assert.deepEqual(ask(`  if decision is clear:\n    result = "clear"\n`), []);
+  assert.equal(ask(`  if decision is clear:\n    result = "clear"\n  else:\n    result = "sent on"\n`).length, 1, "an else would run on an empty answer");
+  assert.deepEqual(ask(`  if result is missing:\n    result = work it out [BPMN.ScriptTask]\n      js: return decision + "!"\n`), []);
+  assert.deepEqual(ask(`  result = work it out [BPMN.ScriptTask]\n    js: return decision && decision + "!"\n`), []);
+  assert.equal(ask(`  result = work it out [BPMN.ScriptTask]\n    js: return decision + "!"\n`).length, 1);
+});
+
+test("adding to a list may be written as code", () => {
+  for (const x of ["concat([bid])", "concat(bid)"]) assert.deepEqual(parse(`when started [bpmn:StartEvent]\n  take bid (number)\n  bids = bids.${x}`).errors, [], x);
+  assert.deepEqual(parse("when started [bpmn:StartEvent]\n  take bid (number)\n  bids = [...bids, bid]").typed.find((x) => x[0] === "bids"), ["bids", "array"]);
 });

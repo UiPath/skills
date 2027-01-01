@@ -296,7 +296,7 @@ export function emit(ir, seed = {}, reserved = new Set()) {
   const givenBack = new Map();
   const back = (name, items, end, all_) => {
     const last = (n) => n.split('.').pop(), alone = all_.filter((n) => last(n) === last(name)).length < 2;
-    const as = alone ? last(name) : name.replace(/\.(.)/g, (_, c) => c.toUpperCase()), source = give({ name }, items), type = types.get(name) ?? 'string';
+    const as = alone ? last(name) : name.replace(/\.(.)/g, (_, c) => c.toUpperCase()), source = give({ name }, items).replace(/^=js:(vars\.\w+)$/, (x, of) => (ir.noYet?.has(name) ? `=js:${of} || false` : x)), type = types.get(name) ?? 'string';
     if (!givenBack.has(as)) { let x = as + 'Out', n = 2; while (ids.has(x)) x = `${as}Out${n++}`; ids.add(x); givenBack.set(as, { x, type, end }); vars.set(x, ''); }
     const o = givenBack.get(as); if (o.end !== end) o.shared = true;
     vars.set(o.x, `  .output(${q(o.x)}, ${q(o.type)}, { name: ${q(as)}${o.shared ? '' : `, elementId: ${q(o.end)}`} })`);

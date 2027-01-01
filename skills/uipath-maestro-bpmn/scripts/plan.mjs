@@ -35,7 +35,7 @@ const WHO = { test: (n) => /(^|[._])((approver|reviewer|assignee|user)(name|id|e
 const IDENTITY = { test: (n) => WHO.test(n) || partsOf(n).some((w) => /^(email|mail|name|id|manager|owner|role|login)$/.test(w)) };
 export function misread(ir, held = new Map()) {
   const errors = [], every = all(ir);
-  const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.t === 'loop' ? [s.item] : [])])];
+  const failing = new Set([...ir.anywhere, ...every.flatMap((s) => s.handlers ?? [])].filter((h) => h.kind === 'error').flatMap((h) => flat(h.steps))), holds = [...held.keys(), ...takes(ir), ...(ir.events?.keys() ?? []), ...every.flatMap((s) => [...setsOf(s), ...(s.picks ?? []).map((x) => x.name), ...(s.t === 'loop' ? [s.item] : [])])];
   for (const s of every) if (s.t === 'task' && isScript(s) && !s.bind) errors.push(...code(s));
   errors.push(...every.filter((s) => s.script && s.sets).flatMap(kept));
   // the loop a step is in, whose count its code may read by its bare name
@@ -92,9 +92,8 @@ export function misread(ir, held = new Map()) {
   // a plain start is somebody or something that calls the process, and the calendar calls nobody
   for (const s of ir.starts) { const x = s.pin === 'bpmn:StartEvent' && /(?<![\p{L}-])(day|week|weekend|month|quarter|year|morning|evening|night)(?![\p{L}-])/iu.exec(s.trigger ?? '')?.[1]; if (x) (ir.maybeEmpty ??= []).push(`${s.label} (line ${s.n}): this starts only when somebody starts it. When the ${x} itself starts it, end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition], and the user is asked for the time`); }
   // an app's event needs an app: a form on the company's own site has none, and the user would be asked for it
-  const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
-  const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u, by = (s) => s.trigger?.replace(/^./u, (c) => (/^\p{Lu}\p{Ll}/u.test(s.trigger) ? c.toLowerCase() : c)) ?? s.label.replace(/^./u, (c) => c.toLowerCase());
-  for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && (!APP.test(s.trigger ?? by(s)) || (OWN.test(by(s)) && !/\p{Lu}/u.test(by(s))))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal, app or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
+  const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|buzón|bo[iî]te|caixa|casella|postfach|posteingang|postvak|skrzynk\p{L}*|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
+  for (const s of ir.starts) if (s.pin === 'Intsvc.EventTrigger' && !APP.test(s.trigger ?? s.label.replace(/^./u, (c) => c.toLowerCase()))) errors.push(`line ${s.n} "${s.src}": this waits for an event of an app, and names none. When it comes from the company's own website, portal, app or form, end the line with [bpmn:StartEvent]; when an app reports it, name that app in this line, or say "in an app" when it isn't chosen yet`);
   given(ir, every);
   buttons(ir, every, new Set(reads(ir).map((x) => x.split('.')[0])));
   absent(every);
@@ -371,9 +370,13 @@ function handBack(ir, every, held) {
   if (!ends.length) return errors;
   const set = new Set([...held.keys(), ...takes(ir), ...every.flatMap(setsOf), ...(ir.events?.keys() ?? [])]), open = !ir.starts.some((s) => s.takes.length);
   const fieldOf = (n) => { const of = every.filter((s) => s.script && s.out && [...s.script.matchAll(/\breturn\s*\{([^]*?)\}/g)].some((m) => new RegExp(`(^|[,\\s])${n}\\s*(,|:|$)`).test(m[1]))); return of.length === 1 ? of[0].out : null; };
-  for (const s of ends) s.returns = s.returns.map((n) => { const root = n.split('.')[0]; if (set.has(root)) return n; const from = fieldOf(root); if (from) return `${from}.${n}`; if (!open) errors.push(`line ${s.n} "${s.src}": nothing sets "${n}", which it returns. Keep it from the step that finds it, with "${n} <- <its result>" under that step. Only when no step finds it and whoever starts the process gives it, add it to the "take" line`); return n; });
+  // "return application number" after "application = send it in": that step gives it
+  const partOf = (n) => { const of = every.find((s) => s.t === 'task' && s.out && !s.script && !isForm(s) && n.startsWith(s.out) && /^[A-Z]/.test(n.slice(s.out.length))); if (of) { (of.sets ??= []).push({ name: n, from: n, n: of.n, src: of.src }); set.add(n); } return !!of; };
+  for (const s of ends) s.returns = s.returns.map((n) => { const root = n.split('.')[0]; if (set.has(root)) return n; const from = fieldOf(root); if (from) return `${from}.${n}`; if (partOf(n)) return n; if (!open) errors.push(`line ${s.n} "${s.src}": nothing sets "${n}", which it returns. Keep it from the step that finds it, with "${n} <- <its result>" under that step. Only when no step finds it and whoever starts the process gives it, add it to the "take" line`); return n; });
   // a value set on only some of the ways to an end is empty on the others
-  const said = new Set(), check = (s, has) => { for (const n of s.returns ?? []) { const root = n.split('.')[0]; if (!has.has(root) && set.has(root) && !said.has(root)) { said.add(root); (ir.maybeEmpty ??= []).push(`${root} (returned at line ${s.n} and set on only some of the ways there, so it comes back empty on the others: set it before the ways part, unless the request means it to be empty)`); } } };
+  // a yes or no that a way never sets is a no there: "reviewed" when nobody had to look at it
+  const flags = new Set([...(ir.typed ?? []), ...ends.flatMap((s) => s.returnTypes ?? [])].filter(([, type]) => type === 'boolean').map(([n]) => n));
+  const said = new Set(), check = (s, has) => { for (const n of s.returns ?? []) { const root = n.split('.')[0]; if (!has.has(root) && set.has(root) && !said.has(root)) { said.add(root); if (flags.has(n)) (ir.noYet ??= new Set()).add(n); else (ir.maybeEmpty ??= []).push(`${root} (returned at line ${s.n} and set on only some of the ways there, so it comes back empty on the others: set it before the ways part, unless the request means it to be empty)`); } } };
   const walk = (steps, before) => {
     let has = new Set(before);
     const halves = []; // an "if" with no "else", and what it sets: "if x < 5" after "if x >= 5" is its other half
@@ -426,7 +429,10 @@ function goesOn(ir) {
       // what the stopped step would have given, and the lines under the "on" don't
       for (const n of new Set((s.t === 'race' ? [] : flat([{ ...s, handlers: [] }])).flatMap(setsOf))) if (!sets.has(n) && !before.has(n)) {
         const k = reader(n), sees = [...(k?.arms ?? []).map((a) => a.text), k?.until].some((t) => t && condition(t)?.parts?.some((c) => c.lhs === n && c.rhs === 'null')); // "if rate is missing" sees to it
-        if (k && !sees) tell(`${n} (${line} goes on with the next step, and "${short(k.label ?? k.src ?? k.untilAt?.src ?? k.arms?.[0]?.src ?? 'a later step')}" reads ${n}, which is empty then: have a step under that line give it, as "${n} = ..." or "ask ${n}", or finish with "end: <name>", "fail: <what went wrong>" or "stop everything")`);
+        // so does an "if" on what the lines under the "on" gave, an "if" that does nothing when it is empty, and code that checks for it
+        const led = k && after.some((c) => c.t === 'choose' && c.arms.some((a) => (c === k || flat(a.steps).includes(k)) && a.kw !== 'else' && condition(a.text)?.parts?.some((p) => sets.has(p.lhs?.split('.')[0])))), checks = k?.script && new RegExp(`!\\s*\\(?\\s*(?:vars\\.)?${n}\\b|\\b${n}\\s*(?:&&|\\|\\||\\?|[=!]==?)`).test(k.script);
+        const idle = k?.t === 'choose' && sets.size && !k.arms.some((a) => a.kw === 'else');
+        if (k && !sees && !led && !idle && !checks) tell(`${n} (${line} goes on with the next step, and "${short(k.label ?? k.src ?? k.untilAt?.src ?? k.arms?.[0]?.src ?? 'a later step')}" reads ${n}, which is empty then: have a step under that line give it, as "${n} = ..." or "ask ${n}", or finish with "end: <name>", "fail: <what went wrong>" or "stop everything")`);
       }
     }
     setsOf(s).forEach((n) => before.add(n));

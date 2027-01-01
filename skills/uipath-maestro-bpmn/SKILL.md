@@ -146,9 +146,11 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
         name = invoice.supplier                             # what goes in, from what the process holds
         retry 3 times, 5 minutes apart                      # then its "on error", if it has one
     branch:
+      types = []
       for each line in invoice.lines:                       # add ", one at a time" when order matters
-        tag line with its spend type [Orchestrator.StartAgentJob]
+        type = tag line with its spend type [Orchestrator.StartAgentJob]
           line = line                                       # what an agent works on, always
+        types = types + type                                # the only way to keep what every line gives, for after the loop
         if line.amount < 0:
           fail: amount is negative                          # one line stops the loop, and the lines left are skipped
         on error amount is negative:                        # in the loop it stops, like an "on" in a stage
@@ -161,7 +163,7 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
     group Approval:                                         # a stage: an "on" line in it covers all of it
       repeat:
         decision = manager approves invoice [Actions.HITL]  # keeps the button the person presses
-          show invoice.number, risk                         # what they see
+          show invoice.number, risk, types                  # what they see
           ask comment                                       # what they fill in, read later as: comment
           after 1 day, meanwhile:                           # once, and the step goes on
             email manager a reminder [Intsvc.ActivityExecution]
