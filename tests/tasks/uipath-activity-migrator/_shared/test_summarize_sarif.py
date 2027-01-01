@@ -192,3 +192,62 @@ def test_productivity_action_required_note_counts_as_migrated_and_attention_and_
     assert j["attention"]["total"] == 2
     assert j["status"] == "partial"
 
+
+def custom_log(tmp_path, results, rules=None):
+    """A log of a run with one custom extension (--custom-extension), listed in tool.extensions as the migrator does."""
+    file = sarif(tmp_path, results, rules)
+    log = json.loads(file.read_text(encoding="utf-8"))
+    log["runs"][0]["tool"]["extensions"] = [
+        {"name": "UiPath.UIAutomation", "version": "25.10.39"},
+        {"name": "AcmeLogLevel", "version": "1.2.0", "properties": {"customExtension": True, "assembly": "Acme.Upgrade.LogLevel.dll"}},
+    ]
+    file.write_text(json.dumps(log), encoding="utf-8")
+    return file
+
+
+def custom(rule_id, text, level, **extra):
+    return result(rule_id, text, level=level, properties={"stepName": "RaiseLogLevel", "customExtension": "AcmeLogLevel"}, **at("Main.xaml"), **extra)
+
+
+def test_custom_extension_rules_are_their_own_family_and_a_note_keeps_the_run_a_success(tmp_path):
+    file = custom_log(tmp_path, [VALIDATED, custom("ACME-LOGLEVEL-RAISED", "Raised Log Message 'Log start' from Trace to Info.", "note")])
+    j = summary(file)
+    assert j["status"] == "success"
+    assert j["customExtensions"] == [{"name": "AcmeLogLevel", "version": "1.2.0", "assembly": "Acme.Upgrade.LogLevel.dll"}]
+    assert j["customRules"] == {"ACME-LOGLEVEL-RAISED": {"level": "note", "count": 1, "extension": "AcmeLogLevel"}}
+    assert j["unknownRules"] == {}
+    text = summarize(file)
+    assert "Custom extensions: AcmeLogLevel 1.2.0" in text
+    assert "- ACME-LOGLEVEL-RAISED [note] ×1 (AcmeLogLevel)" in text
+    assert "Rules outside the known families" not in text
+
+
+def test_custom_extension_error_on_a_workflow_is_a_needs_attention_item(tmp_path):
+    j = summary(custom_log(tmp_path, [VALIDATED, custom("ACME-LOGMESSAGE-EMPTY", "Log Message 'Log checkpoint' has no Message.", "error")]))
+    assert j["status"] == "partial"
+    assert j["blockers"] == []
+    assert j["attention"]["total"] == 1
+    assert j["attention"]["items"][0]["reasons"] == ["ACME-LOGMESSAGE-EMPTY"]
+
+
+def test_a_rule_without_the_custom_extension_mark_stays_outside_the_known_families(tmp_path):
+    j = summary(custom_log(tmp_path, [VALIDATED, result("ACME-LOGLEVEL-RAISED", "Raised.", level="note", **at("Main.xaml"))]))
+    assert j["customRules"] == {}
+    assert "ACME-LOGLEVEL-RAISED" in j["unknownRules"]
+
+
+def test_a_custom_extension_step_that_threw_on_a_workflow_stays_a_step_failure(tmp_path):
+    threw = result("WARNING", "Error processing workflow Object reference not set to an instance of an object.", level="warning",
+                   properties={"stepName": "RaiseLogLevel", "customExtension": "AcmeLogLevel"}, **at("Main.xaml"))
+    j = summary(custom_log(tmp_path, [VALIDATED, threw]))
+    assert j["customRules"] == {}
+    assert j["status"] == "partial"
+    assert j["attention"]["items"][0]["reasons"] == ["step failed"]
+
+
+def test_a_custom_extension_error_without_a_file_is_a_blocker(tmp_path):
+    broken = result("ACME-LOGLEVEL-BROKEN", "The extension could not read the project settings.", level="error",
+                    properties={"stepName": "RaiseLogLevel", "customExtension": "AcmeLogLevel"})
+    j = summary(custom_log(tmp_path, [VALIDATED, broken]))
+    assert j["status"] == "failed"
+    assert [b["rule"] for b in j["blockers"]] == ["ACME-LOGLEVEL-BROKEN"]
