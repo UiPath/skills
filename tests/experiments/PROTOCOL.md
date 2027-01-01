@@ -38,6 +38,7 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 
 1. Version 74 (`5b53bdc4`) against the latest version in the pull request (`20a3aa91`: low effort, check beside the compile, one sentence about a person's changes).
 2. Version 74 (`5b53bdc4`) against the next version (`09b16dce`). It goes after the second build: the example shows what goes into a step and builds with nothing left open, wordings the script refused are read, and remarks that need no change no longer ask for a build. A reviewer checked it for fitting single requests and found none; the faults it found are fixed.
+3. Version 74 (`5b53bdc4`) against the next version (`9ab3cf07`). Two kinds of change. Fewer builds that change nothing: the remarks that came up in several requests are only made where something would go wrong, and the example shows how to keep what every item of a loop gives. And a loop that gathers answers runs at the same time when the request says so; this is a commit of its own, still to be decided on, and if it is taken out the set is run again. A reviewer checked both for fitting single requests and for wrong processes built in silence; what it found is fixed or taken out. This run also prints the pseudocode and the number of elements of every process.
 
 ## Changes to this file
 
