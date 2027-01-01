@@ -2735,6 +2735,7 @@ test("a value a deadline leaves empty is no question when an \"if\" or the code 
   assert.deepEqual(ask(`  if decision is clear:\n    verdict = "clear"\n`), []);
   assert.equal(ask(`  if decision is clear:\n    verdict = "clear"\n  else:\n    verdict = "sent on"\n`).length, 1, "an else would run on an empty answer");
   assert.deepEqual(ask(`  if verdict is missing:\n    verdict = work it out [BPMN.ScriptTask]\n      js: return decision + "!"\n`), [], "the deadline gave the verdict, so this is not run");
+  assert.equal(ask(`  verdict = null\n  if verdict is missing:\n    verdict = work it out [BPMN.ScriptTask]\n      js: return decision + "!"\n`).length, 1, "emptied in between");
   assert.equal(ask(`  if decision is not blocked:\n    verdict = "clear"\n`).length, 1, "what it is not also holds for an empty answer");
   assert.equal(ask(`  if decision is clear:\n    verdict = "clear"\n  verdict = work it out [BPMN.ScriptTask]\n    js: return decision + "!"\n`).length, 1, "a later step reads it too");
   assert.deepEqual(ask(`  verdict = work it out [BPMN.ScriptTask]\n    js: return decision && decision + "!"\n`), []);
