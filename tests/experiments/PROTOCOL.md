@@ -57,3 +57,16 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 | Median to the finished model on GitHub | 22.3 s | 17.7 s |
 
 Accuracy, latest minus 74: +0.6 points, 90% interval -1.9 to +3.1: pass. Speed: fail.
+
+**Comparison 2**, 1 January 2027. Runs 53061664777, 53061679828, 53061694768, 53061709710, 53061725208, 53061740567, 53061755485, 53061769989, 53061786371. All 636 tries finished, none repeated, no check changed.
+
+| | Version 74 | Next (`09b16dce`) |
+|---|---|---|
+| Right | 312 of 318 (98.1%) | 308 of 318 (96.9%) |
+| Median to the finished model, 95% bound | 15.1 s, 17.6 s | 9.5 s, 10.3 s |
+| Finished under 10 s | 64 of 318 | 174 of 318 |
+| Median to the first model | 11.0 s | 8.8 s |
+| Median to the finished model on GitHub | 23.5 s | 17.1 s |
+| Built more than once | 154 of 318 | 66 of 318 |
+
+Accuracy, next minus 74: -1.3 points, 90% interval -5.0 to +1.9: fail, by less than 0.1 point. Speed: fail, the bound is 0.3 s over. 6 of the 10 misses have one cause: a loop that gathers answers takes its items in turn, also when the request says at the same time.
