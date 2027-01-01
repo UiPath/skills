@@ -101,3 +101,10 @@ Accuracy, next minus 74: +0.6 points, 90% interval -1.3 to +2.5: pass. Speed: pa
 | Built more than once | 150 of 318 | 38 of 318 |
 
 Accuracy, next minus 74: +2.2 points, 90% interval +0.0 to +5.0: pass. Speed: pass. `quotes` is right in 6 of 6 tries, against 2 of 6 for 74. The one miss is a try of `ferias`. Causes seen in this set guided the changes, so new requests may come out somewhat slower.
+
+## A safety check beside the comparisons
+
+Not a benchmark: no scores, and nothing in it counts for the 53. The 53 stop once the model is finished, so they can't show whether the shorter text on connecting, on getting the rest running and on changing a process still works. The owner of the skill agreed to this check.
+
+- Evals: the 10 of `connected/run_4`, the 6 of `get_running` in the pull request with the evals, `changes` (8) and `edit` (9). 3 tries each, the current skill (`1cadea96`) and the shorter one (`9572acab`) in the same jobs.
+- Written before the run: an eval counts as different when one version passes at least 2 tries more than the other. Each of those gets 6 more tries on both, to tell chance from a fault in the text. What is reported is what works with one and not with the other.

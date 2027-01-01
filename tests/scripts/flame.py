@@ -71,6 +71,9 @@ def main() -> list[str]:
         r = json.loads(p.read_text(encoding="utf-8"))
         if r.get("variant_id") not in ARMS or r.get("task_id") not in IDS:
             continue
+        # one line per try: which checks that count it missed, by their place in the eval's own list
+        missed = [i for i, c in enumerate(r.get("success_criteria_results") or []) if type(c.get("score")) in (int, float) and c["score"] < 1]
+        out.append("TRY " + json.dumps([r["variant_id"], r["task_id"], int(p.parent.name), r.get("final_status") if r.get("final_status") in STATUS else "OTHER", missed]))
         # the size of the finished process, as the check counted it, which only the log beside the result holds: numbers only
         log = p.with_name("task.log")
         if log.is_file() and not log.is_symlink() and (m := re.search(r"MADE \w+ n=(\d+) all=(\d+) arrows=(\d+)", log.read_text(encoding="utf-8", errors="replace"))):
