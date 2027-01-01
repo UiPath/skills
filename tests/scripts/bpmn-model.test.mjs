@@ -2474,9 +2474,13 @@ test("a type with a note is a field to fill in, not buttons", () => {
   assert.match(s.source, /outcomes: \["text","file"\]/, "two things to pick from are still buttons");
 });
 
-test("a loop in which systems add up takes turns, and says so", () => {
-  const s = build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  for each shop in shops:\n    quote = get quote [Orchestrator.StartJob]\n    quotes = quotes + quote\n  end: done\n    return quotes`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
-  assert.match(s.source, /sequential: true/); assert.ok(s.ir.notes.some((x) => /one after another, so that what they add up comes out right/.test(x)));
+test("a loop in which systems add up takes turns and says so, unless they are asked to run at the same time", () => {
+  const s = (how = "") => build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  for each shop in shops${how}:\n    quote = get quote [Orchestrator.StartJob]\n    quotes = quotes + quote\n  end: done\n    return quotes`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
+  const turns = s(), side = s(", at the same time");
+  assert.match(turns.source, /sequential: true/); assert.ok(turns.ir.notes.some((x) => /one after another, so that what they add up comes out right/.test(x)));
+  assert.doesNotMatch(side.source, /sequential/); assert.match(side.source, /"quotesItem": "=js:vars\.quote"/, "each keeps its own, and they are put together after the loop"); assert.ok(!side.ir.notes);
+  const cut = build(`when run starts [bpmn:StartEvent]:\n  take shops (list)\n  quotes = []\n  group Ask:\n    for each shop in shops, at the same time:\n      quote = get quote [Orchestrator.StartJob]\n      quotes = quotes + quote\n    on timeout 2 days:\n      late = true\n  end: done\n    return quotes, late`, { Entries: [...EVERY.Entries, el("Orchestrator.StartJob", [at("step", "bpmn:ServiceTask")])] });
+  assert.equal(cut.errors, undefined); assert.match(cut.source, /sequential: true/, "a deadline around the loop would lose what came in"); assert.ok(cut.ir.notes?.length);
 });
 
 test("what a person can press is what the conditions compare with", () => {

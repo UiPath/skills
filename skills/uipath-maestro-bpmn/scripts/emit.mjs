@@ -35,19 +35,24 @@ function settle(steps) {
 // Items of a loop run side by side, and the engine loses what they write to one value: "total = total + score" would come out
 // too low, with no error. So each item keeps its own part, the loop gives them as a list (an output on its sub-process),
 // and a step after it adds them up. A loop that also reads the value, or adds to it more than once for an item, takes turns.
-// Only for a loop in which a person does something: an engine before release S207 can give two items that finish at the same
+// Only for a loop in which a person does something, or that is asked to run at the same time: an engine before release S207 can give two items that finish at the same
 // moment each other's part, which people hardly do, while systems do and lose only minutes by taking turns.
 function collect(ir) {
   const known = new Set([...reads(ir), ...all(ir).flatMap(setsOf)].map((x) => x.split('.')[0]));
-  const within = (steps, again) => {
+  // what stops the loop early also stops what is put together after it
+  const stops = (s) => [...(s.handlers ?? []), ...(s.steps ?? []).filter((k) => k.t === 'handler')];
+  const cuts = (hs, n) => hs.some((h) => h.interrupting !== false && ((!h.anywhere && !ended(h.steps)) || reads({ starts: [], anywhere: [], paths: [{ steps: h.steps }] }).some((x) => x.split('.')[0] === n)));
+  const within = (steps, again, over) => {
     for (let i = 0; i < steps.length; i++) {
       const s = steps[i], each = s.t === 'loop', kids = [...(s.arms ?? []).map((a) => a.steps), ...(s.branches ?? []), ...(s.steps ? [s.steps] : []), ...(s.handlers ?? []).map((h) => h.steps)];
-      for (const k of kids) within(k, again || each || s.t === 'repeat');
+      for (const k of kids) within(k, again || each || s.t === 'repeat', k === s.steps ? [...over, ...stops(s)] : over);
       const inner = each ? flat(s.steps) : [];
-      if (s.sequential || !inner.some((k) => k.t === 'task' && (isForm(k) || k.target?.element === 'bpmn:UserTask'))) continue;
+      const people = inner.some((k) => k.t === 'task' && (isForm(k) || k.target?.element === 'bpmn:UserTask'));
+      if (s.sequential || !s.together && !people) continue;
       const often = new Set([...inner.filter((k) => ['loop', 'repeat'].includes(k.t)), ...inner.filter((k) => k.t === 'handler' && !k.interrupting)].flatMap((k) => flat(k.steps)));
       const adds = inner.filter((k) => k.t === 'set' && k.values[0].value.own), rest = new Set(reads({ starts: [], anywhere: [], paths: [{ steps: s.steps }] }, adds).map((x) => x.split('.')[0]));
       const parts = adds.map((k) => /^\(vars\.(\w+) \|\| (?:0|"")\) \+ (.+)$/.exec(k.values[0].value.js));
+      if (!people && adds.some((k) => cuts([...over, ...stops(s)], k.out))) continue;
       if (!adds.length || !adds.every((k, j) => parts[j]?.[1] === k.out && !k.values[0].value.items && !new RegExp(`\\bvars\\.${k.out}\\b`).test(parts[j][2]) && !often.has(k) && !rest.has(k.out) && inner.filter((x) => setsOf(x).includes(k.out)).length === 1)) continue;
       s.gives = adds.map((k, j) => {
         const name = k.out, value = k.values[0].value; let own = `${name}Item`; while (known.has(own) || known.has(`${own}s`)) own += 'Part';
@@ -58,7 +63,7 @@ function collect(ir) {
       });
     }
   };
-  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) within(list, false);
+  for (const list of [...ir.paths.map((p) => p.steps), ir.anywhere]) within(list, false, ir.anywhere);
 }
 const inside = (s) => { if (raise(s.steps)) (s.handlers ??= []).push({ kind: 'error', event: STOP, code: STOP, interrupting: true, el: CATCH, target: { element: 'bpmn:BoundaryEvent', def: 'bpmn:ErrorEventDefinition' }, steps: [stop()] }); return s; };
 

@@ -215,7 +215,7 @@ const TAG = /^(.*?\S)\s*\[((?:[^[\]]|\[[^[\]]*\])+)\]$/;
 // what an app reports; and the company's own website, shop or portal, which no connector does: that starts the process itself
 export const APP = /\p{Lu}|\b(e-?mails?|mails?|correo|courriel|inbox|mailbox|buzón|bo[iî]te|caixa de (?:entrada|correio)|casella|postfach|posteingang|postvak|skrzynk\p{L}*|messages?|chat|channel|sms|files?|folder|drive|documents?|upload\w*|tickets?|issues?|cases?|records?|rows?|sheet|spreadsheet|calendar|events?|opportunity|leads?|contacts?|pull request|commit|app|crm|erp)\b/u;
 export const OWN = /\b(?:(?:from|in|on|through|via) (?:the|our|a) (?:[\p{Ll}-]+ )?(?:app|site|page|shop)|(?:contact|web|online|website) form|web ?site|web ?shop|portal)\b/u;
-const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(one at a time|one by one|one after (?:the other|another)|in (?:order|sequence)|sequentially)|(?:all )?(?:at the same time|at once|together|side by side|in parallel)))?$/i;
+const EACH = /^for each\s+([A-Za-z_]\w*(?: \w+){0,3}?)\s+in\s+(.+?)(?:,?\s*(?:(one at a time|one by one|one after (?:the other|another)|in (?:order|sequence)|sequentially)|(?:all )?(at the same time|at once|together|side by side|in parallel)))?$/i;
 const TYPES = { text: 'string', number: 'number', integer: 'integer', 'whole number': 'integer', 'true or false': 'boolean', list: 'array', object: 'object', string: 'string', boolean: 'boolean', array: 'array', date: 'string', file: 'file', document: 'file', files: 'array', json: 'object', record: 'object',
   whole: 'integer', int: 'integer', decimal: 'number', amount: 'number', money: 'number', currency: 'number', 'true/false': 'boolean', 'yes or no': 'boolean', 'yes/no': 'boolean', bool: 'boolean', checkbox: 'boolean' };
 // The type a note in brackets says, or undefined for one that says something else, such as "(optional)".
@@ -596,7 +596,7 @@ export function parse(text) {
         // an arm is the event it waits for: its tag, else a timer when it names a duration, else a message
         return { t: 'race', n: l.n, src: l.s, arms: arms.map((k) => ({ t: 'arm', n: k.n, src: k.src, event: k.event.replace(/^on\s+/i, ''), timer: k.timer, soon: k.soon, message: k.message, pin: k.pin ?? (k.timer ? KEYWORD_ELEMENT.waitTimer : KEYWORD_ELEMENT.waitMessage), at: 'raceArm', ...(k.goesOn ? { goesOn: true } : {}), ...(k.span ? { span: k.span } : {}), steps: k.steps })) };
       }
-      if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], label: `For each ${m[1]}`, ...split(kids()) };
+      if ((m = EACH.exec(head))) return { t: 'loop', n: l.n, src: l.s, item: join(m[1]), list: named(m[2].trim()), sequential: !!m[3], together: !!m[4], label: `For each ${m[1]}`, ...split(kids()) };
       if ((m = /^group\s+(?!=)(.+)$/i.exec(head))) return { t: 'block', n: l.n, src: l.s, label: m[1].trim(), ...split(kids()) };
       if (/^repeat$/i.test(head)) {
         const steps = plain(kids());

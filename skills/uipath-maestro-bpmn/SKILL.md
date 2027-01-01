@@ -147,10 +147,10 @@ when invoice added in SharePoint [Intsvc.EventTrigger]:     # always first, and 
         retry 3 times, 5 minutes apart                      # then its "on error", if it has one
     branch:
       types = []
-      for each line in invoice.lines:                       # add ", one at a time" when order matters
+      for each line in invoice.lines:                       # add ", one at a time" when order matters, ", at the same time" when the request says that
         type = tag line with its spend type [Orchestrator.StartAgentJob]
           line = line                                       # what an agent works on, always
-        types = types + type                                # the only way to keep what every line gives, for after the loop
+        types = types + type                                # the only way to keep what every line gives, for after the loop; systems then take turns, unless at the same time
         if line.amount < 0:
           fail: amount is negative                          # one line stops the loop, and the lines left are skipped
         on error amount is negative:                        # in the loop it stops, like an "on" in a stage
