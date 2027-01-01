@@ -41,6 +41,7 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 3. Version 74 (`5b53bdc4`) against the next version (`9ab3cf07`). Two kinds of change. Fewer builds that change nothing: the remarks that came up in several requests are only made where something would go wrong, and the example shows how to keep what every item of a loop gives. And a loop that gathers answers runs at the same time when the request says so; this is a commit of its own, and it was decided at 02:34 UTC, before any result, that it stays. A reviewer checked both for fitting single requests and for wrong processes built in silence; what it found is fixed or taken out. This run also prints the pseudocode and the number of elements of every process.
 4. Version 74 (`5b53bdc4`) against the next version (`1cadea96`). One cause from comparison 3: a deadline written around the whole loop that gathers answers no longer throws away the answers that are already in, with systems and with people. Each item has that deadline, and the lines under it come once, after the answers are put together. "go on" alone is accepted under an "on". It also holds the changes on main since, among them one sentence in the skill about quoting. A reviewer checked it twice; what it found is fixed. This is the fourth version tried on this set.
 5. Version 74 (`5b53bdc4`) against the same version as in comparison 4 with a shorter `SKILL.md` (`9572acab`): 2,919 words instead of 3,676, one table of elements, and no change to what the scripts do. The question is whether it stays under 10 s and as right as it is. Somebody who had never seen the skill read the old text and wrote down what was hard to follow; what the scripts say was checked against the new text.
+6. Version 74 (`5b53bdc4`) against the shorter text with what it had lost put back (`d95837fc`, 2,966 words): what takes a failed step's place, what may go under an `end`, when a person's work is a task, what goes under a step, and that an operation comes from the script's list. Each goes back to a remark that came up in several requests of comparison 5. A reviewer found none of it fitted to one request; two sentences were corrected after the review.
 
 ## Changes to this file
 
@@ -102,9 +103,22 @@ Accuracy, next minus 74: +0.6 points, 90% interval -1.3 to +2.5: pass. Speed: pa
 
 Accuracy, next minus 74: +2.2 points, 90% interval +0.0 to +5.0: pass. Speed: pass. `quotes` is right in 6 of 6 tries, against 2 of 6 for 74. The one miss is a try of `ferias`. Causes seen in this set guided the changes, so new requests may come out somewhat slower.
 
+**Comparison 5**, 1 January 2027. Runs 53090424252, 53090436706, 53090449564, 53090462026, 53090474557, 53090486940, 53090499982, 53090512422, 53090524648. All 636 tries finished, none repeated, no check changed.
+
+| | Version 74 | Next (`9572acab`) |
+|---|---|---|
+| Right | 310 of 318 (97.5%) | 317 of 318 (99.7%) |
+| Median to the finished model, 95% bound | 14.1 s, 17.6 s | 9.7 s, 10.2 s |
+| Finished under 10 s | 66 of 318 | 177 of 318 |
+| Median to the first model | 11.3 s | 9.2 s |
+| Median to the finished model on GitHub | 23.7 s | 17.8 s |
+| Built more than once | 146 of 318 | 57 of 318 |
+
+Accuracy, next minus 74: +2.2 points, 90% interval +0.3 to +4.7: pass. Speed: fail, the bound is 0.2 s over. The shorter text makes agents build a second time more often. In the first builds the script says more often that a value is empty after a failure (13 tries in 5 requests, 4 in comparison 4), that a person is never told of their work (10 in 4 requests, was 3), and that nothing may go under an `end` (6 in 3 requests, was 0). Each goes back to a sentence the shorter text lost.
+
 ## A safety check beside the comparisons
 
 Not a benchmark: no scores, and nothing in it counts for the 53. The 53 stop once the model is finished, so they can't show whether the shorter text on connecting, on getting the rest running and on changing a process still works. The owner of the skill agreed to this check.
 
-- Evals: the 10 of `connected/run_4`, the 6 of `get_running` in the pull request with the evals, `changes` (8) and `edit` (9). 3 tries each, the current skill (`1cadea96`) and the shorter one (`9572acab`) in the same jobs.
+- Evals: the 10 of `connected/run_4`, the 6 of `get_running` in the pull request with the evals, `changes` (8) and `edit` (9). 3 tries each, the current skill (`1cadea96`) and the shorter one (the version of comparison 6) in the same jobs.
 - Written before the run: an eval counts as different when one version passes at least 2 tries more than the other. Each of those gets 6 more tries on both, to tell chance from a fault in the text. What is reported is what works with one and not with the other.
