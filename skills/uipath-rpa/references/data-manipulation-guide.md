@@ -263,7 +263,7 @@ For external dates use `TryParseExact`, as in § Safe data access first.
 | `Convert.ToInt32(v)` | throws; `Nothing` → 0 | Known-good; literal `Nothing` needs `CObj(Nothing)` in VB XAML because of overload ambiguity |
 | `Integer.TryParse(v, n)` / `Decimal.TryParse` / `DateTime.TryParseExact` | returns `False`, out = default | External/user/Excel input; default choice |
 
-Read a `TryParse` result in the same composite expression: `If(Integer.TryParse(v, n), n, 0)`, with `n` pre-declared. A standalone `Integer.TryParse(v, n)` does not reliably write `n` for a later step because WF may bind `ByRef` to a copy. The same applies to `Dictionary.TryGetValue`.
+Read a `TryParse` result in the same expression ([xaml/xaml-basics-and-rules.md § Respect Expression Language](xaml/xaml-basics-and-rules.md#respect-expression-language)).
 
 Specify culture for external numbers/dates: `Double.Parse("1,234.56", System.Globalization.CultureInfo.InvariantCulture)`; bare `CDbl` follows machine locale. `CInt("12.5")` rounds banker's-style to even, not truncates; use `CInt(Math.Floor(...))` to truncate. `CBool("yes")` throws; only `"True"`/`"False"` are accepted. `GenericValue` string comparison is lexical, not numeric; cast first.
 
@@ -275,10 +275,10 @@ Specify culture for external numbers/dates: `Double.Parse("1,234.56", System.Glo
 New List(Of String) From {"a", "b"}
 New Dictionary(Of String, Integer) From {{"a", 1}, {"b", 2}}
 myDict.ContainsKey("k")
-If(myDict.TryGetValue("k", value), value, 0)
+If(myDict.ContainsKey("k"), myDict("k"), 0)
 ```
 
-`value` is a pre-declared out variable. Iterate/mutate under `[seq]`/`[coded]`:
+Iterate/mutate under `[seq]`/`[coded]`:
 
 ```vb
 For Each kvp As KeyValuePair(Of String, Object) In myDict
