@@ -1,0 +1,4 @@
+#!/bin/sh
+# No Studio, robot or sign-in on this machine: the decision tasks start nothing.
+echo '{"Result":"Failure","Message":"No Studio, robot or sign-in on this machine."}'
+exit 1

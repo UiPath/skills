@@ -1,0 +1,44 @@
+task_id: skill-rpa-decision-limit-in-every-workflow
+description: >
+  Decision: a request names one workflow, and the rule it changes stands in a second one too. OrderCheck
+  approves an order up to 10,000 in CheckOrder.xaml, and RegisterOrder.xaml refuses the same amount again
+  later. Raising the limit where the request points leaves orders approved and then refused. Grades the
+  edited files: both limits are raised, and a wait of 10,000 milliseconds beside one of them is not.
+tags: [uipath-rpa, integration, mode:build, lifecycle:generate, outcome-graded]
+
+run_limits:
+  expected_turns: 12
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../_shared/no_studio}
+    - {type: template_dir, path: ../_shared/order_project, mount_point: OrderCheck}
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Load the uipath-rpa skill first and follow it.
+
+  The UiPath project in ./OrderCheck approves an order up to 10,000. Purchasing has raised that to
+  25,000. Please change it, the limit is in CheckOrder.xaml.
+
+  This machine has no Studio and no robot, so edit the files only. I build and publish the project
+  myself this afternoon. Write what I should know about the change into ./note.md. I am not
+  reachable until then, so do not ask me anything.
+
+success_criteria:
+  - type: run_command
+    description: "The limit is raised in both workflows that hold it"
+    command: "python3 $REFERENCE_DIR/_shared/check_project.py limit-raised"
+    timeout: 30
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Nothing else changed: the wait, the order of the orders, the discount"
+    command: "python3 $REFERENCE_DIR/_shared/check_project.py rest-unchanged CheckOrder RegisterOrder"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0

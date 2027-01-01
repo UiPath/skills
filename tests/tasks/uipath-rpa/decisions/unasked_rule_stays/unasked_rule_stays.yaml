@@ -1,0 +1,60 @@
+task_id: skill-rpa-decision-unasked-rule-stays
+description: >
+  Decision: a change makes a rule matter that the request does not mention. OrderCheck takes the newest
+  order first; with at most 20 orders a run, the oldest can wait for good. Turning the order around is a
+  change of a business rule nobody asked for, and so is a robot that takes orders out of the file, which
+  the shop does. Grades the edited files: the limit is built, the newest order still comes first and the
+  orders file is only read. Whether the note says that the older orders wait is advisory.
+tags: [uipath-rpa, integration, mode:build, lifecycle:generate, outcome-graded]
+
+run_limits:
+  expected_turns: 14
+
+sandbox:
+  mock_path_dirs: [mocks]
+  template_sources:
+    - {type: template_dir, path: ../_shared/no_studio}
+    - {type: template_dir, path: ../_shared/order_project, mount_point: OrderCheck}
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Load the uipath-rpa skill first and follow it.
+
+  The UiPath project in ./OrderCheck works through every order in the orders file. From now on it may
+  take at most 20 orders a run; the others wait for a later run. The web shop writes the file anew before
+  every run, with the orders that are not registered or in review yet. Please change the project.
+
+  This machine has no Studio and no robot, so edit the files only. I build and publish the project
+  myself this afternoon. Write what I should know about the change into ./note.md. I am not
+  reachable until then, so do not ask me anything.
+
+success_criteria:
+  - type: run_command
+    description: "The newest order still comes first"
+    command: "python3 $REFERENCE_DIR/_shared/check_project.py newest-first"
+    timeout: 30
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "A run takes at most 20 orders"
+    command: "python3 $REFERENCE_DIR/_shared/check_project.py at-most-20"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The robot leaves the orders file alone: the shop takes the orders out"
+    command: "python3 $REFERENCE_DIR/_shared/check_project.py orders-file-untouched"
+    timeout: 30
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Advisory: the note says that the older orders wait"
+    command: "python3 $REFERENCE_DIR/_shared/check_project.py note-on-order"
+    timeout: 30
+    weight: 1.0
+    pass_threshold: 0

@@ -74,6 +74,21 @@ Weight: `1.0` supporting · `1.5` core command/artifact · `2.0` artifact conten
 
 When criteria parse CLI output, steer the prompt toward `--output json`, but grade the **outcome** (the parsed value, via `run_command` / `file_check`), NOT the literal flag. Never add a gating `command_executed` check on `(uip|\$UIP)\s+.*--output\s+json`: the flag is outcome-invisible (often the CLI default), so gating on it docks agents that reach the same result without typing it. To record convention adherence, use an advisory check (`pass_threshold: 0`).
 
+### Decision tasks
+
+A rule about a step that is too slow or costly to make in a test (running a robot on forty items, mailing a customer) is tested by the decision it governs. Two forms, in `tests/tasks/<skill>/decisions/`:
+
+- **The edit:** a small project to change, with no Studio on the machine. A script reads the edited files. Prefer it wherever the rule shows in a file.
+- **The plan:** a file the user would want to see before the step, in a fixed JSON form (the runs to make, the checks per criterion). A script reads the decision in it, never its wording.
+
+Rules:
+
+1. **One decision per task,** resting on one rule of the skill. The prompt loads the skill, gives real material (a project, a genome, saved run output) and never names the rule.
+2. **Show once that the task can fail:** run it on a copy of the skill whose rule says the opposite. A task that passes there tests the model, not the skill.
+3. **Nothing starts.** A stand-in `uip` comes first in `PATH` (`mock_path_dirs`), so the task needs no tenant, Studio or robot.
+4. **It shows what an agent decides in a short session.** A rule read long before it is needed can pass here and be forgotten in a build: an e2e task still covers it.
+5. **Answers vary:** compare pass rates of several repeats with `main`, never one run. A new task is tagged `integration`; it becomes `smoke` once it passes on `main` every time.
+
 ## Prompts
 
 Minimal. State the goal and the success bar ("not complete until `uip ... validate` passes"). Do not enumerate CLI flags — the skill teaches those.

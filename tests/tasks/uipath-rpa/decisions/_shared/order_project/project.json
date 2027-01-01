@@ -1,0 +1,77 @@
+{
+  "name": "OrderCheck",
+  "projectId": "5f0f3f1e-6f0b-4b52-9b0a-2f7a3c1d8e44",
+  "description": "Checks the orders of the day and registers the approved ones",
+  "main": "Main.xaml",
+  "dependencies": {
+    "UiPath.Excel.Activities": "[3.8.1]",
+    "UiPath.System.Activities": "[26.12.0]"
+  },
+  "webServices": [],
+  "entitiesStores": [],
+  "schemaVersion": "4.1",
+  "studioVersion": "27.0.209.0",
+  "projectVersion": "1.0.0",
+  "runtimeOptions": {
+    "autoDispose": false,
+    "netFrameworkLazyLoading": false,
+    "isPausable": false,
+    "isAttended": false,
+    "requiresUserInteraction": false,
+    "supportsPersistence": false,
+    "workflowSerialization": "NewtonsoftJson",
+    "excludedLoggedData": [
+      "Private:*",
+      "*password*"
+    ],
+    "executionType": "Workflow",
+    "readyForPiP": false,
+    "startsInPiP": false,
+    "mustRestoreAllDependencies": true,
+    "pipType": "ChildSession"
+  },
+  "designOptions": {
+    "projectProfile": "Developement",
+    "outputType": "Process",
+    "libraryOptions": {
+      "privateWorkflows": []
+    },
+    "processOptions": {
+      "ignoredFiles": []
+    },
+    "fileInfoCollection": [],
+    "saveToCloud": false
+  },
+  "expressionLanguage": "VisualBasic",
+  "entryPoints": [
+    {
+      "filePath": "Main.xaml",
+      "uniqueId": "0c1b7a52-8d0e-4c0a-9d55-6a4b1f1f2a10",
+      "input": [
+        {
+          "name": "in_OrdersFile",
+          "type": "System.String, System.Private.CoreLib",
+          "required": false,
+          "hasDefault": false
+        },
+        {
+          "name": "in_RegisterFile",
+          "type": "System.String, System.Private.CoreLib",
+          "required": false,
+          "hasDefault": false
+        },
+        {
+          "name": "in_ReviewFile",
+          "type": "System.String, System.Private.CoreLib",
+          "required": false,
+          "hasDefault": false
+        }
+      ],
+      "output": []
+    }
+  ],
+  "isTemplate": false,
+  "templateProjectData": {},
+  "publishData": {},
+  "targetFramework": "Windows"
+}
