@@ -7,10 +7,14 @@ Run with:
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import pytest
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_rule14_guard_patterns import _hits  # noqa: E402  (the harness's haystacks and re.DOTALL)
 
 ROOT = Path(__file__).resolve().parents[4]
 SKILL = ROOT / "skills" / "uipath-maestro-case"
@@ -249,6 +253,37 @@ def test_skeleton_tasks_require_a_lookup_per_resource_kind() -> None:
                            if kind in c.get("command_pattern", "") and c["type"] == "command_executed")
             assert re.search(pattern, f"uip solution resources list --kind {kind.title()} --search claim --output json")
             assert not re.search(pattern, f"uip solution resources list --kind {kind.title()} --help")
+
+
+def test_lookup_helper_and_loop() -> None:
+    """A kind passed through a called shell function, a for-loop or a continued line counts; --help does not.
+
+    Every row goes through the harness's haystacks (raw text and its shlex-normalized form) with re.DOTALL.
+    """
+    criteria = yaml.safe_load(_task("draft_skeleton"))["success_criteria"]
+    for kind, other in (("Process", "App"), ("App", "Process")):
+        p = next(c["command_pattern"] for c in criteria if c["type"] == "command_executed"
+                 and f"(?i:{kind.lower()})" in c["command_pattern"])
+        cont = "list \\\n  --kind"  # a backslash line continuation before --kind
+        fn = 'q(){ uip solution resources list --kind "$1" --search "$2" --output json; }\n'
+        assert _hits(p, f"{fn}for t in a b; do q {kind} \"$t\"; done")
+        assert _hits(p, fn.replace("list --kind", cont) + f"q {kind} claim")
+        assert _hits(p, fn.replace("uip", "$UIP").replace('"$1"', '"${1}"') + f"x=$(q {kind} claim)")
+        assert _hits(p, fn.rstrip("\n") + f";q {kind} claim")
+        assert not _hits(p, f"{fn}q {other} claim")
+        assert not _hits(p, f"{fn}r {kind} claim")
+        assert not _hits(p, fn.replace("--output json", "--help") + f"q {kind} claim")
+        assert not _hits(p, fn.replace("--output json", "-h") + f"q {kind} claim")
+        loop = 'do uip solution resources list --kind "$k" --search claim; done'
+        assert _hits(p, f"for k in {kind} Queue; {loop}")
+        assert _hits(p, f"for k in {kind}; {loop.replace('list --kind', cont)}")
+        assert _hits(p, f"for k in {kind}; " + loop.replace("uip", "$UIP").replace('"$k"', '"${k}"'))
+        assert not _hits(p, f"for k in {other} Queue; {loop}")
+        assert not _hits(p, f"for k in {kind}; {loop.replace('claim', 'claim --help')}")
+        assert not _hits(p, f"for k in {kind}; {loop.replace('claim', 'claim -h')}")
+        assert _hits(p, f"uip solution resources {cont} {kind} --search claim")
+        assert not _hits(p, f"uip solution resources {cont} {other} --search claim")
+        assert not _hits(p, f"uip solution resources {cont} {kind} --help")
 
 
 def test_gate_judges_read_the_plan_the_skeleton_grader_read() -> None:
