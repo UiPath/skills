@@ -40,6 +40,7 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 2. Version 74 (`5b53bdc4`) against the next version (`09b16dce`). It goes after the second build: the example shows what goes into a step and builds with nothing left open, wordings the script refused are read, and remarks that need no change no longer ask for a build. A reviewer checked it for fitting single requests and found none; the faults it found are fixed.
 3. Version 74 (`5b53bdc4`) against the next version (`9ab3cf07`). Two kinds of change. Fewer builds that change nothing: the remarks that came up in several requests are only made where something would go wrong, and the example shows how to keep what every item of a loop gives. And a loop that gathers answers runs at the same time when the request says so; this is a commit of its own, and it was decided at 02:34 UTC, before any result, that it stays. A reviewer checked both for fitting single requests and for wrong processes built in silence; what it found is fixed or taken out. This run also prints the pseudocode and the number of elements of every process.
 4. Version 74 (`5b53bdc4`) against the next version (`1cadea96`). One cause from comparison 3: a deadline written around the whole loop that gathers answers no longer throws away the answers that are already in, with systems and with people. Each item has that deadline, and the lines under it come once, after the answers are put together. "go on" alone is accepted under an "on". It also holds the changes on main since, among them one sentence in the skill about quoting. A reviewer checked it twice; what it found is fixed. This is the fourth version tried on this set.
+5. Version 74 (`5b53bdc4`) against the same version as in comparison 4 with a shorter `SKILL.md` (`9572acab`): 2,919 words instead of 3,676, one table of elements, and no change to what the scripts do. The question is whether it stays under 10 s and as right as it is. Somebody who had never seen the skill read the old text and wrote down what was hard to follow; what the scripts say was checked against the new text.
 
 ## Changes to this file
 
@@ -87,3 +88,16 @@ Accuracy, next minus 74: -1.3 points, 90% interval -5.0 to +1.9: fail, by less t
 | Built more than once | 146 of 318 | 40 of 318 |
 
 Accuracy, next minus 74: +0.6 points, 90% interval -1.3 to +2.5: pass. Speed: pass. 4 of the 7 misses are still `quotes`: the two hours were written around the whole loop, where stopping it would lose the prices that came in, so the loop takes its items in turn. Two things to keep in mind: causes seen in this set guided the changes, and this was the third version tried on it, so new requests may come out somewhat slower.
+
+**Comparison 4**, 1 January 2027. Runs 53083610481, 53083625816, 53083640548, 53083661222, 53083674754, 53083687838, 53083701550, 53083715833, 53083729883. All 636 tries finished, none repeated, no check changed.
+
+| | Version 74 | Next (`1cadea96`) |
+|---|---|---|
+| Right | 310 of 318 (97.5%) | 317 of 318 (99.7%) |
+| Median to the finished model, 95% bound | 14.2 s, 17.4 s | 9.0 s, 9.6 s |
+| Finished under 10 s | 74 of 318 | 201 of 318 |
+| Median to the first model | 10.9 s | 8.7 s |
+| Median to the finished model on GitHub | 23.9 s | 16.8 s |
+| Built more than once | 150 of 318 | 38 of 318 |
+
+Accuracy, next minus 74: +2.2 points, 90% interval +0.0 to +5.0: pass. Speed: pass. `quotes` is right in 6 of 6 tries, against 2 of 6 for 74. The one miss is a try of `ferias`. Causes seen in this set guided the changes, so new requests may come out somewhat slower.
