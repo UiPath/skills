@@ -37,6 +37,7 @@ Bounds: bootstrap over the requests, 10,000 draws, seed 53, each request with al
 ## Comparisons
 
 1. Version 74 (`5b53bdc4`) against the latest version in the pull request (`20a3aa91`: low effort, check beside the compile, one sentence about a person's changes).
+2. Version 74 (`5b53bdc4`) against the next version (`09b16dce`). It goes after the second build: the example shows what goes into a step and builds with nothing left open, wordings the script refused are read, and remarks that need no change no longer ask for a build. A reviewer checked it for fitting single requests and found none; the faults it found are fixed.
 
 ## Changes to this file
 
