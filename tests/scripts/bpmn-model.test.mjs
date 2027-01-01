@@ -737,7 +737,7 @@ test("a language the scripts have no words for gets English ones, not those of a
 });
 
 test("every element id the skill lists can be written at a place, or has a nearest one", () => {
-  const ids = [...readFileSync(join(SKILL, "SKILL.md"), "utf8").matchAll(/^- `([^`]+)`: /gm)].map((m) => m[1]);
+  const ids = [...readFileSync(join(SKILL, "SKILL.md"), "utf8").matchAll(/^- `([^`]+)`: |(?<=^\|.*\| )`(Orchestrator\.\w+)`/gm)].map((m) => m[1] ?? m[2]);
   assert.ok(ids.length > 50);
   for (const id of ids) assert.match(id, /^(bpmn:|[A-Z][A-Za-z]+\.)[\w:|.]+$/);
 });

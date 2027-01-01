@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds a new process: an outline, each step tagged with its element -> `<Name>.bpmn.ts` -> a validated `<Name>.bpmn`
-// in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, "Pseudocode" and "Elements".
+// in a new project, uploaded to Studio Web. The grammar and the element ids are in ../SKILL.md, step 1 and "Elements".
 // Run again with the same --name and a fuller outline, it rebuilds its own project: that is how a step gets its resource.
 // Usage: node model.mjs --name <PascalCaseName> --outline <file|->  [--out <dir>] [--project <dir>]
 //        --studio-web | --no-upload "<the user's words>"  [--english] [--model-only] [--solution <dir> [--upload] | --new-solution [<name>]] [--profile <name>]

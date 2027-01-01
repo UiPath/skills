@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Adds steps to a process that exists: an outline of the new steps alone, and the step they come after. Every other element,
-// its layout included, stays as it is. The grammar and the element ids are those of model.mjs (../SKILL.md, "Pseudocode" and "Elements").
+// its layout included, stays as it is. The grammar and the element ids are those of model.mjs (../SKILL.md, step 1 and "Elements").
 // Usage: node add.mjs --bpmn <Project>/<Name>.bpmn --after <id or name> [--before <id or name>] --outline <file|-> [--profile <name>]
 // `--before` names the step the new ones lead to, for a place more than one path leaves. Prints one JSON answer for the agent.
 // Exits 1 with { ok: false, stage, ... } when it stops, and the process is then as it was. Uploads nothing.
