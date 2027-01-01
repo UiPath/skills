@@ -59,8 +59,6 @@ Evaluate the task against seven axes. Each axis can produce zero or more issues,
 
 **Why it's broken:** the test should check what the agent *did* (commands run, artifacts produced) using deterministic criteria, not what the agent *claims* it did in a self-written summary. The agent grades its own homework, the result is hallucination-prone, and the deterministic criteria coder-eval was built for are bypassed.
 
-**Not an issue in a decision task** (`tests/tasks/<skill>/decisions/`, [test-writing.md § Decision tasks](../rules/test-writing.md#decision-tasks)): its file holds what the agent will do next or its verdict on material the task gives, never what it claims to have done. Raise it there when the file reports work of the agent.
-
 ### Prompt over-specification
 
 Evaluate how much `initial_prompt` leaks the procedure that the skill should be teaching.

@@ -25,18 +25,7 @@ Use, in order:
 
 ## Gate ≠ runtime proof
 
-A clean `validate` + `build` does not prove runtime behavior. Silent failures that pass both include C# `//` in child/CDATA `InvokeCode` `Code` swallowing later code, `WriteTextFile` with explicit `Encoding` emitting a BOM, and stripped UIA `N*` `Version` failing only at runtime ([xaml/common-pitfalls.md](xaml/common-pitfalls.md)). So the project runs before the report, on copies of the user's files; a run with effects outside the project waits for the user's word (§ Plans). Runs go from small to whole, inputs per [cli-reference.md § Passing structured inputs](cli-reference.md#passing-structured-inputs):
-
-1. **What computes, parses or reads a file, on its own:** its workflow with test arguments, or the project's test of it, before any application opens. A DataTable argument takes a JSON array of row objects, in which a date alone arrives as a string, so a rule on dates or amounts is tried on the real file too.
-2. **The robot on two items, until it works,** the input cut to two: a file with two rows, a register that lacks two entries, a queue with two items. A download, a click or a window that works once can fail the second time, and all the data only repeats it.
-3. **Each further case** (a failure, a retry, a run that resumes, what a caller does with a refused item): on the items that show it, several cases in one run unless one ends it. A case within one workflow is run on that file alone, the application first brought to the state it starts from; an input no argument carries (an open window) is set up by a test case that invokes the file, written in a copy of the project where it has no tests.
-4. **All the data, once,** after the last edit.
-
-A workflow without items and without external systems or UI needs one run: `uip rpa run --skip-build` in the gate chain, then `cat` every output file, judged in the report turn; neither gets another turn ([execution-journeys-catalog.md](execution-journeys-catalog.md)).
-
-After the corrections, repeat only the runs whose result they can have changed, on the changed workflow alone where that shows it; every run passes through the entry point and the framework, and the run on all the data covers them. Several tests without UI activities run in one go from a workflow, in a copy of the project, that invokes each in its own Try Catch.
-
-**Values only a run needs** (a path, a folder, an account) go in as arguments. Where they cannot, copy the project folder itself, `.objects` included, to a temporary folder outside the project: a linked target is taken from the project's Object Repository when it runs, so a copy without it tries other selectors than the ones shipped. Only those values differ in the copy; fixes go into the project, and the copy is deleted at the end.
+A clean `validate` + `build` does not prove runtime behavior. Silent failures that pass both include C# `//` in child/CDATA `InvokeCode` `Code` swallowing later code, `WriteTextFile` with explicit `Encoding` emitting a BOM, and stripped UIA `N*` `Version` failing only at runtime ([xaml/common-pitfalls.md](xaml/common-pitfalls.md)). For observable outputs (written files or entry-point out-arguments) with no external systems/UI, run exactly one `uip rpa run --skip-build`, then `cat` every output file; judge that chain in the report turn. Neither run nor output check gets another turn; the journey's gate and report rows ([execution-journeys-catalog.md](execution-journeys-catalog.md)) place them.
 
 ## Sequential gates — never batch across these
 
