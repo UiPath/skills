@@ -76,7 +76,13 @@ For guardrails, running the guardrail workflow is **mandatory** whenever `guardr
 - Coded: **open [coded-guardrails-review.md](guardrails/coded-guardrails-review.md) and follow it** when middleware/decorators are wired or the use case calls for guardrails. Public Python SDK docs may be fetched only when a finding must name classes not visible in source. Emit `CODED_GUARDRAIL_ACTION_INEFFECTIVE`, `CODED_GUARDRAIL_MISAPPLIED`, and `CODED_GUARDRAIL_RECOMMENDED`; do not duplicate CLI IDs `CODED_GUARDRAIL_WRONG_IMPORT`, `CODED_GUARDRAIL_TOOL_SCOPE_NO_TOOLS`, or `CODED_GUARDRAIL_INVALID_CONTRACT`.
 - If the guardrail catalog is unavailable, put Audit-Mode rules in Rules Skipped and retain source-only Recommend Mode detection.
 
-Before merging, verify every `rule_id` against a loaded catalog or CLI JSON. Remove absent IDs and retain only a Critical observation; drop unrule'd Warnings and Infos. Merge one row per finding into the Step 5 severity tables using `C-D-`, `W-D-`, or `I-D-` prefixes as described in [rule-format.md](../rule-format.md).
+Before merging, give every finding its `rule_id`: take it from the CLI JSON, else from the catalog rule that covers it, and check it per Critical Rule 3. A Critical with no rule gets `—`. Every row has three columns:
+
+```text
+| W-D-006 | `LC_CONTEXT_SOURCE_OVERLAP` | `resources/<context>/resource.json`: nothing says when to search it instead of `<other context>`. Say in each description what it covers. |
+```
+
+Merge one row per finding into the Step 5 severity tables using `C-D-`, `W-D-`, or `I-D-` prefixes as described in [rule-format.md](../rule-format.md).
 
 ## Step 3 — Manual Quality Review
 
