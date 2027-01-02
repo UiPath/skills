@@ -338,7 +338,7 @@ grep -ri "apikey\|api_key\|secret\|token" --include="*.xaml" --include="*.cs" --
 
 **Symptom:** `Set Transaction Status` is absent on success or failure paths.
 
-**Impact:** Items remain In Progress for ~24 hours before abandonment.
+**Impact:** Items remain In Progress until Orchestrator abandons them past the tenant's abandon threshold (a tenant setting, 24 hours by default).
 
 **Detection:** Inspect every `ProcessTransaction` path.
 
@@ -346,7 +346,7 @@ grep -ri "apikey\|api_key\|secret\|token" --include="*.xaml" --include="*.cs" --
 
 ### Queue Items Stuck "In Progress" After Bot Crash
 
-**Symptom:** A crash leaves an item In Progress for 24 hours; HITL work may be abandoned while legitimately waiting.
+**Symptom:** A crash leaves an item In Progress until the tenant's abandon threshold (a tenant setting, 24 hours by default); HITL work may be abandoned while legitimately waiting.
 
 **Detection:** Check Init for orphan cleanup querying old In Progress items and resetting them; check long-running/HITL workflows for the long-running workflow template.
 

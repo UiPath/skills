@@ -113,7 +113,7 @@ Core system-level activities for collections, text handling, dates, dialogs, fil
 |----------|---------------|--------|
 | `Add Queue Item` | QueueName, ItemInformation (Dictionary), Priority, DeferDate, DueDate | ItemInformation values must be serializable |
 | `Get Transaction Item` | QueueName -> TransactionItem | Returns null if queue empty (check for Nothing!) |
-| `Set Transaction Status` | TransactionItem, Status (Success/Failed/Abandoned), Reason | Must be called for every transaction |
+| `Set Transaction Status` | TransactionItem, Status (Successful/Failed), Reason | Must be called for every transaction |
 | `Add Transaction Item` | QueueName, ItemInformation -> TransactionItem | Combines Add + Get in one call |
 | `Bulk Add Queue Items` | QueueName, DataTable | Column names become field names |
 | `Should Stop` | -> bool | Check periodically in loops for graceful stop |
