@@ -43,9 +43,10 @@ outcome before `body.continue()`.
 
 Put the pattern in a child flow and call it with `subflow()`
 ([subflow.md](../subflow.md)). Use it when the pattern needs its own scope, one
-`.onError` around all of its steps, or a box that keeps the parent readable. A
-child reads only what its `subflow(child, {...})` inputs pass in and returns only
-its declared outputs.
+`.onError` around all of its steps, or a box that keeps the parent readable. Pass
+what the child needs through its `subflow(child, {...})` inputs
+([Parent values](../subflow.md#parent-values)); it returns only its declared
+outputs.
 
 ### Inside a parallel arm
 

@@ -23,6 +23,17 @@ node is named after the CALLER — `<callerStepId>Start`. The script above emits
 would both be wrong and break the moment the parent step is renamed. See
 [`manual-trigger.md`](manual-trigger.md).
 
+## Parent values
+
+Pass a parent value in as a child input: the child stays reusable, and `check` verifies the binding.
+At run time a child can also read the output of a parent step that runs before the subflow
+(`$vars.prep.output.tag`) and a parent `.var()` (`$vars.note`), but not a parent input: `input('x')`
+reads the child's own start node. `check`, and `validate` in some CLI versions, report such a read as an
+error although it works, so do not rewrite a working flow only for that. Always pass the value in when a
+nested child needs it and the child that calls it is itself called more than once.
+
+## When to use a subflow
+
 Use a child for a meaningful contract or a unit of reuse, not as a speed
 optimization or an arbitrary split. Local instrumentation observes the parent
 step's data path; it does not turn that boundary into a separate deployed job.
