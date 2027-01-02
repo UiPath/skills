@@ -27,7 +27,7 @@ Comprehensive quality checklist for UiPath RPA projects — coded workflows (C#)
 | No workflow files at >2 levels of nesting | Info | Glob `**/*.xaml` and `**/*.cs` |
 | No files >5MB (XAML) | Critical | `find . -name "*.xaml" -size +5M` |
 | No files >500KB (XAML) | Warning | `find . -name "*.xaml" -size +500k` |
-| `.local/`, `.codedworkflows/`, `.objects/` are not manually modified | Info | Check git diff for these dirs |
+| `.local/`, `.codedworkflows/`, `.objects/` are not hand-edited | Info | Check git diff for these dirs; `.objects/` changes written by Studio or the CLI are expected |
 | No leftover debug/test data files in project root | Warning | Look for .csv, .xlsx, .json data files |
 | Logical folder structure used (Framework/, BusinessLogic/, Utilities/, Data/) | Info | `ls` project root — check for meaningful subdirectories |
 | Main.xaml acts as orchestrator only (no direct UI or business logic) | Warning | Grep Main.xaml for UI activities (`NClick`, `NTypeInto`, `NGetText`, `Click`, `TypeInto`, `GetText`, `SendHotkey`, `NCheckAppState`). If any are found, Main.xaml is doing work it should delegate. Should contain mostly `InvokeWorkflowFile` calls, <30 activities total. |
