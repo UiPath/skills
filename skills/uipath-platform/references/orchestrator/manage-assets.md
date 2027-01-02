@@ -101,18 +101,31 @@ Get full asset metadata by key. Cross-folder -- no `--folder-path` needed.
 uip or assets get <asset-key> --output json
 ```
 
-**Note:** Credential and secret values are NOT returned by `get`. Use `get-asset-value` to retrieve decrypted values.
+**Note:** Credential and secret values are NOT returned by `get`. To read a value, use `get-asset-value` (Step 4); a credential or secret read with your own login comes back masked unless the asset allows direct API access.
 
 ## Step 4: Get Asset Value
 
-Returns the decrypted asset value for the current user. Requires `--folder-path` or `--folder-key`.
+Returns the asset's value as the current user sees it. Requires `--folder-path` or `--folder-key`.
 
 ```bash
 uip or assets get-asset-value <asset-key> \
   --folder-path "Finance" --output json
 ```
 
-This is the only way to retrieve credential/secret values from the CLI. The response includes the resolved value based on the current user's context (relevant for PerRobot-scoped assets).
+The response includes the resolved value based on the current user's context (relevant for PerRobot-scoped assets).
+
+**Credential, WindowsCredential and Secret assets are masked on this read by default.** With your own login, Orchestrator sends the value blanked. The CLI returns it as `null`, sets `Data.Masked: true`, and adds `Instructions` saying what to do next. Do not report a masked read as the asset's value, and do not conclude the asset is empty.
+
+There are two ways to the real value. The first is direct API access: once it is on for the asset (Access Scope "Automations and API", `AllowDirectApiAccess: true`), the same command returns the real value. Anyone who can view the asset can then read its value, so ask the user before you turn it on. `assets create` and `assets update` take `--allow-direct-api-access`; for a Credential asset, Orchestrator refuses the update unless you pass the `username:password` value again, so changing it in Orchestrator is easier. Orchestrators without this setting send no `AllowDirectApiAccess` field; treat that as `false`.
+
+The second is an executor key:
+
+```bash
+uip or assets get-asset-value <asset-key> \
+  --folder-path "Finance" --executor-key <executor-key> --output json
+```
+
+Older CLI builds print the blanks as they come (`CredentialUsername: ""`, `CredentialPassword: ""`, `SecretValue: ""`, `Value: "username: "`) with no `Masked` field, whether or not direct API access is on. Treat that answer as masked too.
 
 ## Step 5: Update Asset
 
@@ -244,7 +257,7 @@ uip or assets create "WinCred" "DOMAIN\\user:p@ssw0rd" \
 
 ### `get` does NOT return credential/secret values
 
-`assets get` returns metadata only -- credential and secret values are redacted for security. Use `assets get-asset-value` to retrieve the actual decrypted value.
+`assets get` returns metadata only -- credential and secret values are redacted for security. `assets get-asset-value` returns a value, but a credential or secret read with your own login comes back masked too unless the asset allows direct API access (Step 4).
 
 ### Cross-folder vs folder-scoped commands
 
