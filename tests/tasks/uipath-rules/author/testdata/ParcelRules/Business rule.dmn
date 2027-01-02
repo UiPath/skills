@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:kie="https://kie.org/dmn/extensions/1.0" id="definitions_9c9ad0e9-fbc3-4558-b855-76567fc97552" name="ParcelRules" namespace="http://uipath.com/dmn/ns_ccb3e079-fedc-47a4-9045-210d1143fcc7" exporter="UiPath Maestro" xmlns:tns="http://uipath.com/dmn/ns_ccb3e079-fedc-47a4-9045-210d1143fcc7" xmlns:uipath="https://uipath.com/schema/1.0/dmn/extensions">
+  <extensionElements>
+    <uipath:authoring surface="decision-graph" />
+  </extensionElements>
+  <itemDefinition id="itemDefinition_tTextList" name="tTextList" isCollection="true">
+    <typeRef>string</typeRef>
+  </itemDefinition>
+  <decision id="decision_parcelChecks" name="parcelChecks" label="Parcel checks">
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable id="variable_parcelChecks" name="parcelChecks" typeRef="tTextList" />
+    <informationRequirement id="informationRequirement_parcelChecks_weightKg">
+      <requiredInput href="#inputData_weightKg" />
+    </informationRequirement>
+    <informationRequirement id="informationRequirement_parcelChecks_isChilled">
+      <requiredInput href="#inputData_isChilled" />
+    </informationRequirement>
+    <informationRequirement id="informationRequirement_parcelChecks_destination">
+      <requiredInput href="#inputData_destination" />
+    </informationRequirement>
+    <decisionTable id="decisionTable_parcelChecks" hitPolicy="OUTPUT ORDER">
+      <input id="input_parcelChecks_weightKg" label="Weight (kg)">
+        <inputExpression id="inputExpression_parcelChecks_weightKg" typeRef="number">
+          <text>weightKg</text>
+        </inputExpression>
+      </input>
+      <input id="input_parcelChecks_isChilled" label="Chilled">
+        <inputExpression id="inputExpression_parcelChecks_isChilled" typeRef="boolean">
+          <text>isChilled</text>
+        </inputExpression>
+      </input>
+      <input id="input_parcelChecks_destination" label="Destination">
+        <inputExpression id="inputExpression_parcelChecks_destination" typeRef="string">
+          <text>destination</text>
+        </inputExpression>
+      </input>
+      <output id="output_parcelChecks" label="Checks" name="checks" typeRef="string">
+        <outputValues id="outputValues_parcelChecks">
+          <text>&quot;Temperature reading&quot;,&quot;Customs papers&quot;,&quot;Weigh again&quot;,&quot;Label scan&quot;</text>
+        </outputValues>
+      </output>
+      <annotation name="Annotation" />
+      <rule id="rule_parcelChecks_1">
+        <inputEntry id="inputEntry_parcelChecks_1_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_parcelChecks_1_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_parcelChecks_1_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_parcelChecks_1">
+          <text>&quot;Label scan&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>7.1 Every parcel</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_parcelChecks_2">
+        <inputEntry id="inputEntry_parcelChecks_2_0">
+          <text>&gt; 30</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_parcelChecks_2_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_parcelChecks_2_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_parcelChecks_2">
+          <text>&quot;Weigh again&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>7.2 Over 30 kg</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_parcelChecks_3">
+        <inputEntry id="inputEntry_parcelChecks_3_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_parcelChecks_3_1">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_parcelChecks_3_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_parcelChecks_3">
+          <text>&quot;Temperature reading&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>7.3 Chilled</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_parcelChecks_4">
+        <inputEntry id="inputEntry_parcelChecks_4_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_parcelChecks_4_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_parcelChecks_4_2">
+          <text>not(&quot;Domestic&quot;)</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_parcelChecks_4">
+          <text>&quot;Customs papers&quot;</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>7.4 Not domestic</text>
+        </annotationEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="decision_storageLimit" name="storageLimit" label="Storage limit">
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable id="variable_storageLimit" name="storageLimit" typeRef="number" />
+    <informationRequirement id="informationRequirement_storageLimit_isChilled">
+      <requiredInput href="#inputData_isChilled" />
+    </informationRequirement>
+    <informationRequirement id="informationRequirement_storageLimit_serviceLevel">
+      <requiredInput href="#inputData_serviceLevel" />
+    </informationRequirement>
+    <informationRequirement id="informationRequirement_storageLimit_declaredValue">
+      <requiredInput href="#inputData_declaredValue" />
+    </informationRequirement>
+    <decisionTable id="decisionTable_storageLimit" hitPolicy="COLLECT" aggregation="MIN">
+      <input id="input_storageLimit_isChilled" label="Chilled">
+        <inputExpression id="inputExpression_storageLimit_isChilled" typeRef="boolean">
+          <text>isChilled</text>
+        </inputExpression>
+      </input>
+      <input id="input_storageLimit_serviceLevel" label="Service level">
+        <inputExpression id="inputExpression_storageLimit_serviceLevel" typeRef="string">
+          <text>serviceLevel</text>
+        </inputExpression>
+        <inputValues id="inputValues_storageLimit_serviceLevel">
+          <text>&quot;Economy&quot;,&quot;Standard&quot;,&quot;Express&quot;</text>
+        </inputValues>
+      </input>
+      <input id="input_storageLimit_declaredValue" label="Declared value">
+        <inputExpression id="inputExpression_storageLimit_declaredValue" typeRef="number">
+          <text>declaredValue</text>
+        </inputExpression>
+      </input>
+      <output id="output_storageLimit" label="Storage hours" name="storageHours" typeRef="number" />
+      <annotation name="Annotation" />
+      <rule id="rule_storageLimit_1">
+        <inputEntry id="inputEntry_storageLimit_1_0">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_1_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_1_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_storageLimit_1">
+          <text>12</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>8.1 Chilled</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_storageLimit_2">
+        <inputEntry id="inputEntry_storageLimit_2_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_2_1">
+          <text>&quot;Economy&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_2_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_storageLimit_2">
+          <text>96</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>8.2 Economy</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_storageLimit_3">
+        <inputEntry id="inputEntry_storageLimit_3_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_3_1">
+          <text>&quot;Express&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_3_2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_storageLimit_3">
+          <text>24</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>8.3 Express</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_storageLimit_4">
+        <inputEntry id="inputEntry_storageLimit_4_0">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_4_1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_4_2">
+          <text>&gt;= 5000</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_storageLimit_4">
+          <text>36</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>8.4 High value</text>
+        </annotationEntry>
+      </rule>
+      <rule id="rule_storageLimit_5">
+        <inputEntry id="inputEntry_storageLimit_5_0">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_5_1">
+          <text>&quot;Standard&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_storageLimit_5_2">
+          <text>&lt; 5000</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_storageLimit_5">
+          <text>72</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>None of 8.1 to 8.4</text>
+        </annotationEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <inputData id="inputData_weightKg" name="weightKg" label="Weight (kg)">
+    <variable id="variable_weightKg" name="weightKg" typeRef="number" />
+  </inputData>
+  <inputData id="inputData_destination" name="destination" label="Destination">
+    <variable id="variable_destination" name="destination" typeRef="string" />
+  </inputData>
+  <inputData id="inputData_declaredValue" name="declaredValue" label="Declared value">
+    <variable id="variable_declaredValue" name="declaredValue" typeRef="number" />
+  </inputData>
+  <inputData id="inputData_isChilled" name="isChilled" label="Chilled">
+    <variable id="variable_isChilled" name="isChilled" typeRef="boolean" />
+  </inputData>
+  <inputData id="inputData_serviceLevel" name="serviceLevel" label="Service level">
+    <variable id="variable_serviceLevel" name="serviceLevel" typeRef="string" />
+  </inputData>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_2672d91e-525c-4ac5-acd0-871af4f68f47">
+      <dmndi:DMNShape id="DMNShape_f484b292-1e19-4b1e-beaf-0e4a94d318f6" dmnElementRef="decision_parcelChecks">
+        <dc:Bounds x="368" y="0" width="288" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_897b61ab-b781-45d8-ab79-0afe4b795a63" dmnElementRef="decision_storageLimit">
+        <dc:Bounds x="688" y="0" width="288" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_434d5026-eccc-4d2f-a33c-4e7d8d02f6e0" dmnElementRef="inputData_weightKg">
+        <dc:Bounds x="0" y="176" width="240" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_83b34bf9-6613-491d-9798-cdd6f9e4d7f2" dmnElementRef="inputData_destination">
+        <dc:Bounds x="272" y="176" width="240" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_64bbd3a4-0a15-47c1-a5f7-f7d750771682" dmnElementRef="inputData_declaredValue">
+        <dc:Bounds x="816" y="176" width="240" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_81b356a0-9368-4f25-a672-3743f2f35120" dmnElementRef="inputData_isChilled">
+        <dc:Bounds x="544" y="176" width="240" height="64" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_006832f6-e786-427e-b746-f7c1d4f7f77d" dmnElementRef="inputData_serviceLevel">
+        <dc:Bounds x="1088" y="176" width="240" height="64" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

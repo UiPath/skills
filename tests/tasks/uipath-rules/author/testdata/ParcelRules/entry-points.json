@@ -1,0 +1,145 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/Business rule.dmn",
+      "uniqueId": "da2031a1-358a-4f6b-9a86-77e46776dfdd",
+      "type": "BusinessRules",
+      "displayName": "ParcelRules",
+      "input": {
+        "type": "object",
+        "properties": {
+          "weightKg": {
+            "type": "number",
+            "title": "weightKg"
+          },
+          "destination": {
+            "type": "string",
+            "title": "destination"
+          },
+          "declaredValue": {
+            "type": "number",
+            "title": "declaredValue"
+          },
+          "isChilled": {
+            "type": "boolean",
+            "title": "isChilled"
+          },
+          "serviceLevel": {
+            "type": "string",
+            "title": "serviceLevel"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "parcelChecks": {
+            "type": "object",
+            "properties": {
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "storageLimit": {
+            "type": "object",
+            "properties": {
+              "storageHours": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_parcelChecks",
+      "uniqueId": "672369a4-dc7a-4426-aecc-036dee3eb62d",
+      "type": "BusinessRules",
+      "displayName": "Parcel checks",
+      "input": {
+        "type": "object",
+        "properties": {
+          "weightKg": {
+            "type": "number",
+            "title": "weightKg"
+          },
+          "destination": {
+            "type": "string",
+            "title": "destination"
+          },
+          "isChilled": {
+            "type": "boolean",
+            "title": "isChilled"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "parcelChecks": {
+            "type": "object",
+            "properties": {
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_storageLimit",
+      "uniqueId": "fd7605da-a823-4d82-968c-3db19b31eca6",
+      "type": "BusinessRules",
+      "displayName": "Storage limit",
+      "input": {
+        "type": "object",
+        "properties": {
+          "declaredValue": {
+            "type": "number",
+            "title": "declaredValue"
+          },
+          "isChilled": {
+            "type": "boolean",
+            "title": "isChilled"
+          },
+          "serviceLevel": {
+            "type": "string",
+            "title": "serviceLevel"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "storageLimit": {
+            "type": "object",
+            "properties": {
+              "storageHours": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    }
+  ]
+}

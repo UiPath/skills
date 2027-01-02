@@ -68,7 +68,8 @@ Then choose each table's hit policy from how its rows relate:
 |---|---|
 | Never overlap — every input matches at most one row | `UNIQUE` |
 | Overlap on purpose — a catch-all `-` row, or a narrow row before a broad one; the first match wins | `FIRST` |
-| Every matching row answers, and the caller reads the list | `COLLECT` |
+| Every matching row answers, and the caller reads the list | `COLLECT`, with a list result type from the [Hit Policy Guide](references/hit-policy-guide.md#shape) |
+| The most serious match wins, the list comes back ranked or in row order, the matching rows give one total, lowest, highest or count, or a column has allowed values | Read the [Hit Policy Guide](references/hit-policy-guide.md) |
 
 A `-` entry matches every value in its column, so it overlaps any row that names a value there: `"Suite", "Weekend"` and `"Suite", -` both match a suite at the weekend. Before choosing `UNIQUE`, check each pair of rows. If one input can match both, use `FIRST` with the more specific row first, or write the `-` as the cases left over (`not("Weekend")`) and keep `UNIQUE`. Prefer `UNIQUE` when no pair overlaps; the engine then fails an input that matches two rows instead of silently taking the first.
 
@@ -158,6 +159,7 @@ Binding a rule into a process, workflow, or case belongs to that artifact's skil
 |---|---|
 | [Decision Graphs Guide](references/drd-guide.md) | The shape table in step 2 picks more than one decision or a knowledge model, or the rule already holds one |
 | [Extraction Guide](references/extraction-guide.md) | The rule comes from a policy, guideline or checklist document: read it in full before you digitize, store or design anything; a PDF or image is digitized with its commands, never with the file reader, and not by loading `uipath-documents` first |
+| [Hit Policy Guide](references/hit-policy-guide.md) | A table answers with a list, the most serious match or a total, or a column has allowed values |
 | [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error — after Critical Rule 12. `uip rules eval` adds its own errors in the Evaluate Guide's Failures table |
 | [Evaluate Guide](references/evaluate-guide.md) | Writing, running, or reading a rule's evaluation sets (`uip rules eval`) |
 

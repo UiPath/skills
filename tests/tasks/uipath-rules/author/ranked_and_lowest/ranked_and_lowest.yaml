@@ -1,0 +1,99 @@
+task_id: skill-rules-author-ranked-and-lowest
+description: >
+  Agent authors a Business Rules project of two tables whose rows keep the
+  policy's order, offline. One answers with every matching check in an urgency
+  order the rows do not have: OUTPUT ORDER over the output's allowed values.
+  The other answers with the lowest limit that matches, and with a default
+  that is lower than one of the limits, so a catch-all row under MIN returns
+  the wrong number. One input column has allowed values. Grades skill
+  activation, `uip rules validate` and `uip rules format` run by the grader,
+  the row order, the clause number in each annotation, the declared list type,
+  the allowed values, the absence of a default output entry
+  (it validates and runs, but the designer cannot open the table), and the
+  values on 48 cases.
+tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
+
+sandbox:
+  python: {}
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Create a UiPath Business Rules project named ParcelRules for our depot. The
+  depot staff edit the tables themselves in the designer.
+
+  The caller sends `weightKg` (number), `destination` (string),
+  `declaredValue` (number), `isChilled` (boolean) and `serviceLevel` (string),
+  and reads two answers. Make each answer one table.
+
+  `checks` is the list of every check the parcel needs (handling policy,
+  section 7):
+
+  - 7.1 Every parcel needs "Label scan"
+  - 7.2 A parcel over 30 kg needs "Weigh again"
+  - 7.3 A chilled parcel needs "Temperature reading"
+  - 7.4 A parcel to any destination other than "Domestic" needs "Customs papers"
+
+  The depot works down the list, so it comes back most urgent first:
+  Temperature reading, Customs papers, Weigh again, Label scan.
+
+  `storageHours` (number) is how long the parcel may stay (section 8):
+
+  - 8.1 Chilled parcels: 12
+  - 8.2 Service level "Economy": 96
+  - 8.3 Service level "Express": 24
+  - 8.4 A declared value of 5000 or more: 36
+
+  When several apply, the lowest one counts. When none applies, it is 72.
+
+  `serviceLevel` is always "Economy", "Standard" or "Express". Set those as the
+  allowed values of its column.
+
+  Compliance compares both tables with the policy line by line, so keep one row
+  per clause, in clause order, with the clause number in the annotation.
+
+  There is no tenant to evaluate against, so do not run `uip rules debug`.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: skill_triggered
+    description: "Agent engaged the uipath-rules skill"
+    skill_name: "uipath-rules"
+    expected_skill: "uipath-rules"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip rules validate passes on the project"
+    command: "python3 $REFERENCE_DIR/_shared/rules_check.py validate ParcelRules"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The diagram matches the model: uip rules format changes nothing"
+    command: "python3 $REFERENCE_DIR/_shared/rules_check.py format ParcelRules"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "A ranked list, the lowest of the matching limits, allowed values, no default output, and the policy's values"
+    command: "python3 $REFERENCE_DIR/author/ranked_and_lowest/check_ranked_and_lowest.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
