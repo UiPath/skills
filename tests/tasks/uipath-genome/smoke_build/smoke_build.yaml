@@ -10,8 +10,8 @@ tags: [uipath-genome, windows, smoke, mode:build, lifecycle:generate]
 run_limits:
   expected_turns: 30
   max_turns: 80
-  task_timeout: 2400
-  turn_timeout: 2400
+  task_timeout: 3600  # the turn plus the criteria's 360s of grading
+  turn_timeout: 3000  # builds on the Windows runner take 15 to 35 minutes
 
 sandbox:
   template_sources:
