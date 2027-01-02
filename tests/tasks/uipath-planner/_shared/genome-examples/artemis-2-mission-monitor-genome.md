@@ -1,67 +1,27 @@
-<!-- UIPATH-AUTOMATION-GENOME: component | This file is a build specification for one UiPath automation project.
-     To build it, invoke the uipath-genome skill: it asks the configuration questions,
-     then invokes the skills referenced in Build With. Do NOT execute these steps directly, and do NOT
-     start from a Build With skill. To change it, invoke the uipath-planner skill. -->
+<!-- UIPATH-AUTOMATION-GENOME: component | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
+     To build it, or to change the finished automation, invoke the uipath-genome skill. To change this file, invoke the uipath-planner skill.
+     Do NOT execute these steps directly, and do NOT start from a skill it names. -->
 
 # Genome: Artemis 2 Mission Monitor
 
 > Polls NASA data sources every few minutes during the live Artemis 2 mission and sends email alerts on milestone transitions, status changes, and anomalies.
 
-> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill, which hands each part to the skill listed in **Build With** below.
+> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill.
+
+| Status | |
+|---|---|
+| Written from | the request to monitor the live Artemis 2 mission by email |
+| Approved | not yet |
 
 ## Overview
 
 This automation monitors the live Artemis 2 mission by polling NASA's public APIs and status feeds at short intervals, detecting when the mission transitions between key milestones (trans-lunar injection, lunar flyby, return trajectory, reentry, splashdown) or when anomalies and schedule changes are reported. When a change is detected, it composes a concise status email and sends it to a configured recipient list.
 
-The automation maintains a lightweight state file tracking the last known mission phase and timestamp so it can distinguish new events from already-reported ones. It runs unattended on an Orchestrator time trigger every 3-5 minutes for the duration of the active mission.
+The automation maintains a lightweight state file tracking the last known mission phase and timestamp so it can distinguish new events from already-reported ones. It runs unattended on an Orchestrator time trigger every 3-5 minutes for the duration of the active mission. A run is done when each new change is either emailed or, when the mail server refuses the email, kept as an unsent file.
 
-## Target Applications
-
-| Application | Role | Notes |
-|-------------|------|-------|
-| NASA Open APIs / Spaceflight News API | Data source | Public REST APIs for mission status, events, and news articles |
-| NASA Artemis mission status page | Fallback data source | Web scrape fallback when API data lags behind the official page |
-| SMTP / Email service | Notification channel | Sends alert emails on milestone changes and anomalies |
-| Local JSON state file | State persistence | Last known milestone, last poll timestamp, reported event IDs |
-
-## Build With
-
-| Step | Skill | Rationale |
-|------|-------|-----------|
-| Steps 2, 3, 5-10: load state, poll APIs, detect changes, compose and send email, update state, log | `uipath-rpa` | Pure REST calls, JSON parsing, and file I/O — coded (C#) workflows inside the RPA project, no UI |
-| Step 4: scrape NASA mission status page (fallback) | `uipath-rpa` | Browser UI automation with selectors — a XAML workflow in the same project, invoked from the coded entry point |
-
-## Platform Dependencies
-
-### Credentials
-
-| Asset | Account or persona | Signs in to | Used by |
-|-------|--------------------|-------------|---------|
-| SMTP credentials | the custom SMTP server's account, when Configuration Question 2 names one | the custom SMTP host | step 8 |
-
-### Triggers
-
-| Trigger | Starts | Kind | When | Runners |
-|---------|--------|------|------|---------|
-| ArtemisMonitor-Schedule | this process | Time | every 3 minutes | 1 *[Inferred: D1]* |
-
-## Interface
-
-- **Inputs:** none (unattended, scheduled); reads the local state file
-- **Outputs:** alert emails to the configured recipients; updated state file; one summary log line per run
-- **Side effects:** files written under `unsent/` when email delivery fails
-
-## Configuration Questions
-
-1. Which email address(es) should receive mission alerts? (setting; default: none — must be provided)
-2. Which mail server sends the alerts? (setting; default: Orchestrator's mail configuration; alternative: custom SMTP host with credential asset)
-3. How far back should the first poll look for events, to avoid flooding the inbox on first run? (constant; default: 1 hour)
-4. Should the state file persist across Orchestrator restarts? (constant; default: yes — avoids duplicate notifications)
-5. Which email format? (constant; default: HTML with mission phase icons; alternative: plain text)
-
-## Open Decisions
-
-1. How many runners does the 3-minute schedule use? (reading; answered by: whoever knows the process; reading: one runner, since each run is one poll and one decision; the description does not state it) — Platform Dependencies, Triggers
+- **Before:** NASA publishes events, news articles and the mission's phase
+- **During:** nobody: each run is one poll and one decision
+- **After:** the recipients read the alert
 
 ## Workflow
 
@@ -75,9 +35,9 @@ The automation maintains a lightweight state file tracking the last known missio
 5. **Detect changes** (input: current phase and events, stored phase; output: change type):
    a. **Milestone transition** — phase differs from the stored phase
    b. **Status update** — new event or article while the phase is unchanged
-   c. **Anomaly/delay** — any event text contains an anomaly keyword (see Business Rules)
+   c. **Anomaly/delay** — any event text contains an anomaly keyword (BR-02)
 6. **Filter duplicates**: drop events whose IDs already appear in the reported-events list.
-7. **Compose email** (input: change type, phase, events; output: subject and body): subject names the change type and current phase; body carries the timestamp, change summary, and a link to NASA's live mission page. Milestone transitions include the previous and new phase names.
+7. **Compose email** (input: change type, phase, events; output: subject and body): write the alert email of Messages, Files and Reports.
 8. **Send email**: deliver to the configured recipient list via the configured mail server.
 9. **Update state**: write the new phase, current timestamp, and newly reported event IDs to the state file.
 10. **Log**: write one summary line to the job log (phase, change type, email sent yes/no).
@@ -98,23 +58,27 @@ The automation maintains a lightweight state file tracking the last known missio
 ### Step 8: Send email
 - At most one email per 5-minute window, except anomaly alerts, which bypass the rate limit. (BR-06)
 
+## Messages, Files and Reports
+
+- **Alert email:** on a milestone transition, a status update or an anomaly, to the configured recipients. The subject names the change type and the current phase (`Milestone: Lunar Flyby`). The body carries the timestamp, the change summary and a link to NASA's live mission page; a milestone transition's also the previous and new phase names. Its format is Configuration Question 5.
+- **State file:** local JSON: last known milestone, last poll timestamp, reported event IDs.
+- **`unsent/`:** the body of each email the mail server did not take, one file per email.
+- **Log:** the summary line of step 10; a failure names its source, target or recipient (Error Handling).
+
 ## Error Handling
 
+### Step 2: Load state
+- State file is not valid JSON: it is renamed to `state-corrupt-{timestamp}.json`, a fresh state is initialized and a warning logged. This poll treats current events as new: a one-time duplicate notification is accepted.
+
 ### Step 3: Poll NASA APIs
-- Non-200 status or 30-second timeout: log the error and continue to the next data source. If every source fails, log a warning and exit without sending. No in-run retry — the next scheduled run is the retry.
+- Non-200 status or 30-second timeout: the error is logged and the run continues to the next data source. No in-run retry: the next scheduled run is the retry.
+- Every data source fails: a warning is logged and the run exits without sending. The next scheduled run is the retry.
 
 ### Step 4: Fallback scrape
-- Element not found or page structure changed: log the error with the failing target and continue without scrape data.
-
-### Step 2: Load state
-- State file is not valid JSON: rename it to `state-corrupt-{timestamp}.json`, initialize a fresh state, log a warning. The next poll treats current events as new (one-time duplicate notification accepted).
+- Element not found or page structure changed: the error is logged with the failing target and the run continues without scrape data. The page is read again under BR-04.
 
 ### Step 8: Send email
-- Delivery failure: log recipient, subject, and error; write the unsent body to the `unsent/` folder. Mark the event IDs as reported anyway so the next run does not retry.
-
-## Transactional Shape
-
-Not transactional: the run is one unit of work — one poll, one change decision, at most one email; a failed poll is retried by the next scheduled run, not per item.
+- Delivery failure: recipient, subject and error are logged and the unsent body is written to the `unsent/` folder. The event IDs are marked as reported anyway, so the next run does not retry.
 
 ## Acceptance Criteria
 
@@ -128,10 +92,54 @@ Not transactional: the run is one unit of work — one poll, one change decision
 8. Given the mail server rejects the email, the automation writes the unsent body to `unsent/` and logs the failure details.
 9. Given an API returns HTTP 500, the automation logs the error and continues to the next data source without failing the job.
 
-## Complexity
+## Open Decisions
 
-medium
+- **D1.** How many runners does the 3-minute schedule use? (reading; answered by: whoever knows the process; reading: one runner, since each run is one poll and one decision; the description does not state it) — Platform Dependencies, Triggers
 
-## Tags
+## Components
 
-nasa, artemis, space, mission-monitoring, email-alerts, api-polling, scheduled, notifications
+| # | Component | Type | Skill | Steps | Notes |
+|---|---|---|---|---|---|
+| 1 | Artemis Mission Monitor | RPA process | `uipath-rpa` | 1–10 | Steps 2, 3 and 5–10 are REST calls, JSON parsing and file I/O with no UI: coded (C#) workflows. Step 4 is browser UI automation with selectors: a XAML workflow in the same project, invoked from the coded entry point |
+
+## Target Applications
+
+| Application | Reached by | Notes |
+|---|---|---|
+| NASA Open APIs / Spaceflight News API | REST | Data source: public APIs for mission status, events, and news articles |
+| NASA Artemis mission status page | the browser | Fallback data source when API data lags behind the official page |
+| SMTP / Email service | the mail server of Configuration Question 2 | Sends alert emails on milestone changes and anomalies |
+| Local JSON state file | the file system | State persistence between runs |
+
+## Platform Dependencies
+
+### Credentials
+
+| Asset | Account or persona | Signs in to | Used by |
+|-------|--------------------|-------------|---------|
+| SMTP credentials | the custom SMTP server's account, when Configuration Question 2 names one | the custom SMTP host | step 8 |
+
+### Triggers
+
+| Trigger | Starts | Kind | When | Runners |
+|---------|--------|------|------|---------|
+| ArtemisMonitor-Schedule | this process | Time | every 3 minutes | 1 *[Inferred: D1]* |
+
+## Configuration Questions
+
+1. Which email address(es) should receive mission alerts? (setting; default: none — must be provided)
+2. Which mail server sends the alerts? (setting; default: Orchestrator's mail configuration; alternative: custom SMTP host with credential asset)
+3. How far back should the first poll look for events, to avoid flooding the inbox on first run? (constant; default: 1 hour)
+4. Should the state file persist across Orchestrator restarts? (constant; default: yes — avoids duplicate notifications)
+5. Which email format? (constant; default: HTML with mission phase icons; alternative: plain text)
+
+## Transactional Shape
+
+Not transactional: the run is one unit of work — one poll, one change decision, at most one email; a failed poll is retried by the next scheduled run, not per item.
+
+## Deployment
+
+- **Packaging and route:** one package
+- **Entry points:** the main workflow, with no arguments, started by the trigger ArtemisMonitor-Schedule
+- **Runtime:** Windows, unattended
+- **Kept out of the logs:** none

@@ -1,13 +1,12 @@
-<!-- UIPATH-AUTOMATION-GENOME: component | This file is a build specification for one UiPath automation project.
-     To build it, invoke the uipath-genome skill: it asks the configuration questions,
-     then invokes the skills referenced in Build With. Do NOT execute these steps directly, and do NOT
-     start from a Build With skill. To change it, invoke the uipath-planner skill. -->
+<!-- UIPATH-AUTOMATION-GENOME: component | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
+     To build it, or to change the finished automation, invoke the uipath-genome skill. To change this file, invoke the uipath-planner skill.
+     Do NOT execute these steps directly, and do NOT start from a skill it names. -->
 
 # Genome: Exception Triage Agent
 
 > Classifies a failed invoice match and proposes one of three resolutions with a confidence score and a rationale for the reviewing clerk.
 
-> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill, which hands each part to the skill listed in **Build With** below.
+> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill.
 
 > Part of: [Invoice Processing](../invoice-processing-genome.md) — advisory only; every proposal is confirmed by an AP clerk.
 
@@ -15,42 +14,9 @@
 
 Given an invoice record, its discrepancies, and the PO summary, the agent decides whether the mismatch is a correctable data error (wrong PO line, transposed digits, rounding), a commercial dispute that needs a supplier credit note, or a reason to reject. It explains its reasoning in two or three sentences aimed at an AP clerk and reports how confident it is. It never posts, rejects, or contacts anyone.
 
-## Target Applications
-
-| Application | Role | Notes |
-|-------------|------|-------|
-| Orchestrator | Job input and output | Started by the orchestration process |
-| AP_Invoices storage bucket | Reads the extraction JSON when line detail is needed | Read-only |
-
-## Build With
-
-| Step | Skill | Rationale |
-|------|-------|-----------|
-| Steps 1-5 | `uipath-agents` | Natural-language reasoning over structured discrepancies; low-code agent with a single read-only tool |
-
-## Platform Dependencies
-
-### Storage buckets
-
-| Bucket | Holds | Written by | Read by |
-|--------|-------|------------|---------|
-| AP_Invoices | the full extraction output | component 2 | step 2, when it needs line detail |
-
-## Interface
-
-- **Inputs:** invoice record, `Discrepancies[]` (field, expected, actual), PO summary (lines, remaining value, goods received)
-- **Outputs:** `Proposal` ∈ {repost-with-correction, request-supplier-credit-note, reject}, `Confidence` (0-1), `Rationale` (text), `CorrectedRecord` (only for repost-with-correction)
-- **Side effects:** none
-
-## Configuration Questions
-
-1. Which model runs the agent? (constant; default: the tenant's default reasoning model)
-2. Above which price variance is a mismatch treated as a commercial dispute rather than a data error? (constant; default: 10%)
-3. Should the agent read the full extraction JSON from the bucket, or only the discrepancies passed in? (constant; default: discrepancies only; bucket read on `unmatched-line`)
-
-## Open Decisions
-
-No open decisions.
+- **Before:** component 1 passes an invoice that failed its match
+- **During:** nobody
+- **After:** an AP clerk reads the proposal and its rationale, and decides
 
 ## Workflow
 
@@ -72,17 +38,17 @@ No open decisions.
 ### General
 - The agent has no tool that writes anywhere. Guardrail: output must be one of the three proposals or `manual`. (BR-03)
 
+## Messages, Files and Reports
+
+- **Rationale:** two or three sentences for an AP clerk, naming the discrepancies and why the proposal follows (step 5).
+
 ## Error Handling
 
 ### Step 3: Classify each discrepancy
-- Discrepancy type not recognised: classify as commercial dispute, lower `Confidence` by 0.2 per unknown type.
+- Discrepancy type not recognised: classified as commercial dispute, `Confidence` lowered by 0.2 per unknown type; the AP clerk decides.
 
 ### Global
-- Model error or timeout: the job fails; the orchestration process substitutes `manual`.
-
-## Transactional Shape
-
-Not transactional: an agent started once per invoice by the orchestration; the per-item lifecycle is the orchestration's.
+- Model error or timeout: the job fails; the orchestration process substitutes `manual`, and the AP clerk decides.
 
 ## Acceptance Criteria
 
@@ -93,10 +59,43 @@ Not transactional: an agent started once per invoice by the orchestration; the p
 5. Given any input, `Rationale` mentions every discrepancy field by name.
 6. Given any input, the output is exactly one of the three proposals or `manual`.
 
-## Complexity
+## Open Decisions
 
-medium
+No open decisions.
 
-## Tags
+## Components
 
-agent, triage, invoice, exceptions, advisory
+| # | Component | Type | Skill | Steps | Notes |
+|---|---|---|---|---|---|
+| 3 | Exception Triage Agent | Agent | `uipath-agents` | 1–5 | Natural-language reasoning over structured discrepancies; low-code agent with a single read-only tool |
+
+## Target Applications
+
+| Application | Reached by | Notes |
+|---|---|---|
+| Orchestrator | the agent's own connection | Job input and output: started by the orchestration process |
+| AP_Invoices storage bucket | the agent's read-only tool | Reads the extraction JSON when line detail is needed |
+
+## Platform Dependencies
+
+### Storage buckets
+
+| Bucket | Holds | Written by | Read by |
+|--------|-------|------------|---------|
+| AP_Invoices | the full extraction output | component 2 | step 2, when it needs line detail |
+
+## Configuration Questions
+
+1. Which model runs the agent? (constant; default: the tenant's default reasoning model)
+2. Above which price variance is a mismatch treated as a commercial dispute rather than a data error? (constant; default: 10%)
+3. Should the agent read the full extraction JSON from the bucket, or only the discrepancies passed in? (constant; default: discrepancies only; bucket read on `unmatched-line`)
+
+## Transactional Shape
+
+Not transactional: an agent started once per invoice by the orchestration; the per-item lifecycle is the orchestration's.
+
+## Interface
+
+- **Inputs:** invoice record, `Discrepancies[]` (field, expected, actual), PO summary (lines, remaining value, goods received)
+- **Outputs:** `Proposal` ∈ {repost-with-correction, request-supplier-credit-note, reject}, `Confidence` (0-1), `Rationale` (text), `CorrectedRecord` (only for repost-with-correction)
+- **Side effects:** none

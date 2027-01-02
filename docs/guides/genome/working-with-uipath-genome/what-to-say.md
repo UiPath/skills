@@ -8,14 +8,16 @@ Each use is a few requests in a row. The step pages say what each request does a
 
 | You want to | Say | Then |
 | --- | --- | --- |
-| Design a new automation from a process document | "Design a solution from `<document>`" | Review the SDD it writes; ask for its genome when the design is agreed, then [review](review-the-genome.md), [answer](answer-the-open-questions.md), [build](build-the-genome.md) |
-| Build from a solution design already agreed | "Write a genome from `<sdd>`" | Review, answer, build |
-| Build from an idea, an SOP or a transcript | "Write a genome for `<idea>`" | Review, answer, build |
+| Build a new automation from a genome you approve | "Write a genome for `<document or idea>`, then build it" | Answer its questions, approve the genome; the build follows ([Straight on to the build](get-a-genome.md#straight-on-to-the-build)) |
+| Have the genome of a new automation reviewed before anything is built | "Write a genome for `<document or idea>`. Do not build anything in this run." | Answer its questions, [review](review-the-genome.md), [settle what is open](answer-the-open-questions.md), [build](build-the-genome.md) |
+| Design a new automation several people have to sign | "Design a solution from `<document>`" | Review the SDD it writes; ask for its genome when the design is agreed |
+| Build from the genome of a solution design already agreed | "Write the genome of `<sdd>`, then build it" | Answer what the design leaves open, approve the genome; the build follows |
 | Try a product on a scenario of its own, for a demo or a workshop | "Propose a demo scenario with `<product>`" | Pick a scenario; its genome is reviewed and built like any other |
 | Document an automation you run | "Document `<folder>`: extract its genome" | A genome; add "and write the SDD" for the document people review. Review it; nothing is built |
-| Rebuild an existing automation as it is | "Extract a genome from `<folder>`" | Review, answer, build; the build asks how closely to follow the source ([Rebuilding an existing automation](existing-automations.md#rebuilding-an-existing-automation)) |
-| Rebuild an existing test suite | "Extract a genome from `<folder>`" | Review, answer, build: a test project whose cases assert each checkpoint the source checked, or list it as not asserted, with the reason |
-| Refactor a UiPath project | "Refactor `<folder>`" | Review, answer, build, with the plan, the tests written first and the cutover ([As a refactor](existing-automations.md#as-a-refactor)) |
+| Rebuild an automation that is not a UiPath project | "Migrate `<folder>` to UiPath" | Answer its questions, approve the genome; the build follows and keeps the source's names and shape ([When the rebuild follows](existing-automations.md#when-the-rebuild-follows)) |
+| Rebuild an existing test suite | "Migrate the test suite in `<folder>` to UiPath" | The same, into a test project whose cases assert each checkpoint the source checked, or list it as not asserted, with the reason |
+| Refactor a UiPath project from its genome | "Write the genome of `<folder>`, then refactor it" | The same, with the tests written first and the cutover ([As a refactor](existing-automations.md#as-a-refactor)) |
+| Extract a genome to rebuild from later | "Extract a genome from `<folder>`: we will rebuild it later" | A genome with every step. Review it, settle what is open, build |
 
 Add to any of them: the paths of your documents, data and preferences file ([Gather what you know](gather-your-inputs.md)), and "Do not build anything in this run" when you want to read the genome first.
 
@@ -39,17 +41,17 @@ Add to any of them: the paths of your documents, data and preferences file ([Gat
 | Answer them yourself | "Interview me on the open questions", or "Interview me on the process owner's questions" | Your answers go into the genome when the interview ends |
 | Get them answered by other people | Share the SDD (no SDD yet: "Write the SDD for `<name>-genome.md`" first) | When it comes back filled in, "Apply the answers" |
 | Use an answer someone sent | Paste it: "D2: b. CQ3: the asset is called ApMailbox", then "Apply the answers" | Each answer lands on its item by id |
-| Get the build's own questions answered ahead | "Prepare the build of `<name>-genome.md`" on the machine that will build, then share the readiness file | "Apply the answers", then build: it asks nothing the files answer |
+| Know what the build still needs | "Prepare the build of `<name>-genome.md`" on the machine that will build | It asks what you can answer now and writes a readiness file to share: "Apply the answers" once it comes back, then build ([Answer the build's own questions ahead](answer-the-open-questions.md#answer-the-builds-own-questions-ahead-optional)) |
 | Change answers after the build was prepared | Edit the SDD or the readiness file, then "Prepare the build" again | Your changes stay; what rested on a changed answer is drawn again |
 
 ## Build and after
 
 | You want to | Say | Then |
 | --- | --- | --- |
-| Build | "Build `<name>-genome.md`" | It asks what the files leave open, builds, and asks whether to deploy |
-| Build with nobody to answer | "Build `<name>-genome.md`, take the defaults" | It asks nothing; nothing is created in the tenant unless the request allows it, and nothing is deployed |
+| Build | "Build `<name>-genome.md`" | It asks what is still open, builds, writes into the genome what was built, and asks whether to deploy |
+| Build with nobody to answer | "Build `<name>-genome.md`, take the defaults" | It asks nothing that has a default. With a decision of the genome still open, or a constant without a value, it builds nothing and names who has to answer. Nothing is created in the tenant unless the request allows it, and nothing is deployed |
 | Build on another machine than the one prepared | "Build `<name>-genome.md`" on that machine | The file's answers hold; a question whose options differ there is asked again |
-| Fix what the report left | "Fix them" | Each fixed, what it touched re-run |
-| Change an automation built from a genome | The change, in plain words, then build again naming the projects built before | The build changes them in place, and the report lists every change made to them |
+| Fix what the build left | "Fix them" | Each fixed, what it touched re-run |
+| Change an automation built from a genome | The change, in plain words, naming the genome and the projects | Answer its questions; the projects are changed, then the genome is brought in line ([Change it later](after-the-build.md#change-it-later)) |
 | Deploy later | "Deploy the solution to `<folder>` of `<tenant>` and work through `open-items.md`" | The open items are worked through in order, asking before each step that gives access |
 | A document for reviewers | "Render the correspondence table as a searchable HTML page" (ask for the table itself in the request or your preferences file before the build), "Fill this test case sheet from the acceptance criteria" | [Share the results](after-the-build.md#share-the-results) |

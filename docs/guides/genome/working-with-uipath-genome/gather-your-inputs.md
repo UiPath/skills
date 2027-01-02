@@ -4,7 +4,7 @@
 
 **Goal:** everything the agent needs in one place before it writes the genome, so the genome has as few gaps as possible.
 
-The agent reads only what you give it. It never searches your machine or your network for documents you did not name. What it does not have becomes a question in the genome: a value it cannot find becomes a Configuration Question, and a file it needs and nobody gave becomes an open decision about missing material, which leaves a placeholder in the build or stops it. Think of the agent as a developer joining the project: given only half the files, a person would leave the same gaps.
+The agent reads only what you give it. It never searches your machine or your network for documents you did not name. What it does not have becomes a question, and what nobody answers stays open in the genome: a value it cannot find is a Configuration Question, and a file it needs and nobody gave is an open decision about missing material, which the build waits for. Think of the agent as a developer joining the project: given only half the files, a person would leave the same gaps.
 
 So give everything you have, even when you are not sure it helps. The agent reads an extra file in minutes; a gap found after the build means building again.
 
@@ -47,9 +47,9 @@ Our preferences file: C:\Work\standards\preferences.md
 Do not build anything in this run.
 ```
 
-If your request does not name them, the agent asks once, before it reads: "Besides the automation, do you have other resources for this process (PDD, SOP, runbooks, test evidence, recordings, tickets)? Paths or links, or none." It asks for your preferences file the same way.
+If your request does not name them, the agent asks once, before it writes: "Besides the automation, do you have other resources for this process (PDD, SOP, runbooks, test evidence, recordings, tickets)? Paths or links, or none." It asks for your preferences file the same way.
 
-When the automation calls another automation the export does not hold, the agent names it in its reading plan and asks once for its export. If you never give it, the genome describes the call (what goes in, what comes back) and the rebuild calls that automation without building it.
+When the automation calls another automation the export does not hold, the agent names it and asks once for its export. If you never give it, the genome describes the call (what goes in, what comes back) and the rebuild calls that automation without building it.
 
 ## Something turned up later
 

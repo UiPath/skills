@@ -22,8 +22,8 @@ Where the Healing pass answer allows it, once the targets are checked (a migrati
    - a target found only through a semantic step or another fallback, which a target carries only where the user or the owning skill's recovery added one: the run log warns `<target> was found using fallback method '<method>'.`, every lookup first waits out the strict step's timeout, on every item of a loop, and nothing confirms the fallback reached the intended control — a target is healed when its strict selector resolves it;
    - a read or a collection that came back empty while the screen showed something to find;
    - a pick whose verify passed on another entry than the step asked for.
-6. **A fix re-runs every workflow and test that uses what it changed**, as [execution-guide.md § 3.2](execution-guide.md) states for acceptance fixes.
-7. **Every data change the runs made** goes into the completion report's section for it ([completion-report-guide.md](completion-report-guide.md)).
+6. **A fix re-runs every workflow and test that uses what it changed**, as [execution-guide.md § 3.6](execution-guide.md) states for every correction.
+7. **Every data change the runs made** goes into the hand-off's README, under Data the runs changed ([handoff-guide.md](handoff-guide.md)).
 
 The runs are the local runs the acceptance verdicts cite ([execution-guide.md § 3.1](execution-guide.md)), and each `run` row closes with what its run showed.
 
@@ -34,7 +34,7 @@ An authored genome has no export, so its targets are captured, not migrated. Whe
 1. **Drive it** as § Driving the application items 1–4 state; exploration's notes and the contract probe are a migration's.
 2. **Capture each target in the project of the build** through the owning skill's target-capture procedure, the screen in the state the step needs, so it registers in that project's Object Repository; item 5's scratch project holds probes only.
 3. **Validate each captured target's strict selector** with target validation; one that does not resolve, or resolves another node, is captured again.
-4. **Read the data a step parses from the screen before writing the parsing**: the text a list, table or page gives the driver, saved to the working folder in every form the genome names that the application shows now (each record type, a row with and without an optional field, a later page), and the parsing tested against those copies. A form the application does not show now is a live check the report lists.
+4. **Read the data a step parses from the screen before writing the parsing**: the text a list, table or page gives the driver, saved to the working folder in every form the genome names that the application shows now (each record type, a row with and without an optional field, a later page), and the parsing tested against those copies. A form the application does not show now is a live check the README lists.
 5. **Runs** follow § Runs, on the Healing pass answer.
 
-Where the answer is Neither, each UI activity gets the owning skill's placeholder target, and the report lists every placeholder with the live check it owes.
+Where the answer is Neither, each UI activity gets the owning skill's placeholder target, and the README lists every placeholder with the live check it owes.

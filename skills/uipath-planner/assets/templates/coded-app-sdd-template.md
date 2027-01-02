@@ -407,11 +407,11 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 This SDD captures architecture and decisions. To build it, load `uipath-planner` with this SDD path:
 
-> Load `uipath-planner`. SDD path: `<this-file>`.
+> Load `uipath-planner` and build this SDD. SDD path: `<this-file>`.
 
-**Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
+**What happens then.** The skill that builds each project works from this SDD. Ask for its genome first when people should read every step before the build, or somebody else will build it later: `uipath-planner` writes it beside this SDD, and `uipath-genome` builds from it.
 
-Implementation steps **do not live in this SDD** — the genome carries them, with the skill that builds each component and the build order.
+Implementation steps **do not live in this SDD** — the skill that builds each project works them out, or the genome carries them when one was asked for.
 
 ---
 
@@ -444,7 +444,7 @@ How to answer:
 - **Until answered:** the SDD stays `draft` and no genome is written
 - **Answer (by <ROLE>):**
 
-> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
+> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried choice holds the build, not the genome: the option marked `(built now)` is what the genome describes until somebody answers. A value item's `Default:` is confirmed when the build starts. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
 
 ---
 

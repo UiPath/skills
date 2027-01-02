@@ -28,7 +28,7 @@ Confirm `xmlns:uipath="http://uipath.org/schema/bpmn"` on `<bpmn:definitions>`.
 | `<uipath:context>` → `<uipath:input name value>` | inside the activity | Bound resource: `releaseKey` / `folderPath` / `name`, `appId`, `connectorKey` / `connection` / `operation` |
 | `<uipath:input target="bodyField">`, `<uipath:output var source>` | inside the activity | Argument mapping in and out |
 | `bpmn:userTask` / `serviceTask` / `sendTask` / `receiveTask` / `scriptTask` / `businessRuleTask` / `callActivity` | process children | Coarse step class: user = HITL, service = job/agent/API, receive = wait for event, callActivity = another Maestro process |
-| `bpmn:lane` / `laneSet` | process | Actors (human lanes) and system lanes → Actors and Systems |
+| `bpmn:lane` / `laneSet` | process | Human lanes → Overview, During; system lanes → Target Applications |
 | `startEvent` with `Intsvc.EventTrigger` / `Intsvc.TimerTrigger`; `endEvent` with `terminateEventDefinition` | process | Triggers and terminal outcomes |
 | `exclusiveGateway default=`, `parallelGateway`, `inclusiveGateway`, `eventBasedGateway` | process | Branch semantics |
 | `sequenceFlow sourceRef targetRef` + `conditionExpression` (`=vars.X == "…"`) | process | Graph edges and branch predicates → Business Rules |
@@ -125,5 +125,5 @@ Skip `bpmndi:` diagram elements.
 | A write's completion handler — `onSuccess` or `onSettled` invalidating queries, a refetch | `src/**` | What the screens show after the write: the reads fetched again, in the step the write belongs to, and what the write leaves for another component to change |
 | An in-memory or stub module standing in for a platform service; a sign-in or backend the code marks as still to come | `src/**` | The app's behaviour as shipped. That is each read and write the module serves, what each write changes, and the checks and messages it applies. The service it stands in for, and the sign-in or backend to come, are an Open Decision whose `Builds now:` is the shipped behaviour, never a Platform Dependency, Interface entry or Configuration Question |
 | Widget imports (Validation Station, PDF viewer, DataTable, chat) | `src/**` | Capabilities to name in Overview |
-| Stylesheets and theme files (custom properties per mode, a Tailwind configuration), a component kit folder (`components/ui`), the layout component around every route | `src/**`, root | The look, written as the shared step [genome-format-guide.md § Workflow](../shared/genome-format-guide.md) names for a coded app, so the build follows the source's look instead of choosing one |
+| Stylesheets and theme files (custom properties per mode, a Tailwind configuration), a component kit folder (`components/ui`), the layout component around every route | `src/**`, root | The look, written as the shared step [genome-component-kinds-guide.md](../shared/genome-component-kinds-guide.md) names for a coded app, so the build follows the source's look instead of choosing one |
 | `.uipath/app.config.json` `appType`, `appName` | root | Deployed identity |

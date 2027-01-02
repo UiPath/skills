@@ -46,7 +46,7 @@ Inside one automation, the source can repeat itself too: the same procedure copi
 Whether to unify them is a decision about how much the rebuild may change, and it belongs to whoever signs the result off, often the customer. Settle it before the build:
 
 - **Keep the source's shape** when the rebuild must be easy to compare with the source. Every difference is listed, and the automation can be refactored later, with the genome as its plan.
-- **Unify in the rebuild** when it may change: name the change in the request that extracts the genome ("Refactor `<folder>`: the country steps follow three patterns; build them once, with each country's rules as configuration"). A refactor or migration request that names a change records it in the genome's Source Map as a requested change, in your words; the build applies it and lists it among its differences from the source. To re-author the whole automation, ask for a full refactor ([Existing automations](existing-automations.md#as-a-refactor)).
+- **Unify in the rebuild** when it may change: name the change in the request that extracts the genome ("Write the genome of `<folder>`, then refactor it: the country steps follow three patterns; build them once, with each country's rules as configuration"). A refactor or migration request that names a change records it in the genome's Source Map as a requested change, in your words; the build applies it and lists it among its differences from the source. To re-author the whole automation, ask for a full refactor ([Existing automations](existing-automations.md#as-a-refactor)).
 
 Unifying before the build is cheaper than after: a library extracted once testing has started sends the tested automations back to testing.
 
@@ -57,7 +57,7 @@ Some automations hand work to others: the output of one is the input of the next
 - **A call the export shows.** When the automation starts another one the export does not hold, the genome names the call, states what goes in and what comes back, and the rebuild calls that automation without building it. Extraction asks once for its export; given later, it is read in.
 - **A handover the export does not show,** such as a file one automation writes and another reads on its own schedule, is invisible to the agent. Tell it when you ask for the genome: "This process reads the workbook the intake process writes to `\\share\intake\`". The genome then describes that input as an interface.
 - **Build them in either order.** Each one can be built and tested on its own, with test data in place of the other's output. When both exist, check the handover between them with real output, and fix the side that disagrees.
-- **Automations that always run together,** one starting the next within the same process, belong in one process genome: it holds the map, the handoffs between the projects and the deployment, with one genome per project.
+- **Automations that always run together,** one starting the next within the same process, belong in one genome: it says what each project does, what passes between them and how they are deployed.
 
 ## Several people at once
 

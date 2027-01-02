@@ -1,21 +1,24 @@
 # Working with UiPath genomes
 
-A genome is a plain-language blueprint of one automation, written in markdown. It says what the automation does step by step, its business rules, what happens when something fails, how to tell that it is done, and which UiPath skill builds each part. People review it, and agents build from it.
+A genome is a plain-language blueprint of one automation, written in markdown. It says what the automation does, its business rules, what it sends, what happens when something fails, how to tell that it is done, and which UiPath skill builds each part. People review it, and agents build from it. After a build it says what was built, so it can be built again or changed later.
 
 Two skills work with a genome:
 
-- **`uipath-planner` writes it** from what you have: an idea, a process document, or an automation you already run. It also asks you the questions the genome leaves open, writes a solution design (SDD) when people need one, and makes every later change to the genome.
-- **`uipath-genome` builds it.** It asks what is still open, hands each part to the UiPath skill that builds that product, and gives every acceptance criterion a verdict. It never changes the genome.
+- **`uipath-planner` writes it** from what you have: an idea, a process document, or an automation you already run. It asks you what only you can answer, gets your approval before a build, writes a solution design (SDD) when people need one, and makes every later change to the genome.
+- **`uipath-genome` builds it.** It hands each part to the UiPath skill that builds that product, checks the result against the genome, brings the genome in line with what was built, and writes a hand-off folder that says where everything is and what was checked.
 
 The genome says what to build. Each product's own skill knows how, and validates, builds and packs with the `uip` command line. Where the build can reach the real applications, it checks itself against them and fixes what fails.
 
-That leaves you three things to focus on: the review of the design, the answers to its open questions, and the yes before anything runs on a real application.
+That leaves three things to you: the answers to the agent's questions, the approval of the genome, and the yes before anything runs on a real application.
+
+**Not every build needs one.** Ask for a robot, and the skill for that product builds it, with no genome. A genome is written when you ask for one, and always when an automation moves to UiPath from another platform. For work across several projects the agent offers it.
 
 Use a genome to:
 
 - design a new automation from an idea, an SOP or a meeting transcript;
 - document an automation you run, in words people review and agents act on;
-- rebuild an existing automation onto the UiPath products that fit it.
+- move an automation from another platform to UiPath, or rebuild one onto the products that fit it;
+- change a finished automation and keep its description in step with it.
 
 ## Where to start
 
@@ -41,9 +44,9 @@ Use a genome to:
 
 | Step | Page | You end with |
 | --- | --- | --- |
-| 1 · Get a genome | [Get a genome](working-with-uipath-genome/get-a-genome.md) | A genome, and a list of what is still open |
-| 2 · Review and settle | [Review the genome](working-with-uipath-genome/review-the-genome.md), then [Answer the open questions](working-with-uipath-genome/answer-the-open-questions.md) | A genome that says what you want, its questions answered by the people who own them |
-| 3 · Build | [Build](working-with-uipath-genome/build-the-genome.md) | Projects that validate and build, and a verdict on every acceptance criterion |
+| 1 · Get a genome | [Get a genome](working-with-uipath-genome/get-a-genome.md) | A genome with your answers in it, and a list of what is still open |
+| 2 · Review and settle | [Review the genome](working-with-uipath-genome/review-the-genome.md), then [Answer the open questions](working-with-uipath-genome/answer-the-open-questions.md) | A genome that says what you want, approved, with its questions answered by the people who own them |
+| 3 · Build | [Build](working-with-uipath-genome/build-the-genome.md) | Projects that validate and build, a genome that describes them, and a hand-off folder that says where each step stands and what was checked |
 | 4 · Check and run | [Check and run on the real application](working-with-uipath-genome/live-healing-pass.md) | Targets that match the real application, and runs that pass on it |
 | 5 · Close out | [After the build](working-with-uipath-genome/after-the-build.md) | An automation someone can deploy and maintain, with every open item written down |
 
@@ -51,10 +54,10 @@ Use a genome to:
 
 *Who does what in the five steps*
 
-Blue boxes are your turns. Answer the questions ahead, in the SDD and in the readiness file [when you prepare](working-with-uipath-genome/answer-the-open-questions.md#answer-the-builds-own-questions-ahead-optional), and the build has little left to ask. Say "take the defaults" in the build request and it asks nothing.
+Blue boxes are your turns. The agent asks little before it writes: only what would change the design. Once the genome stands, it offers to go through the open points with you, and when none is left it asks for your approval. The build then asks what it needs to know itself, such as what it may run and create. It starts only when no decision is open: with nobody there to answer one, it stops and names who has to.
 
 ## Three things hold in every run
 
-1. **Only `uipath-planner` changes a genome.** The build never does. When the build finds the genome wrong, it reports it and offers the edit, which is made on your yes.
-2. **Nothing reaches a tenant unless an answer allows it.** The build creates the automation's resources in the connected tenant only when you answer yes to that question, and deploys only when you choose to once the hand-off is written. A build that takes the defaults creates nothing there unless the request allows it, and deploys nothing.
+1. **A rule, an outcome or a recipient changes only on your yes.** The build writes into the genome what it built and corrects a line it had to build otherwise. When one of these three would have to change, it asks you.
+2. **Nothing reaches a tenant unless an answer allows it.** The build creates the automation's resources in the connected tenant only when you have said yes to that, and deploys only when you choose to at the end. A run with nobody to answer creates nothing there unless the request allows it, and deploys nothing.
 3. **Nothing runs on a real application without your yes.**

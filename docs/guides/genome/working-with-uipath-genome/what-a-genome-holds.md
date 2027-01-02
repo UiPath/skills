@@ -8,28 +8,33 @@
 
 An agent asked to build an automation straight from a request has to guess what you meant, and its guesses end up in code, where nobody reviews them. A genome puts one reviewed document between understanding and building:
 
-1. The agent writes down everything it understood, in plain words.
-2. You read it, correct it and answer what it could not know.
-3. The build follows it and is judged against it, criterion by criterion.
+1. The agent asks what it cannot know and writes down everything it understood, in plain words.
+2. You read it, correct it and approve it.
+3. The build follows it and is checked against it, criterion by criterion.
 
 A wrong reading is then fixed in a text file before the build. [Why it holds up](why-it-holds-up.md) has the other reasons.
 
 ## The sections
 
-A genome is a PDD (process definition document) and an SDD (solution design document) in one, written for the agent that builds it. When a solution design was agreed first, the genome is written from that design and names it. A person reviews it, so it is in plain words, with no activity or variable names, and file names only in its Source Map. An agent builds from it, so every section is there for something the build does:
+A genome is a PDD (process definition document) and an SDD (solution design document) in one. Its first part says what the automation does, its second how it is set up and built. When a solution design was agreed first, the genome is written from that design and names it. People review it, so it is in plain words, with no activity or variable names, and file names only where it says what stands where. An agent builds from it, so every section is there for something the build does:
 
 | Question | Sections | What the build does with them |
 | --- | --- | --- |
-| What it is | Overview, Target Applications | Machine setup and network access go to the open items |
-| How it is built | Build With, Platform Dependencies, Interface, Configuration Questions | Each part goes to its UiPath skill; the resources it declares and hands over (queues, assets, credentials, triggers, connections) are one table per kind, with how and where it runs; the open values are asked before anything is written |
-| What is still to decide | Open Decisions | Asks the business outcomes and the missing material nobody has answered, and reports the other open entries as not confirmed |
-| What it does | Workflow, Business Rules, Error Handling, Transactional Shape | Builds each step, rule and failure handler; asks how to split work done item by item |
-| When it is done | Acceptance Criteria | Gives each numbered criterion a verdict in the completion report |
-| Where it came from (extracted genomes only) | Source Map | Carries the UI targets and test data over from the source. In a genome of several projects whose rebuild changes the source's shape, its as-is process map draws the source as it runs and marks what each part becomes: a project, part of another, or not rebuilt |
+| How far it is | Status | Asks for your approval where it is missing, and builds a change that waits |
+| What it does | Overview, Workflow, Business Rules, Messages, Files and Reports, Error Handling | Builds each step, rule, message and failure |
+| When it is done | Acceptance Criteria | Tries each numbered case or reads it in the code, and writes down which |
+| What was decided | Differences from the Source (a rebuild only), Open Decisions, Decided | Builds nothing while a decision is open, and adds the decisions it took itself |
+| How it is built | Components, Handoffs (several projects only), Target Applications | Gives each project to its UiPath skill |
+| How it is set up | Platform Dependencies, Configuration Questions, Transactional Shape, Interface (when something else calls it), Deployment | Declares the queues, assets, credentials, triggers and connections, one table per kind, and lists what the target environment still needs |
+| Where it came from (extracted genomes only) | Source Map | Finds each step in the source, and carries its UI targets and test data over |
 
-One project gives a **component genome**, a single file named `<name>-genome.md`. Two or more projects give a **process genome**: that file then holds the process map, the handoffs between the projects and the deployment, and each project has its own component genome in the folder `<name>-genome/` beside it.
+### One file or several
 
-Two excerpts from the genome of [a small run](why-it-holds-up.md#what-a-run-looks-like), as written.
+An automation with one project has one file, `<name>-genome.md`. With several projects, each has a file of its own in the folder `<name>-genome/`, and `<name>-genome.md` beside it holds what they share: the status and the approval, the process map, what passes between the projects, the rules that hold for more than one, and the deployment. Start with that file: its Components table links the others. A robot that collects the work into a queue and the one that works the queue are described in one file when the automation is new, since you can still decide on one robot instead.
+
+### Two excerpts
+
+Both are from the genome of [a small run](why-it-holds-up.md#what-a-run-looks-like), as written.
 
 **A step** is behaviour: what goes in, what comes out, and each sub-step in order.
 
@@ -58,25 +63,87 @@ The fastest way to learn the format is to read a small genome in the order it is
 
 Each section below says what it is for and what to check when you review it.
 
-**Overview** says what the automation is for and how a run goes, in a few paragraphs. Check that it describes your process. Here the agent looked up when the rates are published, found that the request could not work as written, asked, and wrote down the answer:
+**Status** says what the genome was written from, who approved it and when, and whether an approved change waits to be built. Where and in which version it was built stands in the hand-off folder. Look here first when you are handed a genome.
+
+**Overview** says what the automation is for and how a run goes, in a few paragraphs, and what people do before, during and after it. Check that it describes your process. Here the agent looked up when the rates are published, found that the request could not work as written, asked, and wrote down the answer:
 
 ```text
 The ECB publishes each working day's rates at about 16:00 CET and publishes none on TARGET closing days. At 07:00 the rates finance expects are therefore those of the previous ECB working day.
 ```
 
-**Target Applications** lists every system the automation reads from or acts on, with how it is reached. Check that none is missing and none is wrong.
-
-**Build With** says which UiPath skill builds which steps, and why. Check the reason, since it is where the product choice is made:
+**Workflow** is the automation step by step. Each step names what goes in and what comes out, then its sub-steps in order. A line the agent had to infer carries a mark that names the decision asking about it:
 
 ```text
-| 1–7 (whole process) | `uipath-rpa` | One unattended process: an HTTP download, XML reading, a date calculation, timed waits and a mail sent through an Integration Service connector activity. An RPA process on a serverless robot holds all of that in one project. A Maestro flow is only for coordination one run cannot hold, and nothing here outlives the run. An API workflow is meant for short runs, and this one can wait up to three hours. |
+**Steps:** in full
+
+4. **Keep the four currencies** (input: the list of currency and rate pairs; output: the rates table and the list of absent currencies):
+   a. From the list keep only the currencies Configuration Question 5 names, in its order: USD, GBP, CHF, RON.
+   b. Keep each rate as the text the file carries (for example 1.0989, 0.83305, 0.9233, 5.3482), with no rounding or recalculation.
+   c. Each configured currency missing from the file goes into the list of absent currencies. *[Inferred: D1]*
 ```
 
-**Platform Dependencies** lists what the automation needs in Orchestrator and Integration Service: assets, credentials, queues, connections, triggers, one table per kind. Whoever deploys reads this.
+`*[Inferred: D1]*` means: this line is the agent's reading, and Open Decisions entry 1 asks you about it. Once the decision is taken, the mark goes.
 
-**Interface** says what the automation takes in and gives back: arguments for a process, public workflows for a library.
+**Business Rules** holds the decisions the steps make about the work: what changes where an item goes, its outcome or who acts on it, such as a check that rejects an item, a threshold or an eligibility. Each sits under the step where it acts, and the rules that hold throughout under General. Each ends with an ID that never changes, so a question, a test or a ticket can name it. A condition that only changes how a step does its work is a sub-step of that step instead.
 
-**Configuration Questions** are the values the build needs and somebody must set. Each has a number that never changes, a kind and a default:
+```text
+### General
+- Each run sends exactly one e-mail to finance: the rates e-mail or the missing-rates notice, never both and never more than one. (BR-03)
+```
+
+**Messages, Files and Reports** lists every mail, message, file and report with when it is sent or written, to whom or where, and what it holds, then what a run writes to its log. Check the recipients and the wording.
+
+**Error Handling** says what happens when a step fails, again under its step: what becomes of the item and the run, who acts where somebody has to, and what the next run finds.
+
+```text
+### Step 3: Download the daily reference rates
+- The download fails (no connection, timeout after 60 seconds, an HTTP error) or the file cannot be read (no rate date, malformed content): the check counts as "not yet published". The run waits for the next check as in step 3d and keeps the last error for the missing-rates notice. A failure does not stop the run. Nothing is left over: each run downloads the file again.
+```
+
+Check these against how the process behaves when something goes wrong.
+
+**Acceptance Criteria** are the definition of done, numbered and specific enough to test. The build says for each one whether a run showed it, it was only read in the code, or it is not met:
+
+```text
+8. Given a file with the expected rate date but no RON rate, the rates e-mail lists USD, GBP and CHF, plus the line "Not published by the ECB for {rate date}: RON".
+```
+
+Criterion 8 tests what the genome describes until Open Decisions entry 1 is answered. If you decide entry 1 differently, the agent changes step 4, the criterion and the e-mail text together.
+
+**Differences from the Source** is present only in a rebuild. It names what looks odd and stays on purpose, what the new automation does differently, and what is not rebuilt, each with the reason.
+
+**Open Decisions** are the choices nobody has made yet. This is the section to read most carefully:
+
+```text
+- **D1.** When one of the kept currencies is absent from the published file (the ECB has suspended a currency before), what is sent? (business outcome; answered by: the process owner; builds now: the rates e-mail with the currencies found, plus a line naming each absent currency; instead: the missing-rates notice, as if the day's rates were not published; instead: the rates e-mail with the absent currency's row reading "not published") — step 4, Keep the four currencies
+```
+
+Read an entry in four pieces:
+
+1. **The question**, which nobody has answered and the agent would otherwise have to guess.
+2. **Its tier and its owner** (`business outcome; answered by: the process owner`): how much a wrong guess costs, and who decides.
+3. **What the genome describes until someone answers** (`builds now:`), then each alternative (`instead:`). The build waits for the answer, so nothing is built on a guess.
+4. **Where it acts** (`step 4`), so you can read the step it changes.
+
+[Answer the open questions](answer-the-open-questions.md) explains the tiers and how to answer.
+
+**Decided** is the table of every decision taken, with its date, who took it and why. An answered question moves here under the number it had, and the technical choices the agent made are here too:
+
+```text
+| D2 | <date> | The 07:00 run sends the rates of the previous ECB working day. | the process owner | the ECB publishes at about 16:00 CET, so the day's own rates are never there at 07:00 |
+```
+
+**Components** lists each project with the UiPath skill that builds it, the steps it holds, and why that skill. Check the reason, since it is where the product choice is made:
+
+```text
+| 1 | EcbReferenceRates | RPA process | `uipath-rpa` | 1–7 | An HTTP download, XML reading, a date calculation, timed waits and a mail sent through an Integration Service connector activity: an RPA process on a serverless robot holds all of that in one project. A Maestro flow is only for coordination one run cannot hold, and nothing here outlives the run. An API workflow is meant for short runs, and this one can wait up to three hours. |
+```
+
+**Target Applications** lists every system the automation reads from or acts on, with how it is reached. Check that none is missing and none is wrong.
+
+**Platform Dependencies** lists what the automation needs in Orchestrator and Integration Service: queues, assets, credentials, connections, triggers, one table per kind. Whoever deploys reads this.
+
+**Configuration Questions** are the values that somebody must set. Each has a number that never changes, a kind and a default:
 
 ```text
 1. Which mailbox or mailboxes receive the rates e-mail and the missing-rates notice? (setting; default: finance@contoso.com)
@@ -84,101 +151,54 @@ The ECB publishes each working day's rates at about 16:00 CET and publishes none
 5. Which currencies are kept, and in what order are they listed? (constant; default: USD, GBP, CHF, RON)
 ```
 
-- A **setting** differs between environments (test, production), or must change without a new version. The build asks where settings are kept.
+- A **setting** differs between environments (test, production), or must change without a new version.
 - A **constant** is the same in every environment, and changing it changes the automation.
-- A default of `none` means the automation cannot run without an answer. The build asks it; a setting left open is built empty, and the run stops on it. Question 3 above is one.
+- A default of `none` means the automation cannot run without an answer. The build waits for a constant's. A setting left open is built empty, so the run stops on it. Question 3 above is one.
 
-**Open Decisions** are the choices the description leaves to a person. This is the section to read most carefully:
-
-```text
-1. When one of the kept currencies is absent from the published file (the ECB has suspended a currency before), what is sent? (business outcome; answered by: the process owner; builds now: the rates e-mail with the currencies found, plus a line naming each absent currency; instead: the missing-rates notice, as if the day's rates were not published; instead: the rates e-mail with the absent currency's row reading "not published") — step 4, Keep the four currencies
-```
-
-Read an entry in four pieces:
-
-1. **The question**, which nobody stated and the agent would otherwise have to guess.
-2. **Its tier and its owner** (`business outcome; answered by: the process owner`): how much a wrong guess costs, and who decides.
-3. **What is built until someone answers** (`builds now:`), then each alternative (`instead:`). The build never has to guess: until someone answers, it builds what the entry says. For missing material, that can be a placeholder or a stop.
-4. **Where it acts** (`step 4`), so you can read the step it changes.
-
-[Answer the open questions](answer-the-open-questions.md) explains the tiers and how to answer.
-
-**Workflow** is the automation step by step. Each step names what goes in and what comes out, then its sub-steps in order. A line the agent had to infer carries a mark that names the decision asking about it:
-
-```text
-4. **Keep the four currencies** (input: the list of currency and rate pairs; output: the rates table and the list of absent currencies):
-   a. From the list keep only the currencies Configuration Question 5 names, in its order: USD, GBP, CHF, RON.
-   b. Keep each rate as the text the file carries (for example 1.0989, 0.83305, 0.9233, 5.3482), with no rounding or recalculation.
-   c. Each configured currency missing from the file goes into the list of absent currencies. *[Inferred: D1]*
-```
-
-`*[Inferred: D1]*` means: this line is the agent's reading, and Open Decisions entry 1 asks you about it. Once the entry is decided, the mark goes.
-
-**Business Rules** holds the decisions the steps make about the work: what changes where an item goes, its outcome or who acts on it, such as a check that rejects an item, a threshold or an eligibility. Each sits under the step where it acts, and the rules that hold throughout under General. A condition that only changes how a step does its work is a sub-step of that step instead.
-
-```text
-### General
-- Each run sends exactly one e-mail to finance: the rates e-mail or the missing-rates notice, never both and never more than one.
-```
-
-**Error Handling** says what happens when a step fails, again under its step:
-
-```text
-### Step 3: Download the daily reference rates
-- The download fails (no connection, timeout after 60 seconds, an HTTP error) or the file cannot be read (no rate date, malformed content): the check counts as "not yet published". The run waits for the next check as in step 3d and keeps the last error for the missing-rates notice. A failure does not stop the run.
-```
-
-Check these against how the process behaves when something goes wrong.
-
-**Transactional Shape** matters when the automation works items one by one (invoices, rows, mails). It then describes the unit of work, how items are produced and consumed today, and the ways the work can be split, and the build asks you which split to use. This automation has no items, so the section says so:
+**Transactional Shape** matters when the automation works items one by one (invoices, rows, mails). It then describes one item, how the work is divided between projects and who decided that, and how an item can end. This automation has no items, so the section says so:
 
 ```text
 Not transactional: the run is one unit of work. One file is read and one e-mail is sent per run, and the four currencies are rows of that one e-mail, not items worked on their own.
 ```
 
-**Acceptance Criteria** are the definition of done, numbered and specific enough to test. The build gives each one a verdict:
+**Deployment** says how the projects are packaged, what starts each of them, what kind of robot runs them, and which data stays out of the logs.
 
-```text
-8. Given a file with the expected rate date but no RON rate, the rates e-mail lists USD, GBP and CHF, plus the line "Not published by the ECB for {rate date}: RON".
-```
 
-Criterion 8 tests what Open Decisions entry 1 builds now. If you decide entry 1 differently, the agent changes step 4, the criterion and the e-mail text together.
-
-**Source Map** is present only in a genome extracted from an existing automation. [Existing automations](existing-automations.md#what-an-extracted-genome-adds) covers it.
+**Interface**, for an automation that others call, says what it takes in and gives back. **Handoffs**, when there are several projects, says what passes between them. **Source Map** is present only in a genome extracted from an existing automation; [Existing automations](existing-automations.md#what-an-extracted-genome-adds) covers it.
 
 ## The files you will meet
 
 | File | What it is | Written by | What you do with it |
 | --- | --- | --- | --- |
-| `<name>-genome.md` | The genome | `uipath-planner` | Review it. Ask for changes in plain words |
-| `<name>-genome/` | One genome per project, when there are several | `uipath-planner` | The same |
-| `<name>-sdd.md` | The same automation as a solution design for people, ending with every question still open. Written when you design from a process document, or when you ask for it. With several projects, `<name>-solution-sdd.md` sits beside the process genome, holding the questions, and each project's SDD sits beside its genome in `<name>-genome/` | `uipath-planner` | Share it. Write answers after each `Answer` |
-| `<name>-readiness.md` (optional) | The build's own questions and tasks, with the answers so far and the decisions still open | `uipath-genome`, with "Prepare the build" | Fill it in with the engineer and the system owners |
+| `<name>-genome.md` | The genome | `uipath-planner`; the build brings it in line with what was built | Review and approve it. Ask for changes in plain words |
+| `<name>-genome/` | One file per project, when the automation has several | `uipath-planner` | The same |
+| `<name>-sdd.md` | The same automation as a solution design for people, ending with every question still open. Written when you design from a process document, or when you ask for it. With several projects, `<name>-solution-sdd.md` holds the questions, with one SDD per project | `uipath-planner` | Share it. Write answers after each `Answer` |
+| `<name>-readiness.md` (optional) | The build's questions and tasks, with the answers so far and the decisions still open | `uipath-genome`, with "Prepare the build" | Fill it in with the engineer and the system owners |
 | A preferences file (optional) | Your team's standing answers and development standards | You, from the planner's `preferences-template.md` | Give it once ([Write a preferences file](preferences-and-standards.md)) |
 | The projects | The automation itself | Each product's UiPath skill, through `uipath-genome` | Run, check, deploy |
-| `<name>-handoff/` | The completion report, the setup steps for the target environment, and what is still to check on the real applications | `uipath-genome` | Read its `README.md` first ([After the build](after-the-build.md)) |
+| `<name>-handoff/` | One build of the genome: its record in `README.md`, the setup steps for the target environment, and what is still to check on the real applications | `uipath-genome` | Read its `README.md`, then work through `open-items.md` ([After the build](after-the-build.md)) |
 
 ## Words used in these guides
 
 | Word | Meaning |
 | --- | --- |
-| Acceptance criterion | One numbered, testable statement of done. The build gives each a verdict |
-| Component genome | The genome of one project |
-| Configuration Question (`CQ3`) | A value the build needs, with its kind (setting or constant) and its default |
-| Hand-off folder | `<name>-handoff/`, written by the build: the completion report and everything the person who deploys needs |
+| Acceptance criterion | One numbered, testable statement of done. The build checks each one |
+| Component genome | The genome of an automation with one project, or the file of one project in a larger one |
+| Configuration Question (`CQ3`) | A value somebody must set, with its kind (setting or constant) and its default |
+| Hand-off folder | `<name>-handoff/`, written by the build: everything the person who deploys needs |
 | *[Inferred]* | The mark on a line the agent had to infer. It names the decision that asks about it: `*[Inferred: D3]*` |
 | Interview | The agent asking you the open questions in the chat, a few at a time |
 | Live healing pass | The check of a finished build against the real application, and the runs that fix what fails there |
-| Open Decision (`D3`) | A choice left to a person, with who answers it and what is built until then |
-| Owning skill | The UiPath skill that builds one kind of project: `uipath-rpa`, `uipath-maestro-flow` and the others. Build With names it per step |
-| PDD | Process definition document: the process as people do it. It is input; the agent never writes one |
+| Open Decision (`D3`) | A choice nobody has made yet, with who answers it and what the genome describes until then. The build waits for it. Once made, it stands in Decided under the same number |
+| Owning skill | The UiPath skill that builds one kind of project: `uipath-rpa`, `uipath-maestro-flow` and the others. Components names it for each project |
+| PDD | Process definition document: the process as people do it. You usually give one as input; ask for one ("Write the PDD") when the process owner needs it from a genome |
 | Preferences file | Your team's standing answers and development standards, given once |
-| Process genome | The genome of an automation with several projects: the map, the handoffs and the deployment, with one component genome per project |
+| Process genome | The genome of an automation with several projects |
 | Readiness file | `<name>-readiness.md`, written by "Prepare the build": the build's questions and tasks, and the decisions still open |
 | Refactor review | The agent's look, on request, for places the rebuild may be better shaped than the source, discussed with you before anything changes |
 | Ruling | Your decision on a source defect: fix it, or keep the source's behaviour |
 | SDD | Solution design document: the automation as a design for people, ending with the open questions |
 | Source defect | A bug found and verified in the source of an extracted genome |
 | Source Map | The section of an extracted genome that says where each step came from and what was left out |
-| Transactional Shape | The section that describes work done item by item, and the ways it can be split into projects and queues |
-| Verdict | What the build says about one acceptance criterion: met, met (static), partial, not met or not verifiable |
+| Transactional Shape | The section that describes work done item by item, and how it is divided between projects |
+| Verdict | What the build says about one acceptance criterion, in the hand-off folder's README: run, read in the code, or not met |

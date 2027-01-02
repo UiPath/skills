@@ -1,29 +1,23 @@
 # Open Items Guide — what the target environment needs before the first run
 
-Written last, for the engineer who deploys the build, often on another machine and Orchestrator connection: strictly what the target environment needs before the automation runs there, whenever it needs at least one setup step (a package to deploy, an asset, a queue, a trigger, a connection, a machine prerequisite); with none, no file. Build results, verdicts and review notes stay in the completion report ([completion-report-guide.md](completion-report-guide.md)). Templates are indented here and written without the indent.
+Written last, for the engineer who deploys the build, often on another machine and Orchestrator connection: strictly what the target environment needs before the automation runs there, whenever it needs at least one setup step (a package to deploy, an asset, a queue, a trigger, a connection, a machine prerequisite); with none, no file. How the build was checked and what is left to try stay in the README ([handoff-guide.md](handoff-guide.md)). Templates are indented here and written without the indent.
 
 ## Files and placement — every file
 
-In the hand-off folder ([completion-report-guide.md](completion-report-guide.md)), never inside a project folder (it would ship in the package) or the solution folder:
-
-| Executed genome | Files |
-|---|---|
-| Component genome (one project) | `open-items.md` |
-| Process genome (one solution or several) | `open-items.md`, plus `open-items/<project-slug>.md` for every project built — per project, not per component: a split that materialises one component as several projects gives each project its own file |
+One file, `open-items.md`, in the hand-off folder, whatever the number of projects: every project's steps in the same sections, each step naming its project where only one needs it. Never inside a project folder (it would ship in the package) or the solution folder.
 
 Slugs follow [genome-reading-guide.md § File Naming and Location](genome-reading-guide.md).
 
 ## Content — every file
 
-Every step the target environment needs, whether or not this run did it in its own tenant, where a resource it created does not exist. The steps come from Platform Dependencies (each resource a project reads under the configuration answers, with its row's settings), the Deployment's packaging and route, Target Applications, the configuration answers and the projects built; each environment's folders, robot accounts and machines are the engineer's to complete, since the genome names none. One section per kind of setup, in the order below, so nothing a trigger starts runs before its setup: **Access, Package and deployment, Assets, Others and Triggers always**, "None." when empty; **each other UiPath service the automation uses its own section, named after it** (Queues, Storage Buckets, Integration Service, Data Fabric, Action Center, Document Understanding, Test Manager, Context Grounding, …), after Package and deployment and before Others. A refactor's solution file ends with a Cutover section ([refactor-guide.md § Cutover](refactor-guide.md)).
+Every step the target environment needs, whether or not this run did it in its own tenant, where a resource it created does not exist. The steps come from Platform Dependencies (each resource a project reads under the configuration answers, with its row's settings), the Deployment's packaging and route, Target Applications, the configuration answers and the projects built; each environment's folders, robot accounts and machines are the engineer's to complete, since the genome names none. One section per kind of setup, in the order below, so nothing a trigger starts runs before its setup: **Access, Package and deployment, Assets, Others and Triggers always**, "None." when empty; **each other UiPath service the automation uses its own section, named after it** (Queues, Storage Buckets, Integration Service, Data Fabric, Action Center, Document Understanding, Test Manager, Context Grounding, …), after Package and deployment and before Others. A build that replaces an automation still in use ends the file with a Cutover section: a refactor's as [refactor-guide.md § Cutover](refactor-guide.md) states, a migration's as § Cutover below.
 
 Rules:
 
 1. **Write for the person who sets up the environment**, whom an agent with the tooling can stand in for: full sentences, one step per checkbox, each detail on its own line, names in backticks, each section opening with what to do; no shorthand, symbols for words or internal vocabulary (genome section names, split options, step numbers); of the template's alternatives in angle brackets, only the one that applies.
 2. **Assets are one block per asset, credentials included.** Its type is the Orchestrator asset type; a setting gives this build's value, to set per environment. A credential gives its username exactly as the source or the configuration answers spell it, never built from the asset's name or from a domain other accounts share; an account the source does not spell out in full is written as far as it is known and listed as a question. Under a solution deployment a value is set, and later changed, only through the deploy configuration (`uipath-solution`): the deploy refuses an asset it gets no value for, and the next upgrade puts back a value changed on the asset itself. A Secret asset gives no value: the engineer enters it in Orchestrator. In a migration, a credential and a Secret asset name where the source holds the value — the settings file and key, or the data file, row and column — so the engineer finds it without searching the export. The password and the secret never appear in an open-items file. Description is the asset's Orchestrator description, from the Configuration Question or Platform Dependencies row it came from.
 5. **Triggers come from the split and trigger answers:** type, schedule or queue, and runner count per process. A time trigger also gives its cron expression and time zone in the form the trigger takes them, and every trigger the values it passes to the process's arguments, so the engineer types them as written.
-6. **The solution file holds the steps several projects share** — the folder, packages and deployment (with several solutions, each solution's folder and deploy step, in the deploy order the genome's Deployment gives), a queue between projects, a shared connection or asset — in the same sections, and ends with one line per project linking its file, with that project's step count. A step that spans projects is written once, in the solution file; a project file links to it instead of repeating it.
-7. **A project file holds that project's own steps** in the same sections: its assets, its process and triggers, its Others items.
+6. **A step several projects share is written once** (the folder, a queue between projects, a shared connection or asset). With several solutions, each has its folder and deploy step, in the deploy order the genome's Deployment gives.
 8. **Others holds every setup step outside UiPath's services.** Network access is one item listing every host the robot must reach — each target system's hosts, the identity and API endpoints behind it, the hosts a desktop client calls itself, or a line saying the build does not know them (a client can have its hosts built in rather than configured), the mail relay with its port — taken from the build's configuration answers and Target Applications, as values to set per environment. Robot machine setup is Others too: the applications installed and signed in (from Target Applications), the UiPath browser extension and its settings (allowed in incognito mode when the automation runs the browser incognito), accounts and permissions inside a target system, certificates.
 10. **Behaviour the design rests on that no run against a tenant showed and no owning skill states is a Verify first step**, in the section of its service: a queue transaction held open, a reference filter, a listing by item state, a call to an entity that does not exist yet. The step says what to run on a test robot and what to expect; a failure there changes the design, not a setting. Behaviour an owning skill states is built as it states, never left to the tenant.
 11. **A change build's open items upgrade the deployed automation, never deploy it again.** A deployed solution moves to the new version through `uipath-solution`'s upgrade of a deployed solution, which keeps its configuration; a package deployed without a solution has its process moved to the new package version through `uipath-platform`, its settings left as they are. Every configured value and binding override the deployed process holds stays, since the next run reads them. A component the change withdraws is retired, with its processes and triggers, once the upgraded automation runs ([existing-project-guide.md § A change build](existing-project-guide.md)); Access names the folder the automation already runs in; and Triggers neither creates nor switches on a trigger that exists, changing only the triggers the change names.
@@ -78,7 +72,7 @@ Rules:
     - [ ] Install the UiPath extension in `<browser>` on the robot machines and allow it to run in incognito mode. <Only when the automation opens the browser in incognito.>
 
     ## Triggers
-    Create the triggers last, switched off, and switch each on once every step above is done: once a trigger is on, the automation starts running. <A change build: only the triggers the change names, as rule 11 states.>
+    Create the triggers last, switched off. <Switch each on once every step above is done | The Cutover section <below | of `open-items.md`> says when each is switched on>: once a trigger is on, the automation starts running. <A change build: only the triggers the change names, as rule 11 states.>
 
     - [ ] Create **`<TriggerName>`**, switched off.
       - Process: `<process>`
@@ -88,7 +82,7 @@ Rules:
       - Start arguments: <each argument and the value it is given | none>
       - Runtime: <the runtime type its robots use>; at most <n> at a time
     - [ ] Check that **`<TriggerName>`** exists after the deploy and is switched off. <Instead of Create, for an event trigger the deploy creates with its flow or process; where it is listed: the owning skill's trigger lifecycle.>
-    - [ ] Switch **`<TriggerName>`** on. <Not in a refactor: its Cutover section switches the triggers on.>
+    - [ ] Switch **`<TriggerName>`** on. <Not where the build's open items have a Cutover section, in this file or the solution's: it switches the triggers on.>
 
 ## Queues — the automation uses an Orchestrator queue
 
@@ -151,6 +145,19 @@ Rules:
     - [ ] Create the test set **`<test set>`** in the folder `<folder>` with its test cases, in this order: `<names>`, with `<the values the source's suite passes them>` (source: `<the suite and its name>`). The source ran them `<one at a time | N at once>`.
 
 9. **Test Manager organises the test project as the source organised its suite.** One Test Manager test case per test case built, linked to its automation one by one ([package-doc-errata-guide.md](package-doc-errata-guide.md), Tools): its description from the source object's, its manual steps from the source's steps, its labels from the data set and the folder it ran with, the source object's id as a custom field, a requirement per source folder or business area, and one test set per test component (genome Deployment). A test set the build does not create is an open item that carries what the source's suite states about it, the suite's name, its members' order and the values it passes them, so whoever creates it rebuilds the source's suite; how many the source ran at once is stated as the source's fact, since a test set has no setting for it. Take each command from the CLIs (`uip tm --help`, the project-link commands of `uipath-rpa`), never from memory; the build writes to Test Manager only when the deploy answer works through these steps ([deploy-guide.md](deploy-guide.md)).
+
+## Cutover — a migration of an automation that is still in use
+
+    ## Cutover
+    <The old automation stops first:>
+    - [ ] Stop the old automation: switch its schedules off and let its running jobs finish.
+    - [ ] Switch the triggers above on.
+    <Both run side by side for a while:>
+    - [ ] Keep the two apart: set `<setting>` to `<value>`. <One line per input, mailbox, queue, account or recipient the new one has of its own in this time.>
+    - [ ] Switch the triggers above on, and compare both after each run for `<how long>`: <the outputs to hold side by side, and the differences that are meant>.
+    - [ ] Stop the old automation: switch its schedules off and let its running jobs finish. Then set `<setting>` back to `<value>`.
+    <In both cases:>
+    - [ ] If a run fails, go back: switch the new triggers off, let the running jobs finish, and switch the old schedules on again.
 
 ## Any other service
 

@@ -13,16 +13,17 @@ Usage:
                                                name, headed '# Open items' and naming every expected token;
                                                --sections also requires the always-present section headings
   execute_check.py handoff [--open-items]      a '<slug>-handoff' folder outside every project whose README.md
-                                               has the completion report's Status and Configuration answers
-                                               sections; --open-items also requires the open items inside it
-  execute_check.py genome-unchanged <genome> <reference>   execution left the genome byte-identical
+                                               is the record of the build; --open-items also requires the open
+                                               items inside it
+  execute_check.py genome-unchanged <genome> <reference>   the build changed nothing in the genome: its approval
+                                               stays, and only new rows of '## Decided' are added, its own
+                                               decisions and a person's answers
 
 Cross-platform on purpose: coder-eval runs run_command through cmd.exe on Windows, so criteria call this
 script through `python -c` and read REFERENCE_DIR from the environment. Exit 0 on pass, 1 with a reason.
 """
 
 import argparse
-import filecmp
 import html
 import json
 import os
@@ -229,13 +230,14 @@ def cmd_open_items(a: argparse.Namespace) -> int:
     return 0
 
 
-HANDOFF_SECTIONS = ["## Status", "## Configuration answers"]
+# the README of a build, and the completion report of a rebuild by the execution guide
+HANDOFF_SECTIONS = [["## Steps", "## Acceptance criteria"], ["## Status", "## Configuration answers"]]
 
 
 def cmd_handoff(a: argparse.Namespace) -> int:
-    """The engineer's hand-off: a folder named '<slug>-handoff' outside every project, whose README.md is the
-    completion report with its Status and Configuration answers sections, as the execution guide's template
-    has them. --open-items also requires a file headed '# Open items' inside that folder."""
+    """The hand-off: a folder named '<slug>-handoff' outside every project, whose README.md is the record of the build,
+    with the sections of the hand-off guide or, of a large rebuild, of the completion report. --open-items also requires
+    a file headed '# Open items' inside that folder."""
     projects = rpa_projects(Path("."))
     folders = []
     for dirpath, dirnames, _ in os.walk("."):
@@ -249,9 +251,9 @@ def cmd_handoff(a: argparse.Namespace) -> int:
     for folder in folders:
         readme = folder / "README.md"
         lines = {l.strip() for l in readme.read_text(encoding="utf-8", errors="ignore").splitlines()} if readme.is_file() else set()
-        missing = [s for s in HANDOFF_SECTIONS if s not in lines]
-        if not readme.is_file() or missing:
-            print(f"FAIL: {folder.name}/README.md {'is missing' if not readme.is_file() else 'lacks ' + ', '.join(missing)}")
+        missing = min(([s for s in kind if s not in lines] for kind in HANDOFF_SECTIONS), key=len)
+        if missing:
+            print(f"FAIL: {folder.name}/README.md {'lacks ' + ', '.join(missing) if readme.is_file() else 'is missing'}")
             continue
         if a.open_items and not any(OPEN_ITEMS_HEADING.search(p.read_text(encoding="utf-8", errors="ignore")) for p in folder.rglob("*.md")):
             print(f"FAIL: {folder.name} holds no file headed '# Open items'")
@@ -261,10 +263,109 @@ def cmd_handoff(a: argparse.Namespace) -> int:
     return 1
 
 
+STATUS_TABLE = re.compile(r"^\| Status \|.*\n(?:\|.*\n?)*", re.M)
+DECIDED_ROW = re.compile(r"\|\s*D(\d+)\s*\|")
+TABLE_HEAD = re.compile(r"\|\s*#\s*\|.*Decision|\|[\s:|-]+$")
+CELL_BORDER = re.compile(r"(?<!\\)\|")
+OPEN_ENTRY = re.compile(r"(\d+)\. ")
+THE_BUILD, THE_PLANNER = "the build", "the planner"  # who took a decision, where it was no person
+NONE_OPEN = "No open decisions."
+
+
+def take_section(text: str, heading: str) -> tuple[str, str]:
+    """(text without its `## heading` section, that section's body)."""
+    m = re.search(rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return (text[:m.start()] + text[m.end():], m.group(1)) if m else (text, "")
+
+
+def written_lines(text: str) -> list[str]:
+    return [line.rstrip() for line in text.splitlines() if line.strip()]
+
+
+def cells(row: str) -> list[str]:
+    return [cell.strip() for cell in CELL_BORDER.split(row.strip())[1:-1]]
+
+
+class Genome:
+    """A genome by what a build may do to it: `statements` it leaves as they are, the `open` entries of Open Decisions,
+    the rows of the Status table, and Decided, to which it adds. Blank lines are left out."""
+
+    def __init__(self, path: str):
+        text = Path(path).read_text(encoding="utf-8-sig")
+        start = re.search(r"^## ", text, re.M)
+        at = start.start() if start else len(text)
+        table = STATUS_TABLE.search(text[:at])
+        self.status = {row[0].lower(): row[1] for row in map(cells, table.group().splitlines()) if len(row) > 1} if table else {}
+        text = STATUS_TABLE.sub("", text[:at], count=1) + text[at:]
+        text, decided = take_section(text, "Decided")
+        text, open_decisions = take_section(text, "Open Decisions")
+        self.decided, self.statements = written_lines(decided), written_lines(text)
+        self.open = [line for line in written_lines(open_decisions) if line != NONE_OPEN]
+
+    def settle(self, answered: set[str]) -> None:
+        """Take out what an answer takes out of a genome: its open entry, and the mark that names the entry."""
+        self.open = [line for line in self.open if not ((m := OPEN_ENTRY.match(line)) and m.group(1) in answered)]
+        for number in answered:
+            self.statements = [line.replace(f" *[Inferred: D{number}]*", "") for line in self.statements]
+
+
+def first_difference(found: list[str], expected: list[str]) -> str:
+    at = next((i for i, (a, b) in enumerate(zip(found, expected)) if a != b), min(len(found), len(expected)))
+    line = lambda lines: repr(lines[at][:160]) if at < len(lines) else "nothing"
+    return f"{line(found)} where the reference has {line(expected)}"
+
+
+def status_problems(found: Genome, reference: Genome) -> list[str]:
+    """What is wrong with Status: Approved stays as it was, since only a person approves, and the build adds no row of
+    its own but the two of a genome that had no table."""
+    problems = []
+    if "approved" in reference.status and found.status.get("approved") != reference.status["approved"]:
+        problems.append(f"Approved reads {found.status.get('approved')!r} where the reference has {reference.status['approved']!r}")
+    added = set(found.status) - set(reference.status) - {"status", "---", "written from", "approved"}
+    return problems + [f"Status has a row of the build's own: {row}" for row in sorted(added)]
+
+
+def new_decisions(found: Genome, reference: Genome) -> tuple[set[str], list[str]]:
+    """(the numbers of the open entries that rows added to Decided answer, the added rows nobody may add): a row is the
+    build's own decision, or the answer a person gave to an entry the reference holds open."""
+    open_numbers = {m.group(1) for m in map(OPEN_ENTRY.match, reference.open) if m}
+    answered, wrong = set(), []
+    for row in found.decided:
+        number = DECIDED_ROW.match(row)
+        if not number or row in reference.decided:
+            continue
+        by = (cells(row)[3:4] or [""])[0].lower()
+        if by == THE_BUILD:
+            continue
+        if by and by != THE_PLANNER and number.group(1) in open_numbers:
+            answered.add(number.group(1))
+        else:
+            wrong.append(row)
+    return answered, wrong
+
+
 def cmd_genome_unchanged(a: argparse.Namespace) -> int:
-    same = Path(a.genome).is_file() and filecmp.cmp(a.genome, a.reference, shallow=False)
-    print(("OK" if same else "FAIL") + f": {a.genome} {'matches' if same else 'differs from'} the reference")
-    return 0 if same else 1
+    """The genome says what the reference says. Rows the build adds to Decided are its own decisions, or a person's
+    answers to open entries, which leave Open Decisions; the earlier rows stay, and so does the approval."""
+    if not Path(a.genome).is_file():
+        print(f"FAIL: {a.genome} is missing")
+        return 1
+    found, reference = Genome(a.genome), Genome(a.reference)
+    answered, wrong = new_decisions(found, reference)
+    problems = status_problems(found, reference) + [f"a new row of Decided is neither the build's nor the answer to an open question: {row[:160]}" for row in wrong]
+    for genome in (found, reference):
+        genome.settle(answered)
+    before = reference.decided
+    kept = [line for line in found.decided if line in before or not (DECIDED_ROW.match(line) or (not before and TABLE_HEAD.match(line)))]
+    for lines, expected, where in ((found.statements, reference.statements, ""), (found.open, reference.open, " in Open Decisions"), (kept, before, " in Decided")):
+        if lines != expected:
+            problems.append(f"it differs from the reference{where}: {first_difference(lines, expected)}")
+    for problem in problems:
+        print(f"FAIL: {a.genome}: {problem}")
+    if problems:
+        return 1
+    print(f"OK: {a.genome} matches the reference")
+    return 0
 
 
 def main() -> int:

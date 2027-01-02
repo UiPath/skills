@@ -1,141 +1,107 @@
-# Authoring Guide — genome from an idea, a PDD, a TO-BE or an SDD
+# Authoring Guide — the genome of an automation that does not exist yet
 
-The `author` verb writes a genome — the coding-agent spec `uipath-genome` builds from — when no source automation exists. Input: a free-form description, an SOP or transcript, a PDD, a change proposal's TO-BE, an agreed SDD, or a goal the planner proposes scenarios for. User describes or picks; the planner infers, selects the products, fills UiPath specifics, writes. Content rules and templates: [genome-format-guide.md](../shared/genome-format-guide.md).
+`author` writes a genome from what people say and hand over: an idea, a description, an SOP or transcript, a PDD, a change proposal's TO-BE, an agreed SDD, or a goal the planner proposes scenarios for. Nothing else holds such an automation's steps, so its genome holds them in full, in the words of the people who do the work. How a step is carried out on a screen is the build's. Content rules: [genome-format-guide.md](../shared/genome-format-guide.md).
 
-`author` never builds: the written genome goes to `uipath-genome` (Step 11). Inside `design`, `author` runs Step 3 on the `ready` SDD: [sdd-writing-guide.md](../design/sdd-writing-guide.md) § Step 5.
+`author` never builds: the written genome goes to `uipath-genome` (Step 6). Inside `design`, it runs on the `ready` SDD: [sdd-writing-guide.md](../design/sdd-writing-guide.md) § Step 5.
 
 ## Verb Rules
 
 The writing rules of [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md) and the Critical Rules in [SKILL.md](../../SKILL.md) apply; `author` adds:
 
-1. **Every authored genome rests on the planner's product selection.** Without an SDD, Step 7 runs it: Constraint Gate, platform availability, Maestro disambiguation, Integration Service reuse and tenant library search. An agreed SDD has already made it ([genome-from-sdd-guide.md](genome-from-sdd-guide.md)).
-2. **Follow-ups are bounded, unless the user takes the interview** (Step 8): the interview is offered first; declined, one round for the largest gaps, then write.
+1. **Every authored genome rests on the planner's product selection** (Step 2), which an agreed SDD has already made ([genome-from-sdd-guide.md](genome-from-sdd-guide.md)).
+2. **An open question holds the build, not the writing.** What changes the design is asked before the genome is written, since a later answer would mean writing it again. Every other point only a person can settle is written as an open entry and asked once the genome stands: few people have these answers at hand, and the genome shows them what each rests on ([genome-questions-guide.md § Open Decisions](../shared/genome-questions-guide.md)).
 
 ## Read Plan
 
 | Phase | Condition | Read |
 |---|---|---|
-| start | — | this guide; [genome-format-guide.md](../shared/genome-format-guide.md) every section before § Design Links; [genome-questions-guide.md](../shared/genome-questions-guide.md) whole |
-| start | the input is not an agreed SDD | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) whole |
-| start | the run is attended and the input is not an agreed SDD | [interview-guide.md](../interview/interview-guide.md) whole, for Step 8's offer |
-| the input is received | the input is an agreed SDD (Step 3) | [genome-from-sdd-guide.md](genome-from-sdd-guide.md) whole; its § Read Plan names the rest of this path's reads |
-| the input is received | the input is a goal, not a process (Step 2) | [scenario-proposal-guide.md](scenario-proposal-guide.md) whole; its § Read Plan names the rest of this path's reads |
-| the input is received | the input is a PDD (not an agreed SDD — inside `design` the input is the SDD) | [pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) by section — every section except § Accepted process-knowledge sources and § Gap Detection Checklist; the genome's gaps follow genome-format-guide.md |
-| the level is chosen (Step 4) | — | the template of that level ([component](../../assets/templates/component-genome-template.md), [process](../../assets/templates/process-genome-template.md)) |
-| the level is chosen (Step 4) | a process genome | [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) |
-| the level is chosen (Step 4) | the genome's Platform Dependencies will hold a Data model objects table | [genome-data-model-objects-guide.md](../shared/genome-data-model-objects-guide.md) whole |
-| products are selected (Step 7) | no SDD | [product-selection-guide.md](../shared/product-selection-guide.md) § Constraint Gate and [component-placement-guide.md](../shared/component-placement-guide.md) § Per-task component placement, opened by name (no heading list); [platform-availability-guide.md](../shared/platform-availability-guide.md) (both not re-read when scenario-proposal-guide.md already opened them). Also product-selection-guide.md § Maestro disambiguation — BPMN vs Flow vs Case only when the genome has two or more components or a coordinator. Also component-placement-guide.md § Integration Service only when a step acts on a SaaS system |
-| products are selected (Step 7) | no SDD, a step repeats behaviour a deployed library may already hold, and the tenant is reachable | [tenant-library-search-guide.md](../shared/tenant-library-search-guide.md) |
-| the unit of work is assessed | no SDD, and the description iterates over items | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) |
-| the user names a preferences file (Step 8) | — | [genome-format-guide.md](../shared/genome-format-guide.md) § Design Links; the file itself, whole |
+| start | — | the input, every file of it (Step 1); the [template](../../assets/templates/genome-template.md), whose placeholders say what each section holds; [genome-format-guide.md](../shared/genome-format-guide.md) § Writing Rules, § Provenance and, of § Section Rules, Overview to Acceptance Criteria, Components to Platform Dependencies, and every other section this genome will have; [genome-questions-guide.md](../shared/genome-questions-guide.md) § Configuration Questions, § Open Decisions and § Ambiguity Marker |
+| start | a build follows, now or later | [genome-approval-guide.md](../shared/genome-approval-guide.md) |
+| start | the run is attended, and the input is neither an agreed SDD nor a goal | [interview-guide.md](../interview/interview-guide.md) § Verb Rules, § The Gap List, § Coverage and § Asking |
+| start | a preferences file or an agreed SDD | [genome-format-guide.md](../shared/genome-format-guide.md) § Design Links |
+| start | a step reads documents, judges or classifies, decides by a table the business maintains, waits for a person, needs a page for people, calls an API or works in a SaaS system, or the request names a product other than a robot | [skill-mapping-guide.md](../shared/skill-mapping-guide.md) § Rules, § Build Skills, § Decision Tree for Ambiguous Steps and § What a Description Implies; [component-placement-guide.md](../shared/component-placement-guide.md) § Per-task component placement, with § Integration Service when a step acts on a SaaS system |
+| start | that condition holds, or the robot runs on Automation Suite or a standalone Orchestrator | [platform-availability-guide.md](../shared/platform-availability-guide.md) § Gating Rules and § Availability Matrix, the rows of the services used, with § Resolving the Delivery Model when nothing states where the automation runs, and § Standalone (MSI Orchestrator) Note when it runs on a standalone Orchestrator |
+| start | the input is an agreed SDD | [genome-from-sdd-guide.md](genome-from-sdd-guide.md) whole; its § Read Plan names the rest of this path's reads |
+| start | the input is a goal, not a process | [scenario-proposal-guide.md](scenario-proposal-guide.md) whole; its § Read Plan names the rest of this path's reads |
+| start | the input is a Word file or a PDF, holds screenshots, scans or diagrams, or has a step where a person decides | [pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) § Supported Input Formats, § Handling Screenshots and § HITL Decision Capture, those that apply |
+| start | the input is a document that describes the process (a PDD, an SOP) | [pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) § Extract Canonical Examples, § As-Is and To-Be Process where it shows both, and § Data Model where it has one |
+| the input is read | two or more projects | [genome-format-guide.md](../shared/genome-format-guide.md) § Two Levels; [process-genome-sections-guide.md](../shared/process-genome-sections-guide.md) |
+| the input is read | a test suite, a library, a coded app, a business-rule project or a step where a person decides | [genome-component-kinds-guide.md](../shared/genome-component-kinds-guide.md), the sections of those kinds |
+| the input is read | a library, a test-case group, an automation others start with arguments, or several components | [genome-interface-guide.md](../shared/genome-interface-guide.md) |
+| the input is read | it works items one by one | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) § Rules, rules 1, 4, 5 and 7 |
+| the input is read | items are shared between robots or runs, or the description leaves that open; or they are handed on from one stage to the next, or nested (a mail and its attachments) | [transactional-shape-guide.md](../shared/transactional-shape-guide.md) § Layout, and § Rules, rules 1–4 and 8, and with several components 9; [transactional-cases-guide.md](../shared/transactional-cases-guide.md), the section whose condition that guide states and the description meets |
+| the input is read | no SDD, and two or more components or a coordinator | [product-selection-guide.md](../shared/product-selection-guide.md) § Constraint Gate and § Maestro disambiguation — BPMN vs Flow vs Case |
+| the input is read | the genome's Platform Dependencies will hold a Data model objects table | [genome-data-model-objects-guide.md](../shared/genome-data-model-objects-guide.md) whole |
+| the input is read | no SDD, a step repeats behaviour a deployed library may already hold, and the tenant is reachable | [tenant-library-search-guide.md](../shared/tenant-library-search-guide.md) |
+| the user names a preferences file | — | the file itself, whole |
+| Step 5 | an attended run, and the genome holds open items | [interview-guide.md](../interview/interview-guide.md) § Verb Rules and § Asking when not read yet, § After Writing and § Where Answers Go |
+| the user asks for an edit after the genome is written, or answers a question asked then | — | [edit-guide.md](../edit/edit-guide.md) whole and the reads its § Read Plan names |
 
-Each phase's reads go out as [SKILL.md § Setup](../../SKILL.md#setup) item 2 states.
-
-## Step 1 — Receive the input
+## Step 1 — Look at the work itself
 
 Accept anything from one sentence to several pages. Do not ask the user to elaborate before attempting extraction.
 
-- **One sentence:** infer what you can, then ask one focused round of follow-ups for the largest gaps.
-- **Several paragraphs:** extract methodically; follow-ups often unnecessary.
-- **Contradictions:** name the specific conflict in the follow-up round. Do not guess which requirement wins.
-- **Existing documents (SOP, PDD, process map, transcript, TO-BE):** treat the document as the description. A PDD is read with the [pdd-analysis-guide.md](../shared/pdd-analysis-guide.md) sections § Read Plan names; it is input only — the planner never writes a PDD.
-- **An agreed SDD** (`## Planner Handoff` with `Status: ready`): the SDD is the design — Step 3.
-- **A goal, not a process** (a self-paced workshop, a demo, trying a product or an application): propose scenarios first (Step 2); the picked scenario is the description.
+- **A document** (SOP, PDD, process map, transcript, TO-BE) is the description. A PDD is input only here.
+- **Every file the automation will read or write**, as it stands today: its columns, formats and order, the kinds of entry it holds, how its last entries look.
+- **The application, where the request lets you use it:** look at the pages the work goes through and change nothing there: which kinds of item there are, what states they have, what an item shows, whether a list goes on over several pages. Pages behind a sign-in that only the user has wait for them to sign in; what could not be seen is said with the questions that rest on it. How a control is found is left to the build.
+- **An agreed SDD** (`## Planner Handoff` with `Status: ready`, or an SDD the planner did not write that the request calls agreed) is the design: [genome-from-sdd-guide.md](genome-from-sdd-guide.md), which rejoins at Step 4. **A goal, not a process** (a self-paced workshop, a demo, trying a product or an application): [scenario-proposal-guide.md](scenario-proposal-guide.md); the picked scenario is the description.
 
-## Step 2 — Propose scenarios for a goal
-
-Run [scenario-proposal-guide.md](scenario-proposal-guide.md); the picked scenario is the description, and authoring continues at Step 4.
-
-## Step 3 — Author from an agreed SDD
-
-Run [genome-from-sdd-guide.md](genome-from-sdd-guide.md); it continues at Step 4.
-
-## Step 4 — Choose the level
-
-Count the buildable projects the description implies and apply [genome-format-guide.md § Two Levels](../shared/genome-format-guide.md). From an SDD, the count is [genome-from-sdd-guide.md](genome-from-sdd-guide.md) item 3's. Process-genome signals for a description: "end-to-end", "across departments", "the flow kicks off the robot then the agent", "human approval for days", separate schedules or triggers for different parts, more than one deployable unit named.
-
-## Step 5 — Infer complexity
-
-Never ask. Once the genome's sections are drafted (Step 6), the rating is the one [genome-format-guide.md § Complexity](../shared/genome-format-guide.md) gives from what the genome lists; the signals below give the first rating before then:
-
-| Signal | Complexity |
-|---|---|
-| One target app, straightforward input-to-output, single sentence or paragraph | simple |
-| Multiple systems, field mappings, business rules, conditional logic, explicit "retry" or "exception handling", scheduled or event trigger, "multiple departments" | medium |
-| Multi-phase workflow, human approval or escalation, several integrations, orchestration, multiple deployable units | complex |
-
-"Read Excel, fill a web form" stays simple even when described in detail. A human approval step weighs toward complex without deciding the level alone: the level is where most signals land. It forces a process genome when the approval lives outside the automation.
-
-## Step 6 — Extract
-
-From the description, extract: target applications, human actors, workflow steps in order, business rules, error scenarios, input and output data, triggers and schedules, hardcoded values (paths, addresses, thresholds, names), and:
+What is seen settles questions and raises others. Note while reading:
 
 - **Who signs in.** Every persona or account that logs into a target system (administrator, recruiter, integration user, a proxied approver) is one credential asset in Platform Dependencies ([genome-format-guide.md § Platform Dependencies](../shared/genome-format-guide.md)).
-- **What varies per scenario.** When the description implies data-driven runs (per country, per organisation type, per integration, per worker), separate the fields that change per row from the constants; the row schema is what the Interface of a test component lists ([genome-format-guide.md § Interface](../shared/genome-format-guide.md)), the constants go to configuration.
-- **What the description rules out.** A state of the data or the application that a "never", "only", "once" or "always" of the description excludes (a document already filed, a kind other than those named, a file already in the folder, the record the run starts from missing) is a rule that checks for it and, when found, stops the run before it changes anything more, ending it failed and naming what it found; never a skip that lets the run go on. Such a state means the automation's picture of the work no longer holds, and whoever runs it must be told. Unless the requester's own words or an interview answer say what to do instead, which is then written in its place, the stop is marked `*[Inferred]*`: the description names the state, not what the run does on finding it.
-- **What the unit of work is**, for the Transactional Shape ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)), when the description iterates over items (each invoice, each row, each ticket, each file):
-  1. Name the item, its identifying reference, the daily volume, what produces and what consumes the items as described, where they live, whether several robots or several sources are involved, and which other granularities are viable.
-  2. Items handed on again as items of their own (a second stage, on its own schedule or robot, consumes what the first produces), and each independent item stream, are flows of their own. An item's children (a mail's attachments, a file's rows) are a level of that item, not a flow.
-  3. The shape describes the as-is and lists the split options with their evidence; the split itself is chosen at build, or recorded from the SDD ([genome-from-sdd-guide.md](genome-from-sdd-guide.md)).
-  4. A run that succeeds or fails as one has none — the stub.
+- **What varies per scenario.** When the description implies data-driven runs (per country, per organisation type, per integration, per worker), separate the fields that change per row from the constants; the row schema is what the Interface of a test component lists, the constants go to configuration.
+- **What the description rules out or takes for granted.** A state of the data or the application that a "never", "only", "once" or "always" of the description excludes (a document already filed, a kind other than those named, a file already in the folder, the record the run starts from missing), or in which a step goes wrong unnoticed (a file others edit has another layout, a file received is not whole), is a rule that checks for it and, when found, stops the run before it changes anything more, ending it failed and naming what it found; never a skip that lets the run go on, unless the description says to skip it. Such a state means the automation's picture of the work no longer holds, and whoever runs it must be told. The description names a state it excludes, not what the run does on finding it, so that stop is an open entry, and the genome describes the stop until it is answered. For a state its steps take for granted the stop is your decision, never a question: of the one item alone where the state is that item's and the others can go on, told as every failed item is.
+- **Contradictions:** name the specific conflict in its question or its entry. Do not guess which requirement wins.
 
-## Step 7 — Select the products
+## Step 2 — Place the work
 
-Without an SDD, this step runs the planner's product selection, so a genome never names a product the customer's platform cannot run. With an SDD, skip it ([genome-from-sdd-guide.md](genome-from-sdd-guide.md) item 3). Without one, place them:
+**As few projects as the work needs.** A robot's work is one project, unless items are shared between robots or collected on another schedule than they are worked: then one project fills a queue and another works it, which the genome still describes as one component in one file ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1). A project that works items one by one starts from the REFramework template, unless the request or the preferences file says otherwise. Separate schedules or triggers for different parts, an approval that lives outside the automation, or a person's decision that more than one part waits for, a flow that starts a robot and then an agent, more than one deployable unit named: each of these makes several projects. A part another product does better is a project of that product, and what it leaves inside the coordinator or the robot stays there:
 
-1. **Constraint Gate** — [product-selection-guide.md § Constraint Gate](../shared/product-selection-guide.md#constraint-gate), with the delivery model from [platform-availability-guide.md](../shared/platform-availability-guide.md). Ask the delivery model only when the request, the PDD or the SDD does not state it; a prototype on an unknown tenant takes Automation Cloud as its default, named in the Step 10 message. The genome names no platform: the delivery model is never a line or an entry of it.
+1. **Constraint Gate** — [product-selection-guide.md § Constraint Gate](../shared/product-selection-guide.md#constraint-gate), with the delivery model from [platform-availability-guide.md](../shared/platform-availability-guide.md). Where the robot runs is asked in Step 3 when the request, the PDD or the SDD does not state it; a prototype on an unknown tenant takes Automation Cloud as its default.
 2. **Per-step placement** — [component-placement-guide.md § Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step); orchestration through [§ Maestro disambiguation](../shared/product-selection-guide.md#maestro-disambiguation--bpmn-vs-flow-vs-case).
 3. **Integration Service reuse** — [component-placement-guide.md § Integration Service](../shared/component-placement-guide.md#integration-service) before any UI step on a SaaS system.
 4. **Tenant libraries** — [tenant-library-search-guide.md](../shared/tenant-library-search-guide.md) when a step repeats behaviour a deployed library may already hold and the tenant is reachable.
 
-Then add these capabilities even when the user did not name them:
+Then the capabilities the description implies without naming them: [skill-mapping-guide.md § What a Description Implies](../shared/skill-mapping-guide.md#what-a-description-implies).
 
-| User mentions | Add |
-|---|---|
-| PDFs, scanned documents, forms | What [skill-mapping-guide.md § Decision Tree for Ambiguous Steps](../shared/skill-mapping-guide.md) item 3 names |
-| Clicking, typing, reading a screen, desktop app | UI automation in `uipath-rpa` |
-| REST APIs, connectors, SaaS systems | Integration Service connector activities (`uipath-rpa`) or `uipath-api-workflow` component when no UI involved |
-| Many items processed independently, retries, resilience, several robots | Transactional Shape with the As-is, the split options and the evidence ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)). An Orchestrator queue under Platform Dependencies only when the description itself shares items across robots or runs. Otherwise the store follows the split chosen at execution, not imposed |
-| Coordinating several automations, waiting on events | The coordinator component [skill-mapping-guide.md § Decision Tree for Ambiguous Steps](../shared/skill-mapping-guide.md) item 9 names |
-| Judgement, classification, summarisation, free-text decisions | What [skill-mapping-guide.md § Decision Tree for Ambiguous Steps](../shared/skill-mapping-guide.md) item 5 names |
-| Human review, approval, sign-off | What [skill-mapping-guide.md § Decision Tree for Ambiguous Steps](../shared/skill-mapping-guide.md) item 8 names; actor row in Actors and Systems; a PDD's Decision Capture block ([pdd-analysis-guide.md](../shared/pdd-analysis-guide.md#hitl-decision-capture)) is carried whole beneath the step ([genome-format-guide.md](../shared/genome-format-guide.md) § Workflow) |
-| Screen for end users, dashboard | `uipath-coded-apps` component |
-| Several automations or test suites drive the same application's screens | One `uipath-rpa` library component (screens and shared actions, Interface as per-workflow argument tables) plus consumer components; process genome states the library builds and packs first |
-| Regression or test scenarios, "per release", "verify that", data-driven cases | One `uipath-rpa` test-case-group component per business area with data variations, all folders of the single test project ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1); Test Manager under Platform Dependencies (`uipath-test`), never in Build With |
-| Approvals performed as another user, "proxy as", "impersonate", "on behalf of" | Library step that switches user and stops the switch afterwards; one credential asset per persona that can be proxied |
+## Step 3 — Ask what changes the design
 
-## Step 8 — Interview, or bounded follow-ups
+Before anything is written, ask only what the genome would have to be written again for: the P0 rows of [interview-guide.md § Coverage](../interview/interview-guide.md) the description leaves missing or unsure, where the robot runs (Step 2), a contradiction that changes one of them, and the preferences question ([genome-questions-guide.md § Preferences Question](../shared/genome-questions-guide.md)). They go out as structured questions, as [interview-guide.md § Asking](../interview/interview-guide.md) puts them, with no offer first, in at most two prompts; what a third would hold is written as an entry. End the turn on them, unless the run is unattended ([SKILL.md](../../SKILL.md) Critical Rule 9). The message says in a sentence what is already understood, and that everything else still open comes with the written genome. With nothing but the preferences file to ask, ask nothing: the closing message asks for it. An answer that gives a step to a person or to another product is placed as Step 2 states.
 
-**Offer the interview first** ([interview-guide.md](../interview/interview-guide.md) § The Offer), on the P0 entries of its § Coverage, unless its Verb Rule 1 rules the offer out. Accepted, the interview replaces the rounds below and its answers are the facts Step 9 writes; one that changes a product signal reruns Step 7. Declined or not offered, the rounds below run; an unattended run asks none.
+Every other point only a person can settle is written in Step 4, with its options and the role that answers it, and asked in Step 5. Look for:
 
-Group every gap into one message per round. State what you already know so the user does not repeat it. Rounds by complexity: simple 0-1, medium 1-2, complex 2-3. A scenario picked from proposals (Step 2) gets none: its values left open are Configuration Questions. An SDD's rounds: [genome-from-sdd-guide.md](genome-from-sdd-guide.md) items 2 and 6. After the last round, generate with defaults and stubs; never loop.
+1. **The gaps:**
+   - a decision, or a kind of item the description names, with no stated rule or outcome: what is written for it, sent or named, and in what form where the text or file it goes to shows more than one;
+   - what a run does when a system or a file it needs cannot be reached or is in use, when one item fails, when it finds what "never", "only" or "once" excludes, or when an earlier run stopped halfway through an item: what becomes of that item and of the others, and who is told what;
+   - which persona signs in for a scenario when several are implied;
+   - whether items must be shared across robots or survive a run failure when the description leaves it open, with the division of the work you propose and what each other division would need and change, a line each.
+2. **What no single step shows:** the runs of [that section](../shared/genome-questions-guide.md#what-no-single-step-shows), and what each leaves behind; where something waits for a person or for another system, what goes on meanwhile, and what the next run finds.
+3. **What people do around the automation:** who makes each input, what they do with each result, and what they do with an item the robot leaves or fails. What the description suggests is a reading; only what nothing suggests is an entry of its own.
 
-The first round, or the interview's first batch, also asks the preferences question ([genome-questions-guide.md § Preferences Question](../shared/genome-questions-guide.md)). With no round and no interview, the Step 10 message asks it, unless an agreed SDD's Preferences item does. A file named answers the follow-ups it covers and is applied as [genome-format-guide.md § Design Links](../shared/genome-format-guide.md) states.
+A technical choice is no question: it is your decision, a row of Decided with its reason. A value a Configuration Question carries with a default (a path, an address, a time of day, a retry count) is no entry, and neither is a point the request, its files or the tenant answers. What the build needs to know (the applications it can reach and whether it may run the robot on them, who may receive what a test run sends, what it may create in the tenant, the folder) is `uipath-genome`'s to ask, in its `prepare` or before it builds; what the user said about it already is handed over.
 
-Ask only for gaps that change the build:
+**An unattended run** asks nothing, and neither does a scenario picked from proposals. An SDD's questions: [genome-from-sdd-guide.md](genome-from-sdd-guide.md) items 2 and 6.
 
-- missing target system
-- unknown trigger
-- undefined decision outcome
-- unspecified failure behaviour for a critical step
-- unclear ownership of a handoff
-- which persona signs in for a scenario when several are implied
-- whether items must be shared across robots or survive a run failure when the description leaves it open (evidence for the Transactional Shape's split options; the split itself is chosen at build)
+## Step 4 — Write
 
-Do not ask for values a Configuration Question can carry as a default.
+`<slug>-genome.md` from the template, in one message with the file-write tool, since a shell can refuse a command of that length, in the folder the user named or else the working directory, named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)). Of several components, the process genome and a file for each go in the same message ([genome-format-guide.md § Two Levels](../shared/genome-format-guide.md) rule 1a). The file is the draft: decide what a section states while writing it. An answer is content: it is written as the fact in the section that owns it, with its row in Decided.
 
-## Step 9 — Generate
+- **The Workflow holds every step,** numbered through its file: what is done, on what, with which values, and what comes out of it. A step on a screen names the page and what is chosen, typed or read there as the application names it.
+- **Everything a document says of the automation has a statement,** since the build reads the genome alone: a name, value, target, setting or open point also where the build could choose another, a text it quotes as spelled there. Left out are the document's own history and approvals, a rationale, an alternative rejected, and a picture's labels and a table's headings its text repeats.
+- **Every rule once,** with its condition, its boundary, what follows, and the text it gives, spelled as the user or the application spells it.
+- **What passes between projects is settled here,** since each side is built to it: Handoffs says for each hand-over who starts whom and how, each value under the one name and type both sides use, what comes back, and what the caller does when the other fails; each table, queue or file that several projects use is described field by field.
+- **Acceptance Criteria** names each case the user's files or the application give, with the result the rules lead to.
 
-Populate every template section per the format guide's population matrix. Build With rows come from Step 7 and the skill mapping guide, one skill per step. Business rules and error handling attach to the step where they fire. The Transactional Shape classifies those rules and handlers into per-item outcomes, describes the as-is roles, store and coordination, and lists the split options for the unit of work and each alternative unit, with what each requires and changes and the evidence — or carries its stub ([transactional-shape-guide.md](../shared/transactional-shape-guide.md)). Acceptance criteria derive one-to-one from steps, rules, transformations, and handlers.
+## Step 5 — Check
 
-Process genomes: write the process file first (Components table, Process Map, Handoffs), then each component genome with its `Part of:` line and an Interface matching the Handoffs row.
+Go through the request and the answers once more, statement by statement, a document section by section and each of its tables row by row, and correct the genome where one is missing or different; then through every file of it, where a statement rests on neither: it is marked `*[Inferred: D<n>]*`, with its entry. In the same pass, follow the runs of [genome-questions-guide.md § What no single step shows](../shared/genome-questions-guide.md#what-no-single-step-shows), and settle what no script sees: an open entry or a Configuration Question the request answers is a fact; a rule that only repeats a substep, a composite action with no contract, code wording, a rule no criterion meets. Then run [SKILL.md § Check](../../SKILL.md#check), fix every finding in one message and run it again, three rounds at most.
 
-Interface by component type ([genome-format-guide.md § Interface](../shared/genome-format-guide.md)): a library component gets one argument table per public workflow; a test component gets its per-scenario row schema and, separately, its constants; credentials appear as asset names, never values. Platform Dependencies takes one table per kind of resource the description implies ([genome-format-guide.md § Platform Dependencies](../shared/genome-format-guide.md)). Deployment records that libraries pack before their consumers, and the environment the UI targets come from where [genome-format-guide.md § Target Applications / Actors and Systems](../shared/genome-format-guide.md) places it.
+**The check ends by naming each open question.** An attended run then offers to go through them ([interview-guide.md § After Writing](../interview/interview-guide.md)), and applies the answers ([edit-guide.md § Applying the Answers](../edit/edit-guide.md)).
 
-## Step 10 — Write, then offer edits
+## Step 6 — Approval and hand-over
 
-Write the file named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)), then review it, and every component genome a process genome links, against [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md) and fix what breaks a rule. Then run [SKILL.md § Check](../../SKILL.md#check) on the genome. From an agreed SDD, then write that SDD's Action Required section again from the genome ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md) item 6); with no SDD, write none. Then offer edits ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)), naming the genome, how many questions are open — the SDD's Action Required, or the genome's open entries — per group and by role, how many are needed before the build, and every `FAIL` left after the third round. With no SDD and items open, the same message names `interview <GENOME_MD>` for them and, for answerers who are not in the session, offers to write the SDD ([edit-guide.md](../edit/edit-guide.md), "Write the SDD"). From an SDD whose `Execution autonomy` is `autonomous`, the edits are offered in the closing summary without waiting for them ([genome-from-sdd-guide.md](genome-from-sdd-guide.md) item 2). Edits: [edit-guide.md](../edit/edit-guide.md).
+**A build follows, now or later, and nothing is open any more** → [genome-approval-guide.md](../shared/genome-approval-guide.md): one message the user approves the genome from, then `uipath-genome`. A request to prepare a build hands over with `prepare "<GENOME_MD>"` instead, also with questions open.
 
-## Step 11 — Hand the genome to the build
+**No build follows, or questions stay open** → offer edits ([genome-format-guide.md § Write, Then Offer Edits](../shared/genome-format-guide.md)), naming the genome, that it is ready to build or each question still open with the role that answers it, and every `FAIL` left after the third round. With no SDD, write none; a preferences file nobody was asked for is asked for here. With items open, the same message names `interview <GENOME_MD>` for them, now or after the user looked them up, and where a build follows `uipath-genome`'s `prepare "<GENOME_MD>"`, which writes them into one file with what the build itself has to know, and that a request to build asks them before anything else. For answerers who are not in the session, it offers to write the SDD ([edit-guide.md](../edit/edit-guide.md), "Write the SDD"). Edits: [edit-guide.md](../edit/edit-guide.md).
 
-When the request asks for a build ("build", "implement", "create the automation") or to prepare one, invoke `uipath-genome` with `build "<GENOME_MD>"`, or `prepare "<GENOME_MD>"` for a request to prepare, and the user's request quoted verbatim on the next turn, once the user's edits are in. An unattended run hands it over straight away. `author` never writes a workflow file. When `uipath-genome` is not installed, stop after Step 10 and say that the build needs it. A genome written from an SDD inside `design` follows [sdd-writing-guide.md](../design/sdd-writing-guide.md) § Step 5 item 4 instead.
+A genome written from an SDD inside `design` follows [sdd-writing-guide.md](../design/sdd-writing-guide.md) § Step 5 item 4 instead. `author` never writes a workflow file.

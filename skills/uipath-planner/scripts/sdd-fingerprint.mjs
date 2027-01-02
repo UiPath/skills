@@ -8,9 +8,10 @@
 // An SDD: sha256 of the SDD with LF line endings, without its `Genome` handoff row (written after the SDD is
 // agreed), an older SDD's `Tasks file` row and its `## Action Required — SME Review Items` section (the open
 // questions, written again from the genome after every write). A solution root SDD (`Project SDD role` root) is
-// hashed followed by each child SDD it lists, each normalized the same way.
-// A genome: sha256 of the genome with LF line endings, a process genome followed by each component genome its
-// Components table links, in order, once each.
+// hashed followed by each child SDD it lists, each normalized the same way. An SDD in another format (a PDF, a Word
+// file) is hashed whole.
+// A genome: sha256 of the genome with LF line endings, without its Status table (an approval changes nothing the
+// genome says the automation does), a process genome followed by each component genome its Components table links, in order, once each.
 // check-genome.mjs imports both, and genomeRow: its strict profile fails a genome whose SDD changed since the genome
 // was written, and an SDD written from a genome that changed since. pdd-check.mjs fails such a PDD.
 //
@@ -23,6 +24,7 @@ import { pathToFileURL } from 'node:url';
 
 const LATE_ROWS = /^\|\s*\*\*(Tasks file|Genome)\*\*\s*\|.*\n?/gm;
 const OPEN_QUESTIONS = /^## Action Required\b[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gm;
+const STATUS_TABLE = /^\| *Status *\| *\| *\n(?:\|[^\n]*\n)*/m;  // its second heading is empty: no table of an item's statuses
 const COMPONENT_LINK = /\]\(([^)\s]+-genome\.md)\)/g;
 const ROOT_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*root\s*\|/im;
 // children: every `*-sdd.md` link target or backticked path in the root, and every bare one in a table row or
@@ -45,6 +47,7 @@ function childRefs(text) {
 const lf = (text) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 const whole = (text) => lf(text).replace(LATE_ROWS, '');
 const normalize = (text) => whole(text).replace(OPEN_QUESTIONS, '');
+const specification = (text) => lf(text).replace(STATUS_TABLE, '');
 
 function read(path, what, clean = normalize) {
     try {
@@ -57,13 +60,13 @@ function read(path, what, clean = normalize) {
 /** The fingerprint of a genome, a process genome's covering every component genome its Components table links;
  * throws when the genome or a component cannot be read. */
 export function genomeFingerprint(file) {
-    const text = read(file, file, lf);
+    const text = read(file, file, specification);
     const hash = createHash('sha256').update(text);
     const components = text.match(/^## Components\b[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
     if (components) {
         const self = resolve(file);
         const linked = [...components[1].matchAll(COMPONENT_LINK)].map((m) => resolve(dirname(self), m[1]));
-        for (const component of [...new Set(linked)].filter((p) => p !== self)) hash.update(read(component, `component genome ${component} linked by ${file}`, lf));
+        for (const component of [...new Set(linked)].filter((p) => p !== self)) hash.update(read(component, `component genome ${component} linked by ${file}`, specification));
     }
     return hash.digest('hex');
 }

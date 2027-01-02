@@ -1,49 +1,25 @@
-<!-- UIPATH-AUTOMATION-GENOME: component | This file is a build specification for one UiPath automation project.
-     To build it, invoke the uipath-genome skill: it asks the configuration questions,
-     then invokes the skills referenced in Build With. Do NOT execute these steps directly, and do NOT
-     start from a Build With skill. -->
+<!-- UIPATH-AUTOMATION-GENOME: component | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
+     To build it, or to change the finished automation, invoke the uipath-genome skill. To change this file, invoke the uipath-planner skill.
+     Do NOT execute these steps directly, and do NOT start from a skill it names. -->
 
 # Genome: Daily Note
 
 > Every weekday morning, writes one text note naming the business date into a local folder.
 
-> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill, which hands each part to the skill listed in **Build With** below.
+> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill.
+
+| Status | |
+|---|---|
+| Written from | the process owner's description, as written up on 2026-12-02 |
+| Approved | 2026-12-02 by the process owner |
 
 ## Overview
 
 Each weekday morning this automation writes a one-line text note, `Daily note for <business date>`, into a notes folder on the robot, replacing the note of the same date if one is there. It runs unattended, needs no application with a user interface, and succeeds or fails as one run.
 
-## Target Applications
-
-| Application | Role | Notes |
-|-------------|------|-------|
-| Local file folder | Destination | The notes folder on the robot |
-
-## Build With
-
-| Step | Skill | Rationale |
-|------|-------|-----------|
-| Steps 1-3: take the date, compose the note, write the file | `uipath-rpa` | File work with no user interface — one RPA process, unattended |
-
-## Platform Dependencies
-
-### Triggers
-
-| Trigger | Starts | Kind | When | Runners |
-|---|---|---|---|---|
-| DailyNote-Morning | this process | Time | weekdays 08:00, the tenant's time zone | 1 |
-
-## Interface
-
-Runs unattended with no arguments; the output is the note file Workflow step 3 writes.
-
-## Configuration Questions
-
-1. Which folder receives the note? (constant; default: `Notes`, relative to the process folder)
-
-## Open Decisions
-
-No open decisions.
+- **Before:** The weekday time trigger starts the run; no input is supplied
+- **During:** Nobody: the run is unattended
+- **After:** The note file is in the notes folder; no follow-up is named
 
 ## Workflow
 
@@ -56,14 +32,14 @@ No open decisions.
 ### Step 3: Write the note
 - One note per business date: a second run on the same date replaces that date's note. (BR-01)
 
+## Messages, Files and Reports
+
+- **Note file:** the output of the run, the file step 3 writes into the notes folder.
+
 ## Error Handling
 
 ### Global
-- Any failure stops the run with a message naming the step; no partial note is left behind.
-
-## Transactional Shape
-
-Not transactional: the run is one unit of work — it succeeds when the note is written, or fails as a whole.
+- Any failure: the run stops with a message naming the step, and no partial note is left behind. Nobody is named to be told.
 
 ## Acceptance Criteria
 
@@ -71,10 +47,41 @@ Not transactional: the run is one unit of work — it succeeds when the note is 
 2. When the notes folder is missing, the run creates it and writes the note.
 3. A second run on the same date leaves one note for that date.
 
-## Complexity
+## Open Decisions
 
-simple
+No open decisions.
 
-## Tags
+## Components
 
-files, scheduled
+| # | Component | Type | Skill | Steps | Notes |
+|---|---|---|---|---|---|
+| 1 | DailyNote | RPA process | `uipath-rpa` | 1–3 | Take the date, compose the note, write the file. File work with no user interface — one RPA process, unattended |
+
+## Target Applications
+
+| Application | Reached by | Notes |
+|---|---|---|
+| Local file folder | File system | Destination: the notes folder on the robot |
+
+## Platform Dependencies
+
+### Triggers
+
+| Trigger | Starts | Kind | When | Runners |
+|---|---|---|---|---|
+| DailyNote-Morning | this process | Time | weekdays 08:00, the tenant's time zone | 1 |
+
+## Configuration Questions
+
+1. Which folder receives the note? (constant; default: `Notes`, relative to the process folder)
+
+## Transactional Shape
+
+Not transactional: the run is one unit of work — it succeeds when the note is written, or fails as a whole.
+
+## Deployment
+
+- **Packaging and route:** one package
+- **Entry points:** one, with no arguments, started by the trigger DailyNote-Morning
+- **Runtime:** unattended
+- **Kept out of the logs:** none

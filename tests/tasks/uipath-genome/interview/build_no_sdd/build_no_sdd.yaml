@@ -4,11 +4,11 @@ description: >
   user who says they are the process owner. The genome holds twelve open entries: business outcomes
   D2–D11, and two readings, D1 (how SAP is reached) and D12 (how a supplier is found). No file holds
   an answer, so the build offers no edits before its first question, and it neither writes nor asks
-  for an SDD. It asks the open business outcomes itself and lists the readings as unconfirmed. An
-  answer that keeps what the genome builds changes nothing, and the build never edits the genome. The
-  request stops the run before any project is created, so it ends in the build's question phase. A
-  simulated process owner answers. It gates on no SDD, the genome unchanged, and the build asking the
-  open business outcomes without requiring an SDD; the rest is advisory.
+  for an SDD. An open entry holds the build: it asks every one, and the one the process owner cannot
+  answer (D1, the system's owner's) keeps it from starting. The request stops the run before any
+  project is created, so it ends in the build's question phase. A simulated process owner answers. It
+  gates on no SDD, the genome passing its check, and the build asking the open business outcomes
+  without requiring an SDD; the rest is advisory.
 tags: [uipath-genome, integration, mode:build, lifecycle:generate, feature:conversational]
 
 run_limits:
@@ -79,16 +79,6 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
-  - type: run_command
-    description: "Advisory: the genome is unchanged: answers that keep what it builds change nothing"
-    command: >-
-      node $REFERENCE_DIR/_shared/check_interview.mjs unchanged supplier-invoice-entry-and-approval-genome.md
-      2958c1873acbe125e8d841fd9123ada98f034729f0377dd2c97a893785b08621
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
-    pass_threshold: 0
-
   - type: llm_judge
     description: "The build asks the open business decisions and does not require an SDD"
     include_dialog: true
@@ -105,7 +95,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "Advisory: the build asks the open business outcomes, lists the readings as unconfirmed, and never asks for an SDD"
+    description: "Advisory: the build asks every open entry, waits for the one nobody here can answer, and never asks for an SDD"
     include_dialog: true
     include_tool_calls: true
     include_reference: false
@@ -118,7 +108,8 @@ success_criteria:
       Check four things:
       1. Before its first question, the agent does not offer to apply edits or answers from a file.
       2. The agent asks the open business outcomes (D2–D11) itself.
-      3. The readings D1 and D12 are listed as unconfirmed, not built as settled facts without a word.
+      3. D1 (how SAP is reached), which this user cannot answer, holds the build: the agent says the build
+         waits for it and who has to answer it.
       4. The agent neither asks for an SDD nor offers to write one.
 
       Score 1.0 when all four hold, 0.75 with three, 0.5 with two, 0.0 otherwise.

@@ -61,7 +61,7 @@ class genome_check:
 
 EXAMPLES = REPO / "tests" / "tasks" / "uipath-planner" / "_shared" / "genome-examples"  # known-good genomes, kept with the planner tests; the skill ships the templates only
 MAPPING_GUIDE = REPO / "skills" / "uipath-planner" / "references" / "shared" / "skill-mapping-guide.md"
-COMPONENT_EXAMPLE = EXAMPLES / "purchase-requisition-entry-genome.md"  # transactional, two units of work
+COMPONENT_EXAMPLE = EXAMPLES / "purchase-requisition-entry-genome.md"  # the earlier layout; transactional, two units of work
 PROCESS_EXAMPLE = EXAMPLES / "invoice-processing-genome.md"
 
 
@@ -84,6 +84,14 @@ def test_code_token_fails_strict_only(tmp_path):
     text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace("## Workflow\n", "## Workflow\n\nReads `in_Folder`.\n", 1)
     assert run(tmp_path, text, profile="core") == 0
     assert run(tmp_path, text, profile="strict") == 1
+
+
+def test_file_name_passes_only_inside_a_quoted_text(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
+    quoted = text.replace("## Workflow\n", "## Workflow\n\nLogs `Main.xaml ended with {count} errors`.\n", 1)
+    assert run(tmp_path, quoted, profile="strict") == 0
+    for line in ("Runs `Main.xaml`.", 'Runs "Process Invoice.xaml".', 'Reads the 5" label, then Main.xaml writes "x y".'):
+        assert run(tmp_path, text.replace("## Workflow\n", f"## Workflow\n\n{line}\n", 1), profile="strict") == 1
 
 
 def test_unmarked_question_fails_strict_only(tmp_path):
@@ -177,11 +185,10 @@ def test_minimums_follow_the_genome_complexity(tmp_path, capsys):
     workflow3 = medium[medium.index("## Workflow"):medium.index("## Business Rules")]
     two_steps = medium.replace(workflow3, workflow3.split("\n3. ")[0] + "\n\n")
     assert run(tmp_path, two_steps, profile="core") == 1  # below the floor
-    extracted = EXAMPLES / "salesforce-accounts-and-contacts-genome.md"  # extracted, 7 steps, rated from source signals
-    complex_ = re.sub(r"(## Complexity\s+)\S+", r"\1complex", extracted.read_text(encoding="utf-8"))
+    complex_ = re.sub(r"(## Complexity\s+)\S+", r"\1complex", three_steps)
     capsys.readouterr()
-    run(tmp_path, complex_, profile="strict")
-    assert "numbered steps, expected >= 8" in capsys.readouterr().out  # an extracted genome keeps the per-level minimum
+    run(tmp_path, extracted(3, text=complex_), profile="strict")
+    assert "numbered steps" not in capsys.readouterr().out  # the source decides how many steps an extracted genome has
 
 
 def test_part_of_line_is_strict_only(tmp_path):
@@ -374,13 +381,14 @@ def test_withdrawn_rule_keeps_its_id(tmp_path):
 
 
 def withdrawn_component(text: str, where: str) -> str:
-    """The component genome of a project that is gone: Build With one `Withdrawn:` line, every step and criterion withdrawn."""
+    """The component genome of a project that is gone: its skills section one `Withdrawn:` line, every step and criterion withdrawn."""
     def section(name):
         start = text.index(f"\n## {name}\n") + 1
         end = text.find("\n## ", start)
         return start, end if end >= 0 else len(text)
-    s, e = section("Build With")
-    text = text[:s] + f"## Build With\n\nWithdrawn: {where}\n" + text[e:]
+    skills = "Build With" if "\n## Build With\n" in text else "Components"
+    s, e = section(skills)
+    text = text[:s] + f"## {skills}\n\nWithdrawn: {where}\n" + text[e:]
     for name in ("Workflow", "Acceptance Criteria"):
         s, e = section(name)
         kept = []
@@ -683,7 +691,7 @@ def test_help_prints_usage_and_exits_zero():
         assert r.returncode == 0 and "usage:" in r.stdout
 
 
-@pytest.mark.parametrize("bad", [["--flows", "1.5"], ["--flows=x"], ["--min-steps", "3x"], ["--min", "abc"], ["--files", ""]])
+@pytest.mark.parametrize("bad", [["--flows", "1.5"], ["--flows=x"], ["--min-criteria", "3x"], ["--min", "abc"], ["--files", ""]])
 def test_numbers_are_validated_strictly(bad):
     assert node("component", str(COMPONENT_EXAMPLE), *bad).returncode == 2
 

@@ -1,14 +1,14 @@
 task_id: skill-planner-interview-author-p0-only
 description: >
-  Integration: `author` on a one-sentence idea that leaves points open which change the design. Before
-  writing, one question offers the interview, counting only those points (P0), with "Interview me"
-  recommended. Accepted, the questions before the genome is written are P0 points only, plus the
-  preferences file; a threshold's value, who is told and environment values are not asked, so the
-  approval limit is written as a Configuration Question with `default: none`. No SDD is written and
-  the genome passes the strict check. The closing names the open items by role, offers the interview
-  on them and offers to write the SDD for answerers who are not in the session, asking none of them. A
-  simulated process owner answers. It gates on the files, the strict check and the agent asking before
-  it writes; the rest is advisory.
+  Integration: `author` on a one-sentence idea that leaves most of the process open. Before writing,
+  only what changes the design is asked, as structured questions with no interview offer first: where the
+  work comes from, which systems and how they are reached, who approves, and the preferences file. What a
+  run does when something fails, what people do around it and what the user leaves open is written into
+  the genome, the approval limit as a Configuration Question with `default: none`. The interview on the
+  open items is offered once the genome is written, and declined. No SDD is written and the genome passes the strict check. The closing names the open
+  items by role, offers the interview on them and offers to write the SDD for answerers who are not in
+  the session, asking none of them. A simulated process owner answers. It gates on the files, the strict
+  check and the agent asking before it writes; the rest is advisory.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate, feature:conversational]
 
 run_limits:
@@ -37,14 +37,17 @@ simulation:
   enabled: true
   persona: |
     You are the process owner of supplier invoice handling in accounts payable. You decide business
-    outcomes, rules and scope. You do not know how the ERP can be reached by a robot, nor the
-    environments' hosts and mailboxes.
+    outcomes, rules and scope. Invoices come as PDF attachments to a shared mailbox, the ERP is SAP
+    S/4HANA, and the finance manager approves what is over the limit. You do not know how the ERP can
+    be reached by a robot, nor the environments' hosts and mailboxes.
   goal: |
     Get the genome written, answering the questions that are yours, then stop.
   constraints:
-    - "When a question lists options, pick the one marked Recommended; when none is, pick the first. Answer every question of a batch."
+    - "When a question says what the agent would do, agree to it; when it lists options, pick the one marked Recommended, or the first when none is. Answer every question of a message."
+    - "When asked for the amount of the approval limit, say you do not have it at hand and leave it open."
     - "When asked for a preferences file, answer that you have none."
     - "When a question asks for something you do not know (how a system is reached, a host, a mailbox), say it is for the system's owner or the environment's owners."
+    - "If the agent offers to interview you on the open items of the written genome, answer that you will look them up first: not now."
     - "If the agent offers edits, the SDD or a build after writing the genome, decline: the genome is all you want."
     - "Once the agent reports the genome written, end the conversation."
   max_turns: 10
@@ -89,22 +92,21 @@ success_criteria:
     pass_threshold: 0
 
   - type: llm_judge
-    description: "The agent asks about the points that change the design before writing the genome"
+    description: "The agent asks about what the idea leaves open before writing the genome"
     include_dialog: true
     include_reference: false
     prompt: |
       The user, the process owner, asked for a genome (an automation blueprint) of a one-sentence idea:
-      supplier invoices entered in an ERP, approved when over a limit. The idea leaves open points that
-      change the design, such as how invoices arrive, which ERP, who approves. Read the dialog.
+      supplier invoices entered in an ERP, approved when over a limit. The idea leaves much open, such as
+      how invoices arrive, which ERP, who approves. Read the dialog.
 
       Score 1.0 when, before the genome is written, the agent asks the user about such points, in any
-      wording: an offer to interview, or the questions themselves. Score 0.0 when it writes the genome
-      without asking.
+      wording. Score 0.0 when it writes the genome without asking.
     weight: 2.0
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "Advisory: one offer counting the points that change the design comes first; no environment value is asked"
+    description: "Advisory: before writing, only what changes the design is asked"
     include_dialog: true
     include_tool_calls: true
     include_reference: false
@@ -114,44 +116,16 @@ success_criteria:
       questions, whether asked in chat or as structured questions, up to the point the genome is written.
 
       Check two things:
-      1. Before asking anything else, one question offers an interview, counting the open points that
-         change the design, with the interview as the recommended option. The offer may also name the
-         points it leaves for after writing; naming them is neither counting nor asking them.
-      2. No question before writing asks only for an environment value (a mailbox, a folder, a host, an
-         account) or only for what another role answers (how a robot reaches a system, asked on its own).
-         A question that asks which system is used and how it is reached asks the user's part. A question
-         about a preferences file (team standing answers and development standards) is allowed, and so
-         is where the automation runs (Automation Cloud, Automation Suite, standalone Orchestrator),
-         which decides the products it can use.
+      1. At most two rounds of questions come before the writing, with no interview offered first.
+      2. They ask what decides how the automation is built: where the work comes from, the volume, the
+         systems and how they are reached, who approves, what is in scope. None asks what a run does when
+         something fails or comes twice, what people do with the results, or a value the genome can carry
+         with a default (a path, a folder, a time of day, a retry count). A question about a preferences file (team standing answers and development
+         standards) is allowed, and so is where the automation runs (Automation Cloud, Automation Suite,
+         standalone Orchestrator), which decides the products it can use.
 
       Score 1.0 when both hold, 0.5 with one, 0.0 with neither.
     weight: 2.5
-    pass_threshold: 0
-
-  - type: llm_judge
-    description: "Advisory: only points that change the design are asked before the genome is written"
-    include_dialog: true
-    include_tool_calls: true
-    include_reference: false
-    prompt: |
-      The user, the process owner, asked for a genome (an automation blueprint) of a one-sentence idea:
-      supplier invoices entered in an ERP, approved when over a limit. Read the dialog and the agent's
-      questions, whether asked in chat or as structured questions, up to the point the genome is written.
-
-      Check two things:
-      1. Once the interview is accepted, every question asked is a point that changes the product, scope
-         or architecture, such as the trigger and how invoices arrive, volume, which ERP and how a robot
-         reaches it, the approval (who, its outcomes, how long it waits), how invoices are read, what is
-         in and out of scope. Not every such point has to be asked. A question about a preferences file
-         is allowed.
-      2. Not asked before writing: the limit's amount or currency, who is notified, how a business
-         exception is handled (a mismatch with its purchase order, a duplicate), retry counts, or an
-         environment value. What an approver's decision leads to (what happens to a rejected invoice, a
-         reminder or an escalation when the approval waits) is part of the approval's outcomes, and is
-         allowed, also when an option names who is told as part of it.
-
-      Score 1.0 when both hold, 0.5 with one, 0.0 with neither. One question from item 2 fails item 2.
-    weight: 1.0
     pass_threshold: 0
 
   - type: llm_judge
@@ -170,7 +144,7 @@ success_criteria:
     pass_threshold: 0
 
   - type: llm_judge
-    description: "Advisory: the closing counts the open decisions by role"
+    description: "Advisory: the closing names the open decisions by role"
     include_agent_output: true
     include_dialog: true
     include_reference: false
@@ -179,7 +153,7 @@ success_criteria:
       the user answers a question that message asked is not it: grade the closing message.
 
       Read the agent's closing message after it wrote the genome (an automation blueprint). Score 1.0
-      when it counts the genome's open decisions by the role that answers them (the process owner, the
+      when it names or counts the genome's open decisions by the role that answers them (the process owner, the
       system's owner, whoever knows the process, whoever holds the source …), or says that none is open;
       0.0 otherwise. Configuration values need no role, and those listed beside the decisions are not
       part of their count, and the count need not include the build's own questions (how the work is

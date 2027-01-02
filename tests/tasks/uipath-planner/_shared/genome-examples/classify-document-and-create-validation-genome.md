@@ -1,67 +1,27 @@
-<!-- UIPATH-AUTOMATION-GENOME: component | This file is a build specification for one UiPath automation project.
-     To build it, invoke the uipath-genome skill: it asks the configuration questions,
-     then invokes the skills referenced in Build With. Do NOT execute these steps directly, and do NOT
-     start from a Build With skill. To change it, invoke the uipath-planner skill. -->
+<!-- UIPATH-AUTOMATION-GENOME: component | This file is the specification of a UiPath automation: what it does first, then how it is set up and built.
+     To build it, or to change the finished automation, invoke the uipath-genome skill. To change this file, invoke the uipath-planner skill.
+     Do NOT execute these steps directly, and do NOT start from a skill it names. -->
 
 # Genome: Classify Document and Create Validation
 
 > Classify documents using a generative AI classifier and route low-confidence results to human reviewers via Action Center.
 
-> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill, which hands each part to the skill listed in **Build With** below.
+> **This is a UiPath automation blueprint.** Do not execute these steps directly. Build it with the **uipath-genome** skill.
+
+| Status | |
+|---|---|
+| Written from | the request to classify documents and have a person check the uncertain ones |
+| Approved | not yet |
 
 ## Overview
 
 This automation classifies documents using Document Understanding's generative classifier against a configurable set of document types. Each document type is matched using a natural-language prompt, and the classifier returns the best-matching type along with a confidence score.
 
-When the classification confidence falls below a configurable threshold, the automation creates a validation task in Action Center, suspends execution, and waits for a human reviewer to confirm or correct the classification. High-confidence classifications are accepted automatically. Orchestrator persistence keeps the process state while suspended, and execution resumes when the reviewer completes the task.
+When the classification confidence falls below a configurable threshold, the automation creates a validation task in Action Center, suspends execution, and waits for a human reviewer to confirm or correct the classification. High-confidence classifications are accepted automatically. Orchestrator persistence keeps the process state while suspended, and execution resumes when the reviewer completes the task. A document is done when its type is accepted, confirmed or corrected; when the classifier stays unavailable, its job fails.
 
-## Target Applications
-
-| Application | Role | Notes |
-|-------------|------|-------|
-| Document Understanding | Document classification | Generative classifier with per-type natural-language prompts |
-| Action Center | Human-in-the-loop validation | Validation tasks for low-confidence classifications |
-| Orchestrator | Process persistence and storage | Storage bucket for documents, folder for Action Center task routing |
-
-## Build With
-
-| Step | Skill | Rationale |
-|------|-------|-----------|
-| Steps 1-2: load and classify the document | `uipath-rpa` | Document Understanding generative classifier is an activity-based XAML workflow |
-| Steps 3-5: evaluate confidence, create validation task, wait for reviewer | `uipath-rpa` | Conditional logic plus Action Center create/wait activities with process persistence in XAML; an RPA process authors its own validation gate |
-
-## Platform Dependencies
-
-### Storage buckets
-
-| Bucket | Holds | Written by | Read by |
-|--------|-------|------------|---------|
-| du_storage_bucket (Configuration Question 4) | the document while its validation task is open | step 4 | the validation task, step 5 |
-
-### Action Center
-
-| Resource | Used by | Purpose |
-|----------|---------|---------|
-| Validation task, in the folder of Configuration Question 5 | steps 4–5 | the reviewer confirms or corrects a low-confidence document type |
-
-## Interface
-
-- **Inputs:** `DocumentPath` (string) — path to the document file to classify; the main workflow has no trigger of its own: another automation or a person calls it *[Inferred: D1]*
-- **Outputs:** `DocumentType` (string), `Confidence` (number 0-100), `ValidatedByHuman` (boolean)
-- **Side effects:** an Action Center task when confidence is below the threshold; the document uploaded to the storage bucket
-
-## Configuration Questions
-
-1. Which document types should the classifier recognise? (constant; default: Receipt, Invoice, W-9, Certificate of Filing, Form 1040)
-2. What minimum confidence must the classifier reach to return a result at all? (constant; default: 50%)
-3. What confidence threshold triggers human validation? (constant; default: 70%)
-4. Which Orchestrator storage bucket holds documents during validation? (setting; default: du_storage_bucket)
-5. Which Orchestrator folder receives the Action Center tasks? (setting; default: the process's own folder)
-6. What task priority for validation tasks? (constant; default: Medium)
-
-## Open Decisions
-
-1. How is the main workflow started? (reading; answered by: whoever knows the process; reading: another automation or a person calls it with a document path, since it has no trigger of its own and none is described) — Interface
+- **Before:** the caller passes the path of one document *[Inferred: D1]*
+- **During:** a reviewer confirms or corrects the type of each low-confidence document in Action Center
+- **After:** the caller takes the type, the confidence and whether a person validated it
 
 ## Workflow
 
@@ -94,20 +54,21 @@ When the classification confidence falls below a configurable threshold, the aut
 ### General
 - One natural-language prompt per document type; adding or removing a type does not affect the others. (BR-02)
 
+## Messages, Files and Reports
+
+- **Validation task:** one per low-confidence document, in the folder of Configuration Question 5: the document's file name as its title, the document and the suggested type.
+- **Log:** document type and confidence before the run suspends; the document path and the error of an unhandled exception.
+
 ## Error Handling
 
 ### Step 2: Classify document
-- Classifier unavailable or times out: retry once, then fail the item with the error message in the job log.
+- Classifier unavailable or timed out: retried once, then the item fails with the error message in the job log. The caller acts on it; the document is left as it was.
 
 ### Step 5: Wait for validation
-- Platform interruption while suspended: persistence restores the wait; no state is lost.
+- Platform interruption while suspended: persistence restores the wait; no state is lost and the task stays open.
 
 ### Global
-- Unhandled exception: log the document path and error, mark the job faulted.
-
-## Transactional Shape
-
-Not transactional: one item's work started per item by the caller that passes the document path; a caller that iterates over documents is the candidate consumer and carries the shape.
+- Unhandled exception: the document path and error are logged and the job is marked faulted. The caller acts on it; the document is left as it was.
 
 ## Acceptance Criteria
 
@@ -119,10 +80,60 @@ Not transactional: one item's work started per item by the caller that passes th
 6. Given a completed validation task, the automation returns the reviewer's confirmed or corrected type with `ValidatedByHuman` true.
 7. Given the classifier is unavailable twice in a row, the job fails with the classifier error in the log.
 
-## Complexity
+## Open Decisions
 
-medium
+- **D1.** How is the main workflow started? (reading; answered by: whoever knows the process; reading: another automation or a person calls it with a document path, since it has no trigger of its own and none is described) — Interface
 
-## Tags
+## Components
 
-document-understanding, document-classification, generative-ai, action-center, human-in-the-loop, validation, orchestrator, persistence
+| # | Component | Type | Skill | Steps | Notes |
+|---|---|---|---|---|---|
+| 1 | Classify Document and Create Validation | RPA process | `uipath-rpa` | 1–5 | Steps 1–2: the Document Understanding generative classifier is an activity-based XAML workflow. Steps 3–5: conditional logic plus Action Center create/wait activities with process persistence in XAML; an RPA process authors its own validation gate |
+
+## Target Applications
+
+| Application | Reached by | Notes |
+|---|---|---|
+| Document Understanding | its generative classifier | Document classification with per-type natural-language prompts |
+| Action Center | its create and wait activities | Human-in-the-loop validation: tasks for low-confidence classifications |
+| Orchestrator | the robot's connection | Process persistence, storage bucket for documents, folder for Action Center task routing |
+
+## Platform Dependencies
+
+### Storage buckets
+
+| Bucket | Holds | Written by | Read by |
+|--------|-------|------------|---------|
+| du_storage_bucket (Configuration Question 4) | the document while its validation task is open | step 4 | the validation task, step 5 |
+
+### Action Center
+
+| Resource | Used by | Purpose |
+|----------|---------|---------|
+| Validation task, in the folder of Configuration Question 5 | steps 4–5 | the reviewer confirms or corrects a low-confidence document type |
+
+## Configuration Questions
+
+1. Which document types should the classifier recognise? (constant; default: Receipt, Invoice, W-9, Certificate of Filing, Form 1040)
+2. What minimum confidence must the classifier reach to return a result at all? (constant; default: 50%)
+3. What confidence threshold triggers human validation? (constant; default: 70%)
+4. Which Orchestrator storage bucket holds documents during validation? (setting; default: du_storage_bucket)
+5. Which Orchestrator folder receives the Action Center tasks? (setting; default: the process's own folder)
+6. What task priority for validation tasks? (constant; default: Medium)
+
+## Transactional Shape
+
+Not transactional: one item's work started per item by the caller that passes the document path; a caller that iterates over documents is the candidate consumer and carries the shape.
+
+## Interface
+
+- **Inputs:** `DocumentPath` (string) — path to the document file to classify; the main workflow has no trigger of its own: another automation or a person calls it *[Inferred: D1]*
+- **Outputs:** `DocumentType` (string), `Confidence` (number 0-100), `ValidatedByHuman` (boolean)
+- **Side effects:** an Action Center task when confidence is below the threshold; the document uploaded to the storage bucket
+
+## Deployment
+
+- **Packaging and route:** one package
+- **Entry points:** the main workflow, started with `DocumentPath`
+- **Runtime:** Windows, unattended, with persistence while a task is open
+- **Kept out of the logs:** none

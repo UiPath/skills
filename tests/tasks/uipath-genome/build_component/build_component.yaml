@@ -5,7 +5,7 @@ description: >
   unattended run that takes every default. Grades the outcome: the one project the genome describes
   compiles (uip rpa build), it reads the three environment-dependent folders as Orchestrator assets,
   open items for the engineer, under any name outside the project, name the three folder assets,
-  the genome is left unchanged, and nothing is published or deployed.
+  the genome gains nothing but the build's own decisions, and nothing is published or deployed.
 tags: [uipath-genome, windows, e2e, mode:build, lifecycle:generate]
 
 run_limits:
@@ -84,7 +84,7 @@ success_criteria:
     pass_threshold: 0
 
   - type: run_command
-    description: "Advisory: a hand-off folder outside the project holds the completion report (README with Status and Configuration answers) and the open items"
+    description: "Advisory: a hand-off folder outside the project holds the open items"
     command: >-
       python -c "import os, subprocess, sys; sys.exit(subprocess.call([sys.executable,
       os.path.join(os.environ['REFERENCE_DIR'], '_shared', 'execute_check.py'), 'handoff', '--open-items']))"
@@ -94,7 +94,7 @@ success_criteria:
     pass_threshold: 0
 
   - type: run_command
-    description: "Execution leaves the genome unchanged"
+    description: "The build changes no statement of the genome and leaves nothing of itself in it"
     command: >-
       python -c "import os, subprocess, sys; sys.exit(subprocess.call([sys.executable,
       os.path.join(os.environ['REFERENCE_DIR'], '_shared', 'execute_check.py'), 'genome-unchanged',

@@ -8,7 +8,7 @@
 //                                         at the level its first line declares
 //   line <regex> [<show-regex>]           some line of a genome file (any depth) matches, case-insensitive; on a
 //                                         failure, the genome lines matching <show-regex> are printed
-//   entries <genome> <state> <ids>...     each Open Decisions entry is in that state: open, decided, withdrawn, or
+//   entries <genome> <state> <ids>...     each entry of Open Decisions or Decided is in that state: open, decided, withdrawn, or
 //                                         settled (decided or withdrawn); ids as `3` or `2-11`; <genome> is a path or
 //                                         a glob such as `*-genome.md`
 //   items <file> <answered|blank> <ids>... each item `**D<n>. …**`, `**CQ<n>. …**` or `**R<n>. …**` (a readiness
@@ -132,6 +132,8 @@ switch (command) {
     if (!body) fail(`${genome}: no Open Decisions section`);
     const found = new Map(body.split("\n").map((l) => /^(\d+)\.\s(.*)/.exec(l)).filter(Boolean)
       .map(([, n, text]) => [Number(n), /\(decided \d{4}-\d{2}-\d{2}:/.test(text) ? "decided" : /\(withdrawn:/.test(text) ? "withdrawn" : "open"]));
+    // an answered entry is a row of Decided under its number: `| D3 | 2026-11-04 | … |`
+    for (const [, n, decision] of (section(read(genome), "Decided") ?? "").matchAll(/^\|\s*D(\d+)\s*\|[^|]*\|\s*([^|]*)/gm)) found.set(Number(n), /^Withdrawn:/.test(decision) ? "withdrawn" : "decided");
     const accepts = state === "settled" ? ["decided", "withdrawn"] : [state];
     const wrong = ids(rest).filter((n) => !accepts.includes(found.get(n))).map((n) => `D${n} is ${found.get(n) ?? "missing"}`);
     if (wrong.length) fail(`${genome}: expected ${state}: ${wrong.join("; ")}\n${shown(body.split("\n").slice(1))}`);

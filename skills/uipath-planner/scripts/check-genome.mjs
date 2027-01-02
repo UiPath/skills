@@ -11,37 +11,52 @@
 //                                    [--shape-checks gate|advisory]  advisory: Transactional Shape findings
 //                                    are graded by the strict profile only (a task that tests something else)
 //                                    [--processes <inventory.json> --recordsets <recordsets.json>]
+//                                    [--part]  the genome is one part of an extraction: what only the reconciliation
+//                                    of the parts settles (a rule without its ID, a `{{ref:…}}`) is a NOTE, never a FAIL
 //
 // uipath-planner runs it with --profile strict after `author`, `extract` and `edit`, and for `check`. An
 // extraction through the framework migration pack adds the two files the pack's `data` command writes. The
 // genome tasks grade with this file.
 //
+// Layouts: a genome has the sections of the genome template, or, when one of its headings is `## Build With`,
+// `## Actors and Systems`, `## Complexity` or `## Error Handling and Recovery`, those of the earlier layout. A process
+// genome links a component genome in each Components row and has a Process Map in place of its Workflow. The skills
+// table is Components, a component genome's in the earlier layout Build With.
+//
 // Profiles:
 //   core    the genome contract a smoke test gates on: level and preamble, every section, valid skill names,
-//           steps and criteria present (none in a component whose Build With is one `Withdrawn:` line, every
+//           steps and criteria present (none in a component whose skills section is one `Withdrawn:` line, every
 //           step and criterion of it withdrawn), no Workflow step number written twice (a withdrawn step keeps its number
 //           and counts as no step), a Transactional Shape that is the stub or has flows that each name their
 //           unit of work, Source Map tokens, expected facts; in an extracted genome (one with a Source Map), a
-//           `### Steps` table with exactly one row per Workflow step, a change genome's new steps (its
-//           `Approved change` row's `new`) without a row until they are built and the steps it withdraws keeping
-//           theirs until then; every item that row names held by the
-//           genome its group names (`component 2:`, by its number in Components; else the genome carrying the row):
-//           a changed or new step live in its Workflow, a withdrawn one withdrawn there, a rule defined in its
+//           `### Steps` table with exactly one row per Workflow step, a change genome's new steps (the `new` of the
+//           `Approved change` row of its Status table or its Source Map) without a row until they are built and the steps it
+//           withdraws keeping theirs until then; every item that row names held by the
+//           genome its group names (`component 2:`, by its number in Components; the genome carrying the row for the items
+//           of no group): a changed or new step live in its Workflow, a withdrawn one withdrawn there, a rule defined in its
 //           Business Rules (a rule's trailing `(BR-07)`, a decision-table row's `BR-21: …` cell or a formula's
 //           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
-//           genome's Source Map: behavioural wording (no code-level tokens), configuration question kind
+//           genome's Source Map. Of the template's layout alone: its sections in its order and no other; the Status table
+//           with its two rows, Handoffs and Deployment in no component of a
+//           process, which has an Interface; a file for every row of a process genome's Components; a flow's `Decided:` line (in a component's file
+//           `Decided: per the process genome, Flow N.`), or `Undecided (D<n>)`,
+//           an open entry, with the Split options table, or the side outside the genome, and its consumer's `Step groups:` and
+//           `Outcomes:` lines. Of the earlier layout alone: the As-is table, exactly the outcome rows the transactional shape
+//           allows, the Split options table, a decided flow's too, and criteria by the stated complexity. Of both:
+//           behavioural wording (no code-level tokens outside Status and Source Map), configuration question kind
 //           and default, bold step names, acceptance criteria numbered 1, 2, 3 … in order with no number twice (a
 //           withdrawn one keeping its place), every business rule (`- …` or `* …`) ending with its ID (`(BR-07)`,
-//           in the shape rule-id.mjs holds) and no ID defined twice, the As-is table, exactly the outcome
-//           rows the transactional shape allows, split options named by letter with only their Requires and Changes cells,
-//           complete for every unit and alternative unit, a decided flow's too, a `Decided:` project chain on option B only and naming two
+//           in the shape rule-id.mjs holds) and no ID defined twice, split options named by letter with only their Requires and Changes cells,
+//           complete for every unit and alternative unit, a `Decided:` project chain on option B only and naming two
 //           or more projects, retry and consecutive-failure stop; step table cells
 //           holding references only; a change genome's `Approved change` row in its form (`CR-3 (<design>): changed
 //           4; new 14; withdrawn 9; rules BR-03; criteria 5`, a process genome's items in one `component 2: ….` group
 //           per component, each ending with a period) and on no component genome of a process;
-//           Open Decisions entries open, decided or withdrawn, each leading with its own
-//           question, and numbered without a gap,
+//           Open Decisions entries open, decided (`(decided 2026-12-22: …)`, or with who answered, `(decided 2026-12-22
+//           by the process owner: …)`) or withdrawn, each leading with its own
+//           question; the Decided table's columns and in each row its number (`D3`), date, decision (`Withdrawn: …` for an entry
+//           withdrawn) and who took it; every number once over the two and without a gap, each open entry named where the genome states its point,
 //           every `*[Inferred]*` mark naming an open entry or a Configuration Question that exists (`*[Inferred: D3]*`,
 //           `process D3`, `CQ2`) and every `(ruling open: CQ<n>)` of a component genome naming a Configuration Question that exists,
 //           a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
@@ -55,11 +70,11 @@
 //           With objects, a component genome's rows naming its own component, a process genome's component named in the Object's Read by
 //           to read and Written by to write and in the Read by of each object of With, each component a Written by names having a
 //           writing row starting at that object, and each a Read by names having a reading row starting at it or naming it in a With;
-//           no With naming its row's own Object, and a 'write' or 'read-write' row's With '—'), and a process genome's Deployment with its four bullets; a process genome beside
-//           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone unless it is extracted; a case component (Build With `uipath-maestro-case`) beside a Case
+//           no With naming its row's own Object, and a 'write' or 'read-write' row's With '—'), and Deployment with its four bullets (in the earlier layout a process genome's); a process genome beside
+//           its `<slug>-genome/` component folder, never inside it; a case component (`uipath-maestro-case` in the skills table) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; a withdrawn Components row (ending `Withdrawn: …`) naming no skill, its genome
-//           withdrawn too, and a withdrawn genome's row withdrawn; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
+//           withdrawn too, and a withdrawn genome's row withdrawn; no cross-part reference left unfilled (`{{ref:…}}`), no stub in the template's `*Stub: "…"*` form; the `Source framework`
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
 //           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
@@ -83,9 +98,16 @@
 // Options take `--flag value` or `--flag=value`. Input files are read as strict UTF-8; a missing, unreadable or
 // invalid input file is a FAIL line.
 //
+// A strict pass of a genome ends with whether it can be built: `Ready to build`, that only the user's approval is still to
+// come (nothing is open and Status says `not yet`), or per genome the questions that hold
+// the build: each open entry (`D3`) and each constant without a value (`CQ4`: its default begins with `none`, or says `not in
+// the export`). An SDD Build Assumption holds none, its build skill confirms it; nor does a reading ending `; checked against
+// the application)`, which the message counts. On an entry of another tier that ending is a finding. A component of a process
+// says that its process genome decides.
+//
 // Exit 0 when every check passes; exit 1 with one line per failure; exit 2 on a usage error.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { pathToFileURL } from "node:url";
 import { RULE_ID_SHAPE } from "./rule-id.mjs";
@@ -98,15 +120,15 @@ export const VALID_SKILLS = new Set([
   "uipath-solution", "uipath-human-in-the-loop", "uipath-rules",
   "uipath-ontology",
 ]);
-export const OPERATE_SKILLS = new Set([ // allowed in Platform Dependencies / Deployment, never in Build With or Components
+export const OPERATE_SKILLS = new Set([ // allowed in Platform Dependencies / Deployment, never in a row of the skills table
   "uipath-platform", "uipath-tasks", "uipath-test", "uipath-admin", "uipath-insights",
   "uipath-troubleshoot", "uipath-governance", "uipath-review", "uipath-planner", "uipath-aops",
   "uipath-automationhub", "uipath-feedback", "uipath-documents", "uipath-mobile",
   "uipath-activity-migrator", "uipath-bundles", "uipath-extension", "uipath-vertical-solutions",
 ]);
-// build skills that never own a Build With or Components row (skill-mapping-guide.md § Build Skills)
+// build skills that never own a row of the skills table (skill-mapping-guide.md § Build Skills)
 const NOT_A_ROW_SKILL = {
-  "uipath-human-in-the-loop": "the containing component's skill owns the checkpoint; name it in the Rationale column",
+  "uipath-human-in-the-loop": "the containing component's skill owns the checkpoint; name it in the {notes} column",
   "uipath-solution": "solution packaging is recorded under Deployment",
 };
 const RETIRED_SKILLS = ["uipath-rpa-workflows", "uipath-coded-workflows", "uipath-coded-agents"];
@@ -114,12 +136,30 @@ const RETIRED_SKILLS = ["uipath-rpa-workflows", "uipath-coded-workflows", "uipat
 export const BUILDER = "uipath-genome";
 const routesToBuilder = (s) => /\buipath-genome(?![\w-])/.test(s);
 
-export const COMPONENT_SECTIONS = [
+// The sections of a genome in the template's order. A process genome has a Process Map where a component has its
+// Workflow.
+export const GENOME_SECTIONS = [
+  "Overview", "Workflow", "Business Rules", "Messages, Files and Reports", "Error Handling", "Acceptance Criteria",
+  "Differences from the Source", "Open Decisions", "Decided", "Components", "Handoffs",
+  "Target Applications", "Platform Dependencies", "Configuration Questions", "Transactional Shape", "Interface",
+  "Deployment", "Source Map",
+];
+// written only where they apply
+export const OPTIONAL_SECTIONS = ["Differences from the Source", "Decided", "Handoffs", "Interface", "Source Map"];
+// of a process, its process genome's alone
+const WHOLE_GENOME_SECTIONS = ["Handoffs", "Deployment"];
+// the Status table above the Overview; an `Approved change` row joins these while a change waits to be built
+export const STATUS_ROWS = ["Written from", "Approved"];
+
+// The earlier layout, known by a heading the template does not have: a genome in it keeps its own sections and order.
+const EARLIER_HEADING = /^## (?:Build With|Actors and Systems|Complexity|Error Handling and Recovery)\b/im;
+const isEarlierLayout = (text) => EARLIER_HEADING.test(text);
+export const EARLIER_COMPONENT_SECTIONS = [
   "Overview", "Target Applications", "Build With", "Platform Dependencies", "Interface",
   "Configuration Questions", "Open Decisions", "Workflow", "Business Rules", "Error Handling",
   "Transactional Shape", "Acceptance Criteria", "Complexity", "Tags",
 ];
-export const PROCESS_SECTIONS = [
+export const EARLIER_PROCESS_SECTIONS = [
   "Overview", "Actors and Systems", "Components", "Process Map", "Handoffs",
   "Platform Dependencies", "Configuration Questions", "Open Decisions", "Business Rules",
   "Error Handling and Recovery", "Transactional Shape", "Acceptance Criteria", "Deployment",
@@ -138,15 +178,23 @@ export const DF_OBJECT_COLUMNS = [
 // the Data model use table: each component's access patterns, written only under an `Ontology:` line
 export const DF_USE_COLUMNS = ["component", "object", "access", "with"];
 const NO_DEPENDENCIES = "No Orchestrator or Integration Service resources required";
-// a process genome's Deployment: what holds wherever it is deployed; the environments themselves are not the genome's
+// Deployment: what holds wherever the automation is deployed; the environments themselves are not the genome's
 export const DEPLOYMENT_LABELS = ["Packaging and route", "Entry points", "Runtime", "Kept out of the logs"];
 // an Open Decisions entry is open (its tier and who answers it), decided or withdrawn; it is never removed
 export const DECISION_TIERS = ["business outcome", "run behaviour", "reading", "material"];
 const OPEN_ENTRY = new RegExp(`\\((?:${DECISION_TIERS.join("|")}); answered by: `);
-const DECIDED_ENTRY = /\(decided \d{4}-\d{2}-\d{2}: /;
+const DECIDED_ENTRY = /\(decided \d{4}-\d{2}-\d{2}(?: by (?:[^:()\n]|\([^()\n]*\))+)?: /;
 const WITHDRAWN_ENTRY = /\(withdrawn: /;
+// what the build settles itself: an assumption its build skill confirms, a reading it checks by looking
+const BUILD_ASSUMPTION = /— SDD Build Assumption A\d+/;
+const CHECKED_AGAINST_APPLICATION = /; checked against the application\)\s*(?:[—–-]|$)/;
+const NO_DEFAULT = /\(constant; default:\s*(?!(?:[^();]|\([^()]*\))*, given \d{4}-\d{2}-\d{2} by )(?:[`*"']*none\b|(?:[^();]|\([^()]*\))*(?:\bnot in the export\b|, *[`*"']*none[`*"']* +for\b))/i;
 const ENTRY_STATE = new RegExp(`${OPEN_ENTRY.source}|${DECIDED_ENTRY.source}|${WITHDRAWN_ENTRY.source}`);
 const NO_DECISIONS = "No open decisions";
+// the decisions taken, a table of their own; an entry of it is withdrawn by its Decision cell
+export const DECIDED_COLUMNS = ["#", "date", "decision", "by", "why"];
+const WITHDRAWN_CELL = /^Withdrawn: \S/;
+const ASKED_AS_QUESTION = /^Withdrawn: asked as Configuration Question (?:CQ)?(\d+)/;
 // `*[Inferred]*`, `*[Inferred: D3]*`, `*[Inferred: process D3]*`, `*[Inferred: CQ2]*`
 const INFERRED_MARK = /\*\[Inferred(?::\s*([^\]]*))?\]\*/g;
 const MARK_TARGET = /^(process\s+)?(D|CQ)(\d+)\b/;
@@ -157,15 +205,17 @@ const BANNED_BODY_TOKENS = [
   "AndAlso", "OrElse", "dt_", "in_", "out_", ".xaml", "core.action", "core.logic",
   "uipath.core.", "activityType", "JsInvoke",
 ];
+// A text the source writes (a log line, a message) is quoted in the body as it is spelled, a source file's name in it included; a quotation that is or ends in a file name (`Process Invoice.xaml`) is no such text.
+const QUOTED_TEXT = /`[^`\n]*`|(?<![^\s(])"[^"\n]*"/g;
+const TEXT_TOKENS = new Set([".xaml"]);
 // a number another agent of an extraction in parts fixes later, which reconciliation fills in
 const UNFILLED_REFERENCE = /\{\{ref:[^}\n]*\}\}/g;
 export const OUTCOME_ROWS = new Set(["Success", "Business exception", "System exception", "Postponed"]);
-// the genome format's minimum Workflow steps and Acceptance Criteria per complexity, a component genome's.
-// core gates only on the floor every genome meets (the simple minimum); the per-complexity minimum is strict.
-// The step minimum per complexity holds for an extracted genome only: an authored one counts its steps in its rating.
+// the floor of Workflow steps and Acceptance Criteria every genome with a Workflow meets; core gates on it. How many a
+// genome has beyond the floor its source decides; in the earlier layout strict asks for criteria by the stated complexity.
 const CORE_FLOOR = 3;
-const MIN_STEPS_BY_COMPLEXITY = { simple: 3, medium: 5, complex: 8 };
 const MIN_CRITERIA_BY_COMPLEXITY = { simple: 3, medium: 5, complex: 7 };
+const UNRATED_MIN_CRITERIA = 5;
 const SPLIT_OPTIONS = ["A", "B", "C"];
 export const SPLIT_COLUMNS = ["unit of work", "option", "requires", "changes against as-is"];
 export const STUB = "Not transactional";
@@ -174,10 +224,45 @@ const EXTERNAL_SIDE = /Split options:(?:\*\*)? none\s*[—–-]+\s*the (consumer
 // an extracted genome's Source Map step table
 export const STEPS_COLUMNS = ["step", "source objects", "data sets", "captures", "notes"];
 const REFERENCE = /^`([^`]+)`(?:\s*\(((?:[^()`]|`[^`]*`)*)\))?$/; // `Name`, `Name` (id), `Name` (id, locator)
-// The `{…}` placeholders of the genome templates' Transactional Shape sections, a one-word one with the word before it (`with {result}`, `retried {n}`). A genome's own
+// The `{…}` placeholders of the genome template's Transactional Shape and of the transactional shape guide's layout
+// tables, a one-word one with the word before it or what it is attached to (`retried {n}`, `(D{n}`). A genome's own
 // braces — a value built from parts, such as `{item}_{date}` or `INV-{n}` — are content, not a placeholder left
-// unfilled. tests/tasks/uipath-planner/_shared/test_genome_contract.py keeps this list equal to the templates.
+// unfilled. tests/tasks/uipath-planner/_shared/test_genome_contract.py keeps this list equal to the two files.
 export const TEMPLATE_PLACEHOLDERS = [
+  "transactional: {reason}",
+  "{unit of work}",
+  ": {producer}",
+  "→ {consumer}",
+  "one {item}",
+  "{field(s) that stay the same when the item comes again}",
+  "{volume and cadence}",
+  "**Decided:** {option}",
+  ", {unit}",
+  "{who decided}",
+  "(D{n}",
+  "steps {n}",
+  "{p–q}",
+  "steps {r}",
+  "{what is recorded}",
+  "{the rules by ID}",
+  ", {effect}",
+  "retried {n}",
+  "after {m}",
+  "{what is recorded per item and where: reference, outcome and reason; the screenshot on a system exception; the summary at the end of a run}",
+  "{steps that read the source and create the items; how often; one source or several; how a second population is prevented — lock, ledger, \"once per date\" — or not}",
+  "{steps that work the items; one robot or several; how a robot picks its items — any, by parent, by kind — and in which order}",
+  "{where items live today: framework work queue, Orchestrator queue, database table, in-memory list, folder}",
+  "{which of: status text, tags, data fields, output}",
+  "{what keeps runs and item levels from colliding — parent items, ledgers, locks, tag joins — and what each is for; \"none\" when absent}",
+  "{one kind, or the kinds the consumer routes between and what differs per kind: payload, work, outcomes}",
+  "| {unit}",
+  "{what this flow needs to produce and work its items in one job — or \"excluded: <the fact that rules it out>\"}",
+  "{what changes against as-is: projects and schedules, retry granularity, where per-item state is visible}",
+  "{what this flow needs for a producer process and a consumer process with one queue between them — or \"excluded: <fact>\"}",
+  "{what this flow needs for one process that fills and works its own queue, and the once-guard its population uses — or \"excluded: <fact>\"}",
+];
+// the same of the earlier layout
+const EARLIER_PLACEHOLDERS = [
   "— {unit}",
   "{a–b}",
   "{c–d}",
@@ -235,15 +320,21 @@ export const TEMPLATE_PLACEHOLDERS = [
 
 const DEFAULTS = {
   profile: "core", expect: [], sourceMap: [], skills: [], shape: null, shapeChecks: "gate", flows: null,
-  unit: [], minSteps: 5, minCriteria: 5, min: 1.0, files: null, processes: null, recordsets: null,
+  unit: [], minCriteria: null, min: 1.0, files: null, processes: null, recordsets: null,
 };
 
 /** Collects findings; a strict finding is dropped under the core profile. */
 class Report {
-  constructor(profile, shapeGates = true) {
+  constructor(profile, shapeGates = true, partNotes = null) {
     this.profile = profile;
     this.shapeGates = shapeGates; // --shape-checks advisory: Transactional Shape findings count as strict
+    this.partNotes = partNotes; // --part: takes the findings reconciliation settles
     this.errors = [];
+  }
+  /** A finding that stands in every part of an extraction until its parts are reconciled. */
+  reconciled(path, message) {
+    if (!this.partNotes) this.strict(message);
+    else if (this.profile === "strict") this.partNotes.push(`${baseName(path)}: ${message} (settled when the parts are reconciled)`);
   }
   shape(message) { (this.shapeGates ? this.core : this.strict).call(this, message); }
   core(message) { this.errors.push(message); }
@@ -265,6 +356,11 @@ function decode(path) {
   try { return [raw, UTF8.decode(raw)]; } catch { throw new InputError(`${posix(String(path))}: not valid UTF-8`); }
 }
 const read = (path) => decode(path)[1].replace(/\r\n?/g, "\n");
+/** A Markdown link's path as a file path: `<my design.pdf>` and `my%20design.pdf` name `my design.pdf`. */
+function linkPath(link) {
+  const bare = link.replace(/^<(.*)>$/, "$1");
+  try { return decodeURIComponent(bare); } catch { return bare; }
+}
 const posix = (p) => p.replace(/\\/g, "/");
 
 function h2Positions(text) {
@@ -285,6 +381,10 @@ export function sectionBody(text, heading) {
   return m ? m[1] : "";
 }
 
+/** The body of Open Decisions, each entry as `3. …` whether the genome writes it so or as `- **D3.** …`, which keeps its
+ * number in a Markdown viewer once entries before it have left the list. */
+const decisionsBody = (text) => sectionBody(text, "Open Decisions").replace(/^- \*\*D(\d+)\.\*\* /gm, "$1. ");
+
 function complexityOf(text) {
   const m = sectionBody(text, "Complexity").match(/\b(simple|medium|complex)\b/i);
   return m ? m[1].toLowerCase() : null;
@@ -298,7 +398,14 @@ function checkSourceFramework(text, r) {
   if (rows.length && !hasFrameworkRow) r.strict("Source Map has no 'Source framework' row");
 }
 
-const bodyWithoutSourceMap = (text) => text.split(/^## Source Map\s*$/m)[0];
+/** The text above a genome's first section, where its Status table stands. */
+const opening = (text) => text.split(/^## /m)[0];
+
+/** A genome's text without the two places that name files and projects on purpose: Status and Source Map. */
+function specification(text) {
+  const body = text.split(/^## Source Map\s*$/m)[0], top = opening(body);
+  return top.replace(/^\| Status \|.*\n(?:\|.*\n?)*/m, "") + body.slice(top.length);
+}
 
 const cells = (row) => row.trim().replace(/^\|+|\|+$/g, "").split("|").map((c) => c.trim());
 
@@ -317,6 +424,19 @@ export function tableRows(block, headerStart) {
   return [];
 }
 
+/** The rows of a genome's Status table, each value by its row's name in lower case; empty without the table. */
+const statusRows = (text) => new Map(tableRows(opening(text), "| Status |").map((row) => [row[0].toLowerCase(), row[1] ?? ""]));
+
+/** The header cells and the rows of the first table in block, whatever its columns. */
+function firstTable(block) {
+  const header = lines(block).find((l) => l.trim().startsWith("|"))?.trim();
+  return header ? [cells(header), tableRows(block, header)] : [[], []];
+}
+
+/** The rows of a genome's Decided table: { number (null when the row has none), date, decision, by, text }. */
+const decidedRows = (text) => firstTable(sectionBody(text, "Decided"))[1]
+  .map((row) => ({ number: Number(row[0].match(/^D(\d+)$/)?.[1] ?? NaN) || null, date: row[1] ?? "", decision: row[2] ?? "", by: row[3] ?? "", text: row.join(" | ") }));
+
 /** [name, body] per '### Flow N' block of the Transactional Shape. */
 function flowBlocks(ts) {
   const parts = ts.split(/^(### Flow\b.*)$/m);
@@ -327,8 +447,10 @@ function flowBlocks(ts) {
 
 /** The numbers of the Workflow's top-level steps, in order; a withdrawn step (`N. Withdrawn: …`) is none. */
 export const workflowSteps = (text) => [...sectionBody(text, "Workflow").matchAll(/^(\d+)\.\s(?!Withdrawn:)/gm)].map((m) => m[1]);
-/** A component whose project is gone: its Build With is one `Withdrawn:` line naming where its work went. */
-export const withdrawnComponent = (text) => /^Withdrawn: \S/.test(sectionBody(text, "Build With").trim());
+/** The section of a component genome that holds its skills table. */
+const skillsSection = (text) => (isEarlierLayout(text) ? "Build With" : "Components");
+/** A component whose project is gone: its skills section is one `Withdrawn:` line naming where its work went. */
+export const withdrawnComponent = (text) => /^Withdrawn: \S/.test(sectionBody(text, skillsSection(text)).trim());
 
 /** The numbers written more than once in a numbered list, withdrawn entries included: a number is one entry's identity. */
 const repeatedNumbers = (body) => repeated([...body.matchAll(/^(\d+)\.\s/gm)].map((m) => m[1]));
@@ -415,7 +537,7 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
   else if (!text.includes(`UIPATH-AUTOMATION-GENOME: ${level}`)) r.strict(`preamble comment not written exactly 'UIPATH-AUTOMATION-GENOME: ${level}'`);
   if (!/UiPath automation blueprint/i.test(text)) r.core("missing blueprint blockquote");
   else if (!text.includes("This is a UiPath automation blueprint")) r.strict("blueprint blockquote not written as the template words it");
-  // the preamble routes the agent to the skill that builds the genome, not to the Build With skills
+  // the preamble routes the agent to the skill that builds the genome, not to a skill of the skills table
   const comment = text.match(/<!--\s*UIPATH-AUTOMATION-GENOME[\s\S]*?-->/i);
   if (comment && !routesToBuilder(comment[0])) r.strict(`preamble comment does not name ${BUILDER} as the skill that builds the genome`);
   const blockquote = text.match(/^>.*UiPath automation blueprint.*$/im);
@@ -430,6 +552,7 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
     if (sectionPos(pos, s) === null) r.core(`missing section '## ${s}'`);
     else if (!pos.has(s)) r.strict(`section '## ${s}' present under a longer or differently cased heading`);
   }
+  const earlier = isEarlierLayout(text);
   for (const name of [...RETIRED_SKILLS].sort()) if (text.includes(name)) r.core(`retired skill name '${name}' present`);
   // skill names are read where a genome names skills; elsewhere `uipath-…` is also an Integration
   // Service connector key (`uipath-slack`, `uipath-salesforce-sfdc`), not a skill
@@ -450,14 +573,14 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
     if (col < 0) continue;
     for (const row of tableRows(body, header.trim())) {
       for (const name of skillNames(row[col] ?? "")) {
-        if (NOT_A_ROW_SKILL[name]) r.strict(`'${name}' in the Skill column of ${heading}; ${NOT_A_ROW_SKILL[name]}`);
+        if (NOT_A_ROW_SKILL[name]) r.strict(`'${name}' in the Skill column of ${heading}; ${NOT_A_ROW_SKILL[name].replace("{notes}", earlier ? "Rationale" : "Notes")}`);
       }
     }
   }
   // a criterion is a list item in any form: '- ', '- [ ] ', '* ' or '1. '; the genome format numbers them
   const criteria = lines(sectionBody(text, "Acceptance Criteria")).filter((l) => /^(?:[-*]|\d+\.) (?!Withdrawn:)\S/.test(l));
   if (criteria.length < floor) r.core(`acceptance criteria: ${criteria.length} found, expected >= ${CORE_FLOOR}`);
-  else if (criteria.length < minCriteria) r.strict(`acceptance criteria: ${criteria.length} found, expected >= ${minCriteria} for the stated complexity`);
+  else if (criteria.length < minCriteria) r.strict(`acceptance criteria: ${criteria.length} found, expected >= ${minCriteria}${earlier ? " for the stated complexity" : ""}`);
   if (criteria.some((l) => !/^\d+\. /.test(l))) r.strict("acceptance criteria are not numbered ('1. …'), so a report cannot cite them by number");
   // the order check reads withdrawn criteria too, since each keeps its place; a number written twice is reported below
   const numbered = [...sectionBody(text, "Acceptance Criteria").matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
@@ -466,17 +589,20 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
   for (const line of criteria) if (/completes successfully|handles errors properly/i.test(line)) r.core(`generic acceptance criterion: ${line.trim()}`);
   for (const n of repeatedNumbers(sectionBody(text, "Acceptance Criteria"))) r.strict(`acceptance criteria: number ${n} is written twice — a criterion keeps its own number`);
   const [unnumbered, twice] = ruleIds(text);
-  for (const line of unnumbered) r.strict(`business rule without its ID — end it with its ID, as (BR-07): ${line.slice(0, 80)}`);
+  for (const line of unnumbered) r.reconciled(path, `business rule without its ID — end it with its ID, as (BR-07): ${line.slice(0, 80)}`);
   for (const id of twice) r.strict(`business rule ID ${id} is written twice — a rule keeps its own ID`);
 
-  const body = bodyWithoutSourceMap(text);
+  const body = specification(text);
+  const bodyOutsideTexts = body.replace(QUOTED_TEXT, (quoted) => (/\s/.test(quoted.slice(1, -1).trim()) && !/\.xaml\s*.$/.test(quoted) ? "" : quoted));
   for (const tok of BANNED_BODY_TOKENS) {
+    const searched = TEXT_TOKENS.has(tok) ? bodyOutsideTexts : body;
     // a prefix token counts at a word start, in a word holding a capital, as UiPath names arguments and variables:
     // `in_Folder`, `in_strPath`, never "login_page" or a record's field `in_reply_to`, which the genome spells as the source does
-    if (tok.endsWith("_") ? new RegExp(`\\b${esc(tok)}\\w*[A-Z]`).test(body) : body.includes(tok)) r.strict(`code-level token '${tok}' in the genome body (outside Source Map)`);
+    if (tok.endsWith("_") ? new RegExp(`\\b${esc(tok)}\\w*[A-Z]`).test(searched) : searched.includes(tok)) r.strict(`code-level token '${tok}' in the genome body (outside Source Map)`);
   }
+  if (/^\*Stub: /m.test(text)) r.strict("a line opens with '*Stub:', the template's own note: write only the words in its quotes");
   const unfilled = text.match(UNFILLED_REFERENCE);
-  if (unfilled) r.strict(`${unfilled.length} cross-part reference(s) left unfilled, first: ${unfilled[0]}`);
+  if (unfilled) r.reconciled(path, `${unfilled.length} cross-part reference(s) left unfilled, first: ${unfilled[0]}`);
   for (const [, num, question] of sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. (.*)$/gm)) {
     const pointer = !question.includes("?") && /Configuration Question \d+/.test(question); // a question the process genome asks
     const withdrawn = /^Withdrawn: /.test(question); // kept so later questions keep their numbers
@@ -484,19 +610,73 @@ function checkCommon(path, text, level, sections, r, minCriteria, floor = CORE_F
   }
 }
 
-/** Map of entry number → 'open' | 'decided' | 'withdrawn' | 'malformed' for a genome's Open Decisions. */
+/** strict: a genome in the template's layout has its sections in the template's order and no other, and, unless it is
+ * one project's file of a process genome, its Status table. */
+function checkLayout(text, sections, part, r) {
+  const at = (heading) => sections.findIndex((s) => heading.toLowerCase().startsWith(s.toLowerCase()));
+  const headings = [...h2Positions(text).keys()], known = headings.filter((h) => at(h) >= 0);
+  for (const h of headings.filter((h) => at(h) < 0)) r.strict(`section '## ${h}' is none of this genome's sections: ${sections.join("; ")}`);
+  const early = known.findIndex((h, i) => i > 0 && at(h) < at(known[i - 1]));
+  if (early > 0) r.strict(`section '## ${known[early]}' stands after '## ${known[early - 1]}'; the sections stand in the template's order: ${sections.join("; ")}`);
+  const status = statusRows(text);
+  if (part) {
+    for (const h of known.filter((h) => WHOLE_GENOME_SECTIONS.includes(sections[at(h)]))) r.strict(`section '## ${h}' in a component of a process: it stands in the process genome, for every component`);
+    if (status.size) r.strict("Status table in a component of a process: it stands in the process genome, for every component");
+    if (!known.some((h) => sections[at(h)] === "Interface")) r.strict("no '## Interface': a component of a process states what it takes, returns and changes, as Handoffs says");
+    return;
+  }
+  const missing = STATUS_ROWS.filter((row) => !status.has(row.toLowerCase()));
+  if (!status.size) r.strict(`no Status table ('| Status | |') above the Overview, with the rows ${STATUS_ROWS.join(", ")}`);
+  else if (missing.length) r.strict(`Status table: no row for ${repr(missing)}`);
+}
+
+/** The sections of a genome of LEVEL in the template's layout. */
+const layoutSections = (level) => (level === "process" ? GENOME_SECTIONS.map((s) => (s === "Workflow" ? "Process Map" : s)) : GENOME_SECTIONS);
+const requiredSections = (sections, part) => sections.filter((s) => !OPTIONAL_SECTIONS.includes(s) && !(part && WHOLE_GENOME_SECTIONS.includes(s)));
+
+/** Map of entry number → 'open' | 'decided' | 'withdrawn' | 'malformed' for the entries of a genome's Open Decisions
+ * and the rows of its Decided. */
 export function openDecisions(text) {
   const entries = new Map();
-  for (const [, num, entry] of sectionBody(text, "Open Decisions").matchAll(/^(\d+)\. (.*)$/gm)) {
+  for (const [, num, entry] of decisionsBody(text).matchAll(/^(\d+)\. (.*)$/gm)) {
     const status = DECIDED_ENTRY.test(entry) ? "decided" : WITHDRAWN_ENTRY.test(entry) ? "withdrawn" : OPEN_ENTRY.test(entry) ? "open" : "malformed";
     entries.set(Number(num), status);
+  }
+  for (const { number, decision } of decidedRows(text)) {
+    if (number !== null && !entries.has(number)) entries.set(number, WITHDRAWN_CELL.test(decision) ? "withdrawn" : "decided");
   }
   return entries;
 }
 
-/** strict: Open Decisions entries in one of their forms, numbered without a gap, and every `*[Inferred]*` mark
- * naming an open entry or a Configuration Question that exists. A `process D<n>` mark is checked only when the
- * process genome's entries are known (the component is checked through its process genome). */
+/** [number, entry] of the Open Decisions entries nobody has answered, the SDD Build Assumptions left out. */
+const unanswered = (text) => [...decisionsBody(text).matchAll(/^(\d+)\. (.*)$/gm)].map(([, n, entry]) => [n, entry])
+  .filter(([, entry]) => !DECIDED_ENTRY.test(entry) && !WITHDRAWN_ENTRY.test(entry) && OPEN_ENTRY.test(entry) && !BUILD_ASSUMPTION.test(entry));
+
+/** An open entry's tier. */
+const tierOf = (entry) => entry.match(OPEN_ENTRY)?.[0].slice(1).split(";")[0];
+/** Looking at the application settles what something is called or offers, never what the business wants. */
+const isCheckedAtBuild = (entry) => tierOf(entry) === "reading" && CHECKED_AGAINST_APPLICATION.test(entry);
+
+/** The questions that hold a build: `D<n> (who answers it)` per open entry only a person settles, `CQ<n> (no default)`
+ * per constant the build has no value for. */
+export function openQuestions(text) {
+  return [
+    ...unanswered(text).filter(([, entry]) => !isCheckedAtBuild(entry))
+      .map(([n, entry]) => `D${n} (${entry.match(/answered by:\s*([^;)]+)/)?.[1].trim() ?? "nobody named"})`),
+    ...[...sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. (?!Withdrawn: )(.*)$/gm)]
+      .filter(([, , question]) => NO_DEFAULT.test(question)).map(([, n]) => `CQ${n} (no default)`),
+  ];
+}
+
+/** What a component of a process says of its build: its process genome's questions hold it too, the ones it names first of all. */
+function partVerdict(text) {
+  const named = [...new Set([...text.matchAll(/\bprocess ((?:D|CQ)\d+)\b/g)].map(([, id]) => id))];
+  return `No open question of its own. Its process genome decides whether it can be built: check that one${named.length ? `, whose ${named.join(", ")} this component rests on` : ""}.`;
+}
+
+/** How many open readings the build settles by looking at the application. */
+export const checkedAtBuild = (text) => unanswered(text).filter(([, entry]) => isCheckedAtBuild(entry)).length;
+
 /** The entry numbers a genome's text names outside its Open Decisions section: its own (`D3`), or with
  * processScope the process genome's (`process D3`). */
 export function namedEntries(text, processScope = false) {
@@ -510,21 +690,55 @@ export function namedEntries(text, processScope = false) {
   return named;
 }
 
+/** strict: a genome's Decided table has its columns, and each row its number, date, decision and who took it. */
+function checkDecided(text, r) {
+  const section = sectionBody(text, "Decided");
+  if (!section.trim()) return;
+  const [header] = firstTable(section);
+  if (header.map((c) => c.toLowerCase()).join("|") !== DECIDED_COLUMNS.join("|")) {
+    r.strict(`Decided: ${header.length ? `columns ${repr(header)}` : "no table"}, expected '| # | Date | Decision | By | Why |'`);
+    return;
+  }
+  for (const { number, date, decision, by, text: row } of decidedRows(text)) {
+    if (number === null) { r.strict(`Decided: row '${row.slice(0, 60)}' does not start with its number, 'D<n>'`); continue; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) r.strict(`Decided D${number}: '${date}' is no date, YYYY-MM-DD`);
+    if (!decision) r.strict(`Decided D${number}: no decision`);
+    if (!by) r.strict(`Decided D${number}: By names nobody — the role that decided, 'the planner' or 'the build'`);
+  }
+}
+
+/** strict: Open Decisions entries in one of their forms, the numbers of Open Decisions and Decided each given once and
+ * without a gap, and every `*[Inferred]*` mark naming an open entry or a Configuration Question that exists. A
+ * `process D<n>` mark is checked only when the process genome's entries are known (the component is checked through its
+ * process genome). */
 function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new Set(), component = true) {
-  const section = sectionBody(text, "Open Decisions");
+  const section = decisionsBody(text);
   const entries = openDecisions(text);
-  if (section.trim() && !entries.size && !section.includes(NO_DECISIONS)) r.strict("Open Decisions: neither numbered entries nor the stub line");
   const numbers = [...section.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
-  for (const num of new Set(numbers.filter((n, i) => numbers.indexOf(n) !== i))) r.strict(`Open Decisions: entry ${num} appears more than once`);
-  [...entries.keys()].forEach((num, i) => {
-    if (num !== i + 1) r.strict(`Open Decisions: entry ${num} follows entry ${i}; an entry stays when decided or withdrawn, so the numbers never skip`);
-  });
+  if (section.trim() && !numbers.length && !section.includes(NO_DECISIONS)) r.strict("Open Decisions: neither numbered entries nor the stub line");
+  for (const num of repeated(numbers)) r.strict(`Open Decisions: entry ${num} appears more than once`);
+  checkDecided(text, r);
+  const decided = decidedRows(text).filter((row) => row.number !== null);
+  if (decided.length) {
+    const taken = decided.map((row) => row.number);
+    for (const num of repeated(taken)) r.strict(`Decided: D${num} has more than one row`);
+    for (const num of new Set(taken.filter((n) => numbers.includes(n)))) r.strict(`D${num} stands in Open Decisions and in Decided: an entry that is settled leaves Open Decisions`);
+    const all = [...entries.keys()].sort((a, b) => a - b), gap = all.findIndex((n, i) => n !== i + 1);
+    if (gap >= 0) r.strict(`Open Decisions and Decided: D${gap + 1} is in neither, D${all[gap]} is; an entry stays in one of the two when decided or withdrawn, so the numbers never skip`);
+  } else {
+    [...entries.keys()].forEach((num, i) => {
+      if (num !== i + 1) r.strict(`Open Decisions: entry ${num} follows entry ${i}; an entry stays when decided or withdrawn, so the numbers never skip`);
+    });
+  }
+  const earlier = isEarlierLayout(text), settled = "an entry that is settled is a row of Decided";
+  const forms = earlier ? "is none of '({tier}; answered by: …', '(decided YYYY-MM-DD: …', '(decided YYYY-MM-DD by {role}: …' or '(withdrawn: …'" : `has no '({tier}; answered by: …'; ${settled}`;
   for (const [num, status] of entries) {
-    if (status === "malformed") r.strict(`Open Decisions entry ${num} is none of '({tier}; answered by: …', '(decided YYYY-MM-DD: …' or '(withdrawn: …' — tiers: ${DECISION_TIERS.join(", ")}`);
+    if (status === "malformed") r.strict(`Open Decisions entry ${num} ${forms} — tiers: ${DECISION_TIERS.join(", ")}`);
   }
   for (const [, num, entry] of section.matchAll(/^(\d+)\. (.*)$/gm)) {
     const state = entry.search(ENTRY_STATE);
-    if (state >= 0 && !/[A-Za-z]/.test(entry.slice(0, state))) r.strict(`Open Decisions entry ${num} has no question before its parenthesis: an entry keeps its own question and number when decided or withdrawn, one entry per point — '${num}. {Question}? (decided YYYY-MM-DD: {the answer})'`);
+    if (state >= 0 && !/[A-Za-z]/.test(entry.slice(0, state))) r.strict(`Open Decisions entry ${num} has no question before its parenthesis: ${earlier ? `an entry keeps its own question and number when decided or withdrawn, one entry per point — '${num}. {Question}? (decided YYYY-MM-DD: {the answer})'` : `one entry per point — '${num}. {Question}? ({tier}; answered by: …)'; ${settled}`}`);
+    if (entries.get(Number(num)) === "open" && CHECKED_AGAINST_APPLICATION.test(entry) && tierOf(entry) !== "reading") r.strict(`Open Decisions entry ${num} is a ${tierOf(entry)} and ends '; checked against the application)': only a reading is settled by looking at the application, so remove the ending and let its answerer settle it`);
   }
   const questions = new Set([...sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1])));
   const unnamed = [];
@@ -549,32 +763,46 @@ function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new
     if (!questions.has(Number(n))) r.strict(`${mark} names Configuration Question ${n}, which this genome does not have`);
   }
   // an entry withdrawn into a Configuration Question keeps its point marked on the line that uses the question
-  for (const [, num, n] of section.matchAll(/^(\d+)\. .*\(withdrawn: asked as Configuration Question (?:CQ)?(\d+)/gm)) {
-    if (!new RegExp(`\\*\\[Inferred:\\s*CQ${n}\\]\\*`).test(text)) r.strict(`Open Decisions entry ${num} is withdrawn as Configuration Question ${n}, and no line carries *[Inferred: CQ${n}]*: mark the line that uses the question, *[Inferred: CQ${n}]* (SDD [SME REVIEW]: <note>)`);
+  const asked = [...section.matchAll(/^(\d+)\. .*\(withdrawn: asked as Configuration Question (?:CQ)?(\d+)/gm)].map(([, num, n]) => [`Open Decisions entry ${num}`, n]);
+  for (const { number, decision } of decided) if (ASKED_AS_QUESTION.test(decision)) asked.push([`Decided D${number}`, decision.match(ASKED_AS_QUESTION)[1]]);
+  for (const [entry, n] of asked) {
+    if (!new RegExp(`\\*\\[Inferred:\\s*CQ${n}\\]\\*`).test(text)) r.strict(`${entry} is withdrawn as Configuration Question ${n}, and no line carries *[Inferred: CQ${n}]*: mark the line that uses the question, *[Inferred: CQ${n}]* (SDD [SME REVIEW]: <note>)`);
   }
   const named = namedEntries(text);
+  const tiers = new Map([...section.matchAll(/^(\d+)\. (.*)$/gm)].map(([, num, entry]) => [Number(num), tierOf(entry)]));
   for (const [num, status] of entries) {
-    if (status === "open" && !named.has(num) && !namedElsewhere.has(num)) r.strict(`Open Decisions entry ${num} is named nowhere in the genome: mark the line that states its point (*[Inferred: D${num}]*), or name it at its defect, row or step`);
+    if (status !== "open" || named.has(num) || namedElsewhere.has(num)) continue;
+    const confirmed = tiers.get(num) === "reading" ? "a reading the user confirmed reads decided"
+      : `confirming the inferred points settles readings only, and this entry is a ${tiers.get(num)}: it stays named until it is answered`;
+    r.strict(`Open Decisions entry ${num} is named nowhere in the genome: mark the line that states its point (*[Inferred: D${num}]*), or name it at its defect, row or step; ${confirmed}`);
   }
 }
+
+/** A row of Decided whose By cell names no person: a choice the writer, the build or the design made itself. */
+const OWN_CHOICE = /^the (?:planner|build|SDD)\b/i;
+
+/** Whether the genome carries a point its SDD left open: marked, asked, withdrawn as a question, or answered by a person. */
+const carriesSddPoint = (text) => /\(SDD \[(?:SME REVIEW|DEFAULT)\]/.test(text) || /^\d+\. /m.test(decisionsBody(text))
+  || decidedRows(text).some(({ number, decision, by }) => number !== null && (WITHDRAWN_CELL.test(decision) || !OWN_CHOICE.test(by)));
 
 /** strict: the SDD a `Designed in:` line links still has the fingerprint the line records. */
 function checkDesignedIn(path, text, level, r) {
   const m = text.match(DESIGNED_IN);
   if (!m || !m[2]) return;
-  const sdd = resolvePath(dirname(path), m[1]);
+  const sdd = resolvePath(dirname(path), linkPath(m[1]));
   let matches;
   // a line taken over the whole SDD, its Action Required section included, still matches an SDD that has not changed
   try { matches = sddFingerprint(sdd) === m[2] || sddFingerprint(sdd, { keepOpenQuestions: true }) === m[2]; } catch { r.strict(`Designed in: ${m[1]} or a child SDD it lists cannot be read`); return; }
   if (!matches) r.strict(`Designed in: sdd-sha256 does not match ${m[1]}; the SDD changed since the genome was written — write the value \`node sdd-fingerprint.mjs <SDD>\` prints (not sha256sum: the fingerprint leaves out the Genome row)`);
+  if (!/\.md$/i.test(sdd)) return; // a PDF or a Word file: no handoff row or Action Required section to compare
   checkGenomeRow(path, text, sdd, m[1], r);
   checkBuildAssumptions(path, text, sdd, m[1], r);
   // a component genome holds every gap of its SDD: an SDD with Action Required items, a genome with none of them
   if (level !== "component") return;
   const asked = sectionBody(read(sdd), "Action Required");
   const hasItems = /\[(?:SME REVIEW|DEFAULT)\]/.test(asked) || /^\|\s*\d+\s*\|/m.test(asked) || /\*\*(?:D|CQ)\d+/.test(asked);
-  if (hasItems && !/\(SDD \[(?:SME REVIEW|DEFAULT)\]/.test(text) && !openDecisions(text).size) {
-    r.strict(`${m[1]} has Action Required items and the genome carries none: write each as an Open Decisions entry and its marked line, *[Inferred: D<n>]* (SDD [SME REVIEW]: <note>); an operator setting as a Configuration Question, its entry 'withdrawn: asked as Configuration Question <n>' and its line marked *[Inferred: CQ<n>]*`);
+  if (hasItems && !carriesSddPoint(text)) {
+    r.strict(`${m[1]} has Action Required items and the genome carries none: write each as an Open Decisions entry and its marked line, *[Inferred: D<n>]* (SDD [SME REVIEW]: <note>); an operator setting as a Configuration Question, ${isEarlierLayout(text) ? "its entry 'withdrawn:" : "its row of Decided 'Withdrawn:"} asked as Configuration Question <n>' and its line marked *[Inferred: CQ<n>]*`);
   }
   checkActionRequiredIds(sdd, text, r);
 }
@@ -610,7 +838,7 @@ export function misplacedItems(sddText, genomeText) {
   }
   if (!items.size) return [];
   const wanted = [];
-  for (const [, n, question, tier] of sectionBody(genomeText, "Open Decisions").matchAll(OPEN_QUESTION)) {
+  for (const [, n, question, tier] of decisionsBody(genomeText).matchAll(OPEN_QUESTION)) {
     if (tier !== "reading") wanted.push([`D${n}`, question]);
   }
   for (const [, n, question] of sectionBody(genomeText, "Configuration Questions").matchAll(CONFIGURATION_QUESTION)) wanted.push([`CQ${n}`, question]);
@@ -642,7 +870,7 @@ function checkGenomeRow(path, text, sdd, sddName, r) {
   if (!row[1].includes(baseName(path))) r.strict(`${sddName}: its 'Genome' handoff row does not name ${baseName(path)}`);
 }
 
-/** strict: every Build Assumptions row of the linked SDD is an open Open Decisions entry of this genome or one of its component genomes. */
+/** strict: every Build Assumptions row of the linked SDD is an Open Decisions entry or a Decided row of this genome or one of its component genomes. */
 function checkBuildAssumptions(path, text, sdd, sddName, r) {
   // a component of a process is covered by the process genome's check, which reads every component beside it
   if (/^>\s*Part of:/m.test(text)) return;
@@ -663,7 +891,7 @@ function checkBuildAssumptions(path, text, sdd, sddName, r) {
     // an entry keeps its trailer open, decided or withdrawn, so the trailer is the key, never `answered by:`
     for (const id of buildAssumptionIds(body)) {
       const trailer = `SDD Build Assumption ${id}${of}`;
-      if (!new RegExp(`^\\d+\\. [^\\n]*${trailer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w.-])`, "m").test(genomes)) {
+      if (!new RegExp(`^(?:\\d+\\. |\\|\\s*D\\d+\\s*\\|)[^\\n]*${esc(trailer)}(?![\\w.-])`, "m").test(genomes)) {
         r.strict(`Build Assumption ${id} of ${named} has no Open Decisions entry: write one ending '— ${trailer}' in the genome of the component whose skill confirms it, and mark the steps that rely on it '*[Inferred: D<n>]*'`);
       }
     }
@@ -695,7 +923,7 @@ function checkWrittenSdd(path, text, level, r) {
 }
 
 /** strict: Platform Dependencies holds the stub or a table per kind in the kinds' order, another service's after
- * them; a process genome's Deployment holds its bullets. */
+ * them; Deployment holds its bullets, wherever the genome has one. */
 function checkPlatformDependencies(path, text, level, r) {
   const body = sectionBody(text, "Platform Dependencies");
   const tables = [...body.matchAll(/^### (.+)$/gm)].map((m) => m[1].trim());
@@ -710,7 +938,7 @@ function checkPlatformDependencies(path, text, level, r) {
   }
   checkDataFabricEntities(path, body, r);
   checkDataModelUse(text, body, level, r);
-  if (level !== "process") return;
+  if (isEarlierLayout(text) ? level !== "process" : sectionPos(h2Positions(text), "Deployment") === null) return;
   const missing = DEPLOYMENT_LABELS.filter((l) => !new RegExp(`^- \\*\\*${esc(l)}:\\*\\*`, "m").test(sectionBody(text, "Deployment")));
   if (missing.length) r.strict(`Deployment: no bullet for ${repr(missing)}`);
 }
@@ -876,6 +1104,85 @@ const DECIDED_CHAIN = /:\s+([^:]*→[^:]*|[A-Za-z][\w.-]*)\s*$/;
 const DECIDED_LIST = /:\s+([A-Z][\w.-]*(?:\s*(?:→|->|,|\band\b)\s*[A-Z][\w.-]*)+)\s*$/;
 const LIST_SEPARATOR = /\s*(?:→|->|,|\band\b)\s*/g;
 
+// the number a Decided row gives a flow's `Decided:` line, at its end
+const DECIDED_NUMBER = /\s*\(D\d+(?:\s*,\s*D\d+)*\)\.?\s*$/;
+// a component leaves the division of a flow to its process genome
+const DECIDED_BY_PROCESS = /Decided:(?:\*\*)? per the process genome/i;
+// a flow whose split nobody has decided names the open entry that asks it above its Split options table
+const UNDECIDED = /\bUndecided \(D(\d+)\)/;
+
+/** strict: a flow's Split options table and its `Decided:` line. */
+function checkSplit(name, body, split, earlier, r) {
+  const units = new Map();
+  for (const row of split) {
+    const m = row.length >= 2 ? row[1].match(/^([ABC])\b/) : null;
+    if (m) { if (!units.has(row[0])) units.set(row[0], new Set()); units.get(row[0]).add(m[1]); }
+    if (row.length >= 2 && !SPLIT_OPTIONS.includes(row[1].trim())) r.strict(`Transactional Shape ${name}: option cell '${row[1]}' of '${row[0]}' holds more than its letter — the transactional shape guide defines A, B and C`);
+  }
+  // a split the SDD, the request or the refactor answers already took (`**Decided:** B, ...`) names one row of a table kept whole
+  const line = lines(body).find((l) => l.startsWith("**Decided:**")) ?? "", decidedLine = earlier ? line : line.replace(DECIDED_NUMBER, "");
+  const decided = decidedLine.match(/^\*\*Decided:\*\*\s*([ABC])\b(?:\s*\([^)]*\))?(?:,\s*([^—–]+?))?\s*(?:[—–]\s*(.*)|$)/);
+  if (decidedLine && !decided) r.strict(`Transactional Shape ${name}: the 'Decided:' line does not start with its option: A (one robot, no queue), B (one fills a queue, another works it) or C (one robot fills and works its own queue)`);
+  if (decided) {
+    // `<source>: <Project> → <Project> …` — a bare single name after the last ': ' is a one-project chain
+    const chain = (decided[3] ?? "").match(DECIDED_CHAIN);
+    const list = decided[1] === "B" ? (decided[3] ?? "").match(DECIDED_LIST) : null;
+    if (list && list[1].match(LIST_SEPARATOR).some((sep) => sep.trim() !== "→")) {
+      r.strict(`Transactional Shape ${name}: the 'Decided:' project chain '${list[1].trim()}' separates its projects with '->', ',' or ' and ' — separate them with ' → '`);
+    } else if (chain) {
+      const projects = chain[1].split("→").map((p) => p.trim());
+      if (decided[1] !== "B") r.strict(`Transactional Shape ${name}: the 'Decided:' line of option ${decided[1]} names a project chain — only option B names its projects`);
+      else if (projects.length < 2 || projects.some((p) => !p)) r.strict(`Transactional Shape ${name}: the 'Decided:' project chain '${chain[1].trim()}' does not name two or more projects separated by ' → '`);
+    }
+  }
+  if (!earlier && !split.length) return; // a decided flow needs no table
+  if (decided) {
+    const unit = (decided[2] ?? "").trim();
+    const pool = unit && units.has(unit) ? [units.get(unit)] : unit ? [] : [...units.values()];
+    if (!pool.some((opts) => opts.has(decided[1]))) r.strict(`Transactional Shape ${name}: decided option ${decided[1]}${unit ? ` of '${unit}'` : ""} has no Split options row`);
+  }
+  for (const [unit, opts] of units) {
+    const missing = SPLIT_OPTIONS.filter((o) => !opts.has(o));
+    if (missing.length) r.strict(`Transactional Shape ${name}: unit '${unit}' lacks option(s) ${repr(missing)}`);
+  }
+  const alt = lines(body).find((l) => l.startsWith("**Alternative units of work:**")) ?? "";
+  if (alt && !/:\*\*\s*none\b/i.test(alt) && units.size < 2) r.strict(`Transactional Shape ${name}: alternative units of work named but split options cover only one unit`);
+  const header = lines(body).find((l) => l.trim().startsWith("| Unit of work | Option |")) ?? "";
+  const cols = cells(header).map((c) => c.toLowerCase());
+  if (!cols.includes("requires") || !cols.includes("changes against as-is")) {
+    r.strict(`Transactional Shape ${name}: Split options table has no Requires and Changes against as-is columns`);
+    return;
+  }
+  if (cols.join("\u0000") !== SPLIT_COLUMNS.join("\u0000")) r.strict(`Transactional Shape ${name}: Split options columns are ${repr(cols)}, expected Unit of work, Option, Requires, Changes against as-is`);
+  const ir = cols.indexOf("requires"), ic = cols.indexOf("changes against as-is");
+  for (const row of split) {
+    if (row.length > Math.max(ir, ic) && SPLIT_OPTIONS.includes(row[1].slice(0, 1))) {
+      if (!row[ir] || !row[ic]) r.strict(`Transactional Shape ${name}: option ${row[1].slice(0, 1)} of '${row[0]}' has an empty Requires or Changes cell`);
+      if (/\b(recommended|best option|preferred)\b/i.test(`${row[ir]} ${row[ic]}`)) r.strict(`Transactional Shape ${name}: option ${row[1].slice(0, 1)} of '${row[0]}' ranks the options`);
+    }
+  }
+}
+
+// the consumer owes the item retry and the consecutive-failure stop
+const statesRetryAndStop = (said) => /retr(y|ie)/i.test(said) && /consecutive|stops? after \d/i.test(said);
+const NO_RETRY_AND_STOP = "outcomes do not state the item retry and the consecutive-failure stop";
+
+/** strict: how a flow of the template's layout is divided — decided, open under the entry that asks it, or not the
+ * genome's to divide — and its consumer's step groups and outcomes. */
+function checkFlowLines(name, body, split, external, consumerOutside, entries, r) {
+  const isDecided = body.includes("**Decided:**"), undecided = body.match(UNDECIDED)?.[1];
+  if (!external && !isDecided && !undecided) r.strict(`Transactional Shape ${name}: no '**Decided:**' line, no 'Undecided (D<n>)' above the Split options table and no 'outside this genome' line`);
+  if (undecided && isDecided) r.strict(`Transactional Shape ${name}: a '**Decided:**' line beside 'Undecided (D${undecided})'`);
+  else if (undecided) {
+    if (!split.length) r.strict(`Transactional Shape ${name}: 'Undecided (D${undecided})' without its Split options table`);
+    if (entries.get(Number(undecided)) !== "open") r.strict(`Transactional Shape ${name}: 'Undecided (D${undecided})' names no open entry of Open Decisions`);
+  }
+  if (consumerOutside) return;
+  for (const label of ["Step groups", "Outcomes"]) if (!body.includes(`**${label}:**`)) r.strict(`Transactional Shape ${name}: no '**${label}:**' line`);
+  const outcomes = body.match(/^\*\*Outcomes:\*\*([\s\S]*?)(?=^(?:\*\*|\||#)|(?![\s\S]))/m)?.[1];
+  if (outcomes !== undefined && !statesRetryAndStop(outcomes)) r.strict(`Transactional Shape ${name}: ${NO_RETRY_AND_STOP}`);
+}
+
 /** Transactional Shape: the stub, or flow blocks of the transactional shape format. */
 function checkTransactional(text, level, r, partOf = false) {
   const ts = sectionBody(text, "Transactional Shape");
@@ -886,8 +1193,9 @@ function checkTransactional(text, level, r, partOf = false) {
   if (!headed) r.strict("Transactional Shape describes its flow without '### Flow N' headings");
   // a component reached through a process genome's links is inside it, with or without its 'Part of:' line
   const inProcess = level === "component" && (partOf || text.includes("Part of:"));
-  if (!inProcess && !ts.includes("**Flows:**")) r.strict("Transactional Shape has no 'Flows:' line");
-  const unfilled = TEMPLATE_PLACEHOLDERS.filter((p) => ts.includes(p));
+  const earlier = isEarlierLayout(text), entries = openDecisions(text);
+  if (!inProcess && (earlier || flows.length > 1) && !ts.includes("**Flows:**")) r.strict("Transactional Shape has no 'Flows:' line");
+  const unfilled = (earlier ? EARLIER_PLACEHOLDERS : TEMPLATE_PLACEHOLDERS).filter((p) => ts.includes(p));
   if (unfilled.length) {
     const first = unfilled.reduce((a, b) => (ts.indexOf(b) < ts.indexOf(a) ? b : a));
     r.strict(`Transactional Shape leaves a template placeholder unfilled: ${first}`);
@@ -895,69 +1203,27 @@ function checkTransactional(text, level, r, partOf = false) {
   for (const [name, body] of flows) {
     if (inProcess) {
       if (!body.includes("**Role:**")) r.shape(`Transactional Shape ${name}: a component inside a process has no 'Role:' line`);
-      if (!body.includes("per the process genome")) r.strict(`Transactional Shape ${name}: does not point to the process genome's split options`);
+      if (earlier && !body.includes("per the process genome")) r.strict(`Transactional Shape ${name}: does not point to the process genome's split options`);
+      if (!earlier && !DECIDED_BY_PROCESS.test(body) && !EXTERNAL_SIDE.test(body)) r.strict(`Transactional Shape ${name}: no 'Decided: per the process genome, Flow N.' line`);
       continue;
     }
     if (!/unit of work/i.test(body)) r.shape(`Transactional Shape ${name}: names no unit of work`);
     else if (!body.includes("**Unit of work:**")) r.strict(`Transactional Shape ${name}: no '**Unit of work:**' line`);
     const external = body.match(EXTERNAL_SIDE);
     const split = tableRows(body, "| Unit of work | Option |");
-    if (!external && !split.length) r.strict(`Transactional Shape ${name}: no Split options table and no 'outside this genome' line`);
-    if (!body.includes("| Aspect | As-is |")) r.strict(`Transactional Shape ${name}: no As-is table`);
     const consumerOutside = Boolean(external && external[1].toLowerCase() === "consumer");
-    if (!consumerOutside) {
-      const rows = tableRows(body, "| Outcome |").filter((row) => row.length).map((row) => row[0]);
-      for (const needed of ["Success", "Business exception", "System exception"]) if (!rows.includes(needed)) r.strict(`Transactional Shape ${name}: no '${needed}' outcome row`);
-      for (const extra of rows.filter((x) => !OUTCOME_ROWS.has(x))) r.strict(`Transactional Shape ${name}: outcome row '${extra}' — a source's own results map to Success or a Business exception`);
-      // the consumer owes the item retry and the consecutive-failure stop
-      if (!/retr(y|ie)/i.test(body) || !/consecutive|stops? after \d/i.test(body)) r.strict(`Transactional Shape ${name}: outcomes do not state the item retry and the consecutive-failure stop`);
-    }
-    if (external) continue;
-    const units = new Map();
-    for (const row of split) {
-      const m = row.length >= 2 ? row[1].match(/^([ABC])\b/) : null;
-      if (m) { if (!units.has(row[0])) units.set(row[0], new Set()); units.get(row[0]).add(m[1]); }
-      if (row.length >= 2 && !SPLIT_OPTIONS.includes(row[1].trim())) r.strict(`Transactional Shape ${name}: option cell '${row[1]}' of '${row[0]}' holds more than its letter — the transactional shape guide defines A, B and C`);
-    }
-    // a split the SDD, the request or the refactor answers already took (`**Decided:** B, ...`) names one row of a table kept whole
-    const decidedLine = lines(body).find((l) => l.startsWith("**Decided:**")) ?? "";
-    const decided = decidedLine.match(/^\*\*Decided:\*\*\s*([ABC])\b(?:,\s*([^—–]+?))?\s*(?:[—–]\s*(.*)|$)/);
-    if (decidedLine && !decided) r.strict(`Transactional Shape ${name}: the 'Decided:' line does not start with the option letter`);
-    if (decided) {
-      // `<source>: <Project> → <Project> …` — a bare single name after the last ': ' is a one-project chain
-      const chain = (decided[3] ?? "").match(DECIDED_CHAIN);
-      const list = decided[1] === "B" ? (decided[3] ?? "").match(DECIDED_LIST) : null;
-      if (list && list[1].match(LIST_SEPARATOR).some((sep) => sep.trim() !== "→")) {
-        r.strict(`Transactional Shape ${name}: the 'Decided:' project chain '${list[1].trim()}' separates its projects with '->', ',' or ' and ' — separate them with ' → '`);
-      } else if (chain) {
-        const projects = chain[1].split("→").map((p) => p.trim());
-        if (decided[1] !== "B") r.strict(`Transactional Shape ${name}: the 'Decided:' line of option ${decided[1]} names a project chain — only option B names its projects`);
-        else if (projects.length < 2 || projects.some((p) => !p)) r.strict(`Transactional Shape ${name}: the 'Decided:' project chain '${chain[1].trim()}' does not name two or more projects separated by ' → '`);
-      }
-      const unit = (decided[2] ?? "").trim();
-      const pool = unit && units.has(unit) ? [units.get(unit)] : unit ? [] : [...units.values()];
-      if (!pool.some((opts) => opts.has(decided[1]))) r.strict(`Transactional Shape ${name}: decided option ${decided[1]}${unit ? ` of '${unit}'` : ""} has no Split options row`);
-    }
-    for (const [unit, opts] of units) {
-      const missing = SPLIT_OPTIONS.filter((o) => !opts.has(o));
-      if (missing.length) r.strict(`Transactional Shape ${name}: unit '${unit}' lacks option(s) ${repr(missing)}`);
-    }
-    const alt = lines(body).find((l) => l.startsWith("**Alternative units of work:**")) ?? "";
-    if (alt && !/:\*\*\s*none\b/i.test(alt) && units.size < 2) r.strict(`Transactional Shape ${name}: alternative units of work named but split options cover only one unit`);
-    const header = lines(body).find((l) => l.trim().startsWith("| Unit of work | Option |")) ?? "";
-    const cols = cells(header).map((c) => c.toLowerCase());
-    if (!cols.includes("requires") || !cols.includes("changes against as-is")) {
-      r.strict(`Transactional Shape ${name}: Split options table has no Requires and Changes against as-is columns`);
-      continue;
-    }
-    if (cols.join("\u0000") !== SPLIT_COLUMNS.join("\u0000")) r.strict(`Transactional Shape ${name}: Split options columns are ${repr(cols)}, expected Unit of work, Option, Requires, Changes against as-is`);
-    const ir = cols.indexOf("requires"), ic = cols.indexOf("changes against as-is");
-    for (const row of split) {
-      if (row.length > Math.max(ir, ic) && SPLIT_OPTIONS.includes(row[1].slice(0, 1))) {
-        if (!row[ir] || !row[ic]) r.strict(`Transactional Shape ${name}: option ${row[1].slice(0, 1)} of '${row[0]}' has an empty Requires or Changes cell`);
-        if (/\b(recommended|best option|preferred)\b/i.test(`${row[ir]} ${row[ic]}`)) r.strict(`Transactional Shape ${name}: option ${row[1].slice(0, 1)} of '${row[0]}' ranks the options`);
+    if (!earlier) checkFlowLines(name, body, split, external, consumerOutside, entries, r);
+    else {
+      if (!external && !split.length) r.strict(`Transactional Shape ${name}: no Split options table and no 'outside this genome' line`);
+      if (!body.includes("| Aspect | As-is |")) r.strict(`Transactional Shape ${name}: no As-is table`);
+      if (!consumerOutside) {
+        const rows = tableRows(body, "| Outcome |").filter((row) => row.length).map((row) => row[0]);
+        for (const needed of ["Success", "Business exception", "System exception"]) if (!rows.includes(needed)) r.strict(`Transactional Shape ${name}: no '${needed}' outcome row`);
+        for (const extra of rows.filter((x) => !OUTCOME_ROWS.has(x))) r.strict(`Transactional Shape ${name}: outcome row '${extra}' — a source's own results map to Success or a Business exception`);
+        if (!statesRetryAndStop(body)) r.strict(`Transactional Shape ${name}: ${NO_RETRY_AND_STOP}`);
       }
     }
+    if (!external) checkSplit(name, body, split, earlier, r);
   }
 }
 
@@ -975,10 +1241,12 @@ function checkShapeAssertion(text, shape, flows, units, r) {
   for (const tok of units) if (!new RegExp(`\\b${esc(tok)}s?\\b`, "i").test(unitLines)) r.core(`Transactional Shape: no 'Unit of work' line names '${tok}'`);
 }
 
-/** What a change genome's `Approved change` row names (approvedChangeItems); undefined for any other genome. */
+/** What a change genome's `Approved change` row names (approvedChangeItems), its Status table's or its Source Map's;
+ * undefined for any other genome. */
 function approvedChange(text) {
   const row = lines(sectionBody(text, "Source Map")).find((l) => /^\|\s*Approved change\s*\|/i.test(l));
-  return row === undefined ? undefined : approvedChangeItems(cells(row)[1] ?? "");
+  const cell = statusRows(text).get("approved change") ?? (row === undefined ? undefined : cells(row)[1] ?? "");
+  return cell === undefined ? undefined : approvedChangeItems(cell);
 }
 
 const CHANGE_KINDS = ["changed", "new", "withdrawn", "rules", "criteria"];
@@ -998,7 +1266,7 @@ export function approvedChangeItems(cell) {
   const out = { own: items(), groups: new Map(), problems: [] };
   const head = cell.match(/^\S+ \([^)]+\): (.*)$/);
   if (!head) {
-    out.problems.push("it does not open with the change request's ID as one word and, in brackets, the file that states the change (its SDD, the folder of pages, or the ticket), `CR-3 (<path>): `");
+    out.problems.push("it does not open with the change request's ID as one word and, in brackets, the file that states the change (its SDD, the folder of pages, or the ticket), `CR-3 (<path>): `, a change asked for in a message by its date, `2026-12-27 (the request): `");
     return out;
   }
   const parts = head[1].split(/\bcomponent (\d+):\s*/);
@@ -1045,7 +1313,8 @@ function checkChangeItems(items, text, where, r) {
 /**
  * A change genome's `Approved change` row is in its form (strict) and names only what its genomes hold (core): the build
  * builds the items it names and verifies the criteria it names. A process genome's row groups its components' items by
- * their numbers in the Components table (components: number → component genome path); a component genome's names its own.
+ * their numbers in the Components table (components: number → the genome holding the component: its own file, or the
+ * process genome's); a component genome's names its own.
  */
 function checkApprovedChange(change, text, r, components = null) {
   if (change === undefined) return;
@@ -1110,11 +1379,11 @@ export function componentLinks(path, text) {
   return out;
 }
 
-/** strict: a case component (Build With `uipath-maestro-case`) beside a Case Management SDD — in its folder or the
+/** strict: a case component (`uipath-maestro-case` in its skills table) beside a Case Management SDD — in its folder or the
  * one above, the SDD holding `### Case Metadata` (or the earlier `## Section 1: Case Definition`) — names that SDD as its build input, in
  * its Interface or its own `Designed in:` line. */
 function checkCaseBuildInput(path, text, r) {
-  if (!/uipath-maestro-case/.test(sectionBody(text, "Build With"))) return;
+  if (!/uipath-maestro-case/.test(sectionBody(text, skillsSection(text)))) return;
   const here = dirname(resolvePath(path));
   const caseSdds = [here, dirname(here)].flatMap((dir) => {
     let names;
@@ -1126,41 +1395,52 @@ function checkCaseBuildInput(path, text, r) {
   if (!caseSdds.some((n) => named.includes(n))) r.strict(`case component: Interface names no case SDD as its build input; name ${caseSdds[0]} (its path relative to the genome)`);
 }
 
-function checkComponent(path, a, partOf, shape = true, library = false, processEntries = null, changeItems = undefined) {
-  const text = read(path);
-  // a library is named so in its process genome's Components table, or in its own Transactional Shape stub
-  library = library || /^Not transactional:[^\n]*\blibrar(y|ies)\b/i.test(sectionBody(text, "Transactional Shape").trim());
-  const r = new Report(a.profile, a.shapeChecks === "gate");
-  const level = complexityOf(text);
-  const extracted = Boolean(sectionBody(text, "Source Map").trim());
-  const minSteps = extracted ? MIN_STEPS_BY_COMPLEXITY[level] ?? a.minSteps : CORE_FLOOR;
-  const withdrawn = withdrawnComponent(text);
-  // a withdrawn component keeps every criterion withdrawn, so it has no floor
-  checkCommon(path, text, "component", COMPONENT_SECTIONS, r, withdrawn ? 0 : MIN_CRITERIA_BY_COMPLEXITY[level] ?? a.minCriteria, withdrawn ? 0 : CORE_FLOOR);
-  const pos = h2Positions(text);
-  const bw = sectionPos(pos, "Build With"), wf = sectionPos(pos, "Workflow");
-  if (bw !== null && wf !== null && bw > wf) r.core("Build With must precede Workflow");
-  if (!withdrawn && !/uipath-[a-z-]+/.test(sectionBody(text, "Build With"))) r.core("Build With names no skill");
-  checkCaseBuildInput(path, text, r);
-  const workflow = sectionBody(text, "Workflow");
+/** The steps of a Workflow: their floor and the numbers given twice (core), their names and the line that says where
+ * they stand (strict). A withdrawn component keeps none, nor a criterion or a rule (core). */
+function checkWorkflow(text, r, { withdrawn = false, library = false } = {}) {
+  const workflow = sectionBody(text, "Workflow"), skills = skillsSection(text);
   const steps = (workflow.match(/^(?:\d+\.|[-*]) (?!Withdrawn:)\S/gm) ?? []).length; // top-level numbered or bulleted steps, none withdrawn
   for (const n of repeatedNumbers(workflow)) r.core(`workflow: step number ${n} is written twice — a number is one step's identity`);
   // a test component's steps are its cases and a library's its public workflows
   const exempt = library || /^\d+\. \*\*Test case:/m.test(workflow);
   const liveCriteria = lines(sectionBody(text, "Acceptance Criteria")).filter((l) => /^(?:[-*]|\d+\.) (?!Withdrawn:)\S/.test(l)).length;
   if (withdrawn) {
-    if (steps) r.core(`Build With is withdrawn and the Workflow keeps ${steps} steps: withdraw each in place, naming the step that now does its work`);
-    if (liveCriteria) r.core(`Build With is withdrawn and ${liveCriteria} acceptance criteria are not: withdraw each in place`);
+    if (steps) r.core(`${skills} is withdrawn and the Workflow keeps ${steps} steps: withdraw each in place, naming the step that now does its work`);
+    if (liveCriteria) r.core(`${skills} is withdrawn and ${liveCriteria} acceptance criteria are not: withdraw each in place`);
     const [rules, tabled] = businessRules(text);
     const liveRules = rules.filter(([l]) => !/^[-*] Withdrawn:/.test(l)).length + tabled.size;
-    if (liveRules) r.core(`Build With is withdrawn and ${liveRules} business rules are not: withdraw each in place`);
+    if (liveRules) r.core(`${skills} is withdrawn and ${liveRules} business rules are not: withdraw each in place`);
   } else if (steps < CORE_FLOOR && !exempt) r.core(`workflow: ${steps} numbered steps, expected >= ${CORE_FLOOR}`);
-  else if (steps < minSteps && !exempt) r.strict(`workflow: ${steps} numbered steps, expected >= ${minSteps} for complexity ${level || "not stated"}`);
-  if ((workflow.match(/^\d+\. \*\*/gm) ?? []).length < Math.min(steps, minSteps)) r.strict("workflow: steps not all in the '1. **Step name**' form");
+  if ((workflow.match(/^\d+\. \*\*/gm) ?? []).length < steps) r.strict("workflow: steps not all in the '1. **Step name**' form");
+}
+
+/** Configuration Questions holds something (core), a numbered list or the stub line (strict). */
+function checkConfigurationQuestions(text, r) {
   const cq = sectionBody(text, "Configuration Questions");
-  const questions = cq.match(/^\d+\. /gm) ?? [];
   if (!cq.trim()) r.core("Configuration Questions section is empty");
-  else if (!questions.length && !cq.includes("no configuration needed")) r.strict("Configuration Questions: neither a numbered list of questions nor the stub line");
+  else if (!/^\d+\. /m.test(cq) && !cq.includes("no configuration needed")) r.strict("Configuration Questions: neither a numbered list of questions nor the stub line");
+}
+
+function checkComponent(path, a, partOf, shape = true, library = false, processEntries = null, changeItems = undefined) {
+  const text = read(path);
+  // a library is named so in its process genome's Components table, or in its own Transactional Shape stub
+  library = library || /^Not transactional:[^\n]*\blibrar(y|ies)\b/i.test(sectionBody(text, "Transactional Shape").trim());
+  const r = new Report(a.profile, a.shapeChecks === "gate", a.partNotes);
+  const earlier = isEarlierLayout(text), skills = skillsSection(text);
+  const withdrawn = withdrawnComponent(text);
+  const standalone = !partOf && !text.includes("Part of:");
+  const minCriteria = earlier ? MIN_CRITERIA_BY_COMPLEXITY[complexityOf(text)] ?? a.minCriteria ?? UNRATED_MIN_CRITERIA : a.minCriteria ?? CORE_FLOOR;
+  const required = earlier ? EARLIER_COMPONENT_SECTIONS : requiredSections(GENOME_SECTIONS, !standalone);
+  // a withdrawn component keeps every criterion withdrawn, so it has no floor
+  checkCommon(path, text, "component", required, r, withdrawn ? 0 : minCriteria, withdrawn ? 0 : CORE_FLOOR);
+  if (!earlier) checkLayout(text, GENOME_SECTIONS, !standalone, r);
+  const pos = h2Positions(text);
+  const bw = sectionPos(pos, "Build With"), wf = sectionPos(pos, "Workflow");
+  if (bw !== null && wf !== null && bw > wf) r.core("Build With must precede Workflow");
+  if (!withdrawn && !/uipath-[a-z-]+/.test(sectionBody(text, skills))) r.core(`${skills} names no skill`);
+  checkCaseBuildInput(path, text, r);
+  checkWorkflow(text, r, { withdrawn, library });
+  checkConfigurationQuestions(text, r);
   checkOpenDecisions(text, r, processEntries);
   checkPlatformDependencies(path, text, "component", r);
   if (a.sourceMap.length) {
@@ -1169,7 +1449,6 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
     for (const tok of a.sourceMap) if (!sm.includes(tok)) r.core(`Source Map does not mention '${tok}'`);
   }
   // what a change genome adds and withdraws: a standalone component's own row lists it, a component of a process its process genome's
-  const standalone = !partOf && !text.includes("Part of:");
   const change = approvedChange(text);
   checkStepsTable(text, r, withdrawn, standalone ? change?.own : changeItems);
   if (standalone) { checkSourceFramework(text, r); checkWrittenSdd(path, text, "component", r); checkApprovedChange(change, text, r); }
@@ -1183,12 +1462,14 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
 
 function checkProcess(path, a) {
   const text = read(path);
-  const r = new Report(a.profile, a.shapeChecks === "gate");
-  // the population matrix's criteria floors are a component genome's; a process genome holds only end-to-end criteria
-  checkCommon(path, text, "process", PROCESS_SECTIONS, r, CORE_FLOOR);
-  const pos = h2Positions(text);
+  const r = new Report(a.profile, a.shapeChecks === "gate", a.partNotes);
+  const earlier = isEarlierLayout(text), pos = h2Positions(text), links = componentLinks(path, text);
+  const sections = layoutSections("process");
+  // a process genome's criteria are end to end, so the earlier layout's floors by complexity are a component genome's alone
+  checkCommon(path, text, "process", earlier ? EARLIER_PROCESS_SECTIONS : requiredSections(sections, false), r, CORE_FLOOR);
+  if (!earlier) checkLayout(text, sections, false, r);
   const cp = sectionPos(pos, "Components"), pm = sectionPos(pos, "Process Map");
-  if (cp !== null && pm !== null && cp > pm) r.core("Components must precede Process Map");
+  if (earlier && cp !== null && pm !== null && cp > pm) r.core("Components must precede Process Map");
   const comp = sectionBody(text, "Components");
   // a component whose project is gone keeps its row, naming no skill
   const liveRows = lines(comp).filter((l) => l.startsWith("|") && l.includes("uipath-")).length;
@@ -1198,13 +1479,6 @@ function checkProcess(path, a) {
   for (const row of tableRows(comp, "| #")) {
     if (row.length > 2 && /\b(dispatcher|performer)\b/i.test(row[2])) r.strict(`Components: role word in the Type cell of '${row[1]}' — it reads the component type only`);
   }
-  // from an SDD, a dispatcher and a performer over one queue are one `uipath-rpa` component, their split its Transactional
-  // Shape; an extracted genome's components are the ones its source guide makes
-  const rows = tableRows(comp, "| #").filter((row) => row.join("|").includes("uipath-"));
-  if (!sectionBody(text, "Source Map").trim() && rows.length === 2 && rows.every((row) => row.join("|").includes("uipath-rpa"))
-    && rows.some((row) => /dispatch/i.test(row.join("|"))) && rows.some((row) => /perform/i.test(row.join("|")))) {
-    r.strict("Components: a dispatcher and a performer alone are ONE uipath-rpa component, its split recorded in the Transactional Shape — write a component genome, not a process genome");
-  }
   // a component whose project is gone: its row names no skill and ends `Withdrawn: …`, and its genome is withdrawn too
   for (const row of tableRows(comp, "| #")) {
     const rowWithdrawn = /^Withdrawn: \S/.test((row[row.length - 1] ?? "").trim());
@@ -1213,11 +1487,12 @@ function checkProcess(path, a) {
     const target = link && resolvePath(dirname(path), link);
     if (!target || !existsSync(target)) continue;
     const genomeWithdrawn = withdrawnComponent(read(target));
-    if (rowWithdrawn && !genomeWithdrawn) r.strict(`Components: '${row[1]}' is withdrawn and its genome's Build With is not — write it as one 'Withdrawn:' line`);
+    if (rowWithdrawn && !genomeWithdrawn) r.strict(`Components: '${row[1]}' is withdrawn and its genome's ${skillsSection(read(target))} is not — write it as one 'Withdrawn:' line`);
     if (!rowWithdrawn && genomeWithdrawn) r.strict(`Components: the genome of '${row[1]}' is withdrawn and its row is not — end the row with 'Withdrawn: {where its work went}'`);
   }
-  const links = componentLinks(path, text);
   if (!links.length) r.core("Components table links no component genome");
+  const own = tableRows(comp, "| #").filter((row) => !links.some(([, , , n]) => n === row[0])); // the components without a file of their own
+  if (!earlier && links.length) for (const row of own) r.strict(`Components: '${row[1]}' links no genome — every component of a process has a file of its own`);
   const targets = links.map(([, t]) => posix(t).toLowerCase());
   const first = (i) => targets.indexOf(targets[i]) === i;
   for (const [link] of links.filter((_, i) => !first(i))) r.strict(`Components table links ${link} more than once`);
@@ -1250,16 +1525,19 @@ function checkProcess(path, a) {
     }
   }
   checkApprovedChange(change, text, r, new Map(links.map(([, target, , n]) => [n, target])));
-  const handoffs = lines(sectionBody(text, "Handoffs")).filter((l) => l.startsWith("|"));
-  // header + separator + >= 1 row: two live components share at least one edge; one left beside a withdrawn one shares none
-  if (handoffs.length < 3 && liveRows >= 2) r.core(`Handoffs table: ${Math.max(0, handoffs.length - 2)} rows, expected >= 1`);
+  // two live components share at least one edge; one left beside a withdrawn one shares none. The template's layout may
+  // have other tables under it, the fields of what several projects use
+  const handoffs = sectionBody(text, "Handoffs");
+  const edges = earlier ? Math.max(0, lines(handoffs).filter((l) => l.startsWith("|")).length - 2) : firstTable(handoffs)[1].length;
+  if (!edges && liveRows >= 2) r.core(`Handoffs table: ${edges} rows, expected >= 1`);
   checkTransactional(text, "process", r);
   if (a.shape) checkShapeAssertion(text, a.shape, a.flows, a.unit, r);
   for (const tok of a.expect) if (!text.toLowerCase().includes(tok.toLowerCase())) r.core(`expected token '${tok}' not found`);
   return [...r.errors.map((e) => `${baseName(path)}: ${e}`), ...componentErrors];
 }
 
-/** [failures, notes] of every step table against the export's inventory. Ids are compared as text. */
+/** [failures, notes] of every step table against the export's inventory. Ids are compared as text. Each genome is
+ * [path, whether its steps are a library's]. */
 export function checkExport(genomes, processes, recordsets) {
   const byId = new Map(processes.map((p) => [String(p.id), p]));
   const byName = new Map();
@@ -1315,25 +1593,27 @@ export function checkExport(genomes, processes, recordsets) {
 
 const baseName = (p) => posix(p).split("/").pop();
 
-/** Files matching a path or a glob relative to the working directory (`*`, `?`, `**`), sorted. */
+/** Files matching a path or a glob (`*`, `?`, `**`), absolute or relative to the working directory, sorted. */
 function resolveGlob(pattern) {
   if (existsSync(pattern) || !/[*?[]/.test(pattern)) return existsSync(pattern) ? [pattern] : [];
   const toRe = (seg) => new RegExp(`^${seg.split("").map((c) => (c === "*" ? "[^/]*" : c === "?" ? "[^/]" : esc(c))).join("")}$`);
-  let matches = [""];
-  for (const seg of posix(pattern).split("/").filter(Boolean)) {
+  const under = (base, name) => (!base || base.endsWith("/") ? base + name : `${base}/${name}`);
+  const top = posix(pattern).match(/^(?:[A-Za-z]:)?\/*/)[0]; // `C:` alone is the drive's current folder, `C:/` its root
+  let matches = [top];
+  for (const seg of posix(pattern).slice(top.length).split("/").filter(Boolean)) {
     const next = [];
     for (const base of matches) {
       const dir = base || ".";
       if (seg === "**") {
         const walk = (d, rel) => {
           next.push(rel);
-          for (const e of safeList(d)) if (e.isDirectory()) walk(join(d, e.name), rel ? `${rel}/${e.name}` : e.name);
+          for (const e of safeList(d)) if (e.isDirectory()) walk(join(d, e.name), under(rel, e.name));
         };
         walk(dir, base);
       } else if (/[*?]/.test(seg)) {
         const re = toRe(seg);
-        for (const e of safeList(dir)) if (re.test(e.name)) next.push(base ? `${base}/${e.name}` : e.name);
-      } else next.push(base ? `${base}/${seg}` : seg);
+        for (const e of safeList(dir)) if (re.test(e.name)) next.push(under(base, e.name));
+      } else next.push(under(base, seg));
     }
     matches = [...new Set(next)];
   }
@@ -1368,7 +1648,7 @@ function loadInventory(path, what) {
   return data;
 }
 
-const DESIGNED_IN = /^>\s*Designed in:\s*\[[^\]]*\]\(([^)]+)\)(?:[^\n]*?\bsdd-sha256\s+([0-9a-f]{64})\b)?/m;
+const DESIGNED_IN = /^>\s*Designed in:\s*\[[^\]]*\]\((<[^>\n]+>|[^)]+)\)(?:[^\n]*?\bsdd-sha256\s+([0-9a-f]{64})\b)?/m;
 
 // --- command line -------------------------------------------------------------------------------
 
@@ -1377,8 +1657,8 @@ const HELP = `${USAGE}
 
   component|process <genome>  check a genome: [--profile core|strict] [--expect TOKEN ...] [--source-map TOKEN ...]
                               [--skills SKILL ...] [--shape transactional|stub] [--flows N] [--unit TOKEN ...]
-                              [--shape-checks gate|advisory] [--min-steps N] [--min-criteria N]
-                              [--processes <inventory.json> --recordsets <recordsets.json>]
+                              [--shape-checks gate|advisory] [--min-criteria N]
+                              [--processes <inventory.json> --recordsets <recordsets.json>] [--part]
   tokens <pattern>            --expect TOKEN ... [--min FRACTION] [--files N]
   skills                      JSON of the skill names a genome may cite
 
@@ -1386,7 +1666,7 @@ Options take '--flag value' or '--flag=value'. Exit 0 pass, 1 failures, 2 usage 
 const LIST = { "--expect": "expect", "--source-map": "sourceMap", "--skills": "skills", "--unit": "unit" };
 const VALUE = {
   "--profile": ["profile", ["core", "strict"]], "--shape": ["shape", ["transactional", "stub"]],
-  "--shape-checks": ["shapeChecks", ["gate", "advisory"]], "--flows": ["flows", "int"], "--min-steps": ["minSteps", "int"],
+  "--shape-checks": ["shapeChecks", ["gate", "advisory"]], "--flows": ["flows", "int"],
   "--min-criteria": ["minCriteria", "int"], "--min": ["min", "float"], "--files": ["files", "int"],
   "--processes": ["processes", "str"], "--recordsets": ["recordsets", "str"],
 };
@@ -1418,6 +1698,8 @@ function parse(argv) {
         if (!Number.isFinite(number)) throw new UsageError(`argument ${arg}: invalid float value: '${value}'`);
       }
       a[key] = number ?? value;
+    } else if (arg === "--part" && inline === null) {
+      a.partNotes = [];
     } else if (inline !== null) {
       throw new UsageError(`unrecognized arguments: ${argv[i]}`);
     } else if (arg.startsWith("-") && arg.length > 1) {
@@ -1467,16 +1749,28 @@ function run(argv, out) {
   } else {
     errors = a.level === "component" ? checkComponent(paths[0], a, false) : checkProcess(paths[0], a);
     if (a.processes) {
-      const genomes = a.level === "process" ? componentLinks(paths[0], read(paths[0])).map(([, target, lib]) => [target, lib]) : [[paths[0], false]];
+      const linked = a.level === "process" ? componentLinks(paths[0], read(paths[0])).map(([, target, lib]) => [target, lib]) : [];
+      const genomes = linked.length ? linked : [[paths[0], false]];
       const [exportErrors, exportNotes] = checkExport(genomes, loadInventory(a.processes, "process inventory"), loadInventory(a.recordsets, "recordset list"));
       errors.push(...exportErrors);
       notes = exportNotes;
     }
+    notes.push(...(a.partNotes ?? []));
   }
   for (const e of errors) out(`FAIL: ${e}`);
   for (const n of notes) out(`NOTE: ${n}`);
   if (!errors.length) out(`OK (${a.level !== "tokens" ? a.profile : "tokens"}): ${paths.map(posix).join(", ")}`);
+  if (!errors.length && a.profile === "strict" && a.level !== "tokens") {
+    const files = [paths[0], ...(a.level === "process" ? componentLinks(paths[0], read(paths[0])).map(([, target]) => target) : [])];
+    const open = files.map((file) => [file, openQuestions(read(file))]).filter(([, list]) => list.length);
+    const isUnapproved = /^not yet\b/i.test(statusRows(read(paths[0])).get("approved") ?? "");
+    out(open.length ? `Not ready to build, open questions:\n${open.map(([file, list]) => `  ${baseName(file)}: ${list.join(", ")}`).join("\n")}` : a.level === "component" && /^>\s*Part of:/m.test(read(paths[0])) ? partVerdict(read(paths[0])) : isUnapproved ? "No open question; the user's approval is still to come." : "Ready to build: no open question.");
+    const looked = files.reduce((n, file) => n + checkedAtBuild(read(file)), 0);
+    if (looked) out(`The build checks ${looked} ${looked === 1 ? "reading" : "readings"} against the application.`);
+  }
   return errors.length ? 1 : 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) process.exitCode = main();
+// Node names the module by its real path, the command line by the link the skill folder can be installed as
+const entry = (() => { try { return pathToFileURL(realpathSync(process.argv[1])).href; } catch { return ""; } })();
+if (import.meta.url === entry) process.exitCode = main();
