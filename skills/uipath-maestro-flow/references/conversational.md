@@ -40,6 +40,8 @@ Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, 
 
 `waitForMessage` SUSPENDS the flow (a catch event), it does not poll. Use `sendMessage` when the flow decides what to say, an agent when the model does.
 
+Before you call a flow with an agent ready, check it against the [organization's limits](inline-agent.md#organization-limits).
+
 ## The chat's appearance
 
 Needs `@uipath/maestro-builder-sdk` 6.88.0 or later; an older SDK's `conversationTrigger()` takes no argument and writes the 1.0 trigger,

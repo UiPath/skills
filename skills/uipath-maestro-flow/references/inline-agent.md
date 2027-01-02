@@ -27,6 +27,21 @@ Define an autonomous agent with optional resources.
 
 A `returns` field is required when written as a bare type (`category: 'string'`); write `{ type: 'string', required: false }` for an output the agent may leave out. A lone `content` output is always required: `required: false` there has no effect and `check` warns `INLINE_AGENT_OPTIONAL_CONTENT`.
 
+## Organization limits
+
+An organization's policy can cap an agent's iterations, tokens per response and temperature, restrict its models, or require human escalation. Studio Web refuses to publish a flow whose agent breaks the policy, and a plain `validate` does not look at it. Validate a flow that has an inline or conversational agent with `--governance`, which runs the plain checks too:
+
+```bash
+uip maestro flow validate <Name>.flow --governance --output json
+```
+
+- `GOVERNANCE_…_EXCEEDED` names the field and its limit. Set the field within the limit in `.flow.ts`, compile or merge again, revalidate, and tell the user the limit and the new value. An unset field can break a limit too: `maxIterations` counts as 25 and `maxTokenPerResponse` as 16384.
+- The check always takes `maxIterations` as 25 for a conversational agent, or an inline agent whose node holds only `source`: the real value is only in `agent.json`. On that finding, set `maxIterations` in `.flow.ts` within the reported limit, even if it was unset, compile or merge again, and confirm `settings.maxIterations` in `agent.json`. Then stop: the finding stays, but Studio Web reads the real value. Tell the user both. With no finding, a value above 25 was not checked.
+- `MODEL_NOT_AVAILABLE`: pick a model from `uip agent model list`.
+- `GOVERNANCE_HITL_REQUIRED`: the agent needs an [escalation](#human-escalation) or, for an inline agent only, a guardrail whose action is `escalate`. Ask the user which one and who reviews; do not invent a recipient.
+- `Could not fetch governance data: <reason>`: nothing was checked, not even the flow. Retry once if the reason is temporary (a 5xx, `fetch failed`), even if the output says not to. If it still fails, validate without the flag, and tell the user the organization's policy was not checked and the reason. A 401 while signed in usually means an external application, which the service refuses.
+- Voice agents are skipped, so `Valid` says nothing about them.
+
 ## Context grounding
 
 Context signature: `{ name, id, folderPath?, folderKey?, query?, retrievalMode?, resultCount?, threshold?, fileExtension? }`.
