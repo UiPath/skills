@@ -10,6 +10,7 @@ Read this reference completely when adding a flavor or changing the composer, pa
 | One host-specific instruction | Add the smallest complete marked block | Add the matching replacement block at the mirrored path | That passage differs only in the target flavor. |
 | Reviewed pass-through skill | No marker needed | No override needed | The complete skill is included automatically. |
 | Unsafe canonical instruction | Keep the default complete | Add the smallest matching replacement | The custom package remains complete and host-correct. |
+| Page only one host needs | No edit | Add a marker-free page under `<skill>/references/` and link it from that flavor's override | Only that flavor ships the page. |
 | New flavor | No edit unless a real difference exists | Create at least one real sparse override or a `.canonical` pin | Generic discovery creates its complete package. |
 
 ## Path and Block Closure
@@ -53,6 +54,7 @@ Test discovery with temporary flavors created in reverse lexical order.
 - Two flavors can replace the same canonical block independently.
 - A skill without overrides passes through byte-for-byte except marker removal.
 - An empty canonical extension block emits nothing in the default and lets a flavor add content without replacing the adjacent shared section.
+- A marker-free page under a flavor's `<skill>/references/` ships in that flavor only; the same file with markers, or outside `references/`, fails.
 - New canonical content outside an additive extension block appears in every flavor without an override edit.
 - Binary assets copy byte-for-byte.
 - Canonical and sparse source files remain unchanged after builds.

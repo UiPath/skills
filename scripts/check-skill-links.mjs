@@ -13,7 +13,9 @@
  * Scope: `skills/` (canonical), `skill-flavors/` (sparse overrides) and
  * `classic/skills/` (retained trees a flavor pins). Flavor and classic files
  * mirror canonical paths, so their links are resolved from their canonical
- * location as well — that is where they will sit once composed.
+ * location as well — that is where they will sit once composed. A page only one
+ * flavor has (no canonical counterpart) exists in that flavor alone, so only
+ * that flavor's own lines may link to it.
  *
  * A pinned skill (`skill-flavors/<flavor>/<skill>/.canonical`) is composed
  * from `classic/skills/<skill>` in that flavor and from `skills/<skill>`
@@ -274,6 +276,15 @@ async function compositionsOf(fromFile, block) {
     return out;
 }
 
+/** The file behind `logical` in one composition: its tree's copy, else a page only that flavor has. */
+async function physicalFile(flavor, logical) {
+    const parts = path.relative(REPO_ROOT, logical).split(path.sep);
+    if (flavor === null || parts[0] !== "skills") return logical;
+    const physical = PINS.get(flavor)?.has(parts[1]) ? path.join(CLASSIC_SKILLS, ...parts.slice(1)) : logical;
+    const own = path.join(REPO_ROOT, FLAVORS_DIRNAME, flavor, ...parts.slice(1));
+    return !(await exists(physical)) && (await isFile(own)) ? own : physical;
+}
+
 /**
  * The on-disk files a link resolved at `logical` (a `skills/...` path) must
  * exist as, seen from `fromFile`: one per composition that ships the line,
@@ -287,12 +298,9 @@ async function compositionsOf(fromFile, block) {
  * flavor's override keeps the classic pointer.
  */
 async function physicalTargets(fromFile, logical, block = null) {
-    const parts = path.relative(REPO_ROOT, logical).split(path.sep);
-    const target = parts[0] === "skills" && parts.length >= 2 ? parts[1] : null;
     const byPath = new Map();
     for (const flavor of await compositionsOf(fromFile, block)) {
-        const pinned = flavor !== null && target !== null && PINS.get(flavor)?.has(target);
-        const physical = pinned ? path.join(CLASSIC_SKILLS, ...parts.slice(1)) : logical;
+        const physical = await physicalFile(flavor, logical);
         if (!byPath.has(physical)) byPath.set(physical, []);
         byPath.get(physical).push(flavor);
     }
@@ -368,14 +376,12 @@ async function composedAnchors(flavor, logical) {
     const key = `${flavor}\0${logical}`;
     if (anchorCache.has(key)) return anchorCache.get(key);
     const rel = path.relative(path.join(REPO_ROOT, "skills"), logical);
-    const skill = rel.split(path.sep)[0];
-    const pinned = flavor !== null && PINS.get(flavor)?.has(skill);
-    const base = pinned ? path.join(CLASSIC_SKILLS, rel) : logical;
+    const base = await physicalFile(flavor, logical);
     let anchors = new Set();
     if (await isFile(base)) {
         let text = await readFile(base, "utf8");
         const override = flavor === null ? null : path.join(REPO_ROOT, FLAVORS_DIRNAME, flavor, rel);
-        if (override && (await isFile(override))) {
+        if (override && override !== base && (await isFile(override))) {
             text = composeText(
                 text,
                 parseMarkerBlocks(base, text),
@@ -478,9 +484,7 @@ for (const root of ROOTS) {
                 );
                 const dead = new Map();
                 for (const flavor of await compositionsOf(file, block)) {
-                    const parts = path.relative(REPO_ROOT, targetFile).split(path.sep);
-                    const pinned = flavor !== null && parts[0] === "skills" && PINS.get(flavor)?.has(parts[1]);
-                    const physical = pinned ? path.join(CLASSIC_SKILLS, ...parts.slice(1)) : targetFile;
+                    const physical = await physicalFile(flavor, targetFile);
                     // A missing target is already reported above as a broken link.
                     if (!(await isFile(physical))) continue;
                     fragmentsChecked++;

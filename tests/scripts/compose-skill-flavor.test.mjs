@@ -963,6 +963,24 @@ test("invalid sparse overrides fail with actionable diagnostics", async (t) => {
   }
 });
 
+test("a flavor ships a page of its own, and no other variant does", (t) => {
+  const repo = fixtureRepo(t);
+  addSkill(repo, "uipath-example", block("more", ""));
+  const studio = writeOverride(repo, "studioweb", "uipath-example/SKILL.md", block("more", "[x](references/shapes/x.md)"));
+  writeOverride(repo, "studioweb", "uipath-example/references/shapes/x.md", "# X\n");
+  const page = "uipath-example/references/shapes/x.md";
+  const paths = (plan) => plan.files.map((file) => file.relativePath);
+  const plan = createCompositionPlan(repo, studio);
+  assert.ok(paths(plan).includes(page));
+  assert.ok(!plan.overriddenFiles.includes(page));
+  assert.ok(!paths(createDefaultPlan(repo)).includes(page));
+  buildAllSkillTrees(repo);
+  assert.equal(readFileSync(join(repo, "build", "skills", "studioweb", ...page.split("/")), "utf8"), "# X\n");
+
+  writeOverride(repo, "studioweb", "uipath-example/scripts/x.md", "# X\n");
+  expectFlavorError(() => createCompositionPlan(repo, studio), /canonical target does not exist/);
+});
+
 test("invalid UTF-8 canonical and override Markdown are rejected", async (t) => {
   await t.test("canonical", (child) => {
     const repo = fixtureRepo(child);
