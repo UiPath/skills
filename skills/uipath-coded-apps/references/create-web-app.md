@@ -51,7 +51,7 @@ Map `<environment>` from Step 1 to a base URL using the table in [SKILL.md](../S
 <!--skill-flavor:scaffold-commands:start-->
 ### 3.2 — Create the Vite project
 
-The app is part of a solution when the working folder, or a folder above it, holds a `.uipx` file. Follow the matching block, never both.
+The app is part of a solution when the working folder, or a folder above it, holds a `.uipx` file. If the `.uipx` is elsewhere in the workspace, `cd` into its folder first and follow *In a solution*. Follow the matching block, never both.
 
 **Standalone** (no `.uipx`):
 
