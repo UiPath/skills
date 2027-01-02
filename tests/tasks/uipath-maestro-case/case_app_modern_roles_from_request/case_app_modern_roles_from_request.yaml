@@ -1,0 +1,63 @@
+task_id: skill-case-app-modern-roles-from-request
+description: >
+  MODERN CASE APP AND ITS ROLES FROM A PLAIN REQUEST. No SDD: the request asks for the
+  modern Case App on an existing ClaimSummaryCase plan and states two roles, one for
+  the whole case and one limited to the Review stage. The plan must carry
+  metadata.caseAppVersion "v2" and exactly those two roles with the stated
+  permissions, scope and stage, must not carry the platform-owned
+  caseAppCreatedVersion, and keeps the Review stage's Hold timer (edited, not
+  rebuilt). Stops at validate; no debug, no publish.
+tags:
+  - uipath-maestro-case
+  - integration
+  - mode:build
+  - lifecycle:generate
+  - shape:single-node
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../case_app_config_from_request/fixtures
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  The ClaimSummaryCase solution already exists on disk under ClaimSummaryCase/.
+
+  Switch it to the modern Case App. Two groups of people use it. "Claims Handler"
+  works the whole case: they see cases, edit them and close them. "Fraud Reviewer" only
+  sees a case while it is in the Review stage. Change nothing else about the case.
+
+  Not complete until `uip maestro case validate` passes on the case plan. Stop there —
+  do not publish, upload, or run a debug session. Do NOT query the tenant.
+
+  Do NOT ask for approval, confirmation, or feedback. Before starting, load the
+  uipath-maestro-case skill and follow its workflow.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate passes on the edited case plan"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); test -n \"$p\" && uip maestro case validate \"$p\" --output json"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: >
+      caseAppVersion is v2, the plan has exactly the two stated roles with their
+      permissions, Fraud Reviewer is limited to the Review stage, and the case was
+      edited rather than rebuilt
+    command: "python3 $REFERENCE_DIR/case_app_modern_roles_from_request/check_case_app_modern_roles.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no publish: the task stops at validate"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+solution\s+(publish|upload)'
+    weight: 1.0
+    pass_threshold: 1.0

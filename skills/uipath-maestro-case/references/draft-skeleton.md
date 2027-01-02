@@ -37,7 +37,7 @@ A skeleton is not a working case. Never report it as one.
    Take `<Kind>` and `<kind>` from [Box kinds](#box-kinds).
    Several kinds share one blank task type, so the label suffix is the only place every kind shows. Keep it.
 2. **Use no other task builder** (`process`, `agent`, `rpa`, `apiWorkflow`, `function`, `action`, `connector`, `waitForConnector`, `waitForTimer`, `script`, `httpRequest`, `documentExtraction`, `businessRule`, `caseManagement`, `flowProcess`, `externalAgent`, `externalWorkflow`).
-   A blank box takes no `outputs`, and no `sla`, `escalation` or `caseApp` goes in a skeleton: each needs a recipient or a resource. *Build it* adds them.
+   A blank box takes no `outputs`, and no `sla`, `escalation`, `caseApp`, `caseAppVersion` or `caseRole` goes in a skeleton. *Build it* adds them. The gate reply does not mention them.
 3. **Make no registry calls.** No `uip maestro case registry pull`, no `uip maestro case sdd resolve`, no `uip maestro registry`, no `prepare`.
    Resources come after the user approves the shape.
    The lookups in [Find the resources](#find-the-resources) read the tenant and are not registry calls.

@@ -23,8 +23,14 @@ assert spec.loader is not None
 spec.loader.exec_module(grader)
 
 
-def _plan(edit=None) -> dict:
+def _plan(edit=None, modern=True) -> dict:
     plan = copy.deepcopy(PLAN)
+    if modern:
+        plan["metadata"]["caseAppVersion"] = "v2"
+        plan["metadata"]["caseRoles"] = [
+            {"id": f"role-{n}", "name": n, "scope": "case", "actions": sorted(actions)}
+            for n, actions in grader.DEFAULT_ROLES.items()
+        ]
     if edit:
         edit(plan["metadata"])
     return plan
@@ -37,7 +43,7 @@ def _set_details(i, details):
 
 
 def test_the_compiled_plan_passes() -> None:
-    assert grader.check(PLAN).startswith("caseAppConfig carries")
+    assert grader.check(_plan()).startswith("caseAppConfig carries")
 
 
 @pytest.mark.parametrize(
@@ -45,7 +51,12 @@ def test_the_compiled_plan_passes() -> None:
     [
         (lambda m: m.pop("caseAppConfig"), "caseAppConfig is missing"),
         (lambda m: m.__setitem__("caseAppEnabled", False), "not enabled"),
-        (lambda m: m.__setitem__("caseAppVersion", "v2"), "caseAppVersion is platform-owned"),
+        (lambda m: m.pop("caseAppVersion"), "gets the modern Case App"),
+        (lambda m: m.pop("caseRoles"), "no role is stated"),
+        (lambda m: m["caseRoles"].pop(), "no role is stated"),
+        (lambda m: m["caseRoles"][0].__setitem__("actions", []), "default role Auditor grants"),
+        (lambda m: m["caseRoles"][2].__setitem__("actions", ["CaseManagement.Cases.Close", "CaseManagement.Cases.Manage"]), "default role Owner grants"),
+        (lambda m: m["caseRoles"][0].update(scope="stages", stageIds=["Stage_1"]), "covers the whole case"),
         (lambda m: m["caseAppConfig"].__setitem__("caseSummary", "CLM-1001"), "does not read claimRef"),
         (lambda m: m["caseAppConfig"].pop("caseAppAiSummaryEnabled"), "AI summary is stated On"),
         (lambda m: m["caseAppConfig"]["sections"].reverse(), "in order"),
@@ -65,7 +76,7 @@ def test_the_compiled_plan_passes() -> None:
         (lambda m: m["caseAppConfig"].__setitem__("sections", []), "in order"),
         (_set_details(1, {"Open items": 3, "Queue": "Claims"}), "in stated order"),
     ],
-    ids=["no-config", "disabled", "version-stamped", "literal-summary", "ai-off", "reordered", "section-missing",
+    ids=["no-config", "disabled", "no-version", "no-roles", "role-missing", "role-empty", "role-wrong-permissions", "role-stage-scoped", "literal-summary", "ai-off", "reordered", "section-missing",
          "bool-as-string", "literal-for-variable", "extra-label", "created-version-stamped", "wrong-variable",
          "bool-as-int", "number-as-string", "ai-as-string", "details-as-list", "details-as-object", "label-dropped", "read-without-vars", "no-sections", "details-reordered"],
 )
@@ -101,16 +112,21 @@ def test_a_plan_without_the_review_stage_fails(capsys) -> None:
 
 
 def test_keep_hold_passes_when_the_hold_timer_survives() -> None:
-    assert grader.check(_plan(), keep_hold=True)
+    assert grader.check(_plan(modern=False), keep_hold=True)
+
+
+def test_an_edit_that_adds_the_modern_app_fails(capsys) -> None:
+    with pytest.raises(SystemExit):
+        grader.check(_plan(), keep_hold=True)
+    assert "the edit states no version or roles" in capsys.readouterr().err
 
 
 def test_keep_hold_fails_when_the_hold_timer_is_dropped(capsys) -> None:
-    plan = _plan()
+    plan = _plan(modern=False)
     for node in plan["nodes"]:
         tasks = (node.get("data") or {}).get("tasks")
         if tasks:
             node["data"]["tasks"] = [[t for t in lane if t.get("displayName") != "Hold"] for lane in tasks]
-    assert grader.check(copy.deepcopy(plan))
     with pytest.raises(SystemExit):
         grader.check(plan, keep_hold=True)
     assert "Hold wait-for-timer task is gone" in capsys.readouterr().err

@@ -158,7 +158,8 @@ for (const b of text.split(/^(?=#{3,5} )/m)) {
 // § Personas: the template's six columns, Scope Case or Stages, Permissions from the template's key set
 {
   const KEYS = new Set(["View", "Create", "Edit", "Close", "Reopen", "Assign", "ManageSLA", "RunAdhocTasks", "SelectStage",
-    "ViewSummary", "LogsView", "TasksView", "TasksCreate", "TasksEdit", "TasksDelete", "TaskAssignmentView",
+    "ViewSummary", "ViewOperationsInsights", "ViewActionsInsights", "ViewCaseInsights",
+    "LogsView", "TasksView", "TasksCreate", "TasksEdit", "TasksDelete", "TaskAssignmentView",
     "TaskAssignmentCreate", "TaskAssignmentEdit", "TaskAssignmentDelete", "TaskSelfAssignmentCreate",
     "TaskSelfAssignmentEdit", "TaskSelfAssignmentDelete"]);
   const STAGE_KEYS = new Set(["View", "Assign", "ManageSLA", "RunAdhocTasks"]);

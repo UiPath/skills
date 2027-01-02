@@ -7,7 +7,10 @@ The task states it in an SDD's Section 3 `### Case App` table
 on. The plan must carry them in `metadata.caseAppConfig` (the shape the Case
 Designer opens and keeps, MST-16030): `caseSummary`, `sections[]` of
 `{id, title, details}` in stated order with `details` a JSON map, and
-`caseAppAiSummaryEnabled: true`. The platform-owned version stamps stay absent.
+`caseAppAiSummaryEnabled: true`. The case built from the SDD is new, so it gets
+the modern Case App (`caseAppVersion: "v2"`) with the four default roles: its
+Personas table states none. The edited case (--keep-hold) keeps its version,
+which is none. `caseAppCreatedVersion` is platform-owned and stays absent.
 """
 
 from __future__ import annotations
@@ -25,6 +28,13 @@ EXPECTED = [
     ("Overview", {"Claim": ("var", "claimRef"), "Amount": ("var", "amount"), "Urgent": ("lit", True)}),
     ("Handling", {"Queue": ("lit", "Claims"), "Open items": ("lit", 3)}),
 ]
+
+
+CASES = "CaseManagement.Cases."
+READ_ONLY = {CASES + "View", CASES + "ViewSummary", "Orchestrator.Logs.View"}
+WORKER = READ_ONLY | {CASES + a for a in ("Edit", "Close", "RunAdhocTasks")}
+OWNER = WORKER | {CASES + a for a in ("Create", "Reopen", "ManageSLA", "SelectStage")}
+DEFAULT_ROLES = {"Auditor": READ_ONLY, "Observer": READ_ONLY, "Owner": OWNER, "Worker": WORKER}
 
 
 def fail(message: str) -> None:
@@ -63,6 +73,26 @@ def _stage_names(plan: dict) -> list[str]:
     ]
 
 
+def _check_version(meta: dict, new_case: bool) -> None:
+    version = meta.get("caseAppVersion")
+    roles = meta.get("caseRoles") or []
+    if not new_case:
+        if version is not None or roles:
+            fail(f"the edit states no version or roles, but the plan has caseAppVersion={version!r} and {len(roles)} roles")
+        return
+    if version != "v2":
+        fail(f"a new case gets the modern Case App (v2), but caseAppVersion is {version!r}")
+    names = sorted(str(r.get("name")) for r in roles)
+    if names != sorted(DEFAULT_ROLES):
+        fail(f"no role is stated, so the roles are {sorted(DEFAULT_ROLES)}; the plan has {names}")
+    for role in roles:
+        want = DEFAULT_ROLES[role["name"]]
+        if set(role.get("actions") or []) != want:
+            fail(f"default role {role['name']} grants {role.get('actions')}, not {sorted(want)}")
+        if role.get("scope") != "case":
+            fail(f"default role {role['name']} covers the whole case, but its scope is {role.get('scope')!r}")
+
+
 def check(plan: dict, keep_hold: bool = False) -> str:
     if keep_hold and not any(t.get("type") == "wait-for-timer" and t.get("displayName") == "Hold" for t in iter_tasks(plan)):
         fail("the Review stage's Hold wait-for-timer task is gone: the case was rebuilt, not edited")
@@ -71,9 +101,9 @@ def check(plan: dict, keep_hold: bool = False) -> str:
     meta = plan.get("metadata") or {}
     if meta.get("caseAppEnabled") is not True:
         fail(f"Case App is not enabled (caseAppEnabled={meta.get('caseAppEnabled')!r})")
-    for stamp in ("caseAppVersion", "caseAppCreatedVersion"):
-        if stamp in meta:
-            fail(f"{stamp} is platform-owned and nothing states a version, but the plan sets it to {meta[stamp]!r}")
+    if "caseAppCreatedVersion" in meta:
+        fail(f"caseAppCreatedVersion is platform-owned, but the plan sets it to {meta['caseAppCreatedVersion']!r}")
+    _check_version(meta, new_case=not keep_hold)
     cfg = meta.get("caseAppConfig")
     if not isinstance(cfg, dict):
         fail("metadata.caseAppConfig is missing: the stated Case App configuration was not built")

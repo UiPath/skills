@@ -77,7 +77,7 @@ Example: the heading `### Stage 1: Intake (`stage_1`)` links as `#stage-1-intake
 missing → derive them (case-data-and-time-guide.md § Naming rules, Default) and record the provenance. Case SLA `—` when none — then OMIT the SLA
 Title row entirely. SLA Type: platform persists condition-based whenever ≥1 SLA rule carries a non-empty
 expression; condition-based requires the Variable SLA Rules table. Defaults recorded with provenance:
-Case App Disabled, Task-output passing Direct, SLA Type time-based, SLA Title `SLA Rule 1`. -->
+Case App Enabled, Task-output passing Direct, SLA Type time-based, SLA Title `SLA Rule 1`. -->
 
 | Property | Value |
 |----------|-------|
@@ -378,11 +378,11 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
      Scope is `Case` or `Stages`; Stages lists exact stage display names from §3 (`—` for a
      `Case` persona); Permissions lists permission keys only, comma-separated, from this set —
      View, Create, Edit, Close, Reopen, Assign, ManageSLA, RunAdhocTasks, SelectStage, ViewSummary,
-     LogsView, TasksView, TasksCreate, TasksEdit, TasksDelete, TaskAssignmentView, TaskAssignmentCreate,
-     TaskAssignmentEdit, TaskAssignmentDelete, TaskSelfAssignmentCreate, TaskSelfAssignmentEdit,
+     ViewOperationsInsights, ViewActionsInsights, ViewCaseInsights, LogsView, TasksView, TasksCreate,
+     TasksEdit, TasksDelete, TaskAssignmentView, TaskAssignmentCreate, TaskAssignmentEdit, TaskAssignmentDelete, TaskSelfAssignmentCreate, TaskSelfAssignmentEdit,
      TaskSelfAssignmentDelete. A `Stages` persona may hold only View, Assign, ManageSLA and
-     RunAdhocTasks. Assign and the Tasks* / TaskAssignment* / TaskSelfAssignment* keys are published
-     by the Case Designer only when a tenant flag is on (off by default): convert writes them as
+     RunAdhocTasks. Assign, the View*Insights keys and the Tasks* / TaskAssignment* /
+     TaskSelfAssignment* keys are published by the Case Designer only when a tenant flag is on (off by default): convert writes them as
      stated and reports each as a `case-role` item naming the flag, so grant them only when the
      target tenant has the flag. Names are unique, at most 64 characters, with none of < > " % ; & '. Description
      is required (at most 500 characters) and ships as the role's description. A cell convert cannot
