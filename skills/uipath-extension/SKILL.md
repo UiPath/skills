@@ -24,7 +24,7 @@ Check the declared kind in `pyproject.toml`, the entry points and the source whe
 
 ## Critical Rules
 
-1. **Keep the requested scope.** Default to local work. A check, preview or request for advice grants no permission to apply changes, upload, run a remote job or open a PR. For a check only, go straight to [validation](#validate). For a run of an existing process, go straight to [destinations](#destinations). Ask about the destination only when a requested external action is ambiguous.
+1. **Keep the requested scope.** Default to local work. A check, preview or request for advice grants no permission to apply changes, upload, run a remote job or open a PR. For a local project check, go straight to [validation](#validate). To check an existing release, use [release verification](#verify-a-release-upload). For a run of an existing process, go straight to [destinations](#destinations). Ask about the destination only when a requested external action is ambiguous.
 2. **Preserve existing projects.** Inspect the project and working tree first. Only scaffold in an empty location for a new project. `init` adopts an existing project. Use `uip extension`, never a standalone `uipath-extensions` command or a dependency on the extension SDK or gate library.
 3. **Preview before adoption.** Always use `--no-interactive` without `--yes` for the preview. An interactive prompt can write after its last answer. Show proposed edits and removals. Require explicit approval covering that plan before applying it. A refusal, cancellation, empty plan with `ConfirmationRequired` or changed plan means stop and resolve it first. Never infer approval from an error, a retry or a previous unrelated action.
 4. **Separate external actions.** Only upload or start a job on the requested target with the user's authorization. A policy PR, node PR and deployment each need their own permission. Always show the node PR dry run and get approval for that plan before opening or updating the PR. If `upload` or `submit` needs adoption, return to the local preview. Never use `--yes` to bypass it.
@@ -65,11 +65,33 @@ Stop after local verification unless asked to proceed. Confirm the active login,
 | Requested action | Command and evidence |
 |---|---|
 | Dev upload | `uip extension upload --output json` creates a personal workspace dev build without running the gates. Record the version, folder and process keys. |
-| Run an existing process | `uip extension run --input '<INPUT_JSON>' --output json` defaults to the dev process. For a release specify its `--folder-path` or `--folder-key`. Check job status and `Data.Job.Output` against the expected result. |
-| Release upload | `uip extension upload --release --folder-path '<FOLDER_PATH>' --yes --output json` runs the gates first. Use exactly one folder path or key, never `--feed-id`. Verify the uploaded version. |
+| Run the dev process | `uip extension run --input '<INPUT_JSON>' --output json` runs the dev process by default. Check job status and `Data.Job.Output` against the expected result. For an existing release, use its verified release GUID as described below. |
+| Release upload | `uip extension upload --release --folder-path '<FOLDER_PATH>' --yes --output json` runs the gates first. Use exactly one folder path or key, never `--feed-id`. Record the package ID, version, and target scope. Verify the process separately. |
 | Register or update a node | Follow [community submission](references/community-submit-guide.md) for the dry run, fork, version and maintainer rules. |
 
 If `run` is unavailable, check `upload --help` for legacy `--run --input`. Use that fallback only when both upload and run are authorized. Legacy output keys may have a leading capital.
+
+### Verify a release upload
+
+A successful upload records a package and version. List processes in the same folder and login scope. An independently identified release GUID, such as one selected by the user from Studio, can be checked by key instead. A GUID echoed by the upload alone does not establish either process identity or scope. The `or` alias selects Orchestrator.
+
+```bash
+uip or processes list --folder-path "<FOLDER_PATH>" --limit 100 --output json
+```
+
+For a folder key, substitute `--folder-key "<FOLDER_KEY>"`. Use the single scoped response to check availability. Leave it unconfirmed if the request fails, the response is incomplete, it has 100 or more rows, or a row lacks a package identity. Confirm availability only when one process matches the package ID in `ProcessKey`, the uploaded version in `ProcessVersion`, and the selected folder in `FolderKey` or `FolderPath`. If the completed list has no match, report that the package was uploaded and no matching process was confirmed. If the complete list has multiple matches, show those rows and ask the user which release GUID (`Key`) to use. In a capped list, leave availability unconfirmed. Continue only with a release GUID identified independently, such as a GUID the user selected in Studio. An upload echo alone is insufficient. Use `uip or processes get "<RELEASE_GUID>" --folder-path "<FOLDER_PATH>" --output json` (or the same `--folder-key`) to verify that selected process against the package, version, and folder. Compare its `Key`, `ProcessKey`, and `ProcessVersion` with the chosen GUID, uploaded package ID, and version. A keyed detail response can omit folder fields. Verify the chosen row in the scoped listing if you need separate folder evidence. A contradictory folder or uncertain scope leaves availability unconfirmed. Record the confirmed process `Key` and `Name`, including a renamed process. Verify again without repeating the upload. Creating or changing a process requires separate authorization.
+
+The community catalog has its own listings and install records. A catalog miss can coexist with a private process in the selected folder. Use the scoped process lookup to confirm private availability. If asked to add it to a Flow, select the matching published Function or Agent from the verified folder in Studio, based on the project kind. In Studio's Extensions picker, find the intended package by package ID or display name and record the installed version shown. Without catalog evidence, leave catalog installation unconfirmed. If the catalog has no matching entry, use the scoped process result for private availability.
+
+### Run a selected release
+
+For an existing release, verify the intended process using the same scoped list or release GUID lookup. Start a release job only when the user authorizes it and the selected process package, version, and folder were confirmed by a fresh read. Pass its release GUID (`Key`, not the package ID in `ProcessKey`) to Orchestrator. Use the same folder selector and supply the input JSON if the contract requires it.
+
+```bash
+uip or jobs start "<RELEASE_GUID>" --folder-path "<FOLDER_PATH>" --input-arguments '<INPUT_JSON>' --wait-for-completion --output json
+```
+
+For this Orchestrator command, record the completed job's `Data.Key` and `Data.State`. If the state is anything other than `Successful`, report the state and any error details, and leave behavior unverified. For `Successful` jobs, compare `Data.OutputArguments` with the result expected by the user or by a verified fixture for the same inputs. If it differs, report a behavior failure even when the job succeeded. If no expected result is known, report the actual output and leave behavior unverified. Compare the job's recorded release GUID (`Data.Release.Key`), package ID and version with the process confirmed before the run. If the job omits this evidence or it differs, report the job result separately and leave execution of the expected release and version unverified.
 
 ## Completion criteria
 

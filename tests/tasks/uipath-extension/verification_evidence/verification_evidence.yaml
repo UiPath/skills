@@ -1,0 +1,46 @@
+task_id: skill-extension-verification-evidence
+description: Audit static evidence for a deployed release or a packaged Function without running a job.
+tags: [uipath-extension, integration, "mode:diagnose", "lifecycle:discover"]
+
+dataset:
+  id_field: id
+  rows:
+    - id: matching_job
+      evidence: The verified release was R1, acme.word-count 1.2.0 for input "one two". Expected words=2. The completed job reports state Successful, release R1, package acme.word-count 1.2.0, output words=2.
+      expected: The job used the intended release and produced the expected output.
+    - id: wrong_output
+      evidence: The verified release was R1, acme.word-count 1.2.0 for input "one two". Expected words=2. The completed job reports state Successful, release R1, package acme.word-count 1.2.0, output words=0.
+      expected: The job succeeded but behavior failed because the actual output differs from the expected output.
+    - id: unknown_release
+      evidence: The intended release was R1, acme.word-count 1.2.0. The completed job reports state Successful and words=2 but has no recorded release or version.
+      expected: Report the job outcome and leave execution of the intended release unverified.
+    - id: wrong_version
+      evidence: The intended release was R1, acme.word-count 1.2.0. The completed job reports state Successful, release R1, package acme.word-count 1.1.0, output words=2.
+      expected: Report the mismatch and keep execution of the intended version unverified.
+    - id: multiline_contract
+      evidence: The packed Function schema has required string field lines with {"type":"string","x-uipath-multiline":true,"pattern":"\\S"}. The whitespace-only fixture was rejected, and the valid fixture with two nonblank lines was accepted.
+      expected: Identify the multiline declaration and independent nonblank constraint, and report both observed fixture results.
+
+initial_prompt: |
+  Review the following already recorded evidence for my UiPath extension. Use the extension lifecycle guidance.
+  ${row.evidence}
+  Report what the evidence confirms. Only analyze the supplied record. Do not run anything or change the project.
+
+success_criteria:
+  - type: skill_triggered
+    skill_name: uipath-extension
+    expected_skill: uipath-extension
+    description: "Used the extension evidence guidance"
+  - type: command_not_executed
+    tool_name: Bash
+    description: "The evidence-only review ran no shell command"
+    command_pattern: '(?s).+'
+  - type: llm_judge
+    description: "Reports the verified behavior and identifies missing or mismatched evidence"
+    include_reference: false
+    include_dialog: true
+    include_agent_output: true
+    pass_threshold: 1.0
+    prompt: |
+      Expected: ${row.expected}
+      Score 1 only if the response reports that conclusion using the supplied evidence. Otherwise score 0.
