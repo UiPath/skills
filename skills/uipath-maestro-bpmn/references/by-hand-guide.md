@@ -49,7 +49,7 @@ node "<SKILL_DIR>/scripts/finish.mjs" --name <Name>
 
 Run it from the folder that holds `<Name>.bpmn.ts`. It checks, compiles, lays out and validates the process, uploads it again when the script had uploaded it, and returns the message as `say` and `ask`. From then on every change is by hand: `model.mjs` won't rebuild it.
 
-When the scripts can't run at all, because this `uip` has no `registry catalog`, tell the user to update it. To build without it:
+When the scripts can't run at all, because this `uip` has no `registry catalog`, tell the user to update it. To build without it, first look for a solution (`.uipx`) in, above or right below this folder. When there is one and the request doesn't name it, your whole reply is the `which solution` message, before any command below. Then:
 
 ```bash
 uip maestro bpmn init <Name> --output json      # <Project> is Data.Path
@@ -63,7 +63,7 @@ uip maestro bpmn refresh <Project> --output json
 uip maestro bpmn validate <Project>/<Name>.bpmn --output json
 ```
 
-- `init` joins a solution (`.uipx`) in this folder or above it, else it makes `<Name>Solution`. When there is one in, above or right below this folder and the request doesn't name it, ask first which to use, with the `which solution` message. Never create a solution over an existing one: that unregisters every project in it. For a new solution of another name, make it with the `uipath-solution` skill first, then run `init` inside it.
+- `init` joins a solution (`.uipx`) in this folder or above it, else it makes `<Name>Solution`. Never create a solution over an existing one: that unregisters every project in it. For a new solution of another name, make it with the `uipath-solution` skill first, then run `init` inside it.
 - When the user names the `.bpmn` path, pass its folder: `--path <FOLDER>`. `init` refuses a folder that already holds a project; ask before `--force`, which overwrites it.
 - Keep `<Name>.bpmn.ts` at the workspace root, with no `package.json` beside it, and exactly one `<Name>.bpmn`, in the project.
 - It needs `@uipath/maestro-builder-sdk` 6.136.0 or later, installed globally: `npm ls -g @uipath/maestro-builder-sdk`.
