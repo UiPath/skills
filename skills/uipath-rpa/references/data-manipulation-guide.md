@@ -75,15 +75,15 @@ For tabular Excel source/sink, use modern **Use Excel File**, not classic Excel 
 
 ## Safe data access first
 
-Excel, scraping, UI, and queue data may contain `DBNull`, blanks, localized numbers, and bad dates. `DBNull` `.ToString()` returns `""`, so bare reads silently propagate blanks and `CDbl`/`Convert.ToDateTime`/`ParseExact` then throw; genuine `Nothing` causes an object-reference error. Direct-cast only typed, known-non-null columns; safely read String/Excel/scraped columns.
+Excel, scraping, UI, and queue data may contain `DBNull`, blanks, localized numbers, and bad dates. `DBNull` `.ToString()` returns `""`, so bare reads silently propagate blanks and `CDbl`/`Convert.ToDateTime`/`ParseExact` then throw; genuine `Nothing` causes an object-reference error. Direct-cast only typed, known-non-null columns; safely read String/Excel/scraped columns. `.ToString()` on a number writes the machine's decimal separator, and an invariant parse then reads `1442,85` as `144285`: convert with `Convert.ToString(value, CultureInfo.InvariantCulture)`.
 
 **Inline safe reads `[expr]`:**
 
 ```vb
 ' string cell (never throws)
 If(IsDBNull(r("Name")), "", r("Name").ToString().Trim())
-' number cell -> Decimal, invariant, default 0 on bad/blank/null (n is a Decimal out-var)
-If(Decimal.TryParse(If(IsDBNull(r("Amount")), "", r("Amount").ToString()), Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, n), n, 0D)
+' number cell, number or text -> Decimal, invariant, default 0 on bad/blank/null (n is a Decimal out-var)
+If(Decimal.TryParse(Convert.ToString(r("Amount"), Globalization.CultureInfo.InvariantCulture), Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, n), n, 0D)
 ```
 
 **Reusable `[coded]` accessor** (plain Coded Source File, no `CodedWorkflow` base):
@@ -91,9 +91,9 @@ If(Decimal.TryParse(If(IsDBNull(r("Amount")), "", r("Amount").ToString()), Globa
 ```csharp
 public static class Row
 {
-    public static string Str(DataRow r, string c) => r.IsNull(c) ? "" : r[c].ToString().Trim();
+    public static string Str(DataRow r, string c) => Convert.ToString(r[c], CultureInfo.InvariantCulture).Trim();
     public static decimal Dec(DataRow r, string c) => decimal.TryParse(Str(r, c), NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : 0m;
-    public static DateTime? Date(DataRow r, string c, string fmt) => DateTime.TryParseExact(Str(r, c), fmt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : (DateTime?)null;
+    public static DateTime? Date(DataRow r, string c, string fmt) => r[c] is DateTime d ? d : DateTime.TryParseExact(Str(r, c), fmt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : (DateTime?)null;
 }
 ```
 
