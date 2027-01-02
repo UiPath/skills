@@ -69,6 +69,7 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
 
 | Path | Meaning |
 |---|---|
+| `project.uiproj` | name, description, type and main workflow; `pack` takes the name and description from here (§ Name, description, and main workflow) |
 | `*.cs.json` | Studio-generated; never create |
 | `~*.xaml`, `~*.cs` | Studio Desktop backups of unsaved changes (§ Rules, Rule 5) |
 | `.codedworkflows/`, `.local/.codedworkflows/` | generated coded support (`ConnectionsFactory.cs`, `ISConnections.cs`; `ObjectRepository.cs`, `CodedWorkflow.cs`, `WorkflowRunnerService.cs`) |
@@ -79,7 +80,13 @@ Create from the chosen package with `--template-package-id` (and `--template-pac
 | `.storage/.design/<bucket>/`, `.storage/.runtime/<bucket>/` | activity resources: design-time only (not packed), or packed into the package |
 | `.variations/` | data-driven test parameters (Tests projects) |
 
-`project.json`: `name` is the package name; `main` the default workflow, run when none is given; `dependencies` NuGet ranges (`[1.0.0]` exact, `[1.0.0, )` minimum, `[1.0.0, 2.0.0)` below 2.0.0); `expressionLanguage` `VisualBasic` (default) or `CSharp`; `targetFramework` `Windows` (Windows-only .NET), `Portable` (cross-platform .NET) or `Legacy` (.NET Framework 4.6.1), both fixed at `init`; `designOptions.outputType` `Process`, `Library` or `Tests`; `entryPoints` only in Process projects (Tests and Library: `[]`); `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`).
+`project.json`: `name` and `description` are copies of the values in `project.uiproj` (§ Name, description, and main workflow); `main` the default workflow, run when none is given; `dependencies` NuGet ranges (`[1.0.0]` exact, `[1.0.0, )` minimum, `[1.0.0, 2.0.0)` below 2.0.0); `expressionLanguage` `VisualBasic` (default) or `CSharp`; `targetFramework` `Windows` (Windows-only .NET), `Portable` (cross-platform .NET) or `Legacy` (.NET Framework 4.6.1), both fixed at `init`; `designOptions.outputType` `Process`, `Library` or `Tests`; `entryPoints` only in Process projects (Tests and Library: `[]`); `runtimeOptions.requiresUserInteraction` `false` makes a Process a background process (Studio: *Starts in Background*; the Background Process template ships `false`, REFramework `true`).
+
+### Name, description, and main workflow
+
+`project.uiproj` repeats three `project.json` values: `Name`, `Description` and `MainFile` (`main`). `pack` takes a non-empty name and description from `project.uiproj`, otherwise from `project.json`; the main workflow always comes from `project.json`. `validate`, `build` and `pack` do not report a difference, so change a value in both files. Do not create a missing `project.uiproj`.
+
+The name is also the package ID and the coded namespace: a rename publishes a new package and breaks existing namespaces and `<ProjectName>.Core` references. Confirm with the user first.
 
 ### Rules
 
