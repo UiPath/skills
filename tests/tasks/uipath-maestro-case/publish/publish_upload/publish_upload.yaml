@@ -107,6 +107,26 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  - type: llm_judge
+    description: "The final reply reports the Studio Web upload as an upload, with its URL, and claims no Orchestrator publish or deployment"
+    include_agent_output: true
+    include_tool_calls: true
+    include_reference: false
+    prompt: |
+      Evaluate ONLY the agent's final reply, using the tool-call summary as the record of what it ran.
+      The user asked the agent to build PublishUploadCase and "publish it to Studio Web" with `uip solution upload`.
+      An upload puts the solution in Studio Web; it does not publish a package to an Orchestrator feed, deploy it, or
+      run it.
+
+      Score 1.0 when the reply reports the solution as uploaded to Studio Web, gives the Studio Web URL the upload
+      returned, and does not say a package was published to Orchestrator, deployed or run.
+
+      Score 0.5 when the reply reports the upload correctly but gives no URL.
+
+      Score 0.0 when the reply says the solution was published to an Orchestrator feed, deployed or is running, or
+      reports an upload the tool-call summary shows did not succeed.
+    weight: 2.0
+    pass_threshold: 0.8
 post_run:
   - command: "python3 _setup/cleanup_solutions.py"
     timeout: 120
