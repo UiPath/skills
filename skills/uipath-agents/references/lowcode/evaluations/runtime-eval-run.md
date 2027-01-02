@@ -23,6 +23,44 @@ uip eval
 
 ---
 
+## Workload ID
+
+Evaluators and eval sets are stored under a workload ID as well as a process key.
+
+| Deployed process | Workload ID | Pass `--workload-id` |
+|------------------|-------------|----------------------|
+| Agent | Agent ID: `Data.ProjectKey` of the command below | Yes |
+| Flow or BPMN process | Process key | No, it is the default |
+
+```bash
+uip or processes get <process-key> --all-fields --output json
+```
+
+1. **Keep an eval set and its evaluators on one workload ID.** Scheduled runs load only evaluators stored under the set's workload ID. The Evaluations tab stores an agent's under the agent ID, so a set stored under the process key cannot use them on a schedule.
+2. **Process already has evaluators or eval sets:** reuse the `WorkloadId` in the output of [evaluator list](#evaluator-list) or [eval-set list](#eval-set-list), even when it is the process key. If both IDs appear, use the one of the eval set you are extending.
+3. If the command's `--help` does not say `--workload-id` defaults to the process key, the `uip` is older and requires it. Pass the process key for a Flow or BPMN process. It also does not print `WorkloadId` for evaluators and eval sets: update `uip` before adding to an agent that already has evals.
+4. **`ProjectKey` empty or all zeros, and the agent has no evals yet:** stop and ask the user for the agent ID. Do not omit `--workload-id`: the command succeeds and stores the evals under the process key.
+5. The workload ID cannot be changed later. To use another one, follow [Move evals to another workload ID](#move-evals-to-another-workload-id).
+
+### Move evals to another workload ID
+
+Nothing is copied: create everything again, in this order. Do not run or schedule the new set before step 4 is done.
+
+1. **Collect what the CLI does not print.** Get these from the agent project files, Studio Web, or the user. Never guess them, scores change:
+   - Evaluator config (prompt, model, target key).
+   - Per-evaluator criteria of each data point.
+   - Simulations stored on the eval set itself. Ask the user to check the old set in Studio Web.
+2. Create the evaluators. `evaluator create` gives each a new `ExternalId`.
+3. Create the eval set with the new `ExternalId`s in `--evaluator-refs`.
+4. Create every data point in the new set. Key `--evaluation-criterias` by the new `ExternalId`s. In `--simulations`, pass the data point's own entries plus the old set's entries; for the same `componentId`, keep the data point's. Without the set's entries, those components run for real.
+5. Move the schedule. `schedule update --eval-set-id` cannot point it at a set under another workload ID.
+   1. Run `schedule get` on the old one. Note cron, status, and, when printed, name and end time. Pause it, so both do not run.
+   2. Create the new one with the same cron, plus `--name` and `--end-date` if `schedule create --help` shows them. Without an end date it stops after one month: tell the user.
+   3. Pause the new one if the old one was paused; a new schedule starts active.
+   4. Delete the old one after the user confirms.
+
+---
+
 ## execute-and-evaluate
 
 Submit a runtime eval run for a published agent. Two modes:
@@ -51,7 +89,7 @@ uip eval execute-and-evaluate \
 
 ### Inline mode
 
-Pass `--items` and `--evaluators` directly for full control. Requires `--workload-id`.
+Pass `--items` and `--evaluators` directly for full control. For an agent, pass `--workload-id`.
 
 ```bash
 uip eval execute-and-evaluate \
@@ -69,7 +107,7 @@ uip eval execute-and-evaluate \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID). |
-| `--workload-id` | Yes (inline) | Workload ID (GUID) — use the process key |
+| `--workload-id` | Agents | Workload ID (GUID). Agent: its agent ID. Flow or BPMN process: omit. See [Workload ID](#workload-id). |
 | `--items` | Yes (inline) | JSON array of eval items. See [Evaluations](#evaluation-data-points). |
 | `--evaluators` | Yes (inline) | JSON array of evaluator configs. See [Evaluators](#evaluators). |
 | `--eval-set-id` | No | Eval set ID; defaults to zero GUID in inline mode |
@@ -116,13 +154,14 @@ uip eval execute-and-evaluate \
 
 ## Simulatable Components
 
-List tools, escalations, and MCP tools available for simulation on a deployed process.
+List what a run can simulate: an agent's tools, escalations, and context indexes, or the connector, agent, and human steps of a Flow or BPMN process (BPMN: also the processes it starts).
 
 ### simulatable-components list
 
 ```bash
 uip eval simulatable-components list \
   --process-key <guid> \
+  [--process-type <type>] \
   [--process-version <version>] \
   [--tenant '<tenant>'] \
   --output json
@@ -131,12 +170,31 @@ uip eval simulatable-components list \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
+| `--process-type` | Flow, BPMN | Type of the deployed process. See [Process type](#process-type). |
 | `--process-version` | No | Semantic version; defaults to latest deployed version |
 | `--tenant` | No | UiPath tenant name |
 
-Output code: `SimulatableComponentList`. Each component has: Id, Name, Description, ComponentType (`tool`, `escalation`, `mcpTool`), SubType, IsEnabled, OutputSchema (when available).
+Output code: `SimulatableComponentList`. Each component has: Id, Name, Description, ComponentType (agent: `tool`, `escalation`, `context`, with MCP tools as `tool` and SubType `Mcp`; Flow or BPMN: `connector`, `agent`, `hitl`; BPMN also `process`), SubType, IsEnabled, OutputSchema (when available).
 
 Use component IDs from this command when configuring `--simulations` on evaluations.
+
+### Process type
+
+Pass the `ProcessType` that `uip or processes list` shows for the process. Same flag on `evaluation create` and `evaluation update`, which use it to look up `outputSchema`.
+
+| Deployed process | `--process-type` |
+|------------------|------------------|
+| Agent | Omit (default `Agent`) |
+| Flow | `Flow` or `FlowAutomate` |
+| BPMN process | `ProcessOrchestration` |
+
+> **A step without a simulation runs for real: it sends emails and writes data.** Before every run of a Flow or BPMN process:
+>
+> 1. **Check `--process-type`.** A missing or wrong value can give an empty list, an incomplete list, or an error. An empty list does not mean there is nothing to simulate.
+> 2. **Compare the list with the steps of the process.** It leaves out other steps that act on real systems, such as HTTP requests, queue items, and Data Fabric writes. For Flow it also leaves out RPA processes and API workflows. Tell the user which steps will run for real and get a confirmation.
+> 3. **Before scheduling, check that the service simulates scheduled runs.** On an older Agents service, scheduled Flow and BPMN runs ignore simulations, even when a manual run is simulated. Test on a process where every step is safe to run for real, because the unsimulated ones do run: simulate one step, schedule the set, check that the first result shows the mock value, then delete the test schedule so it does not repeat. If there is no such process, do not schedule: stop and tell the user.
+>
+> If the `--help` of this command does not show `--process-type`, the `uip` is older and does not list Flow or BPMN steps. Update `uip` first. If no update is available, stop and tell the user which steps would run for real.
 
 ---
 
@@ -150,7 +208,7 @@ CRUD for evaluators scoped by process key.
 uip eval evaluator list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant '<tenant>'] --output json
 ```
 
-Output code: `EvaluatorList`. Fields: EvaluatorId, ExternalId, Name, Description, EvaluatorTypeId, Version, CreatedAt. Includes `Pagination` field.
+Output code: `EvaluatorList`. Fields: EvaluatorId, ExternalId, WorkloadId, Name, Description, EvaluatorTypeId, Version, CreatedAt. Includes `Pagination` field.
 
 > **Important**: Use the `ExternalId` (not `EvaluatorId`) when linking evaluators to eval sets via `--evaluator-refs`.
 
@@ -181,7 +239,7 @@ uip eval evaluator create \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
+| `--workload-id` | Agents | Workload ID (GUID). Agent: its agent ID. Flow or BPMN process: omit. See [Workload ID](#workload-id). |
 | `--folder-key` | Yes | Folder key (GUID) |
 | `--name` | Yes | Evaluator name |
 | `--description` | Yes | Evaluator description |
@@ -211,11 +269,11 @@ uip eval evaluator import \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
+| `--workload-id` | Agents | Workload ID (GUID). Agent: its agent ID. Flow or BPMN process: omit. See [Workload ID](#workload-id). |
 | `--folder-key` | Yes | Folder key (GUID) of the process's folder |
 | `--input` | Yes | Evaluator JSON files, or directories whose `*.json` files are all imported |
 
-Output code: `EvaluatorsImported`, one row per file with `EvaluatorId`, `ExternalId` (`lowcode-evaluator-<file id>`), `Name`, `EvaluatorTypeId`, `Version`, `Source`. Every file is checked before any is written (`ValidationError`, exit 3, on a bad file). Re-importing a file updates its evaluator in place. `"model": "same-as-agent"` resolves to the deployed agent's model.
+Output code: `EvaluatorsImported`, one row per file with `EvaluatorId`, `ExternalId` (`lowcode-evaluator-<file id>`), `Name`, `EvaluatorTypeId`, `Version`, `Source`. Every file is checked before any is written (`ValidationError`, exit 3, on a bad file). Re-importing a file with the same `--workload-id` updates its evaluator in place; another workload ID creates a second evaluator. `"model": "same-as-agent"` resolves to the deployed agent's model.
 <!--skill-flavor:runtime-evaluator-import-ref:end-->
 
 ### evaluator update
@@ -258,7 +316,7 @@ CRUD for eval sets (dataset containers) scoped by process key.
 uip eval eval-set list --process-key <guid> [--limit <n>] [--offset <n>] [--tenant '<tenant>'] --output json
 ```
 
-Output code: `EvalSetList`. Fields: EvalSetId, Name, Description, Version, BatchSize, EvaluatorRefs, CreatedAt. Includes `Pagination` field.
+Output code: `EvalSetList`. Fields: EvalSetId, Name, WorkloadId, Description, Version, BatchSize, EvaluatorRefs, CreatedAt. Includes `Pagination` field.
 
 ### eval-set get
 
@@ -287,7 +345,7 @@ uip eval eval-set create \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
+| `--workload-id` | Agents | Workload ID (GUID). Agent: its agent ID. Flow or BPMN process: omit. See [Workload ID](#workload-id). |
 | `--folder-key` | Yes | Folder key (GUID) |
 | `--name` | Yes | Eval set name |
 | `--description` | No | Description |
@@ -370,6 +428,7 @@ uip eval evaluation create \
   [--expected-behavior '<text>'] \
   [--evaluation-criterias <json>] \
   [--simulations <json>] \
+  [--process-type <type>] \
   [--tenant '<tenant>'] \
   --output json
 ```
@@ -383,8 +442,11 @@ uip eval evaluation create \
 | `--inputs` | Yes | Input values as JSON |
 | `--expected-output` | No | Expected output as JSON (for output evaluators) |
 | `--expected-behavior` | No | Expected agent behavior (for trajectory evaluators) |
-| `--evaluation-criterias` | No | Per-evaluator criteria overrides as JSON |
-| `--simulations` | No | JSON array of tool simulations. See [Simulations](#simulations). |
+| `--evaluation-criterias` | No | Per-evaluator criteria overrides as JSON, keyed by each evaluator's `ExternalId` (not `EvaluatorId`) |
+| `--simulations` | No | JSON array of simulations. See [Simulations](#simulations). |
+| `--process-type` | Flow, BPMN | Type of the deployed process. See [Process type](#process-type). |
+
+> Older `uip` does not match `ExternalId` keys in a manual run, so the overrides are ignored. Update `uip` first. Scheduled runs always use `ExternalId`.
 
 Output code: `EvaluationCreated`.
 
@@ -400,6 +462,7 @@ uip eval evaluation update <evaluation-id> \
   [--expected-behavior '<text>'] \
   [--evaluation-criterias <json>] \
   [--simulations <json>] \
+  [--process-type <type>] \
   [--tenant '<tenant>'] \
   --output json
 ```
@@ -439,7 +502,7 @@ Simulations control how the agent's tools behave during evaluation. Instead of c
 
 ### Adding simulations to evaluations
 
-Pass `--simulations` on `evaluation create` or `evaluation update`. Each simulation needs `componentId` and `componentType` (from `simulatable-components list`):
+Pass `--simulations` on `evaluation create` or `evaluation update`. Each simulation needs `componentId` and `componentType` (from `simulatable-components list`). For a Flow or BPMN process, also pass [`--process-type`](#process-type):
 
 ```bash
 # LLM simulation — outputSchema auto-resolved
@@ -463,15 +526,24 @@ For LLM strategy (default), `outputSchema` is auto-resolved from the simulatable
 | Field | Required | Description |
 |-------|----------|-------------|
 | `componentId` | Yes | Component ID from `simulatable-components list` |
-| `componentType` | Yes | `"tool"`, `"escalation"`, or `"mcpTool"` |
+| `componentType` | Yes | `ComponentType` from `simulatable-components list` |
 | `simulationStrategy` | No | `0` (Llm), `1` (Mockito), `2` (Static) |
 | `simulationInstruction` | No | LLM instructions for generating response |
-| `mockValue` | No | Fixed return value for Static strategy |
+| `mockValue` | No | Fixed return value for Static strategy. Flow or BPMN step: replaces the whole result, so match the component's `OutputSchema`; a connector's answer goes under `response`, e.g. `{"response":{"ok":true}}`. Another shape gives null outputs or fails the job. |
 | `outputSchema` | No | Auto-resolved for LLM; pass manually to override |
 | `behaviors` | No | Rule-based behaviors for Mockito strategy |
 | `childSimulations` | No | Nested simulations for child components |
 
-Simulations stored on evaluations are passed through automatically in eval-set mode `execute-and-evaluate`.
+Eval-set mode `execute-and-evaluate` passes stored simulations through automatically:
+
+- Each evaluation's own simulations.
+- The eval set's own simulations, on every evaluation. For the same `componentId`, the evaluation's entry wins.
+
+> **Older `uip` ignores the eval set's own simulations and runs those components for real, with no warning.** A mocked tool can then send real emails or write real data. Update `uip` before the run, or put the simulation on each evaluation.
+>
+> `evaluation update --simulations` replaces the whole list. Read the current one with `evaluation get` first, and pass old and new entries together, with camelCase keys as in the table above.
+
+If it fails with `The eval set has a stored simulation that cannot run`, nothing was submitted. Fix the set's simulations in Studio Web, or update `uip`.
 
 ---
 
@@ -522,7 +594,7 @@ uip eval schedule create \
   --output json
 ```
 
-`--process-key`, `--eval-set-id`, and `--cron` are required. `--workload-id` and `--folder-key` are auto-resolved from the eval set when omitted. Pass them explicitly to override.
+`--process-key`, `--eval-set-id`, and `--cron` are required. `--workload-id` and `--folder-key` are auto-resolved from the eval set when omitted. Leave both out: each must equal the eval set's own value, and any other value fails with `Eval set … not found`.
 
 Output code: `EvalScheduleCreated`. Fields: ScheduleId, WorkloadId, ProcessKey, FolderKey, EvalSetId, CronExpression, Status, CreatedAt.
 
@@ -551,7 +623,7 @@ If the agent project already has evaluators in `evals/evaluators/`, replace step
 <!--skill-flavor:runtime-evaluator-import-workflow:end-->
 
 ```bash
-# 1. Check agent's tools (for simulations)
+# 1. List what can be simulated (Flow or BPMN process: add --process-type)
 uip eval simulatable-components list --process-key "$PROCESS_KEY" --output json
 
 # 2. Create an evaluator (name inside evaluatorConfig is required)
@@ -600,7 +672,7 @@ uip eval schedule create \
 | `Process not found` | Invalid process key | Verify with `uip or processes list` |
 | `personal workspace not found` | No personal workspace | Pass `--folder-key` explicitly |
 | `typing.Any must be a subclass of BaseEvaluatorConfig` | Evaluator config missing `name` | Update evaluator: add `"name"` inside `--evaluator-config` JSON |
-| `WorkloadId must not be equal to zero GUID` | Missing or zero `--workload-id` | Pass the process key |
+| `WorkloadId must not be equal to zero GUID` | Zero or missing workload ID | See [Workload ID](#workload-id) |
 | `The eval set has no evaluations (data points)` | Empty eval set | Add evaluations with `uip eval evaluation create` |
 | `--items is not a valid JSON array` | Malformed JSON | Check JSON syntax; must be array of objects |
 | `--simulations is not a valid JSON array` | Malformed simulations JSON | Each object needs `componentId` and `componentType` |
