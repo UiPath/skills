@@ -117,6 +117,8 @@ The root declares `xmlns:sap2010` and lists `sap2010` in `mc:Ignorable`. Fill `R
 
 Read `expressionLanguage` in `project.json`; new projects default to `VisualBasic`. **VB:** `&`, `=` and `[bracket]` expressions. **C#:** `+`, `==`, `<CSharpValue>` for inputs and `<CSharpReference>` for outputs without a namespace prefix ([csharp-activity-binding-guide.md](csharp-activity-binding-guide.md)); never `[bracket]` shorthand, which creates `VisualBasicValue` and a multiple-language error.
 
+A variable that a call fills by reference (`TryParse`, `TryCreate`, `TryGetValue`) is set inside that expression only, in VB and C#: after an Assign, or in the `Then` of an If whose condition holds the call, it has its old value although the call returned `True`. Use it in the same expression, with the variable declared: `If(Integer.TryParse(text, n), n, 0)`, C# `int.TryParse(text, out n) ? n : 0` (`out var` does not compile). This works for value types only (`Integer`, `Decimal`, `DateTime`): a `String`, `Object`, `Version` or `MailAddress` variable stays empty in VB and fails the C# build (`CS0206`), which `validate` does not catch. Read a dictionary with `If(d.ContainsKey(key), d(key), other)`, C# `d.ContainsKey(key) ? d[key] : other`; get any other reference type from a method in a coded source file that returns it, or from Invoke Code.
+
 ## Editing Existing Files
 
 Change only the needed section; never reformat or re-indent the file. Keep every root `xmlns` (removing a referenced one breaks validation), every IdRef (Rule 25) and the ViewState of unchanged nodes; never edit an existing `<sap2010:WorkflowViewState.ViewStateManager>`, which can corrupt the designer layout. Read existing node positions before adding canvas nodes.

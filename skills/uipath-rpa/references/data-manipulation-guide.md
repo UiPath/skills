@@ -31,11 +31,11 @@ A scaffolded project (`uip rpa init`) already has all of these — untouched, th
 
 Examples are VB, the default XAML expression language. Translate `Function(r) r("Col")` to `r => r["Col"]`, `()` to `[]`, and `If(c,a,b)` to `c ? a : b`; coded `.cs` and C#-expression XAML use C# forms.
 
-Coded-only constructs that fail in VB XAML and inside `CSharpValue` because XAML binds expression trees: C# `out` parameters (`int.TryParse(s, out int n)`; not a workflow/XAML `OutArgument`), `?.`, `?[]`, `??`, collection initializers (`new Dictionary<…>{ … }`), and statement-body lambdas/IIFEs. Failures include CS8198 (`out`), CS8072 (`?.`), CS8074 (initializer), and CS0834 (statement-body lambdas/IIFEs). In C#-expression XAML only, optional-argument overloads also fail (`CS0854`).
+Coded-only constructs that fail in VB XAML and inside `CSharpValue` because XAML binds expression trees: C# `out` declarations (`int.TryParse(s, out int n)`; not a workflow/XAML `OutArgument`), `?.`, `?[]`, `??`, collection initializers (`new Dictionary<…>{ … }`), and statement-body lambdas/IIFEs. Failures include CS8198 (`out`), CS8072 (`?.`), CS8074 (initializer), and CS0834 (statement-body lambdas/IIFEs). In C#-expression XAML only, optional-argument overloads also fail (`CS0854`).
 
 XAML-safe alternatives:
 
-- Parse: pre-declare `n` and use `If(Integer.TryParse(s, n), n, 0)`; C#-expression XAML has no `out`-free `TryParse`, so parse in a coded helper/workflow or accept the VB form—`out` cannot appear in `CSharpValue`.
+- Parse: pre-declare `n` and use `If(Integer.TryParse(s, n), n, 0)`, in a `CSharpValue` `int.TryParse(s, out n) ? n : 0`.
 - Null-safe: `If(x Is Nothing, "", x.ToString())` in VB, not `?.`/`??`.
 - Build dictionaries across `Assign`s / `Invoke Method`, not with an inline initializer.
 
@@ -75,15 +75,15 @@ For tabular Excel source/sink, use modern **Use Excel File**, not classic Excel 
 
 ## Safe data access first
 
-Excel, scraping, UI, and queue data may contain `DBNull`, blanks, localized numbers, and bad dates. `DBNull` `.ToString()` returns `""`, so bare reads silently propagate blanks and `CDbl`/`Convert.ToDateTime`/`ParseExact` then throw; genuine `Nothing` causes an object-reference error. Direct-cast only typed, known-non-null columns; safely read String/Excel/scraped columns.
+Excel, scraping, UI, and queue data may contain `DBNull`, blanks, localized numbers, and bad dates. `DBNull` `.ToString()` returns `""`, so bare reads silently propagate blanks and `CDbl`/`Convert.ToDateTime`/`ParseExact` then throw; genuine `Nothing` causes an object-reference error. Direct-cast only typed, known-non-null columns; safely read String/Excel/scraped columns. `.ToString()` on a number writes the machine's decimal separator, and an invariant parse then reads `1442,85` as `144285`: convert with `Convert.ToString(value, CultureInfo.InvariantCulture)`.
 
 **Inline safe reads `[expr]`:**
 
 ```vb
 ' string cell (never throws)
 If(IsDBNull(r("Name")), "", r("Name").ToString().Trim())
-' number cell -> Decimal, invariant, default 0 on bad/blank/null (n is a Decimal out-var)
-If(Decimal.TryParse(If(IsDBNull(r("Amount")), "", r("Amount").ToString()), Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, n), n, 0D)
+' number cell, number or text -> Decimal, invariant, default 0 on bad/blank/null (n is a Decimal out-var)
+If(Decimal.TryParse(Convert.ToString(r("Amount"), Globalization.CultureInfo.InvariantCulture), Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, n), n, 0D)
 ```
 
 **Reusable `[coded]` accessor** (plain Coded Source File, no `CodedWorkflow` base):
@@ -91,9 +91,9 @@ If(Decimal.TryParse(If(IsDBNull(r("Amount")), "", r("Amount").ToString()), Globa
 ```csharp
 public static class Row
 {
-    public static string Str(DataRow r, string c) => r.IsNull(c) ? "" : r[c].ToString().Trim();
+    public static string Str(DataRow r, string c) => Convert.ToString(r[c], CultureInfo.InvariantCulture).Trim();
     public static decimal Dec(DataRow r, string c) => decimal.TryParse(Str(r, c), NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : 0m;
-    public static DateTime? Date(DataRow r, string c, string fmt) => DateTime.TryParseExact(Str(r, c), fmt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : (DateTime?)null;
+    public static DateTime? Date(DataRow r, string c, string fmt) => r[c] is DateTime d ? d : DateTime.TryParseExact(Str(r, c), fmt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : (DateTime?)null;
 }
 ```
 
@@ -263,7 +263,7 @@ For external dates use `TryParseExact`, as in § Safe data access first.
 | `Convert.ToInt32(v)` | throws; `Nothing` → 0 | Known-good; literal `Nothing` needs `CObj(Nothing)` in VB XAML because of overload ambiguity |
 | `Integer.TryParse(v, n)` / `Decimal.TryParse` / `DateTime.TryParseExact` | returns `False`, out = default | External/user/Excel input; default choice |
 
-Read a `TryParse` result in the same composite expression: `If(Integer.TryParse(v, n), n, 0)`, with `n` pre-declared. A standalone `Integer.TryParse(v, n)` does not reliably write `n` for a later step because WF may bind `ByRef` to a copy. The same applies to `Dictionary.TryGetValue`.
+Read a `TryParse` result in the same expression ([xaml/xaml-basics-and-rules.md § Respect Expression Language](xaml/xaml-basics-and-rules.md#respect-expression-language)).
 
 Specify culture for external numbers/dates: `Double.Parse("1,234.56", System.Globalization.CultureInfo.InvariantCulture)`; bare `CDbl` follows machine locale. `CInt("12.5")` rounds banker's-style to even, not truncates; use `CInt(Math.Floor(...))` to truncate. `CBool("yes")` throws; only `"True"`/`"False"` are accepted. `GenericValue` string comparison is lexical, not numeric; cast first.
 
@@ -275,10 +275,10 @@ Specify culture for external numbers/dates: `Double.Parse("1,234.56", System.Glo
 New List(Of String) From {"a", "b"}
 New Dictionary(Of String, Integer) From {{"a", 1}, {"b", 2}}
 myDict.ContainsKey("k")
-If(myDict.TryGetValue("k", value), value, 0)
+If(myDict.ContainsKey("k"), myDict("k"), 0)
 ```
 
-`value` is a pre-declared out variable. Iterate/mutate under `[seq]`/`[coded]`:
+Iterate/mutate under `[seq]`/`[coded]`:
 
 ```vb
 For Each kvp As KeyValuePair(Of String, Object) In myDict

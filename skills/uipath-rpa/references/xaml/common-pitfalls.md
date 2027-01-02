@@ -370,7 +370,7 @@ error BC30037: Character is not valid.
 Each C# expression in a XAML workflow compiles as a lambda expression tree, which forbids constructs a normal method body allows:
 
 - **No optional-argument overloads** — `line.Split(',', StringSplitOptions.None)` fails with `CS0854: An expression tree may not contain a call ... that uses optional arguments`. Pass every argument explicitly: `line.Split(new char[]{ ',' })`.
-- **No `out` variables** — `int.TryParse(s, out var n)` cannot appear in an expression. Validate with a format guard short-circuited before `int.Parse(s, CultureInfo.InvariantCulture)`, or move the logic into `Invoke Code`.
+- **No `out` declarations** — `int.TryParse(s, out var n)` fails with `CS8198`. Declare `n` as a workflow variable and pass `out n`, read in the same expression ([xaml-basics-and-rules.md § Respect Expression Language](xaml-basics-and-rules.md#respect-expression-language)), or move the logic into `Invoke Code`.
 - **No statements** — no assignments, loops, or multi-statement blocks inside one expression.
 
 When a transform hits these limits, use `Invoke Code` — see [data-manipulation-guide.md](../data-manipulation-guide.md) for the escalation path.
@@ -849,10 +849,8 @@ The `.project/JitCustomTypesSchema.json` file can be missing or outdated.
 
 **Fix:** Use the `Read` tool to read it one more time only. If this also fails, then read the project structure.
 
-## DataTable.Select numeric comparisons on Excel-sourced data
+## Read Range (`ReadRangeX`) returns text, and dates and amounts in their cell format
 
-When reading Excel data with `ReadRangeX`, column types in the resulting `DataTable` may be `String` even when the Excel cells contain numbers. This causes `DataTable.Select("[Amount] > 1000")` to perform string comparison instead of numeric comparison (e.g., `"4200" < "800"` alphabetically), silently dropping rows.
+With `ReadFormatting` unset, every cell arrives as the text Excel shows: `1442.85` as `1,442.85`, a date as `31.12.2026`, a number of 16 digits as `4.44124E+15`. Such a column sorts as text (`7` above `42`), and `CDate` reads it by the machine's locale or fails.
 
-**Workarounds:**
-- Use LINQ with explicit conversion: `dt_Data.AsEnumerable().Where(Function(row) CDbl(row("Amount")) > 1000).CopyToDataTable()`
-- Convert the column type after reading: loop through rows and convert values, or clone the DataTable with the correct column types
+Where the values are used, and not only shown, set `ReadFormatting="RawValue"` and `VisibleOnly="False"` on the `ReadRangeX` itself: some package versions still return text with the setting only on the `ExcelApplicationCard`, or with `VisibleOnly="True"`. Filtered and hidden rows are then read too; where they must stay out, keep `VisibleOnly="True"`, test that the values are not `String`, and update the package if they are. Numbers arrive as `Double`, or as `Decimal` in some currency and accounting formats (convert with `Convert.ToDecimal`; a cast to `Double` fails), dates as `DateTime`, a time alone as a `Double` (part of a day), Booleans as `Boolean`, blank cells as `DBNull`. A number or date typed into the sheet as text stays `String`: parse it with its culture and format. The workbook `ReadRange` returns numbers and dates as values by default.
