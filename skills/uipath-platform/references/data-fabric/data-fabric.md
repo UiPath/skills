@@ -160,7 +160,7 @@ Use the relevant topic reference for topic-specific errors. Apply Rule 18 to any
 | A refusal that mentions a freeze, a frozen config or a pin | Config is frozen | Follow [`cli-freeze-guide.md`](../cli-freeze-guide.md) |
 <!--skill-flavor:df-cli-install-rows:end-->
 | `Not logged in` / `HTTP 401` | Auth expired or invalid token | Run `uip login`; ensure `DataServiceApiUserAccess` scope is present |
-| `HTTP 403` | Permission denied | Ensure account has Data Fabric permissions |
+| `HTTP 403` | Permission denied | Ensure the calling account has a Data Fabric role. In an unattended job, that is the account the job runs as, not the connection's creator |
 <!--skill-flavor:df-outdated-tool-row:start-->
 | `unknown option '--folder-key'` / `unknown option '--include-folders'` | Installed tool is outdated | Run `uip update --output json`, then retry. If refusal mentions a freeze, follow [`cli-freeze-guide.md`](../cli-freeze-guide.md). If still missing, tell the user the installed or pinned version lacks it |
 <!--skill-flavor:df-outdated-tool-row:end-->

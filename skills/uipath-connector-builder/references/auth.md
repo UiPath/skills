@@ -51,7 +51,7 @@ there. Every refusal happens before anything is written.
 | rsaCertificate          | RSA private-key certificate.                    |
 | none                    | Open/unauthenticated API (webhooks, public endpoints). |
 | firstPartyService       | UiPath internal service — platform-injected service identity. |
-| fpsUserDelegatedAccess  | UiPath internal service — acts as the connection's user. |
+| fpsUserDelegatedAccess  | UiPath internal service — acts as the connection's user. In a job, Data Fabric activities act as the job's account. |
 | fpsRobotAccess          | UiPath internal service — robot access token.   |
 
 Per-type config key sets (which secrets, which URLs) are in
@@ -163,8 +163,8 @@ connection-form fields — the user pastes the registered key + kid at connectio
 INTERNAL-ONLY — connectors that call UiPath's own services (Orchestrator, Data Fabric,
 Apps…). There are NO credential fields: the platform injects the caller's identity at
 runtime. Choose the flavor by whose token the connector should act with: the service
-(`firstPartyService`), the connection's user (`fpsUserDelegatedAccess`), or a robot
-(`fpsRobotAccess`).
+(`firstPartyService`), the connection's user (`fpsUserDelegatedAccess`; in a job, Data Fabric
+activities act as the job's account), or a robot (`fpsRobotAccess`).
 
 ```bash
 uip is connectors builder init --name "My Service" \

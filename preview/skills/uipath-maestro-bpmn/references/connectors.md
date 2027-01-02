@@ -143,7 +143,7 @@ uip is connections ping <CONNECTION_ID> --output json                 # Data.Sta
 If several Enabled matches exist, ask the user which one when the request does not say; when the request says nobody will answer, bind the Enabled match in the process folder, else `IsDefault: Yes`, else first listed, skipping every connection the next paragraph rules out (including the requester's own personal one), and report it on `Assumed:`.
 Write the chosen connection's `Name` and `Folder` in the call.
 
-A connection is a sender's identity.
+A connection is a sender's identity, except for Data Fabric activities: a deployed process runs them as the job's account, which needs its own Data Fabric role.
 Never bind or offer another person's personal connection (folder `<USER_NAME>'s workspace`).
 A shared-folder connection belongs to the team whoever its `Owner` is, even when its Name is an email: a normal candidate, chosen by the preceding rule.
 "Use whatever exists" means nobody will answer which one.
