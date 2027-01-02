@@ -88,4 +88,5 @@ The CLI reads project name and version from `pyproject.toml`, looks up the publi
 | `Authorization required` / missing session | Not authenticated | Run `uip login` — see [authentication](../../authentication.md) |
 | `UIPATH_ORGANIZATION_ID...is required` | Missing org ID env variable (OpenAI Agents only) | Ensure a valid `uip login` session; the wrapper injects org ID automatically |
 | `Invalid input` | JSON doesn't match the input schema | Check `entry-points.json` for expected fields and types |
+| `disk I/O error` | Parallel local runs in one project share `__uipath/state.db`, and each run deletes it at start | Give each run its own empty file: `--state-file "$(mktemp)"` (a path that does not exist is refused). Never `--keep-state-file` here: runs can pick up each other's state |
 | `Error during initialization: File not found: main` | `main.py` missing or not in project root | Create `main.py` in the project root |
