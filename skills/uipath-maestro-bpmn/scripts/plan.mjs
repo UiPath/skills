@@ -226,18 +226,7 @@ export function misread(ir, held = new Map()) {
           `line ${s.n} "${s.src}": this starts the process the same way as line ${same.n} does, so leave it out, and keep one "when" line with one "take" line under it. Another person who fills in the same form is no second start`,
         );
     });
-  // a plain start is somebody or something that calls the process, and the calendar calls nobody
-  for (const s of ir.starts) {
-    const x =
-      s.pin === 'bpmn:StartEvent' &&
-      /(?<![\p{L}-])(day|week|weekend|month|quarter|year|morning|evening|night)(?![\p{L}-])/iu.exec(
-        s.trigger ?? '',
-      )?.[1];
-    if (x)
-      (ir.maybeEmpty ??= []).push(
-        `${s.label} (line ${s.n}): this starts only when somebody starts it. When the ${x} itself starts it, end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition], and the user is asked for the time`,
-      );
-  }
+  errors.push(...byCalendar(ir));
   // an app's event needs an app: a form on the company's own site has none, and the user would be asked for it
   const by = (s) =>
     s.trigger?.replace(/^./u, (c) => (/^\p{Lu}\p{Ll}/u.test(s.trigger) ? c.toLowerCase() : c)) ??
@@ -882,21 +871,7 @@ export function placeholders(ir) {
   const boxes = tasks.filter((s) => s.pin === 'bpmn:Task' && !unsent.includes(s)),
     sure = boxes.filter((s) => SYSTEM.test(s.label)),
     rest = boxes.filter((s) => !sure.includes(s));
-  // a start at a time of its own is a schedule, and the user is asked for the time
-  const timed = ir.starts
-    .filter(
-      (s) =>
-        s.pin === 'bpmn:StartEvent' &&
-        /^(on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)$/i.test(
-          s.trigger ?? '',
-        ),
-    )
-    .map(
-      (s) =>
-        `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`,
-    );
   return [
-    ...timed,
     ...twins,
     ...mailed.map(
       (s) =>
@@ -919,27 +894,90 @@ function systems(sure, rest) {
       `line ${s.n} "${s.src}": a system does this, so end the line with the element that does it, also when the user connects it later; bpmn:ServiceTask only when no element fits${!k && rest.length ? `. Look at these again too: ${rest.map((x) => `"${x.label}"`).join(', ')}` : ''}`,
   );
 }
-// What went wrong comes as free text, so no fixed words will match it.
+// A plain start is somebody or something that calls the process, and the calendar calls nobody. "on market days" is a
+// schedule; "market day plan is needed" only may be one.
+function byCalendar(ir) {
+  const schedule = /^(on|every|each)\s+(?:\S+\s+){0,3}?\S*(days?|weeks?|months?|mornings?|evenings?|nights?)$/i;
+  const unit = /(?<![\p{L}-])(day|week|weekend|month|quarter|year|morning|evening|night)(?![\p{L}-])/iu;
+  const errors = [];
+  for (const s of ir.starts) {
+    const when = s.pin === 'bpmn:StartEvent' ? (s.trigger ?? '') : '';
+    const named = unit.exec(when)?.[1];
+    if (schedule.test(when))
+      errors.push(
+        `line ${s.n} "${s.src}": this starts by the calendar, so end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition]. Write only the days and the time the request gives: the user is asked for the rest`,
+      );
+    else if (named)
+      (ir.maybeEmpty ??= []).push(
+        `${s.label} (line ${s.n}): this starts only when somebody starts it. When the ${named} itself starts it, end the line with [bpmn:StartEvent|bpmn:TimerEventDefinition], and the user is asked for the time`,
+      );
+  }
+  return errors;
+}
+// Text somebody wrote, or an error gives, never equals fixed words and holds no yes or no: a step has to read it first.
 function judged(ir) {
-  // so does what somebody writes back, which has to be read first
-  // code that looks for words in what somebody wrote takes "no change needed" for a change
-  const WRITTEN =
-      /(?<![\w$.])(?:vars\.)?((?!vars\b|error\b|response\b)[\w.]*(?:reply|message|body|text|comment|feedback)s?)(?:In)?\b/i,
-    words = (code) =>
-      [...code.matchAll(new RegExp(`${PATTERN}|"[^"\\n]*"|'[^'\\n]*'|\`[^\`]*\``, 'g'))]
-        .map((m) => m[0].replace(/\/[a-z]*$/, ''))
-        .filter((x) => !/\\[dw]|\[/.test(x))
-        .flatMap((x) => x.toLowerCase().match(/\p{L}{3,}/gu) ?? []);
-  const sought = all(ir).flatMap((s) => {
-    const n = s.script && /\.(?:test|includes|match|search|indexOf)\(/.test(s.script) && WRITTEN.exec(s.script)?.[1],
-      of = n ? words(s.script) : [];
-    return of.length
-      ? [
-          `line ${s.n} "${s.src}": this looks for words in "${n}", which somebody wrote, so "no change needed" counts as a change. End the line with [Orchestrator.StartAgentJob], which reads it and gives the answer, also when the request names the words`,
-        ]
-      : [];
+  const steps = all(ir);
+  const asked = steps.flatMap((s) => [
+    ...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else'),
+    ...(s.until ? [{ text: s.until, ...s.untilAt }] : []),
+  ]);
+  const ownError = steps.some((s) => setsOf(s).includes('error')) || takes(ir).includes('error');
+  const { replies, kept } = repliesOf(ir);
+  // the name of the text a condition holds against something, if it does
+  const textIn = ({ lhs, op, rhs }, loops) => {
+    if (!lhs) return null;
+    const name = kept.get(lhs) ?? lhs;
+    const [root, field] = name.split('.');
+    const words = rhs?.[0] === '"';
+    const equals = words && /^[=!]=$/.test(op);
+    if (replies.has(root) && (/^(true|false)$/.test(rhs) || (equals && !field))) return name;
+    if (!words || loops) return null;
+    if (/^error(\.message)?$/.test(lhs)) return ownError ? null : 'error.message';
+    if (!equals || !ir.events?.has(lhs.split('.')[0])) return null;
+    const written = /(reply|message|body|text|content|answer|response|comment)s?$/i.test(lhs);
+    return written || rhs.trim().split(/\s+/).length > 2 ? lhs : null;
+  };
+  const held = asked.flatMap((a) => {
+    const name = condition(a.text)
+      ?.parts?.map((x) => textIn(x, !a.kw))
+      .find(Boolean);
+    if (!name) return [];
+    return `line ${a.n} "${a.src}": "${name}" is free text, which never equals fixed words and holds no yes or no. Add a step before this that reads it and keeps its answer, such as an agent, and ask for that answer here`;
   });
-  for (const s of all(ir))
+  return [...searched(ir), ...held];
+}
+// The names of what a wait for somebody's answer gives, and the names the process keeps it or a part of it under.
+function repliesOf(ir) {
+  const steps = all(ir);
+  const waits = [...steps, ...steps.flatMap((s) => (s.t === 'race' ? s.arms : []))].filter(
+    (s) =>
+      /^Intsvc\.WaitForEvent/.test(s.pin ?? '') &&
+      /\b(writes?|wrote|repl(?:y|ies)|answers?|responds?|response|e-?mails?|messages?)\b/i.test(
+        s.label ?? s.event ?? '',
+      ),
+  );
+  const made = new Set(steps.flatMap(setsOf));
+  const unnamed = waits.length ? ['reply', 'answer', 'response'].filter((n) => !made.has(n)) : [];
+  const replies = new Set([...waits.map((s) => s.out), ...unnamed].filter(Boolean));
+  const again = steps.filter((s) => s.t === 'set' && replies.has(s.values[0].value.name?.split('.')[0]));
+  return { replies, kept: new Map(again.map((s) => [s.out, s.values[0].value.name])) };
+}
+// Code that looks for words in what somebody wrote takes "no change needed" for a change.
+function searched(ir) {
+  const WRITTEN =
+    /(?<![\w$.])(?:vars\.)?((?!vars\b|error\b|response\b)[\w.]*(?:reply|message|body|text|comment|feedback)s?)(?:In)?\b/i;
+  const words = (code) =>
+    [...code.matchAll(new RegExp(`${PATTERN}|"[^"\\n]*"|'[^'\\n]*'|\`[^\`]*\``, 'g'))]
+      .map((m) => m[0].replace(/\/[a-z]*$/, ''))
+      .filter((x) => !/\\[dw]|\[/.test(x))
+      .some((x) => /\p{L}{3,}/u.test(x));
+  const errors = [];
+  for (const s of all(ir)) {
+    const text = /\.(?:test|includes|match|search|indexOf)\(/.test(s.script ?? '') && WRITTEN.exec(s.script)?.[1];
+    if (text && words(s.script))
+      errors.push(
+        `line ${s.n} "${s.src}": this looks for words in "${text}", which somebody wrote, so "no change needed" counts as a change. End the line with [Orchestrator.StartAgentJob], which reads it and gives the answer, also when the request names the words`,
+      );
     for (const a of s.arms ?? []) {
       const n = /\s+contains\s/i.test(a.text ?? '') && WRITTEN.exec(a.text)?.[1];
       if (n)
@@ -947,87 +985,8 @@ function judged(ir) {
           `"${a.src}" (line ${a.n}): looks for words in "${n}", which somebody wrote. When it has to know what they mean, a step before it reads it and gives the answer, such as an agent; when the request itself names the words, leave it`,
         );
     }
-  // nor does what they wrote come with a yes or no: "reply.wantsChanges is true"
-  const waits = [...all(ir), ...all(ir).flatMap((s) => (s.t === 'race' ? s.arms : []))].filter(
-      (s) =>
-        /^Intsvc\.WaitForEvent/.test(s.pin ?? '') &&
-        /\b(writes?|wrote|repl(?:y|ies)|answers?|responds?|response|e-?mails?|messages?)\b/i.test(
-          s.label ?? s.event ?? '',
-        ),
-    ),
-    given_ = new Set(all(ir).flatMap(setsOf));
-  const texts = new Set(
-      [
-        ...waits.map((s) => s.out),
-        ...(waits.length ? ['reply', 'answer', 'response'].filter((n) => !given_.has(n)) : []),
-      ].filter(Boolean),
-    ),
-    kept = new Map(
-      all(ir)
-        .filter((s) => s.t === 'set' && texts.has(s.values[0].value.name?.split('.')[0]))
-        .map((s) => [s.out, s.values[0].value.name]),
-    );
-  const claims = all(ir)
-    .flatMap((s) => [
-      ...(s.arms ?? []).filter((a) => a.kw && a.kw !== 'else'),
-      ...(s.until ? [{ text: s.until, ...s.untilAt }] : []),
-    ])
-    .flatMap((a) => {
-      const p = condition(a.text)?.parts?.find((x) => {
-        const n = kept.get(x.lhs) ?? x.lhs;
-        return (
-          n &&
-          texts.has(n.split('.')[0]) &&
-          (/^(true|false)$/.test(x.rhs) || (!n.includes('.') && /^[=!]=$/.test(x.op) && x.rhs[0] === '"'))
-        );
-      });
-      return p
-        ? [
-            `line ${a.n} "${a.src}": what comes back is text somebody wrote, and holds no "${kept.get(p.lhs) ?? (p.rhs[0] === '"' ? JSON.parse(p.rhs) : p.lhs)}". Add a step before this that reads it and gives the answer, such as an agent, and ask for that answer here`,
-          ]
-        : [];
-    });
-  const wrote = (n) =>
-    ir.events?.has(n.split('.')[0]) && /(reply|message|body|text|content|answer|response|comment)s?$/i.test(n);
-  const read = [
-    ...sought,
-    ...claims,
-    ...all(ir).flatMap((s) =>
-      (s.arms ?? [])
-        .filter((a) => a.kw && a.kw !== 'else')
-        .flatMap((a) => {
-          const p = condition(a.text)?.parts?.find(
-            (x) =>
-              x.lhs &&
-              /^[=!]=$/.test(x.op) &&
-              x.rhs[0] === '"' &&
-              (wrote(x.lhs) || (ir.events?.has(x.lhs.split('.')[0]) && x.rhs.trim().split(/\s+/).length > 2)),
-          );
-          return p
-            ? [
-                `line ${a.n} "${a.src}": "${p.lhs}" is what somebody wrote, which never equals fixed words. Add a step before this that reads it and keeps its answer, such as an agent, and ask for that answer here`,
-              ]
-            : [];
-        }),
-    ),
-  ];
-  if (all(ir).some((s) => setsOf(s).includes('error')) || takes(ir).includes('error')) return read;
-  return [
-    ...read,
-    ...all(ir).flatMap((s) =>
-      (s.arms ?? [])
-        .filter(
-          (a) =>
-            a.kw &&
-            a.kw !== 'else' &&
-            condition(a.text)?.parts?.some((p) => /^error(\.message)?$/.test(p.lhs ?? '') && p.rhs[0] === '"'),
-        )
-        .map(
-          (a) =>
-            `line ${a.n} "${a.src}": an error comes as free text, which never equals fixed words. Add a step before this that judges {error.message} and keeps its answer, such as an agent, and ask for that answer here`,
-        ),
-    ),
-  ];
+  }
+  return errors;
 }
 // What the process gives back has to come from somewhere: a step, the start, or a field of what one script returns.
 function handBack(ir, every, held) {
