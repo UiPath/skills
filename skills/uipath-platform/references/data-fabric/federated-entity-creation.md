@@ -61,7 +61,7 @@ So the create/update body is small. The CLI also **validates client-side** befor
    **Resolve folder scope** (Rule 12) — ask; do not infer from a source.
 3. **Resolve the source:**
    - Connector: `uip is connections list <connectorKey> --all-folders --refresh --output json` → pick the connection (Rule 4), take its `Id`. `uip is resources list <connectorKey> --connection-id <id> --output json` → objects. `uip is resources describe <connectorKey> <Object> --connection-id <id> --operation List --output json` → `ResponseFields[].Name` **for the field picker only**.
-   - Native: resolve the entity + its columns via the projected `entities list` (Rule 11), drop system fields (`Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`, `Version`).
+   - Native: resolve the entity + its columns via the projected `entities list` (Rule 11), drop system fields (`Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`).
 4. **Field picker (Rule 3)** — present the source's fields, let the user choose. Repeat per source.
 5. **(Optional) more sources + joins** — repeat step 3 per source; define joins by name (Rule 7).
 6. **Preview → confirm** (Rule 8) — join graph + fields per source, wait for approval.

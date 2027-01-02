@@ -41,8 +41,8 @@ export const CONNECTOR_SOURCE_KEYS = [
 ];
 const DECISION_ID = /^[DER][0-9]+$/;
 // Field names the platform reserves, in any letter case: "The following field names are reserved by the platform
-// (case-insensitive): Id, CreatedBy, CreateTime, UpdatedBy, UpdateTime, RecordOwner, Version."
-const SYSTEM_FIELDS = ['Id', 'CreateTime', 'UpdateTime', 'CreatedBy', 'UpdatedBy', 'RecordOwner', 'Version'];
+// (case-insensitive): Id, CreatedBy, CreateTime, UpdatedBy, UpdateTime, RecordOwner."
+const SYSTEM_FIELDS = ['Id', 'CreateTime', 'UpdateTime', 'CreatedBy', 'UpdatedBy', 'RecordOwner'];
 const RESERVED_FIELDS = new Set(SYSTEM_FIELDS.map((f) => f.toLowerCase()));
 // "Field 'x' 'displayName' exceeds 128 characters"; the same for an entity's and a choice set's display name.
 const DISPLAY_NAME_MAX = 128;
