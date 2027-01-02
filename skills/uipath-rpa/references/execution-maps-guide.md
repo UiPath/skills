@@ -27,6 +27,8 @@ Use, in order:
 
 A clean `validate` + `build` does not prove runtime behavior. Silent failures that pass both include C# `//` in child/CDATA `InvokeCode` `Code` swallowing later code, `WriteTextFile` with explicit `Encoding` emitting a BOM, and stripped UIA `N*` `Version` failing only at runtime ([xaml/common-pitfalls.md](xaml/common-pitfalls.md)). For observable outputs (written files or entry-point out-arguments) with no external systems/UI, run exactly one `uip rpa run --skip-build`, then `cat` every output file; judge that chain in the report turn. Neither run nor output check gets another turn; the journey's gate and report rows ([execution-journeys-catalog.md](execution-journeys-catalog.md)) place them.
 
+Neither `validate` nor `build` opens a settings or data file the project reads. In the gate chain, before `build`, parse each one you wrote with a parser for its format and print the values: they must be the ones you meant. A wrong escape fails the parse or changes the value without an error: `"C:\temp"` in JSON holds a tab.
+
 ## Sequential gates — never batch across these
 
 - Run `templates search` before `init` (Rule 2) only when the user names a template or domain pattern; use its result, including an `AskUserQuestion`, to choose `--template-package-id`.
