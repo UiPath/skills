@@ -85,6 +85,7 @@ Use only what is listed here. Nothing else is available.
 |---|---|
 | `intsvc.http({ method, url, query?, headers?, body?, form? })` | one vendor call, credential injected. Returns `{ ok, status, headers, body }` |
 | `intsvc.connectionConfig.get(key)` | a connection setting. A non-secret key (`base.url`) gives its value; a secret key gives an opaque reference you can send in a call but not read; a key the connection does not have gives `undefined`. Throws only for a key Connection Service owns, or when the proxy could not load the connection's details (`unavailable`). Costs no call |
+| `intsvc.url.path(...segments)` | the vendor path made of these segments, each encoded: `path('contacts', 'a/b')` is `/contacts/a%2Fb`. `undefined` when a segment is missing, blank, steps through `.` or `..` (`../x`), or is not text or a number: answer a 400 then (rule 6). Costs no call |
 | `intsvc.decodePageToken(text)` | reads the `nextPage` token → `{ next, pageSize }`, or `null` |
 | `intsvc.setPaginationHeaders(result, { current, next, pageSize, hasMore })` | writes the paging headers onto `result` |
 
@@ -184,11 +185,25 @@ Await every call. A run allows 4.
    ```bash
    uip is connectors builder activity param list --resource '<NAME>' --method GETBYID --output json
    ```
-   A name the method does not declare is `undefined` in the script, and the vendor call goes to `/contacts/undefined`. Answer a missing value with a 400 (rule 1), then send it the way the vendor accepts it (`<ID_PARAM>` is the declared name):
+   A name the method does not declare is `undefined` in the script, so the script cannot build the path. **Build every path that holds a value with `intsvc.url.path`**, never by hand with a template, `encodeURIComponent` or a check of your own: `validate` fails a script that puts a caller's value in a path any other way. **When it gives `undefined`, answer a 400** (rule 1) that names the input, before the vendor call. `validate` does not check that you do. A path built by hand is shorter when the value is empty, and the vendor often accepts it:
+
+   | the call, with an empty id | what the vendor can do |
+   |---|---|
+   | `GET /contacts/` | list every contact, with a 200 that looks like success |
+   | `DELETE /contacts/` | delete more than one contact, or all of them |
+   | `PATCH`, `PUT` or `POST /contacts/` | change many contacts, or create a new one |
+   | `GET /orgs//contacts` | answer from another endpoint |
+
+   - This holds for every value in the path, wherever it comes from: the caller, a connection setting (`intsvc.connectionConfig.get` gives `""` for an empty one), or an id read from an earlier answer.
+   - Do not put a secret setting in a path: the script gets a reference, so it cannot see what the value is.
+   - Do not skip the call and answer success, and do not fall back to the list.
+   - When leaving the value out is a documented choice (no folder means the root), write that path out in its own branch. Blank text is still a 400.
+
+   Then send it the way the vendor accepts it (`<ID_PARAM>` is the declared name):
 
    | vendor takes | send |
    |---|---|
-   | `/contacts/{id}` | in `url`: `` `/contacts/${encodeURIComponent(query.<ID_PARAM>)}` `` |
+   | `/contacts/{id}` | in `url`: `intsvc.url.path('contacts', query.<ID_PARAM>)`, with the 400 of "By id" below |
    | `/contacts.info?id=…` | in `query`: `{ id: query.<ID_PARAM> }` |
 7. **Map names in the script.** Read our names, send the vendor's.
 8. **A URL the caller supplies on a second host needs that host declared, and checked.** The proxy confines a script to the connection's origin plus `runtimeMetadata.allowedHosts` in `element.json`, and every allowed host receives the connection's credential. When a script calls an absolute URL the caller supplies (v3 did this with `request_vendor_path: <absolute url>` in a pre-hook; Slack's `response_url` is on `hooks.slack.com`), declare that host in `allowedHosts` and check the URL is `https://<that host>/…` before calling it, answering a 400 otherwise: `/^https:\/\/hooks\.slack\.com\//.test(response_url)`. Do not use `includes` or `endsWith`: `https://evil.com/?hooks.slack.com` and `https://evil.com/hooks.slack.com` pass them.
@@ -205,6 +220,7 @@ Await every call. A run allows 4.
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
+- a vendor URL path that holds a value is built with `intsvc.url.path`, and its `undefined` is answered with a 400 before the vendor call, so no call can list, change or delete every record (rule 6);
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
 ## Patterns
@@ -213,16 +229,17 @@ Await every call. A run allows 4.
 ```javascript
 async function execute(context) {
   const ID_PARAM = 'contactId';   // the name `activity param list --method GETBYID` shows. Not always `id`
-  const { [ID_PARAM]: id, ...query } = context.request?.query ?? {};
-  if (id === undefined || id === '') {
+  const { [ID_PARAM]: value, ...query } = context.request?.query ?? {};
+  const url = intsvc.url.path('v1', 'contacts', value);
+  if (!url) {
     return {
       ok: false,
       status: 400,
       headers: { 'content-type': 'application/json' },
-      body: { message: `${ID_PARAM} is missing. Pass the id of the contact to read.` },
+      body: { message: `${ID_PARAM} is missing or not valid. Pass the id of the contact to read.` },
     };
   }
-  const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${encodeURIComponent(id)}`, query });
+  const res = await intsvc.http({ method: 'GET', url, query });
   return res;
 }
 ```
@@ -310,8 +327,17 @@ async function execute(context) {
 **Download**
 ```javascript
 async function execute(context) {
-  const { id } = context.request?.query ?? {};   // `id`: this method's declared name (rule 6). Guard it as in "By id"
-  return await intsvc.http({ method: 'GET', url: `/v1/files/${encodeURIComponent(id)}/content` });
+  const { id } = context.request?.query ?? {};   // `id`: this method's declared name (rule 6)
+  const url = intsvc.url.path('v1', 'files', id, 'content');
+  if (!url) {
+    return {
+      ok: false,
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+      body: { message: 'id is missing or not valid. Pass the id of the file to download.' },
+    };
+  }
+  return await intsvc.http({ method: 'GET', url });
 }
 ```
 - Create the method with `--response-type file` ([v4-flow.md](v4-flow.md) Rule 8), or the output is not a file.
