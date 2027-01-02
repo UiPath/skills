@@ -130,6 +130,26 @@ A connector tool's `description` overrides the text the model is told the tool d
 
 A tool is invoked by the model, not by a control-flow edge. Local execution skips tool resources, proving wiring but not invocation. A live test needs a tool-specific side effect or returned witness.
 
+### Files for `analyzefiles`
+
+The model passes `analyzefiles` the attachment's `ID`, and the runtime accepts only attachments it finds in agent inputs typed as files. Both must hold:
+
+1. **The prompt names the file input** as `{{input.<name>}}`. Otherwise the model has no `ID`: the run faults with `TERMINATION_LLM_RAISED_ERROR`, or the model invents one and the tool answers `Could not find JobAttachment with ID='…'` (some versions: `INVALID_ATTACHMENT_ID`).
+2. **The input is typed as a file.** Compile does that only for a `types.file` flow input or var. A file read from a step output, or any array of files, compiles untyped, and the tool gives that same answer for a correct `ID`. So check rule 1 first. The agent can still complete, without the file's contents.
+
+One file from a step: copy it to a `types.file` var and bind the var.
+
+```ts
+.var('invoice', types.file)
+.step('collect', script({ code: 'return { file: $vars.start.output.invoiceFile };' }),
+  { updates: { invoice: js`$vars.collect.output.file` } })
+.step('read', inlineAgent({ model: 'gpt-5.4', systemPrompt: 'Read the file with Analyze Files. Return a result conforming to the output schema. total: the invoice total.',
+  userPrompt: 'Read this file: {{input.doc}}', inputs: { doc: js`$vars.invoice` },
+  returns: { total: 'string' }, tools: [{ kind: 'builtin', tool: 'analyzefiles' }] }))
+```
+
+A list of files: compile cannot type it, even with `{ schema }`. Run the agent once per file: inside `.loop(...)`, a script step returns `{ file: $vars.<LOOP_ID>.currentItem }` and its `updates` copies that to a `types.file` var, bound as above. Do not type the list in the `agent.json` of the node's source folder: pack and debug rebuild that file from the node.
+
 ## Human escalation
 
 Escalation signature: `{ name, description?, app: { key, name, folderPath?, inputs?, outputs? }, recipients?, outcomes?, taskTitle?, priority?, labels? }`.
