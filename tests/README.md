@@ -266,7 +266,7 @@ have all been promoted: their trees live in `skills/uipath-maestro-{flow,case,bp
 (the default catalog, so `nightly.yaml` runs them too), and
 `preview/skills/uipath-maestro-{flow,case,bpmn}` are real folders, forks of them for the
 version 7 preview of `@uipath/maestro-builder-sdk`, so this arm loads those forks. The preview root also holds the next generation of
-`uipath-solution` (not a symlink, not promoted yet), so this arm loads it as its
+`uipath-solution` (not promoted yet), so this arm loads it as its
 solution skill. It routes between two authoring paths: the `uip solution` commands of
 today's skill (agents, RPA and other solutions with no Flow, Case or BPMN project) and
 the solution file with `solution-sdk` (a `*.solution.ts`, or a Flow, Case or BPMN
@@ -276,19 +276,17 @@ skill stops and names the setup page; the first path and pack and deploy run as 
 `route_reads.py` there says how to run them).
 The previous Case and BPMN generations live in
 `classic/skills/uipath-maestro-{case,bpmn}` (shipped only in the Studio Web flavor).
-They are in no plugin catalog, but the read-only repo mount leaves them readable
-from inside eval containers, so a prompt must not name a v1 Case or BPMN reference
-file. `preview/` is a Claude Code
+They are in no plugin catalog, and this arm does not mount them, so a prompt must
+not name a v1 Case or BPMN reference file. `preview/` is a Claude Code
 **plugin root** (`preview/.claude-plugin/plugin.json` + `preview/skills/<name>/SKILL.md`),
 which is the one layout every harness loads: Claude Code requires it, the
 Delegate SDK appends `/skills` to it, Codex and Antigravity accept it. Skills load
 as `uipath-preview:uipath-maestro-flow` (the repo-root catalog is `uipath:`). Never
 point `plugins.path` at a bare directory of skill folders: Claude Code loads
 nothing from it and says so only as a per-task WARNING in task.log (every v2 run
-08-20 → 09-03 ran that way). Narrowing `plugins.path` to `preview/` drops the automatic
-repo-root bind mount, so the root is remounted explicitly. The symlink needs a
-checkout with symlinks enabled (the default on Linux and macOS; on Windows,
-`git config core.symlinks true` before cloning); the arm runs in the Linux
+08-20 → 09-03 ran that way). coder-eval supplies the skills under `plugins.path` to
+the container by itself; the experiment adds only `tests/scripts`, for its `pre_run`.
+Do not mount the repo root: it holds the graders. The arm runs in the Linux
 container. For a single preview task, run the following from `tests/`.
 
 ```bash

@@ -105,9 +105,8 @@ The SDK writes per-input args, lands `=result.response` in the public output, an
 It also accepts the SDK's other typed-error design, an error boundary on the script task that ends its own path, and a row reading one field of the result (`=result.response.<field>`) (builder-sdk#1884).
 These graders are the source of truth. Any copies in UiPath/builder-sdk (formerly flow-builder-sdk) are not synced or checked, so a grader change here needs no matching PR there.
 
-**What is still open.** `flow-v2-preview.yaml`'s `extra_mounts` binds the repo root read-only, so the v1 skill tree stays *readable* from inside the preview container even though the working-directory copy is gone.
-Invariant 3 is what keeps that from mattering: nothing points an agent at it, so nothing finds it.
-Removing that mount is a separate change — plugin discovery depends on it.
+**The v1 skill tree is not in the preview container.** The container gets only the skills of `preview/` (the plugin path) and `tests/scripts`, not the repo root.
+Invariant 3 still holds: a prompt that names a v1 file sends the agent to a file that is not there.
 
 ## Contributor Commands
 

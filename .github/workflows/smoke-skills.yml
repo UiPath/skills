@@ -799,10 +799,13 @@ jobs:
           docker run --rm --entrypoint pip "$img" freeze --exclude-editable | grep -vE '^coder-eval| @ ' > "$RUNNER_TEMP/ce-constraints.txt"
           uv pip install --system -c "$RUNNER_TEMP/ce-constraints.txt" "coder-eval[litellm]==$VERSION"
 
-      - name: Validate every task YAML against the pinned coder_eval schema
+      - name: Validate every task YAML with each experiment CI runs
         # `coder-eval plan` exits non-zero if any file fails to load under the
-        # current TaskDefinition schema. Job-level continue-on-error keeps a
-        # failure here non-blocking.
+        # current TaskDefinition schema, or if the experiment does not load. With
+        # no -e it checks against coder-eval's built-in experiment, which no lane
+        # here runs. Job-level continue-on-error keeps a failure here non-blocking.
+        env:
+          SKILLS_REPO_PATH: ${{ github.workspace }}
         run: |
           set -uo pipefail
           YAMLS=$(find tests/tasks -type f -name '*.yaml' | grep -v '/_shared/' | sort)
@@ -810,5 +813,13 @@ jobs:
             echo "No task YAMLs found under tests/tasks — checkout layout drift?"
             exit 1
           fi
-          echo "Validating $(printf '%s\n' "$YAMLS" | wc -l | xargs) task YAML(s) against coder_eval@main."
-          printf '%s\n' "$YAMLS" | tr '\n' '\0' | xargs -0 coder-eval plan
+          echo "Validating $(printf '%s\n' "$YAMLS" | wc -l | xargs) task YAML(s) against the pinned coder_eval."
+          status=0
+          for experiment in smoke smoke-windows nightly activation; do
+            echo "::group::plan -e $experiment.yaml"
+            printf '%s\n' "$YAMLS" | tr '\n' '\0' \
+              | xargs -0 coder-eval plan -e "tests/experiments/$experiment.yaml" \
+              || { status=1; echo "::error::coder-eval plan failed with $experiment.yaml"; }
+            echo "::endgroup::"
+          done
+          exit "$status"
