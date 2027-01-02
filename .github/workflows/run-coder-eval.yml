@@ -589,7 +589,7 @@ jobs:
           seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
           python3 ../.github/scripts/seed-nightly-experiment.py \
             experiments/nightly.yaml "$seeded_experiment" || exit 1
-          # TEST ONLY, not for main: compare the skill on main with the new one in one run, two answers each.
+          # TEST ONLY, not for main: the skill on main only, to time each of its steps.
           base_dir="$RUNNER_TEMP/skills-base"; mkdir -p "$base_dir"
           git -C .. fetch -q --depth 1 origin "$BASE_SHA" && git -C .. archive "$BASE_SHA" | tar x -C "$base_dir" || exit 1
           python3 - "$seeded_experiment" "$SKILLS_REPO_PATH" "$base_dir" <<'PY' || exit 1
@@ -598,7 +598,7 @@ jobs:
           text, old = open(path, encoding='utf-8').read(), 'variants:\n  - variant_id: default'
           assert text.count(old) == 1
           arm = lambda name, root: f'  - variant_id: {name}\n    agent:\n      plugins:\n        - type: local\n          path: "{root}"\n'
-          open(path, 'w', encoding='utf-8').write(text.replace(old, 'variants:\n' + arm('base', base) + arm('new', new)))
+          open(path, 'w', encoding='utf-8').write(text.replace(old, 'variants:\n' + arm('base', base)))
           PY
           args=(-e "$seeded_experiment" --repeats 1)
 
@@ -825,6 +825,11 @@ jobs:
         run: |
           find /tmp/runs -type d \( -name .venv -o -name node_modules \) -path "*/artifacts/*" -exec rm -rf {} + || true
 
+      # TEST ONLY, not for main: milliseconds and words from a fixed list, kept outside the run folder and printed only after the scrub worked.
+      - name: Time each step
+        if: always()
+        run: python3 .github/scripts/timeline.py /tmp/runs base > "$RUNNER_TEMP/timeline.txt" 2>/dev/null || true
+
       # Reduces the run dir to an allow-list of result files and replaces secrets
       # and issued tokens in them (.github/scripts/scrub-run-artifacts.py); fails
       # closed. Ported in spirit from smoke-skills.yml. Runs BEFORE
@@ -1037,7 +1042,7 @@ jobs:
             exit 1
           fi
           python - "$run_dir" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, pathlib, re, sys
+          import json, os, pathlib, re, sys
           rows = [json.loads(p.read_text(encoding='utf-8')) for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json'))]
           for r in rows:
               print(f"{r.get('task_id','?')}: {r.get('final_status','?')}")
@@ -1051,6 +1056,8 @@ jobs:
                   for w in ('NEEDS ', 'MADE '):
                       if '(informational)' in x and '): ' + w in x:
                           print('MEASURE ' + json.dumps({'variant_id': r.get('variant_id'), 'task_id': r.get('task_id'), 'started_at': r.get('started_at'), 'line': x.split('): ', 1)[1][:200]}))
+          timed = pathlib.Path(os.environ['RUNNER_TEMP'], 'timeline.txt')  # TEST ONLY
+          print(timed.read_text(encoding='utf-8') if rows and timed.is_file() else 'no timeline')  # no rows: the scrub failed
           # TEST ONLY, not for main: why each task failed, from the scrubbed files the artifact holds.
           for p in sorted(pathlib.Path(sys.argv[1]).rglob('task.json')):
               r = json.loads(p.read_text(encoding='utf-8'))
