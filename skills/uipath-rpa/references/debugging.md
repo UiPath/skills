@@ -20,7 +20,7 @@ On the headless backend, every debug command **returns at the next stable state*
 
 > **`focus-activity` on headless is a silent no-op** — it returns `success: true` but focuses nothing (there is no designer). Do NOT use it to "target" an activity for a headless debug flow and do not treat its success as confirmation: on headless, the focus-dependent verbs above fail with `Unknown command` regardless, and activity targeting goes through `--breakpoints` instead.
 
-Before invoking any of the above, run `uip rpa studio start --project-dir "<PROJECT_DIR>" --output json` and ensure the project is open in Studio Desktop. See [environment-setup.md § Edge case: requiring Studio Desktop](environment-setup.md#edge-case-requiring-studio-desktop).
+Before invoking any of the above, run `uip rpa studio start --project-dir "<PROJECT_DIR>" --output json` and ensure the project is open in Studio Desktop. Then set `UIPATH_RPA_TOOL_USE_STUDIO=1` on every `run` / `debug` call of that session: without it the `debug` verbs go to headless Studio even with the project open in Desktop. Studio Desktop's own terminal needs no variable. See [environment-setup.md § Edge case: requiring Studio Desktop](environment-setup.md#edge-case-requiring-studio-desktop).
 
 ---
 
@@ -178,7 +178,7 @@ For `debug test-activity` and `debug start-from-here`, both `--input-arguments` 
 
 ## Output Format
 
-`run` and `debug start` both return `{Result, Code, Data}`. **`Data`'s shape is set by the backend that ran the workflow** — Headless Studio (Helm) when no Studio Desktop instance has the project open, Studio Desktop when one does ([cli-reference.md § Headless Studio (Helm) vs Studio Desktop](cli-reference.md#headless-studio-helm-vs-studio-desktop)). Identify the shape by the keys present.
+`run` and `debug start` both return `{Result, Code, Data}`. **`Data`'s shape is set by the backend that ran the workflow** — Headless Studio (Helm) by default, also when Studio Desktop has the project open; Studio Desktop only when the call was sent there ([cli-reference.md § Headless Studio (Helm) vs Studio Desktop](cli-reference.md#headless-studio-helm-vs-studio-desktop)). Identify the shape by the keys present.
 
 ### Helm shape
 
@@ -241,7 +241,7 @@ Helm examples:
 
 ### Studio Desktop shape
 
-The same clean `run` (or `debug start`, whose `Code` is `DebugStart`) with the project open in Studio Desktop:
+The same clean `run` (or `debug start`, whose `Code` is `DebugStart`) sent to Studio Desktop:
 
 ```json
 { "Result": "Success", "Code": "Run",
@@ -315,7 +315,7 @@ Conditional breakpoints and hit counts work the same way:
 
 Use `debug test-activity` to run just the currently focused activity without executing the entire workflow. Useful for verifying an activity works with specific inputs.
 
-> **Studio Desktop required** — `focus-activity` and `debug test-activity` both rely on it (headless rejects `debug test-activity`, and `focus-activity` silently no-ops). On a headless-only setup, fall back to `debug start --breakpoints 'workflowFile=<file>,activityIdRef=<IdRef>'` — pause right at the activity, inspect its inputs in `DebugDetails`, then step over it and check the result.
+> **Studio Desktop required** — `focus-activity` and `debug test-activity` both rely on it; outside Studio's terminal set `UIPATH_RPA_TOOL_USE_STUDIO=1` on the `debug` call (headless rejects `debug test-activity`, and `focus-activity` silently no-ops). On a headless-only setup, fall back to `debug start --breakpoints 'workflowFile=<file>,activityIdRef=<IdRef>'` — pause right at the activity, inspect its inputs in `DebugDetails`, then step over it and check the result.
 
 ```bash
 # 1. Focus the activity to test (Studio Desktop required)
@@ -338,7 +338,7 @@ uip rpa debug test-activity \
 
 Use `debug start-from-here` to skip straight to the activity you care about, avoiding stepping through earlier activities.
 
-> **Studio Desktop required** — `focus-activity` and `debug start-from-here` both rely on it (headless rejects `debug start-from-here`, and `focus-activity` silently no-ops). On a headless-only setup, use `debug start --breakpoints 'workflowFile=<file>,activityIdRef=<IdRef>'` — the run starts from the top, but pauses at the activity you care about with locals in hand.
+> **Studio Desktop required** — `focus-activity` and `debug start-from-here` both rely on it; outside Studio's terminal set `UIPATH_RPA_TOOL_USE_STUDIO=1` on the `debug` call (headless rejects `debug start-from-here`, and `focus-activity` silently no-ops). On a headless-only setup, use `debug start --breakpoints 'workflowFile=<file>,activityIdRef=<IdRef>'` — the run starts from the top, but pauses at the activity you care about with locals in hand.
 
 ```bash
 # 1. Focus the activity to start from (Studio Desktop required)
