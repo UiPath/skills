@@ -133,15 +133,23 @@ def timeline(raw: dict) -> dict:
     return {"turns": turns, "uip": uips}
 
 
+STATUSES = ("SUCCESS", "FAILURE", "ERROR", "TIMEOUT", "MAX_TURNS_EXHAUSTED")
+
+
 def main() -> None:
-    for path in sorted(pathlib.Path(sys.argv[1]).rglob("task.json")):
+    # the harness's own result files only, <variant>/<task>/<NN>/task.json: never one an agent wrote in its folder
+    root = pathlib.Path(sys.argv[1])
+    for path in sorted(root.rglob("task.json")):
+        parts = path.relative_to(root).parts
+        if path.is_symlink() or "artifacts" in parts or len(parts) < 4 or not re.fullmatch(r"\d{2}", parts[-2]):
+            continue
         raw = json.loads(path.read_text(encoding="utf-8"))
         task = re.sub(r"[^a-z0-9/_-]", "", str(raw.get("task_id")))
         try:
             line = timeline(raw)
         except Exception as e:  # noqa: BLE001 - the kind of error only, never its text
             line = {"unread": type(e).__name__}
-        print("TIMELINE " + json.dumps({"task": task, "arm": sys.argv[2], "status": raw.get("final_status"), **line}, separators=(",", ":")))
+        print("TIMELINE " + json.dumps({"task": task, "arm": sys.argv[2], "status": raw.get("final_status") if raw.get("final_status") in STATUSES else "unknown", **line}, separators=(",", ":")))
 
 
 if __name__ == "__main__":
