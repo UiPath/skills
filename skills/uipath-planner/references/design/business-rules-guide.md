@@ -192,10 +192,10 @@ Before the ready flip, run the coverage check on every SDD file of the design, w
 node "<SKILL_DIR>/scripts/br-coverage.mjs" --source "<PDD_PATH>" "<SDD_PATH>" [<CHILD_SDD_PATH> ...]
 ```
 
-It fails a source rule ID no SDD line carries, a rule cited by its ID alone, an ID only the SDD has with no `[DEFAULT]` or `[SME REVIEW]` marker, a time limit a source rule states that no SDD line carries ([sdd-writing-guide.md](sdd-writing-guide.md) Writing Rules rule 12), an interface standard the source names that no SDD line carries (rule 13), and an SDD set with no Business Rules section. Repair each `FAIL:` line in its home and run it again until it prints `OK`; the SDD is not `ready` before. A source that is not a text file (a `.docx`, a `.pdf`), or numbers no rules, takes the same check by hand:
+It fails a source rule ID no SDD line carries, a rule cited by its ID alone, an ID only the SDD has with no `[DEFAULT]` or `[SME REVIEW]` marker, a time limit a source rule states that no SDD line carries or that a line leaves to configuration or policy ([sdd-writing-guide.md](sdd-writing-guide.md) Writing Rules rule 12), an interface standard the source names that no SDD line carries (rule 13), and an SDD set with no Business Rules section. Repair each `FAIL:` line in its home and run it again until it prints `OK`; the SDD is not `ready` before. A source that is not a text file (a `.docx`, a `.pdf`), or numbers no rules, takes the same check by hand:
 <!--skill-flavor:br-coverage-run:end-->
 1. List the BR IDs extracted from the source.
 2. List the BR IDs cited in each home from the [§1 table](#homes-per-template). All decision-table rows together count as one home.
 3. Every extracted ID appears in exactly one home list, and no home cites an ID the extraction lacks.
-4. Every time limit a source rule states ("72 hours", "7 calendar days") is on an SDD line outside Action Required, with its value.
+4. Every time limit a source rule states ("72 hours", "7 calendar days") is on an SDD line outside Action Required, with its value, and no line leaves one to configuration or policy.
 5. Every interface standard the source names (X12 278, HL7 FHIR, SFTP) is on an SDD line outside Action Required.
