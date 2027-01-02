@@ -7,7 +7,7 @@ starting plan. One mode at least is required:
 
 - write (``--write-task``, ``--write-action update``, ``--write-entitytype``, ``--write-field
   Name=value``): the task gained exactly one output row, and it is the entity write. An update is the
-  only write code can author; a create (the comment table included) is not supported. The row carries
+  only write this mode grades; a comment create, which code can also author, has no mode yet. The row carries
   the action and entitytype, a ``source`` that is a JSON object of exactly the fields asked for, the
   table's ``primarykey``, a non-empty ``body`` schema that declares the written fields, a ``name``
   that names the table, and a ``target`` equal to ``reference.expression`` that begins
