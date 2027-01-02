@@ -1,7 +1,7 @@
 <!--skill-flavor:create-solution:start-->
 ### Solution
 
-Studio Web works on one open solution, already scaffolded as the workspace root (`/solution`); never create another. Agents are created inside it.
+While a solution is open, it is the workspace root (`/solution`); never create another. Agents are created inside it.
 <!--skill-flavor:create-solution:end-->
 
 <!--skill-flavor:register-project:start-->
