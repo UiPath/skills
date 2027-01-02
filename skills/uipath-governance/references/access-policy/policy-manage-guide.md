@@ -305,7 +305,7 @@ Show the raw JSON so the user can confirm the change took effect.
 
 ### Step 1 — Identify the policy / policies
 
-If the user did not provide policy IDs, run `list` and ask them to pick one or more. Store as `$POLICY_ID` (single) or `$POLICY_IDS` — a space-separated list (multi).
+If the user did not provide policy IDs, run `list` and ask them to pick one or more. Store a single ID as `$POLICY_ID`; for several, keep the list to type into the command.
 
 ### Step 2 — Get and display each policy
 
@@ -350,10 +350,10 @@ Single:
 uip gov access-policy delete "$POLICY_ID" --output json
 ```
 
-Multi (space-separated UUIDs in one call — see [access-policy-commands.md — delete](./access-policy-commands.md#uip-gov-access-policy-delete)):
+Multi (type the space-separated UUIDs inline: zsh passes an unquoted list variable as one argument — see [access-policy-commands.md — delete](./access-policy-commands.md#uip-gov-access-policy-delete)):
 
 ```bash
-uip gov access-policy delete $POLICY_IDS --output json
+uip gov access-policy delete <POLICY_ID_1> <POLICY_ID_2> --output json
 ```
 
 Parse `Data.policyIds[]` to confirm every requested UUID was deleted. Report any IDs that did not appear in the response.
