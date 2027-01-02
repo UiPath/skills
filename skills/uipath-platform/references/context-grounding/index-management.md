@@ -76,11 +76,29 @@ Read `last_ingestion_status` from the JSON:
 
 | `last_ingestion_status` | Meaning | Action |
 |---|---|---|
-| `Successful` | Ready | Proceed — search the index |
+| `Successful` | Run finished; some files may have been skipped | [Check for skipped files](#check-for-skipped-files), then search |
 | `Failed` | Ingestion failed | Stop; read `last_ingestion_failure_reason` |
 | anything else | In progress | Keep polling |
 
 Polling loop — re-`retrieve` until the status is terminal (`Successful` or `Failed`); cap retries (e.g. 30 polls at a fixed interval) and abort with the failure reason if it never reaches `Successful`. Other useful fields: `last_ingested`, `index_health.overall_health_score`, `data_source`.
+
+## Check for Skipped Files
+
+Ingestion can skip files without reporting them: the run still ends `Successful`, and `ingestion_reliability_score` can be 100.
+
+- **Skipped in testing:** `.doc`, `.dot`, `.docm`, `.rtf`. Convert to DOCX or PDF before upload.
+- **Documented as supported:** CSV, DOCX, JPG, JSON, PDF, PNG, TXT, XLSX. `.pptx`, `.xls` and `.xlsm` were also indexed in testing.
+
+1. Before `ingest`, check the file extensions. For a bucket, get `Key` from `buckets list`, then list the files; repeat with `--continuation-token` until no token is returned. For a connection, check the source folder.
+
+   ```bash
+   uip or buckets list --folder-path '<FOLDER_PATH>' --name '<BUCKET_NAME>' --output json
+   uip or bucket-files list <BUCKET_KEY> --folder-path '<FOLDER_PATH>' --output json
+   ```
+
+2. After ingestion, search for text found only in each file whose format is not listed as supported. It is indexed when its name appears as `source` in the results.
+
+Tell the user which files are missing. Do not report a topic as "not covered" while files are missing.
 
 ## Search an Index
 
@@ -113,7 +131,7 @@ Always `--dry-run` first to confirm the target. `--confirm` skips the interactiv
 
 1. `create --index-name X --bucket-source B --folder-path F` — create empty index.
 2. `ingest --index-name X --folder-path F` — start ingestion.
-3. `retrieve --index-name X --folder-path F` — poll `last_ingestion_status` until `Successful`.
+3. `retrieve --index-name X --folder-path F` — poll `last_ingestion_status` until `Successful`, then [check for skipped files](#check-for-skipped-files).
 4. `search --index-name X --query "..." --folder-path F` — query.
 
 ## Anti-patterns
