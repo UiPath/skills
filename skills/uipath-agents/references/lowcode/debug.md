@@ -69,6 +69,10 @@ A run that ends `Faulted` / `Stopped` returns `Result: "Failure"` (exit 1). The 
 uip traces spans get <TraceId> --output json
 ```
 
+<!--skill-flavor:debug-tool-not-started:start-->
+`Could not start process for tool '<name>'` with `The job's associated process could not be found`: debug could not start that tool's project from source. With the user's consent, deploy the solution with the `uipath-solution` skill and test the deployed agent. Do not change the agent or the tool's `resource.json`.
+<!--skill-flavor:debug-tool-not-started:end-->
+
 ## Anti-patterns
 
 - **Never use `uip agent debug` as a validation step.** Use `uip agent validate` for correctness; debug is for end-to-end execution.
