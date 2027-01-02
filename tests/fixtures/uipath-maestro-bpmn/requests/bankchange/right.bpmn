@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Email about new account in finance mailbox (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="SupplierBankDetails" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="mail" name="mail" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="supplier" name="supplier" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="real" name="real" type="string" elementId="purchasingPhonesSupplier" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="financeManagerApprovesChange" />
+        <uipath:inputOutput id="request" name="request" type="json" elementId="agentReadsSupplierAndNew" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="agentReadsSupplierAndNew_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="agentReadsSupplierAndNew_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Email about new account in finance mailbox">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="460f234a-3dc1-45e6-a4ce-e099b6c5f3b1" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_agentReadsSupplierAndNew</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="agentReadsSupplierAndNew" name="Agent reads supplier and new number">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.agentReadsSupplierAndNew_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.agentReadsSupplierAndNew_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"mail":"=js:vars.mail"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="request" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_agentReadsSupplierAndNew</bpmn:incoming>
+      <bpmn:outgoing>Flow_agentReadsSupplierAndNew_lookUpSupplierInSap</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="lookUpSupplierInSap" name="Look up supplier in SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_agentReadsSupplierAndNew_lookUpSupplierInSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_lookUpSupplierInSap_supplierIsMissing</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="supplierIsMissing" name="Supplier is missing?" default="Flow_supplierIsMissing_purchasingPhonesSupplier">
+      <bpmn:incoming>Flow_lookUpSupplierInSap_supplierIsMissing</bpmn:incoming>
+      <bpmn:outgoing>Flow_supplierIsMissing_tellFinanceOnTeamsSupplier</bpmn:outgoing>
+      <bpmn:outgoing>Flow_supplierIsMissing_purchasingPhonesSupplier</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="tellFinanceOnTeamsSupplier" name="Tell finance on Teams supplier is unknown">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_supplierIsMissing_tellFinanceOnTeamsSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellFinanceOnTeamsSupplier_unknownSupplier</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="unknownSupplier" name="Unknown supplier">
+      <bpmn:incoming>Flow_tellFinanceOnTeamsSupplier_unknownSupplier</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="purchasingPhonesSupplier" name="Purchasing phones supplier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"af3a9405-de39-5535-8945-bdb57374fd99","fields":[{"id":"supplier_name","label":"Name","type":"string","direction":"input","binding":"vars.supplier.name"},{"id":"supplier_phoneNumber","label":"Phone number","type":"string","direction":"input","binding":"vars.supplier.phoneNumber"},{"id":"request_accountNumber","label":"Account number","type":"string","direction":"input","binding":"vars.request.accountNumber"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="af3a9405-de39-5535-8945-bdb57374fd99" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"supplier_name":"vars.supplier.name","supplier_phoneNumber":"vars.supplier.phoneNumber","request_accountNumber":"vars.request.accountNumber"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Purchasing phones supplier" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"supplier_name":{"type":"string","title":"Name"},"supplier_phoneNumber":{"type":"string","title":"Phone number"},"request_accountNumber":{"type":"string","title":"Account number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"supplier_name":"=js:vars.supplier.name","supplier_phoneNumber":"=js:vars.supplier.phoneNumber","request_accountNumber":"=js:vars.request.accountNumber"}]]></uipath:input>
+          <uipath:output name="real" type="string" source="=Action" var="real" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_supplierIsMissing_purchasingPhonesSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_purchasingPhonesSupplier_realIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="realIsRejected" name="Real is rejected?" default="Flow_realIsRejected_financeManagerApprovesChange">
+      <bpmn:incoming>Flow_purchasingPhonesSupplier_realIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_realIsRejected_emailSecurityTeam</bpmn:outgoing>
+      <bpmn:outgoing>Flow_realIsRejected_financeManagerApprovesChange</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailSecurityTeam" name="Email security team">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_realIsRejected_emailSecurityTeam</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailSecurityTeam_notReal</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="notReal" name="Not real">
+      <bpmn:incoming>Flow_emailSecurityTeam_notReal</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="financeManagerApprovesChange" name="Finance manager approves change">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"a95a6a2d-710a-5d41-82ae-48ecc866fc8d","fields":[{"id":"supplier_name","label":"Name","type":"string","direction":"input","binding":"vars.supplier.name"},{"id":"request_accountNumber","label":"Account number","type":"string","direction":"input","binding":"vars.request.accountNumber"}],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"approved","name":"approved","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="a95a6a2d-710a-5d41-82ae-48ecc866fc8d" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"supplier_name":"vars.supplier.name","request_accountNumber":"vars.request.accountNumber"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Finance manager approves change" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"supplier_name":{"type":"string","title":"Name"},"request_accountNumber":{"type":"string","title":"Account number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"supplier_name":"=js:vars.supplier.name","request_accountNumber":"=js:vars.request.accountNumber"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_realIsRejected_financeManagerApprovesChange</bpmn:incoming>
+      <bpmn:outgoing>Flow_financeManagerApprovesChange_decisionIsRejected</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsRejected" name="Decision is rejected?" default="Flow_decisionIsRejected_changeAccountInSap">
+      <bpmn:incoming>Flow_financeManagerApprovesChange_decisionIsRejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsRejected_emailSecurityTeamRefused</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsRejected_changeAccountInSap</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="emailSecurityTeamRefused" name="Email security team refused">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsRejected_emailSecurityTeamRefused</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailSecurityTeamRefused_refused</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="refused" name="Refused">
+      <bpmn:incoming>Flow_emailSecurityTeamRefused_refused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="changeAccountInSap" name="Change account in SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsRejected_changeAccountInSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_changeAccountInSap_saveChangeInBankchanges</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="saveChangeInBankchanges" name="Save change in BankChanges">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_changeAccountInSap_saveChangeInBankchanges</bpmn:incoming>
+      <bpmn:outgoing>Flow_saveChangeInBankchanges_changed</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="changed" name="Changed">
+      <bpmn:incoming>Flow_saveChangeInBankchanges_changed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_agentReadsSupplierAndNew" sourceRef="Event_start" targetRef="agentReadsSupplierAndNew" />
+    <bpmn:sequenceFlow id="Flow_agentReadsSupplierAndNew_lookUpSupplierInSap" sourceRef="agentReadsSupplierAndNew" targetRef="lookUpSupplierInSap" />
+    <bpmn:sequenceFlow id="Flow_lookUpSupplierInSap_supplierIsMissing" sourceRef="lookUpSupplierInSap" targetRef="supplierIsMissing" />
+    <bpmn:sequenceFlow id="Flow_supplierIsMissing_tellFinanceOnTeamsSupplier" name="Supplier is missing" sourceRef="supplierIsMissing" targetRef="tellFinanceOnTeamsSupplier">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:(vars.supplier == null || vars.supplier.length === 0)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_tellFinanceOnTeamsSupplier_unknownSupplier" sourceRef="tellFinanceOnTeamsSupplier" targetRef="unknownSupplier" />
+    <bpmn:sequenceFlow id="Flow_supplierIsMissing_purchasingPhonesSupplier" name="Otherwise" sourceRef="supplierIsMissing" targetRef="purchasingPhonesSupplier" />
+    <bpmn:sequenceFlow id="Flow_purchasingPhonesSupplier_realIsRejected" sourceRef="purchasingPhonesSupplier" targetRef="realIsRejected" />
+    <bpmn:sequenceFlow id="Flow_realIsRejected_emailSecurityTeam" name="Real is rejected" sourceRef="realIsRejected" targetRef="emailSecurityTeam">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.real == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailSecurityTeam_notReal" sourceRef="emailSecurityTeam" targetRef="notReal" />
+    <bpmn:sequenceFlow id="Flow_realIsRejected_financeManagerApprovesChange" name="Otherwise" sourceRef="realIsRejected" targetRef="financeManagerApprovesChange" />
+    <bpmn:sequenceFlow id="Flow_financeManagerApprovesChange_decisionIsRejected" sourceRef="financeManagerApprovesChange" targetRef="decisionIsRejected" />
+    <bpmn:sequenceFlow id="Flow_decisionIsRejected_emailSecurityTeamRefused" name="Decision is rejected" sourceRef="decisionIsRejected" targetRef="emailSecurityTeamRefused">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "rejected"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_emailSecurityTeamRefused_refused" sourceRef="emailSecurityTeamRefused" targetRef="refused" />
+    <bpmn:sequenceFlow id="Flow_decisionIsRejected_changeAccountInSap" name="Otherwise" sourceRef="decisionIsRejected" targetRef="changeAccountInSap" />
+    <bpmn:sequenceFlow id="Flow_changeAccountInSap_saveChangeInBankchanges" sourceRef="changeAccountInSap" targetRef="saveChangeInBankchanges" />
+    <bpmn:sequenceFlow id="Flow_saveChangeInBankchanges_changed" sourceRef="saveChangeInBankchanges" targetRef="changed" />
+  </bpmn:process>
+</bpmn:definitions>

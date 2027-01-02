@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from _shared.bpmn_assertions import (  # noqa: E402
     variable_ids,
 )
 from _shared.bpmn_check import find_bpmn_file  # noqa: E402
+from _shared.process_run import finished, process_run  # noqa: E402
 
 BPMN_NAME = "ApiWorkflowDispatch.bpmn"
 EXPECTED_TYPE = "Orchestrator.ExecuteApiWorkflowAsync"
@@ -51,8 +53,8 @@ def main() -> None:
     if len(mapping_inputs(task)) < 1:
         fail("API workflow task should map a request input")
     outputs = mapping_outputs(task)
-    if len(outputs) < 2:
-        fail("API workflow task should map invocation/status/result outputs")
+    if not outputs:
+        fail("the API workflow's result is not kept")
 
     declared = variable_ids(root)
     output_targets = {out.attrib.get("var") or out.attrib.get("target") for out in outputs}
@@ -60,9 +62,19 @@ def main() -> None:
     if missing:
         fail(f"API workflow outputs target undeclared variables: {missing}")
 
-    boundary_events = elements(root, "boundaryEvent")
-    if not any(event.attrib.get("attachedToRef") == task.attrib["id"] for event in boundary_events):
-        fail("API workflow serviceTask should have an attached boundary error path")
+    # The caller gives two values; the sync works, and then it fails.
+    who = {"customerId": "C-1", "requestedBy": "ana"}
+    ends = {}
+    for case, answer in (("the sync works", "({})"), ("the sync fails", "fail('SYNC_FAILED')")):
+        run = finished(process_run(root, who, steps={"sync": answer}), case)
+        if len(run["ends"]) != 1:
+            fail(f"{case}: expected one end, the run reached {run['ends']}")
+        ends[case] = run["ends"][0]
+    if len(set(ends.values())) < len(ends):
+        fail(f"a sync that works and one that fails both end at {ends['the sync works']!r}")
+    if not re.search(r"fail|error", ends["the sync fails"], re.IGNORECASE):
+        fail(f"the sync fails: the run ends at {ends['the sync fails']!r}, which does not say so")
+
     assert_has_shape(root, task.attrib["id"])
 
     start = one_element(root, "startEvent")

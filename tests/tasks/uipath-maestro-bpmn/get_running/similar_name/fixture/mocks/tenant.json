@@ -1,0 +1,49 @@
+{
+  "resources": [
+    {
+      "Kind": "Process",
+      "Type": "process",
+      "Name": "Supplier Address Check",
+      "Folder": "Finance/Shared",
+      "Key": "5e0c7a10-0000-4000-8000-000000000001",
+      "takes": {
+        "type": "object",
+        "properties": {
+          "supplierName": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          }
+        }
+      },
+      "gives": {
+        "type": "object",
+        "properties": {
+          "addressValid": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "Kind": "Process",
+      "Type": "process",
+      "Name": "Invoice Archive",
+      "Folder": "Finance/Shared",
+      "Key": "5e0c7a10-0000-4000-8000-000000000002",
+      "takes": {
+        "type": "object",
+        "properties": {
+          "invoicePath": {
+            "type": "string"
+          }
+        }
+      },
+      "gives": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

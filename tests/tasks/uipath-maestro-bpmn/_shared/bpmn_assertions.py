@@ -262,3 +262,13 @@ def assert_generated_project_scaffold(
     }
     if descriptor.get("files") != expected_files:
         fail("package-descriptor.json must preserve the current CLI root files map")
+
+
+def assert_openable_package(bpmn_path: str, root: ET.Element) -> None:
+    """The files Studio Web needs beside the process are there and point at it."""
+    path = Path(bpmn_path)
+    process = one_element(root, "process")
+    starts = [s for s in process if local(s.tag) == "startEvent"]
+    if not starts:
+        fail("the process has no start")
+    assert_package_lifecycle(path.parent, path.name, starts[0].attrib["id"])

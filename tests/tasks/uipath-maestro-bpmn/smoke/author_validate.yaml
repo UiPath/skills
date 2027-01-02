@@ -1,9 +1,7 @@
 task_id: skill-bpmn-author-validate
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
-  small registry-driven Maestro BPMN process (start -> exclusive gateway with
-  two conditioned branches -> end), with a BPMN diagram, then validates it with
-  a local well-formed-XML / structural check. Authoring only — no cloud effects.
+  Invoices take one of two paths by amount. Grades one decision with a path
+  for everything else.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate"]
 
 run_limits:
@@ -14,35 +12,34 @@ reference:
   directory: ..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "InvoiceApproval". It takes an `amount`. Invoices over 1000
+  end as "Needs approval", all others as "Approved". Call the decision "Amount
+  check".
 
-  Author a local Maestro BPMN project named `InvoiceApproval` for this process:
-    - a blank start event,
-    - an exclusive gateway "Amount check" with two outgoing branches:
-        - a conditioned branch (e.g. amount over a threshold),
-        - a default branch,
-    - each branch leads to its own end event.
-
-  Requirements:
-  - Resolve any UiPath extension node to its registered type the way your skill
-    prescribes; declare any variables in `<uipath:variables>`, each with an
-    `elementId`. Do not invent uipath:* XML from prose.
-  - Author the structural BPMN (definitions/process scaffold, sequence flows,
-    gateway conditions + default) the way your skill prescribes.
-  - The emitted `.bpmn` MUST carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate the file with an explicit Bash command before finishing: parse the
-    project's `.bpmn` as well-formed XML with Python's `xml.etree.ElementTree`
-    where `python3` exists, otherwise `uip maestro bpmn validate <file>`, which
-    reports malformed XML. A grep or regex check is not a parse.
-  - Do not upload, publish, deploy, debug, run, or pack anything.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
-  - type: command_executed
-    description: "Agent ran an explicit validation command on the authored BPMN"
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
     tool_name: "Bash"
-    command_pattern: 'python3?\s+-c\s+\\?(["''])(?=(?:\\.|(?!\1)[^\\])*ET\.parse\()(?=(?:\\.|(?!\1)[^\\])*(?:InvoiceApproval|(?<![\w/])(?:\./)?Process)[\w/*]*\.bpmn)|python3?\s+-c\s+\\?(["''])(?:\\.|(?!\2)[^\\])*ET\.parse\((?:\\.|(?!\2)[^\\])*\\?\2\s+[^\s;&|]*(?:InvoiceApproval|(?<![\w/])(?:\./)?Process)[\w/*]*\.bpmn|python3?\s+-\s(?=[^\n]*<<-?\s*(["'']?)(\w+)\3)(?=(?:(?!\s\4(?:\s|$)).)*ET\.parse\()(?=(?:(?!\s\4(?:\s|$)).)*(?:InvoiceApproval|(?<![\w/])(?:\./)?Process)[\w/*]*\.bpmn)|(?:uip|\$UIP)\s+maestro\s+bpmn\s+validate(?:\s+-[\w-]+(?:=\S*|\s+(?!-)[^\s;&|]+)?)*\s+[\"'']?[^\s;&|\"'']*?(?:InvoiceApproval(?:/(?:InvoiceApproval|Process))?|(?<![\w/])(?:\./)?Process)\.bpmn'
-    min_count: 1
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 

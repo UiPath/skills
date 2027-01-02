@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Reserved book is back" />
+  <bpmn:process id="Process_1" name="BookPickup" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="title" name="title" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="email" name="email" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Reserved book is back">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="ce6f08f3-7108-479a-9f84-1b14f881caca" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_emailReaderThatTheBook</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:sendTask id="emailReaderThatTheBook" name="Email reader that the book is waiting">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_emailReaderThatTheBook</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailReaderThatTheBook_wait7Days</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="wait7Days" name="Wait 7 days">
+      <bpmn:incoming>Flow_emailReaderThatTheBook_wait7Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait7Days_emailReaderAReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailReaderAReminder" name="Email reader a reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait7Days_emailReaderAReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailReaderAReminder_wait7Days2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="wait7Days2" name="Wait 7 days">
+      <bpmn:incoming>Flow_emailReaderAReminder_wait7Days2</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait7Days2_librarianPutsBookBackOn</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="librarianPutsBookBackOn" name="Librarian puts book back on shelf">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"944dbfcb-79af-5d56-935a-bc5f9d804cbc","fields":[{"id":"title","label":"Title","type":"string","direction":"input","binding":"vars.title"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="944dbfcb-79af-5d56-935a-bc5f9d804cbc" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"title":"vars.title"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Librarian puts book back on shelf" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"title":{"type":"string","title":"Title"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"title":"=js:vars.title"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait7Days2_librarianPutsBookBackOn</bpmn:incoming>
+      <bpmn:outgoing>Flow_librarianPutsBookBackOn_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_librarianPutsBookBackOn_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_emailReaderThatTheBook" sourceRef="Event_start" targetRef="emailReaderThatTheBook" />
+    <bpmn:sequenceFlow id="Flow_emailReaderThatTheBook_wait7Days" sourceRef="emailReaderThatTheBook" targetRef="wait7Days" />
+    <bpmn:sequenceFlow id="Flow_wait7Days_emailReaderAReminder" sourceRef="wait7Days" targetRef="emailReaderAReminder" />
+    <bpmn:sequenceFlow id="Flow_emailReaderAReminder_wait7Days2" sourceRef="emailReaderAReminder" targetRef="wait7Days2" />
+    <bpmn:sequenceFlow id="Flow_wait7Days2_librarianPutsBookBackOn" sourceRef="wait7Days2" targetRef="librarianPutsBookBackOn" />
+    <bpmn:sequenceFlow id="Flow_librarianPutsBookBackOn_done" sourceRef="librarianPutsBookBackOn" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ClaimsNightlyG" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="claims" name="claims" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="score" name="score" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="fetchClaims_processResponse" name="fetchClaims_processResponse" type="json" elementId="fetchClaims" />
+        <uipath:inputOutput id="totalTheResults_response" name="totalTheResults_response" type="json" elementId="totalTheResults" />
+        <uipath:inputOutput id="totalTheResults_Error" name="totalTheResults_Error" type="json" elementId="totalTheResults" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="scoreClaim_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="scoreClaim_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every night at 1:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="45c9b1dd-c37e-4079-a4ff-c9d93f7cc1bf" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_fetchClaims</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T01:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="fetchClaims" name="Fetch claims">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="fetchClaims_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_fetchClaims</bpmn:incoming>
+      <bpmn:outgoing>Flow_fetchClaims_forEachClaim</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:subProcess id="forEachClaim" name="For each claim">
+      <bpmn:incoming>Flow_fetchClaims_forEachClaim</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachClaim_totalTheResults</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.claims" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachClaim_start">
+        <bpmn:outgoing>Flow_forEachClaim_start_handleClaim</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:subProcess id="handleClaim" name="Handle claim">
+        <bpmn:extensionElements>
+          <uipath:variables version="v1">
+            <uipath:inputOutput id="scoreClaim_processResponse" name="scoreClaim_processResponse" type="json" elementId="scoreClaim" />
+            <uipath:inputOutput id="settleClaim_processResponse" name="settleClaim_processResponse" type="json" elementId="settleClaim" />
+          </uipath:variables>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachClaim_start_handleClaim</bpmn:incoming>
+        <bpmn:outgoing>Flow_handleClaim_forEachClaim_end</bpmn:outgoing>
+        <bpmn:startEvent id="handleClaim_start">
+          <bpmn:outgoing>Flow_handleClaim_start_scoreClaim</bpmn:outgoing>
+        </bpmn:startEvent>
+        <bpmn:serviceTask id="scoreClaim" name="Score claim">
+          <bpmn:extensionElements>
+            <uipath:activity version="v1">
+              <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+              <uipath:context>
+                <uipath:input name="name" type="string" value="=bindings.scoreClaim_name" />
+                <uipath:input name="folderPath" type="string" value="=bindings.scoreClaim_folderPath" />
+              </uipath:context>
+              <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+              <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="scoreClaim_processResponse" />
+            </uipath:activity>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_handleClaim_start_scoreClaim</bpmn:incoming>
+          <bpmn:outgoing>Flow_scoreClaim_scoreConfidence08</bpmn:outgoing>
+        </bpmn:serviceTask>
+        <bpmn:exclusiveGateway id="scoreConfidence08" name="Score.confidence &lt; 0.8?" default="Flow_scoreConfidence08_scoreConfidence08_join">
+          <bpmn:incoming>Flow_scoreClaim_scoreConfidence08</bpmn:incoming>
+          <bpmn:outgoing>Flow_scoreConfidence08_assessorReviewsClaim</bpmn:outgoing>
+          <bpmn:outgoing>Flow_scoreConfidence08_scoreConfidence08_join</bpmn:outgoing>
+        </bpmn:exclusiveGateway>
+        <bpmn:userTask id="assessorReviewsClaim" name="Assessor reviews claim">
+          <bpmn:extensionElements>
+            <uipath:tags>
+              <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+            </uipath:tags>
+            <uipath:activity version="v1">
+              <uipath:type value="Actions.HITL" version="v2" />
+              <uipath:context>
+                <uipath:input name="hitlType" type="string" value="quick" />
+                <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"513d366b-7b00-53ee-aa94-33afe51cd8de","fields":[],"outcomes":[{"id":"rejected","name":"rejected","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+                <uipath:input name="hitlSchemaId" type="string" value="513d366b-7b00-53ee-aa94-33afe51cd8de" />
+                <uipath:input name="taskTitle" type="string" value="Assessor reviews claim" />
+                <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+              </uipath:context>
+              <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+              <uipath:output name="decision" type="string" source="=Action" var="decision" custom="true" />
+            </uipath:activity>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_scoreConfidence08_assessorReviewsClaim</bpmn:incoming>
+          <bpmn:outgoing>Flow_assessorReviewsClaim_decisionIsRejected</bpmn:outgoing>
+        </bpmn:userTask>
+        <bpmn:exclusiveGateway id="decisionIsRejected" name="Decision is rejected?" default="Flow_decisionIsRejected_scoreConfidence08_join">
+          <bpmn:incoming>Flow_assessorReviewsClaim_decisionIsRejected</bpmn:incoming>
+          <bpmn:outgoing>Flow_decisionIsRejected_rejected</bpmn:outgoing>
+          <bpmn:outgoing>Flow_decisionIsRejected_scoreConfidence08_join</bpmn:outgoing>
+        </bpmn:exclusiveGateway>
+        <bpmn:endEvent id="rejected" name="Rejected">
+          <bpmn:incoming>Flow_decisionIsRejected_rejected</bpmn:incoming>
+        </bpmn:endEvent>
+        <bpmn:exclusiveGateway id="scoreConfidence08_join">
+          <bpmn:incoming>Flow_decisionIsRejected_scoreConfidence08_join</bpmn:incoming>
+          <bpmn:incoming>Flow_scoreConfidence08_scoreConfidence08_join</bpmn:incoming>
+          <bpmn:outgoing>Flow_scoreConfidence08_join_settleClaim</bpmn:outgoing>
+        </bpmn:exclusiveGateway>
+        <bpmn:serviceTask id="settleClaim" name="Settle claim">
+          <bpmn:extensionElements>
+            <uipath:activity version="v1">
+              <uipath:type value="Orchestrator.StartJob" version="v2" />
+              <uipath:context>
+                <uipath:input name="folderPath" type="string" value="Shared" />
+                <uipath:input name="name" type="string" value="UNBOUND" />
+              </uipath:context>
+              <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+              <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="settleClaim_processResponse" />
+            </uipath:activity>
+          </bpmn:extensionElements>
+          <bpmn:incoming>Flow_scoreConfidence08_join_settleClaim</bpmn:incoming>
+          <bpmn:outgoing>Flow_settleClaim_handleClaim_end</bpmn:outgoing>
+        </bpmn:serviceTask>
+        <bpmn:endEvent id="handleClaim_end">
+          <bpmn:incoming>Flow_settleClaim_handleClaim_end</bpmn:incoming>
+        </bpmn:endEvent>
+        <bpmn:sequenceFlow id="Flow_handleClaim_start_scoreClaim" sourceRef="handleClaim_start" targetRef="scoreClaim" />
+        <bpmn:sequenceFlow id="Flow_scoreClaim_scoreConfidence08" sourceRef="scoreClaim" targetRef="scoreConfidence08" />
+        <bpmn:sequenceFlow id="Flow_scoreConfidence08_assessorReviewsClaim" name="Score.confidence &lt; 0.8" sourceRef="scoreConfidence08" targetRef="assessorReviewsClaim">
+          <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.score.confidence &lt; 0.8</bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="Flow_assessorReviewsClaim_decisionIsRejected" sourceRef="assessorReviewsClaim" targetRef="decisionIsRejected" />
+        <bpmn:sequenceFlow id="Flow_decisionIsRejected_rejected" name="Decision is rejected" sourceRef="decisionIsRejected" targetRef="rejected">
+          <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "rejected"</bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="Flow_decisionIsRejected_scoreConfidence08_join" name="Otherwise" sourceRef="decisionIsRejected" targetRef="scoreConfidence08_join" />
+        <bpmn:sequenceFlow id="Flow_scoreConfidence08_scoreConfidence08_join" name="Otherwise" sourceRef="scoreConfidence08" targetRef="scoreConfidence08_join" />
+        <bpmn:sequenceFlow id="Flow_scoreConfidence08_join_settleClaim" sourceRef="scoreConfidence08_join" targetRef="settleClaim" />
+        <bpmn:sequenceFlow id="Flow_settleClaim_handleClaim_end" sourceRef="settleClaim" targetRef="handleClaim_end" />
+      </bpmn:subProcess>
+      <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="handleClaim">
+        <bpmn:outgoing>Flow_onError_escalateClaim</bpmn:outgoing>
+        <bpmn:errorEventDefinition />
+      </bpmn:boundaryEvent>
+      <bpmn:sendTask id="escalateClaim" name="Escalate claim">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onError_escalateClaim</bpmn:incoming>
+        <bpmn:outgoing>Flow_escalateClaim_onErrorDone</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="onErrorDone">
+        <bpmn:incoming>Flow_escalateClaim_onErrorDone</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="forEachClaim_end">
+        <bpmn:incoming>Flow_handleClaim_forEachClaim_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachClaim_start_handleClaim" sourceRef="forEachClaim_start" targetRef="handleClaim" />
+      <bpmn:sequenceFlow id="Flow_onError_escalateClaim" sourceRef="onError" targetRef="escalateClaim" />
+      <bpmn:sequenceFlow id="Flow_escalateClaim_onErrorDone" sourceRef="escalateClaim" targetRef="onErrorDone" />
+      <bpmn:sequenceFlow id="Flow_handleClaim_forEachClaim_end" sourceRef="handleClaim" targetRef="forEachClaim_end" />
+    </bpmn:subProcess>
+    <bpmn:scriptTask id="totalTheResults" name="Total the results" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="totalTheResults_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="totalTheResults_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachClaim_totalTheResults</bpmn:incoming>
+      <bpmn:outgoing>Flow_totalTheResults_sendSummaryToFinance</bpmn:outgoing>
+      <bpmn:script>return 1</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sendTask id="sendSummaryToFinance" name="Send summary to finance">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_totalTheResults_sendSummaryToFinance</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendSummaryToFinance_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_sendSummaryToFinance_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_fetchClaims" sourceRef="Event_start" targetRef="fetchClaims" />
+    <bpmn:sequenceFlow id="Flow_fetchClaims_forEachClaim" sourceRef="fetchClaims" targetRef="forEachClaim" />
+    <bpmn:sequenceFlow id="Flow_forEachClaim_totalTheResults" sourceRef="forEachClaim" targetRef="totalTheResults" />
+    <bpmn:sequenceFlow id="Flow_totalTheResults_sendSummaryToFinance" sourceRef="totalTheResults" targetRef="sendSummaryToFinance" />
+    <bpmn:sequenceFlow id="Flow_sendSummaryToFinance_done" sourceRef="sendSummaryToFinance" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_assessorReviewsClaim" bpmnElement="assessorReviewsClaim"><dc:Bounds x="990" y="272" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_decisionIsRejected" bpmnElement="decisionIsRejected"><dc:Bounds x="1140" y="287" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="2192" y="372.5" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_escalateClaim" bpmnElement="escalateClaim"><dc:Bounds x="1616" y="469" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="372.5" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_fetchClaims" bpmnElement="fetchClaims"><dc:Bounds x="338" y="350.5" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachClaim" bpmnElement="forEachClaim" isExpanded="true"><dc:Bounds x="488" y="192" width="1354" height="397" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachClaim_end" bpmnElement="forEachClaim_end"><dc:Bounds x="1616" y="340.5" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachClaim_start" bpmnElement="forEachClaim_start"><dc:Bounds x="528" y="340.5" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_handleClaim" bpmnElement="handleClaim" isExpanded="true"><dc:Bounds x="614" y="232" width="952" height="253" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_handleClaim_end" bpmnElement="handleClaim_end"><dc:Bounds x="1490" y="387" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_handleClaim_start" bpmnElement="handleClaim_start"><dc:Bounds x="654" y="294" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onError" bpmnElement="onError"><dc:Bounds x="1072" y="467" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onErrorDone" bpmnElement="onErrorDone"><dc:Bounds x="1766" y="491" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_rejected" bpmnElement="rejected"><dc:Bounds x="1240" y="294" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_scoreClaim" bpmnElement="scoreClaim"><dc:Bounds x="740" y="272" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_scoreConfidence08" bpmnElement="scoreConfidence08"><dc:Bounds x="890" y="287" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_scoreConfidence08_join" bpmnElement="scoreConfidence08_join"><dc:Bounds x="1240" y="380" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendSummaryToFinance" bpmnElement="sendSummaryToFinance"><dc:Bounds x="2042" y="350.5" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_settleClaim" bpmnElement="settleClaim"><dc:Bounds x="1340" y="365" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_totalTheResults" bpmnElement="totalTheResults"><dc:Bounds x="1892" y="350.5" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_assessorReviewsClaim_decisionIsRejected" bpmnElement="Flow_assessorReviewsClaim_decisionIsRejected"><di:waypoint x="1090" y="312" /><di:waypoint x="1140" y="312" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsRejected_rejected" bpmnElement="Flow_decisionIsRejected_rejected"><di:waypoint x="1190" y="312" /><di:waypoint x="1240" y="312" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_decisionIsRejected_scoreConfidence08_join" bpmnElement="Flow_decisionIsRejected_scoreConfidence08_join"><di:waypoint x="1190" y="312" /><di:waypoint x="1214" y="312" /><di:waypoint x="1214" y="405" /><di:waypoint x="1240" y="405" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_escalateClaim_onErrorDone" bpmnElement="Flow_escalateClaim_onErrorDone"><di:waypoint x="1716" y="509" /><di:waypoint x="1766" y="509" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_fetchClaims" bpmnElement="Flow_Event_start_fetchClaims"><di:waypoint x="288" y="390.5" /><di:waypoint x="338" y="390.5" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_fetchClaims_forEachClaim" bpmnElement="Flow_fetchClaims_forEachClaim"><di:waypoint x="438" y="390.5" /><di:waypoint x="488" y="390.5" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_forEachClaim_start_handleClaim" bpmnElement="Flow_forEachClaim_start_handleClaim"><di:waypoint x="564" y="358.5" /><di:waypoint x="614" y="358.5" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_forEachClaim_totalTheResults" bpmnElement="Flow_forEachClaim_totalTheResults"><di:waypoint x="1842" y="390.5" /><di:waypoint x="1892" y="390.5" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_handleClaim_forEachClaim_end" bpmnElement="Flow_handleClaim_forEachClaim_end"><di:waypoint x="1566" y="358.5" /><di:waypoint x="1616" y="358.5" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_handleClaim_start_scoreClaim" bpmnElement="Flow_handleClaim_start_scoreClaim"><di:waypoint x="690" y="312" /><di:waypoint x="740" y="312" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onError_escalateClaim" bpmnElement="Flow_onError_escalateClaim"><di:waypoint x="1090" y="503" /><di:waypoint x="1090" y="509" /><di:waypoint x="1616" y="509" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_scoreClaim_scoreConfidence08" bpmnElement="Flow_scoreClaim_scoreConfidence08"><di:waypoint x="840" y="312" /><di:waypoint x="890" y="312" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_scoreConfidence08_assessorReviewsClaim" bpmnElement="Flow_scoreConfidence08_assessorReviewsClaim"><di:waypoint x="940" y="312" /><di:waypoint x="990" y="312" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_scoreConfidence08_join_settleClaim" bpmnElement="Flow_scoreConfidence08_join_settleClaim"><di:waypoint x="1290" y="405" /><di:waypoint x="1340" y="405" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_scoreConfidence08_scoreConfidence08_join" bpmnElement="Flow_scoreConfidence08_scoreConfidence08_join"><di:waypoint x="940" y="312" /><di:waypoint x="964" y="312" /><di:waypoint x="964" y="376" /><di:waypoint x="1214" y="376" /><di:waypoint x="1214" y="405" /><di:waypoint x="1240" y="405" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_sendSummaryToFinance_done" bpmnElement="Flow_sendSummaryToFinance_done"><di:waypoint x="2142" y="390.5" /><di:waypoint x="2192" y="390.5" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_settleClaim_handleClaim_end" bpmnElement="Flow_settleClaim_handleClaim_end"><di:waypoint x="1440" y="405" /><di:waypoint x="1490" y="405" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_totalTheResults_sendSummaryToFinance" bpmnElement="Flow_totalTheResults_sendSummaryToFinance"><di:waypoint x="1992" y="390.5" /><di:waypoint x="2042" y="390.5" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

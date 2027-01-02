@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Quote requested" />
+  <bpmn:process id="Process_1" name="FreightQuotes" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="request" name="request" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="price" name="price" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="best" name="best" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="pickCheapestPrice_response" name="pickCheapestPrice_response" type="json" elementId="pickCheapestPrice" />
+        <uipath:inputOutput id="pickCheapestPrice_Error" name="pickCheapestPrice_Error" type="json" elementId="pickCheapestPrice" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Quote requested">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="6481fa5a-fccf-474b-ad5d-5a3571b60cf4" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_forEachInsurer</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:subProcess id="forEachInsurer" name="For each insurer">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="askInsurerForPrice_response" name="askInsurerForPrice_response" type="json" elementId="askInsurerForPrice" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_forEachInsurer</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachInsurer_pickCheapestPrice</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.request.insurers" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachInsurer_start">
+        <bpmn:outgoing>Flow_forEachInsurer_start_askInsurerForPrice</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="askInsurerForPrice" name="Ask insurer for price">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+            <uipath:context>
+              <uipath:input name="mode" type="string" value="manual" />
+              <uipath:input name="method" type="string" value="GET" />
+              <uipath:input name="url" type="string" value="" />
+              <uipath:input name="headers" type="json"><![CDATA[{}]]></uipath:input>
+              <uipath:input name="parameters" type="json"><![CDATA[{}]]></uipath:input>
+              <uipath:input name="body" type="json"><![CDATA[{}]]></uipath:input>
+            </uipath:context>
+            <uipath:output name="response" type="jsonSchema" source="=response" var="askInsurerForPrice_response" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachInsurer_start_askInsurerForPrice</bpmn:incoming>
+        <bpmn:outgoing>Flow_askInsurerForPrice_forEachInsurer_end</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:boundaryEvent cancelActivity="true" id="onTimeout2Hours" name="On timeout 2 hours" attachedToRef="askInsurerForPrice">
+        <bpmn:outgoing>Flow_onTimeout2Hours_setPrice</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT2H</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:task id="setPrice" name="Set price">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="price" type="number" source="=js:0" var="price" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onTimeout2Hours_setPrice</bpmn:incoming>
+        <bpmn:outgoing>Flow_setPrice_forEachInsurer_end</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="askInsurerForPrice">
+        <bpmn:outgoing>Flow_onError_setPrice2</bpmn:outgoing>
+        <bpmn:errorEventDefinition />
+      </bpmn:boundaryEvent>
+      <bpmn:task id="setPrice2" name="Set price">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="price" type="number" source="=js:0" var="price" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onError_setPrice2</bpmn:incoming>
+        <bpmn:outgoing>Flow_setPrice2_forEachInsurer_end</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="forEachInsurer_end">
+        <bpmn:incoming>Flow_askInsurerForPrice_forEachInsurer_end</bpmn:incoming>
+        <bpmn:incoming>Flow_setPrice_forEachInsurer_end</bpmn:incoming>
+        <bpmn:incoming>Flow_setPrice2_forEachInsurer_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachInsurer_start_askInsurerForPrice" sourceRef="forEachInsurer_start" targetRef="askInsurerForPrice" />
+      <bpmn:sequenceFlow id="Flow_onTimeout2Hours_setPrice" sourceRef="onTimeout2Hours" targetRef="setPrice" />
+      <bpmn:sequenceFlow id="Flow_onError_setPrice2" sourceRef="onError" targetRef="setPrice2" />
+      <bpmn:sequenceFlow id="Flow_askInsurerForPrice_forEachInsurer_end" sourceRef="askInsurerForPrice" targetRef="forEachInsurer_end" />
+      <bpmn:sequenceFlow id="Flow_setPrice_forEachInsurer_end" sourceRef="setPrice" targetRef="forEachInsurer_end" />
+      <bpmn:sequenceFlow id="Flow_setPrice2_forEachInsurer_end" sourceRef="setPrice2" targetRef="forEachInsurer_end" />
+    </bpmn:subProcess>
+    <bpmn:scriptTask id="pickCheapestPrice" name="Pick cheapest price" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="pickCheapestPrice_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="pickCheapestPrice_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachInsurer_pickCheapestPrice</bpmn:incoming>
+      <bpmn:outgoing>Flow_pickCheapestPrice_bestIsEmpty</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="bestIsEmpty" name="Best is empty?" default="Flow_bestIsEmpty_emailCheapestPriceToBroker">
+      <bpmn:incoming>Flow_pickCheapestPrice_bestIsEmpty</bpmn:incoming>
+      <bpmn:outgoing>Flow_bestIsEmpty_tellBrokerNoPrice</bpmn:outgoing>
+      <bpmn:outgoing>Flow_bestIsEmpty_emailCheapestPriceToBroker</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="tellBrokerNoPrice" name="Tell broker no price">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_bestIsEmpty_tellBrokerNoPrice</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellBrokerNoPrice_noPrice</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="noPrice" name="No price">
+      <bpmn:incoming>Flow_tellBrokerNoPrice_noPrice</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="emailCheapestPriceToBroker" name="Email cheapest price to broker">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_bestIsEmpty_emailCheapestPriceToBroker</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCheapestPriceToBroker_priceSent</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="priceSent" name="Price sent">
+      <bpmn:incoming>Flow_emailCheapestPriceToBroker_priceSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_forEachInsurer" sourceRef="Event_start" targetRef="forEachInsurer" />
+    <bpmn:sequenceFlow id="Flow_forEachInsurer_pickCheapestPrice" sourceRef="forEachInsurer" targetRef="pickCheapestPrice" />
+    <bpmn:sequenceFlow id="Flow_pickCheapestPrice_bestIsEmpty" sourceRef="pickCheapestPrice" targetRef="bestIsEmpty" />
+    <bpmn:sequenceFlow id="Flow_bestIsEmpty_tellBrokerNoPrice" name="Best is empty" sourceRef="bestIsEmpty" targetRef="tellBrokerNoPrice">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:(vars.best == null || vars.best.length === 0)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_tellBrokerNoPrice_noPrice" sourceRef="tellBrokerNoPrice" targetRef="noPrice" />
+    <bpmn:sequenceFlow id="Flow_bestIsEmpty_emailCheapestPriceToBroker" name="Otherwise" sourceRef="bestIsEmpty" targetRef="emailCheapestPriceToBroker" />
+    <bpmn:sequenceFlow id="Flow_emailCheapestPriceToBroker_priceSent" sourceRef="emailCheapestPriceToBroker" targetRef="priceSent" />
+  </bpmn:process>
+</bpmn:definitions>

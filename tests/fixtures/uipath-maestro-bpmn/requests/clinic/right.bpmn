@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Patient message received" />
+  <bpmn:process id="Process_1" name="PatientMessages" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="message" name="message" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="topic" name="topic" type="json" elementId="sortMessage" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="sortMessage_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="sortMessage_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Patient message received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="77b8cc62-895f-46a3-ac3d-6ad5e1b210c0" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_sortMessage</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="sortMessage" name="Sort message">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.sortMessage_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.sortMessage_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="topic" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_sortMessage</bpmn:incoming>
+      <bpmn:outgoing>Flow_sortMessage_topicUrgentIsTrue</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="topicUrgentIsTrue" name="Topic.urgent is true?" default="Flow_topicUrgentIsTrue_createZendeskTicket">
+      <bpmn:incoming>Flow_sortMessage_topicUrgentIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_topicUrgentIsTrue_dutyNurseCallsPatient</bpmn:outgoing>
+      <bpmn:outgoing>Flow_topicUrgentIsTrue_createZendeskTicket</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="dutyNurseCallsPatient" name="Duty nurse calls patient">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"c86e59f7-ef6b-55a9-868d-cf7876154aca","fields":[{"id":"message_text","label":"Text","type":"string","direction":"input","binding":"vars.message.text"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="c86e59f7-ef6b-55a9-868d-cf7876154aca" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"message_text":"vars.message.text"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Duty nurse calls patient" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"message_text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"message_text":"=js:vars.message.text"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_topicUrgentIsTrue_dutyNurseCallsPatient</bpmn:incoming>
+      <bpmn:outgoing>Flow_dutyNurseCallsPatient_patientCalled</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="after10Minutes" name="After 10 minutes" cancelActivity="false" attachedToRef="dutyNurseCallsPatient">
+      <bpmn:outgoing>Flow_after10Minutes_pageDoctorOnCall</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="pageDoctorOnCall" name="Page doctor on call">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after10Minutes_pageDoctorOnCall</bpmn:incoming>
+      <bpmn:outgoing>Flow_pageDoctorOnCall_after10MinutesDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after10MinutesDone">
+      <bpmn:incoming>Flow_pageDoctorOnCall_after10MinutesDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="patientCalled" name="Patient called">
+      <bpmn:incoming>Flow_dutyNurseCallsPatient_patientCalled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="createZendeskTicket" name="Create Zendesk ticket">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_topicUrgentIsTrue_createZendeskTicket</bpmn:incoming>
+      <bpmn:outgoing>Flow_createZendeskTicket_ticketCreated</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="ticketCreated" name="Ticket created">
+      <bpmn:incoming>Flow_createZendeskTicket_ticketCreated</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_sortMessage" sourceRef="Event_start" targetRef="sortMessage" />
+    <bpmn:sequenceFlow id="Flow_sortMessage_topicUrgentIsTrue" sourceRef="sortMessage" targetRef="topicUrgentIsTrue" />
+    <bpmn:sequenceFlow id="Flow_topicUrgentIsTrue_dutyNurseCallsPatient" name="Topic.urgent is true" sourceRef="topicUrgentIsTrue" targetRef="dutyNurseCallsPatient">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.topic.urgent == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_after10Minutes_pageDoctorOnCall" sourceRef="after10Minutes" targetRef="pageDoctorOnCall" />
+    <bpmn:sequenceFlow id="Flow_pageDoctorOnCall_after10MinutesDone" sourceRef="pageDoctorOnCall" targetRef="after10MinutesDone" />
+    <bpmn:sequenceFlow id="Flow_dutyNurseCallsPatient_patientCalled" sourceRef="dutyNurseCallsPatient" targetRef="patientCalled" />
+    <bpmn:sequenceFlow id="Flow_topicUrgentIsTrue_createZendeskTicket" name="Otherwise" sourceRef="topicUrgentIsTrue" targetRef="createZendeskTicket" />
+    <bpmn:sequenceFlow id="Flow_createZendeskTicket_ticketCreated" sourceRef="createZendeskTicket" targetRef="ticketCreated" />
+  </bpmn:process>
+</bpmn:definitions>

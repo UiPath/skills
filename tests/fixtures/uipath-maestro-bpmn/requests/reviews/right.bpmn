@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="New review in Trustpilot (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="ProductReviews" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="text" name="text" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="author" name="author" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="found" name="found" type="json" elementId="agentReadsReview" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="agentReadsReview_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="agentReadsReview_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="New review in Trustpilot">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="3e7a1a20-c6b5-4733-8764-fab45e71664a" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_agentReadsReview</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="agentReadsReview" name="Agent reads review">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.agentReadsReview_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.agentReadsReview_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"text":"=js:vars.text"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="found" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_agentReadsReview</bpmn:incoming>
+      <bpmn:outgoing>Flow_agentReadsReview_foundSomebodyhurtIsTrue</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:inclusiveGateway id="foundSomebodyhurtIsTrue" name="Found.somebodyHurt is true?" default="Flow_foundSomebodyhurtIsTrue_foundSomebodyhurtIsTrue_join">
+      <bpmn:incoming>Flow_agentReadsReview_foundSomebodyhurtIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_foundSomebodyhurtIsTrue_safetyOfficerLooksAtReview</bpmn:outgoing>
+      <bpmn:outgoing>Flow_foundSomebodyhurtIsTrue_openZendeskTicket</bpmn:outgoing>
+      <bpmn:outgoing>Flow_foundSomebodyhurtIsTrue_postInHappyCustomersOn</bpmn:outgoing>
+      <bpmn:outgoing>Flow_foundSomebodyhurtIsTrue_foundSomebodyhurtIsTrue_join</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+    <bpmn:userTask id="safetyOfficerLooksAtReview" name="Safety officer looks at review">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"2ebc1821-3beb-5b6d-b03d-7f69863668cb","fields":[{"id":"text","label":"Text","type":"string","direction":"input","binding":"vars.text"},{"id":"author","label":"Author","type":"string","direction":"input","binding":"vars.author"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="2ebc1821-3beb-5b6d-b03d-7f69863668cb" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"text":"vars.text","author":"vars.author"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Safety officer looks at review" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"text":{"type":"string","title":"Text"},"author":{"type":"string","title":"Author"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"text":"=js:vars.text","author":"=js:vars.author"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_foundSomebodyhurtIsTrue_safetyOfficerLooksAtReview</bpmn:incoming>
+      <bpmn:outgoing>Flow_safetyOfficerLooksAtReview_foundSomebodyhurtIsTrue_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="openZendeskTicket" name="Open Zendesk ticket">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_foundSomebodyhurtIsTrue_openZendeskTicket</bpmn:incoming>
+      <bpmn:outgoing>Flow_openZendeskTicket_foundSomebodyhurtIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="postInHappyCustomersOn" name="Post in happy-customers on Slack">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_foundSomebodyhurtIsTrue_postInHappyCustomersOn</bpmn:incoming>
+      <bpmn:outgoing>Flow_postInHappyCustomersOn_foundSomebodyhurtIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:inclusiveGateway id="foundSomebodyhurtIsTrue_join">
+      <bpmn:incoming>Flow_safetyOfficerLooksAtReview_foundSomebodyhurtIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_openZendeskTicket_foundSomebodyhurtIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_postInHappyCustomersOn_foundSomebodyhurtIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_foundSomebodyhurtIsTrue_foundSomebodyhurtIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_foundSomebodyhurtIsTrue_join_done</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_foundSomebodyhurtIsTrue_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_agentReadsReview" sourceRef="Event_start" targetRef="agentReadsReview" />
+    <bpmn:sequenceFlow id="Flow_agentReadsReview_foundSomebodyhurtIsTrue" sourceRef="agentReadsReview" targetRef="foundSomebodyhurtIsTrue" />
+    <bpmn:sequenceFlow id="Flow_foundSomebodyhurtIsTrue_safetyOfficerLooksAtReview" name="Found.somebodyHurt is true" sourceRef="foundSomebodyhurtIsTrue" targetRef="safetyOfficerLooksAtReview">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.found.somebodyHurt == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_foundSomebodyhurtIsTrue_openZendeskTicket" name="Found.kind is negative" sourceRef="foundSomebodyhurtIsTrue" targetRef="openZendeskTicket">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.found.kind == "negative"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_foundSomebodyhurtIsTrue_postInHappyCustomersOn" name="Found.kind is positive" sourceRef="foundSomebodyhurtIsTrue" targetRef="postInHappyCustomersOn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.found.kind == "positive"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_safetyOfficerLooksAtReview_foundSomebodyhurtIsTrue_join" sourceRef="safetyOfficerLooksAtReview" targetRef="foundSomebodyhurtIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_openZendeskTicket_foundSomebodyhurtIsTrue_join" sourceRef="openZendeskTicket" targetRef="foundSomebodyhurtIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_postInHappyCustomersOn_foundSomebodyhurtIsTrue_join" sourceRef="postInHappyCustomersOn" targetRef="foundSomebodyhurtIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_foundSomebodyhurtIsTrue_foundSomebodyhurtIsTrue_join" name="Otherwise" sourceRef="foundSomebodyhurtIsTrue" targetRef="foundSomebodyhurtIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_foundSomebodyhurtIsTrue_join_done" sourceRef="foundSomebodyhurtIsTrue_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

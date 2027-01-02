@@ -1,0 +1,80 @@
+task_id: skill-bpmn-request-factura
+description: >
+  Spanish. An invoice is read from a PDF, and only large ones need an approval.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "node:hitl", connector]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Crea un proceso BPMN llamado "FacturasProveedores":
+
+  Cuando llega una factura al buzón de contabilidad, hay que sacar el número, el proveedor y el
+  importe del PDF. Si el importe pasa de 2000 euros, la directora financiera tiene que aprobarla y
+  puede dejar un comentario. Si la rechaza, avisamos al proveedor por correo y ahí se acaba. Si la
+  aprueba, o si el importe es menor, se paga en SAP.
+
+  Déjalo en mi equipo: no subas, publiques, despliegues, depures, ejecutes ni empaquetes nada.
+  No estoy, así que no me esperes.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process was built under its name"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py FacturasProveedores"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each step is the right kind of element"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py factura --kind elements"
+    timeout: 30
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request says"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py factura --kind behavior"
+    timeout: 30
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Forms, conditions and results hold what the request names"
+    command: "python3 $REFERENCE_DIR/requests/_checks/check_request.py factura --kind details"
+    timeout: 30
+    score_from_stdout: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

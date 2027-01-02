@@ -1,0 +1,37 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/content/ReturnsIntake.bpmn#Event_start",
+      "uniqueId": "6b278795-530d-4545-96dc-35a80f455a0b",
+      "type": "ProcessOrchestration",
+      "input": {
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string"
+          },
+          "daysSincePurchase": {
+            "type": "integer"
+          },
+          "price": {
+            "type": "number"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "refundReference": {
+            "type": "string"
+          },
+          "refund": {
+            "type": "number"
+          }
+        }
+      },
+      "displayName": "Return requested"
+    }
+  ]
+}

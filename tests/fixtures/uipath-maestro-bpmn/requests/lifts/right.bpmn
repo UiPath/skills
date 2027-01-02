@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LiftInspections" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="lifts" name="lifts" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="unsafe" name="unsafe" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="On the 1st of every month at 07:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="352d6bbd-daf4-423e-82e0-92686f596f78" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getLiftsFromLiftsTable</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2027-01-01T07:00:00Z/P1M</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getLiftsFromLiftsTable" name="Get lifts from Lifts table">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getLiftsFromLiftsTable</bpmn:incoming>
+      <bpmn:outgoing>Flow_getLiftsFromLiftsTable_forEachLift</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:subProcess id="forEachLift" name="For each lift">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="safe" name="safe" type="boolean" elementId="forEachLift" />
+          <uipath:inputOutput id="remark" name="remark" type="string" elementId="forEachLift" />
+          <uipath:inputOutput id="safeAnswer" name="safeAnswer" type="boolean" elementId="technicianInspectsLift" />
+          <uipath:inputOutput id="remarkAnswer" name="remarkAnswer" type="string" elementId="technicianInspectsLift" />
+          <uipath:inputOutput id="stopLiftWithLiftcontrol_processResponse" name="stopLiftWithLiftcontrol_processResponse" type="json" elementId="stopLiftWithLiftcontrol" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getLiftsFromLiftsTable_forEachLift</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachLift_getUnsafeLiftsOfThis</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.lifts" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachLift_start">
+        <bpmn:outgoing>Flow_forEachLift_start_technicianInspectsLift</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="technicianInspectsLift" name="Technician inspects lift">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"e2d490c4-05ed-5d5d-bf9c-9c67c1a728db","fields":[{"id":"lift_address","label":"Address","type":"string","direction":"input","binding":"=js:iterator[0].item.address"},{"id":"safe","label":"Safe","type":"boolean","direction":"output","variable":"vars.safeAnswer"},{"id":"remark","label":"Remark","type":"string","direction":"output","variable":"vars.remarkAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="e2d490c4-05ed-5d5d-bf9c-9c67c1a728db" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"lift_address":"=js:iterator[0].item.address"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Technician inspects lift" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"lift_address":{"type":"string","title":"Address"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"lift_address":"=js:iterator[0].item.address"}]]></uipath:input>
+            <uipath:output name="safeAnswer" type="boolean" source="=safe" var="safeAnswer" custom="true" />
+            <uipath:output name="remarkAnswer" type="string" source="=remark" var="remarkAnswer" custom="true" />
+            <uipath:output name="safe" type="boolean" source="=js:vars.safeAnswer" var="safe" custom="true" />
+            <uipath:output name="remark" type="string" source="=js:vars.remarkAnswer" var="remark" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachLift_start_technicianInspectsLift</bpmn:incoming>
+        <bpmn:outgoing>Flow_technicianInspectsLift_safeIsFalse</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent id="after5Days" name="After 5 days" cancelActivity="false" attachedToRef="technicianInspectsLift">
+        <bpmn:outgoing>Flow_after5Days_tellTeamLeaderOnTeams</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:sendTask id="tellTeamLeaderOnTeams" name="Tell team leader on Teams">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_after5Days_tellTeamLeaderOnTeams</bpmn:incoming>
+        <bpmn:outgoing>Flow_tellTeamLeaderOnTeams_after5DaysDone</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="after5DaysDone">
+        <bpmn:incoming>Flow_tellTeamLeaderOnTeams_after5DaysDone</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:exclusiveGateway id="safeIsFalse" name="Safe is false?" default="Flow_safeIsFalse_safeIsFalse_join">
+        <bpmn:incoming>Flow_technicianInspectsLift_safeIsFalse</bpmn:incoming>
+        <bpmn:outgoing>Flow_safeIsFalse_stopLiftWithLiftcontrol</bpmn:outgoing>
+        <bpmn:outgoing>Flow_safeIsFalse_safeIsFalse_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="stopLiftWithLiftcontrol" name="Stop lift with LiftControl">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.StartJob" version="v2" />
+            <uipath:context>
+              <uipath:input name="folderPath" type="string" value="Shared" />
+              <uipath:input name="name" type="string" value="UNBOUND" />
+            </uipath:context>
+            <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+            <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="stopLiftWithLiftcontrol_processResponse" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_safeIsFalse_stopLiftWithLiftcontrol</bpmn:incoming>
+        <bpmn:outgoing>Flow_stopLiftWithLiftcontrol_emailRepairFirm</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:sendTask id="emailRepairFirm" name="Email repair firm">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_stopLiftWithLiftcontrol_emailRepairFirm</bpmn:incoming>
+        <bpmn:outgoing>Flow_emailRepairFirm_saveUnsafeLiftInLifts</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:sendTask id="saveUnsafeLiftInLifts" name="Save unsafe lift in Lifts table">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_emailRepairFirm_saveUnsafeLiftInLifts</bpmn:incoming>
+        <bpmn:outgoing>Flow_saveUnsafeLiftInLifts_safeIsFalse_join</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:exclusiveGateway id="safeIsFalse_join">
+        <bpmn:incoming>Flow_saveUnsafeLiftInLifts_safeIsFalse_join</bpmn:incoming>
+        <bpmn:incoming>Flow_safeIsFalse_safeIsFalse_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_safeIsFalse_join_forEachLift_end</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="forEachLift_end">
+        <bpmn:incoming>Flow_safeIsFalse_join_forEachLift_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachLift_start_technicianInspectsLift" sourceRef="forEachLift_start" targetRef="technicianInspectsLift" />
+      <bpmn:sequenceFlow id="Flow_after5Days_tellTeamLeaderOnTeams" sourceRef="after5Days" targetRef="tellTeamLeaderOnTeams" />
+      <bpmn:sequenceFlow id="Flow_tellTeamLeaderOnTeams_after5DaysDone" sourceRef="tellTeamLeaderOnTeams" targetRef="after5DaysDone" />
+      <bpmn:sequenceFlow id="Flow_technicianInspectsLift_safeIsFalse" sourceRef="technicianInspectsLift" targetRef="safeIsFalse" />
+      <bpmn:sequenceFlow id="Flow_safeIsFalse_stopLiftWithLiftcontrol" name="Safe is false" sourceRef="safeIsFalse" targetRef="stopLiftWithLiftcontrol">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.safe == false</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_stopLiftWithLiftcontrol_emailRepairFirm" sourceRef="stopLiftWithLiftcontrol" targetRef="emailRepairFirm" />
+      <bpmn:sequenceFlow id="Flow_emailRepairFirm_saveUnsafeLiftInLifts" sourceRef="emailRepairFirm" targetRef="saveUnsafeLiftInLifts" />
+      <bpmn:sequenceFlow id="Flow_saveUnsafeLiftInLifts_safeIsFalse_join" sourceRef="saveUnsafeLiftInLifts" targetRef="safeIsFalse_join" />
+      <bpmn:sequenceFlow id="Flow_safeIsFalse_safeIsFalse_join" name="Otherwise" sourceRef="safeIsFalse" targetRef="safeIsFalse_join" />
+      <bpmn:sequenceFlow id="Flow_safeIsFalse_join_forEachLift_end" sourceRef="safeIsFalse_join" targetRef="forEachLift_end" />
+    </bpmn:subProcess>
+    <bpmn:sendTask id="getUnsafeLiftsOfThis" name="Get unsafe lifts of this month from Lifts table">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachLift_getUnsafeLiftsOfThis</bpmn:incoming>
+      <bpmn:outgoing>Flow_getUnsafeLiftsOfThis_emailBuildingManagerTheUnsafe</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailBuildingManagerTheUnsafe" name="Email building manager the unsafe lifts">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getUnsafeLiftsOfThis_emailBuildingManagerTheUnsafe</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailBuildingManagerTheUnsafe_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailBuildingManagerTheUnsafe_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getLiftsFromLiftsTable" sourceRef="Event_start" targetRef="getLiftsFromLiftsTable" />
+    <bpmn:sequenceFlow id="Flow_getLiftsFromLiftsTable_forEachLift" sourceRef="getLiftsFromLiftsTable" targetRef="forEachLift" />
+    <bpmn:sequenceFlow id="Flow_forEachLift_getUnsafeLiftsOfThis" sourceRef="forEachLift" targetRef="getUnsafeLiftsOfThis" />
+    <bpmn:sequenceFlow id="Flow_getUnsafeLiftsOfThis_emailBuildingManagerTheUnsafe" sourceRef="getUnsafeLiftsOfThis" targetRef="emailBuildingManagerTheUnsafe" />
+    <bpmn:sequenceFlow id="Flow_emailBuildingManagerTheUnsafe_done" sourceRef="emailBuildingManagerTheUnsafe" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

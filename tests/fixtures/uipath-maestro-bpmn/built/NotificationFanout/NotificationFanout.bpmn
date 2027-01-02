@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="NotificationFanout" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="wantsEmail" name="wantsEmail" type="boolean" elementId="Event_start" />
+        <uipath:input id="wantsSms" name="wantsSms" type="boolean" elementId="Event_start" />
+        <uipath:inputOutput id="wantsEmailIn" name="wantsEmailIn" type="boolean" elementId="Event_start" />
+        <uipath:inputOutput id="wantsSmsIn" name="wantsSmsIn" type="boolean" elementId="Event_start" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Started">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="9119546c-2eaa-4e3b-a434-ba10b51726fb" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="wantsEmail" type="boolean" source="=vars.wantsEmail" var="wantsEmailIn" />
+          <uipath:output name="wantsSms" type="boolean" source="=vars.wantsSms" var="wantsSmsIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_wantsemailIsTrue</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:inclusiveGateway id="wantsemailIsTrue" name="WantsEmail is true?" default="Flow_wantsemailIsTrue_wantsemailIsTrue_join">
+      <bpmn:incoming>Flow_Event_start_wantsemailIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_wantsemailIsTrue_sendEmail</bpmn:outgoing>
+      <bpmn:outgoing>Flow_wantsemailIsTrue_sendSms</bpmn:outgoing>
+      <bpmn:outgoing>Flow_wantsemailIsTrue_wantsemailIsTrue_join</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+    <bpmn:sendTask id="sendEmail" name="Send email">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wantsemailIsTrue_sendEmail</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendEmail_wantsemailIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="sendSms" name="Send SMS">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wantsemailIsTrue_sendSms</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendSms_wantsemailIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:inclusiveGateway id="wantsemailIsTrue_join">
+      <bpmn:incoming>Flow_sendEmail_wantsemailIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_sendSms_wantsemailIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_wantsemailIsTrue_wantsemailIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_wantsemailIsTrue_join_recordTheUpdate</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+    <bpmn:sendTask id="recordTheUpdate" name="Record the update">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wantsemailIsTrue_join_recordTheUpdate</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordTheUpdate_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_recordTheUpdate_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_wantsemailIsTrue" sourceRef="Event_start" targetRef="wantsemailIsTrue" />
+    <bpmn:sequenceFlow id="Flow_wantsemailIsTrue_sendEmail" name="WantsEmail is true" sourceRef="wantsemailIsTrue" targetRef="sendEmail">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.wantsEmailIn == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_wantsemailIsTrue_sendSms" name="WantsSms is true" sourceRef="wantsemailIsTrue" targetRef="sendSms">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.wantsSmsIn == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_sendEmail_wantsemailIsTrue_join" sourceRef="sendEmail" targetRef="wantsemailIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_sendSms_wantsemailIsTrue_join" sourceRef="sendSms" targetRef="wantsemailIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_wantsemailIsTrue_wantsemailIsTrue_join" name="Otherwise" sourceRef="wantsemailIsTrue" targetRef="wantsemailIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_wantsemailIsTrue_join_recordTheUpdate" sourceRef="wantsemailIsTrue_join" targetRef="recordTheUpdate" />
+    <bpmn:sequenceFlow id="Flow_recordTheUpdate_done" sourceRef="recordTheUpdate" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="838" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recordTheUpdate" bpmnElement="recordTheUpdate"><dc:Bounds x="688" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendEmail" bpmnElement="sendEmail"><dc:Bounds x="438" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendSms" bpmnElement="sendSms"><dc:Bounds x="438" y="321" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_wantsemailIsTrue" bpmnElement="wantsemailIsTrue"><dc:Bounds x="338" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_wantsemailIsTrue_join" bpmnElement="wantsemailIsTrue_join"><dc:Bounds x="588" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_wantsemailIsTrue" bpmnElement="Flow_Event_start_wantsemailIsTrue"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recordTheUpdate_done" bpmnElement="Flow_recordTheUpdate_done"><di:waypoint x="788" y="232" /><di:waypoint x="838" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_sendEmail_wantsemailIsTrue_join" bpmnElement="Flow_sendEmail_wantsemailIsTrue_join"><di:waypoint x="538" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_sendSms_wantsemailIsTrue_join" bpmnElement="Flow_sendSms_wantsemailIsTrue_join"><di:waypoint x="538" y="361" /><di:waypoint x="562" y="361" /><di:waypoint x="562" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wantsemailIsTrue_join_recordTheUpdate" bpmnElement="Flow_wantsemailIsTrue_join_recordTheUpdate"><di:waypoint x="638" y="232" /><di:waypoint x="688" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wantsemailIsTrue_sendEmail" bpmnElement="Flow_wantsemailIsTrue_sendEmail"><di:waypoint x="388" y="232" /><di:waypoint x="438" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wantsemailIsTrue_sendSms" bpmnElement="Flow_wantsemailIsTrue_sendSms"><di:waypoint x="388" y="232" /><di:waypoint x="412" y="232" /><di:waypoint x="412" y="361" /><di:waypoint x="438" y="361" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wantsemailIsTrue_wantsemailIsTrue_join" bpmnElement="Flow_wantsemailIsTrue_wantsemailIsTrue_join"><di:waypoint x="388" y="232" /><di:waypoint x="412" y="232" /><di:waypoint x="412" y="296" /><di:waypoint x="562" y="296" /><di:waypoint x="562" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

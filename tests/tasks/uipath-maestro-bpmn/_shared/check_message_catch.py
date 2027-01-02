@@ -20,6 +20,7 @@ from _shared.bpmn_check import (  # noqa: E402
     elements,
     fail,
     has_type,
+    made_of,
     parse_bpmn,
     require_di_for_visible_elements,
     require_sequence_integrity,
@@ -46,7 +47,7 @@ def main() -> None:
     if not catches:
         fail(
             "missing bpmn:intermediateCatchEvent with Maestro.ReceiveMessageEvent "
-            "and a messageEventDefinition"
+            "and a messageEventDefinition" + made_of(root)
         )
     catch = catches[0]
 

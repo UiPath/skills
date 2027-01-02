@@ -63,3 +63,12 @@ def test_a_typed_step_left_as_the_model_wrote_it_fails() -> None:
     root.append(unbound)
     assert findings(blank) == ([], ["t"])
     assert findings(root) == ([], ["t"])
+
+
+def test_an_open_step_that_already_knows_what_it_gets_is_still_open() -> None:
+    given = '<uipath:input name="JobArguments"><![CDATA[{"sentence":"=vars.sentence"}]]></uipath:input>'
+    for name, left in (("UNBOUND", ["t"]), ("Count approvers", [])):
+        root = ET.fromstring(f"{_HEAD}</root>")
+        root.append(_el("serviceTask", '<uipath:activity version="v1"><uipath:type value="Orchestrator.StartAgentJob" />'
+                                       f'<uipath:context><uipath:input name="name" value="{name}" /></uipath:context>{given}</uipath:activity>'))
+        assert findings(root) == ([], left)

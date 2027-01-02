@@ -2,9 +2,9 @@
 """Grades composition, not the three shapes individually.
 
 The composition rules under test: the batch keeps the start event and is
-outermost, the review shape nests inside the per-item iteration, and the failure
-net sits directly in the iteration it guards rather than at process level. A net
-at process level would catch the first bad claim and end the whole run, which is
+outermost, the review shape nests inside the per-item iteration, and a failure
+is caught inside the iteration rather than on the whole loop or at process level.
+A net there would catch the first bad claim and end the whole run, which is
 the mistake this asserts against.
 """
 
@@ -32,6 +32,61 @@ def ancestors(node, parent_map):
         yield node
 
 
+WORK = ("serviceTask", "sendTask", "scriptTask", "callActivity", "businessRuleTask", "receiveTask", "task")
+
+
+def tag(node) -> str:
+    return node.tag.rsplit("}", 1)[-1]
+
+
+def catches_errors(event) -> bool:
+    return event.find(f"./{{{BPMN_NS}}}errorEventDefinition") is not None
+
+
+def handler_inside(container) -> bool:
+    """An event subprocess, directly in ``container``, that starts on an error."""
+    return any(
+        tag(s) == "subProcess"
+        and s.attrib.get("triggeredByEvent") == "true"
+        and any(tag(e) == "startEvent" and catches_errors(e) for e in s)
+        for s in container
+    )
+
+
+def unguarded(container) -> list[str]:
+    """The steps in ``container`` whose failure leaves it, by name.
+
+    What runs because a step failed is not held to it: its own failure is a
+    second one, on a claim that is already being escalated.
+    """
+    if handler_inside(container):
+        return []
+    handlers = [e for e in container if tag(e) == "boundaryEvent" and catches_errors(e)]
+    guarded = {e.attrib.get("attachedToRef") for e in handlers}
+    flows = [(f.attrib.get("sourceRef"), f.attrib.get("targetRef")) for f in container if tag(f) == "sequenceFlow"]
+
+    def reached(starts: list[str]) -> set[str]:
+        seen, queue = set(), list(starts)
+        while queue:
+            at = queue.pop()
+            if at not in seen:
+                seen.add(at)
+                queue += [t for s, t in flows if s == at]
+        return seen
+
+    normal = reached([e.attrib.get("id") for e in container if tag(e) == "startEvent"])
+    left = []
+    for node in container:
+        name = " ".join((node.attrib.get("name") or node.attrib.get("id") or "").split())
+        if node.attrib.get("id") in guarded or node.attrib.get("id") not in normal:
+            continue
+        if tag(node) == "subProcess":
+            left += unguarded(node)
+        elif tag(node) in WORK:
+            left.append(name)
+    return left
+
+
 def main() -> None:
     root = load_bpmn(BPMN)
     parent_map = parents(root)
@@ -54,31 +109,20 @@ def main() -> None:
     if not inner_tasks:
         fail(f"no userTask inside {batch_id} — the assessor review is not per claim")
 
-    # The net is scoped to the iteration. At process level it would end the whole
-    # run on the first bad claim, which the prompt rules out.
-    nets = [s for s in elements(root, "subProcess") if s.attrib.get("triggeredByEvent") == "true"]
-    if not nets:
-        fail("no event subprocess — a per-claim failure has nowhere to go")
-
-    # Direct child, not merely a descendant: a net buried in another inner
-    # subprocess would not catch failures from sibling per-item work.
-    scoped = [n for n in nets if parent_map.get(n) is batch]
-    if not scoped and any(batch in set(ancestors(n, parent_map)) for n in nets):
-        fail(
-            "the failure net is nested deeper than the iteration it should guard — "
-            "an event subprocess only catches failures in the container it sits directly in"
-        )
-    if not scoped:
-        outer = [n.attrib.get("id") for n in nets]
-        fail(
-            f"the failure net(s) {outer} sit outside {batch_id} — the first failed claim "
-            "would end the whole run instead of only that claim"
-        )
-
-    net = scoped[0]
-    start = net.find(f"./{{{BPMN_NS}}}startEvent")
-    if start is None or start.find(f"./{{{BPMN_NS}}}errorEventDefinition") is None:
-        fail("the nested net's start event is missing or carries no errorEventDefinition")
+    # One bad claim must not end the night. Two builds do that: a handler inside the
+    # iteration (an event subprocess sitting directly in it), or an error handler on
+    # every part of the claim that does work. A handler on the whole loop, or at
+    # process level, stops the claims that are left.
+    if handler_inside(batch):
+        guard = "a handler inside the iteration"
+    else:
+        open_steps = unguarded(batch)
+        if open_steps:
+            fail(
+                f"nothing inside the iteration catches a failure of {open_steps} — the first claim "
+                "that fails there would end the whole run instead of only that claim"
+            )
+        guard = "an error handler on every step of the claim"
 
     # Aggregation happens after the block, once.
     outside = [
@@ -94,7 +138,7 @@ def main() -> None:
     print(
         f"PASS: batch {batch_id} outermost, review nested per item "
         f"({len(inner_gateways)} gateways, {len(inner_tasks)} tasks), "
-        f"failure net {net.attrib.get('id')} scoped inside the iteration"
+        f"{guard}"
     )
 
 

@@ -1,9 +1,6 @@
 task_id: skill-bpmn-callactivity-agentic-process
 description: >
-  Node eval: agent uses the uipath-maestro-bpmn skill to invoke a separate
-  agentic Maestro instance via Orchestrator.StartAgenticProcess, correctly hosted
-  on a bpmn:callActivity (a CallActivity invokes a SEPARATE instance) rather than
-  an in-instance serviceTask. Authoring only — no cloud effects.
+  A process starts another published Maestro process and waits for it.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "node:call-activity"]
 
 run_limits:
@@ -14,30 +11,24 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "CallActivityAgenticBpmn". Someone starts it by hand, it
+  runs our published onboarding process, which is a Maestro process of its own,
+  waits for that to finish, and ends.
 
-  Author a local Maestro BPMN project named "CallActivityAgenticBpmn" with the
-  main file at `CallActivityAgenticBpmn/CallActivityAgenticBpmn.bpmn` for this
-  process:
-  - Manual start -> invoke a published agentic process as a SEPARATE Maestro
-    instance -> end.
+  I'll pick the exact process later.
 
-  Requirements:
-  - Invoking a separate Maestro instance is a call activity, so model the
-    invocation with `Orchestrator.StartAgenticProcess` hosted on a
-    `bpmn:callActivity` — NOT a `bpmn:serviceTask` (a serviceTask scopes work
-    within the same instance).
-  - Resolve the wrapper's type and payload the way your skill prescribes; do not
-    invent registry-owned XML from prose.
-  - Use synthetic placeholder resource/binding values only. Do not invent or paste
-    real tenant URLs, folder keys, connection IDs, release keys, or process names.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate locally by parsing the BPMN and walking the skill's structural
-    checklist. Do NOT upload, publish, deploy, debug, run, or pack anything, and
-    do NOT pause for approval — build the complete local project in one pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: run_command
     description: "BPMN source was authored"
     command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py CallActivityAgenticBpmn"
@@ -49,7 +40,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not run any cloud-side Maestro BPMN lifecycle command"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+bpmn\s+(upload|publish|deploy|debug|run|pack)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -59,4 +50,12 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0

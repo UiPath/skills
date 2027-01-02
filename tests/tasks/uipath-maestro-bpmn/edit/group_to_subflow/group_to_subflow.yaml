@@ -1,8 +1,7 @@
 task_id: skill-bpmn-edit-group-to-subflow
 description: >
-  Brownfield edit: extract a contiguous group of tasks from a valid Maestro BPMN
-  into an embedded subprocess (with its own start/end and a diagram shape),
-  keeping the remaining tail node in the main flow and behavior intact.
+  Two steps of an existing process move into a group. Grades the group and
+  that the rest stayed as it was.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:subflow"]
 
 run_limits:
@@ -18,25 +17,32 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  In `Fulfillment.bpmn`, orders are picked ("Pick Items"), packed ("Pack Box") and
+  shipped ("Ship Parcel"). Put picking and packing together in a group called
+  "Prepare" that I can collapse. Shipping stays outside and still comes after it.
 
-  A valid Maestro BPMN file `Fulfillment.bpmn` is in the working directory. Its
-  flow is: "Pick Items" (Task_Pick) -> "Pack Box" (Task_Pack) -> "Ship Parcel"
-  (Task_Ship).
+  The process is in use: it has to do exactly what it does now, and "Ship Parcel"
+  has to stay as it is.
 
-  Extract "Pick Items" and "Pack Box" into a single embedded subprocess named
-  "Prepare", preserving their behavior. "Ship Parcel" must stay in the main flow
-  and still run after the subprocess. Give the subprocess its own start/end
-  events and a diagram shape so it renders.
-
-  Make a SURGICAL edit: "Ship Parcel"'s payload and id, uipath:migrationVersion,
-  and the process-level preserve-only content must round-trip untouched.
-
-  Validate the edited file locally before finishing. Do not upload, publish,
-  deploy, debug, run, or pack anything, and do not pause for approval — make the
-  edit end to end in one pass.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
 
 success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: file_exists
     description: "The edited BPMN file is still present"
     path: "Fulfillment.bpmn"
@@ -58,4 +64,12 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0

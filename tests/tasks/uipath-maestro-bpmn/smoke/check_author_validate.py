@@ -4,7 +4,7 @@
 Verifies the agent authored a well-formed, importable Maestro BPMN: a diagram
 shape for every node, an edge for every flow, resolvable sequence-flow refs, and
 an exclusive gateway whose non-default branches carry conditions with exactly
-one default. Reuses the shared uipath-maestro-bpmn check helpers (stdlib ET, same
+one default, and that each amount ends where the request says. Reuses the shared uipath-maestro-bpmn check helpers (stdlib ET, same
 trust boundary as the rest of the fixture corpus — input is locally authored,
 not untrusted).
 """
@@ -15,9 +15,9 @@ import os
 import sys
 
 # Import shared helpers from the task suite's _shared module.
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "_shared"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from bpmn_check import (  # noqa: E402
+from _shared.bpmn_check import (  # noqa: E402
     attr,
     elements,
     fail,
@@ -25,6 +25,7 @@ from bpmn_check import (  # noqa: E402
     require_di_for_visible_elements,
     require_sequence_integrity,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
 
 
 def main() -> None:
@@ -62,7 +63,13 @@ def main() -> None:
             if fid != default_id and not has_condition:
                 fail(f"non-default flow {fid} from gateway {gw_id} has no condition")
 
-    print(f"OK: {path} is well-formed, fully shaped, and gateway-routed")
+    for amount, wanted in ((1001, "needs approval"), (1000, "approved"), (5, "approved")):
+        case = f"an invoice of {amount}"
+        got = [end.lower() for end in finished(process_run(root, {"amount": amount}), case)["ends"]]
+        if got != [wanted]:
+            fail(f"{case}: expected it to end as {wanted!r}, it ends as {got}")
+
+    print(f"OK: {path} is well-formed, fully shaped, and sends each amount the right way")
 
 
 if __name__ == "__main__":

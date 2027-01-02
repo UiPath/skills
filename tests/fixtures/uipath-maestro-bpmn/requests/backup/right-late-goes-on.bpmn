@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="Bak" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="how" name="how" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="runLedgerbackupRobot_processResponse" name="runLedgerbackupRobot_processResponse" type="json" elementId="runLedgerbackupRobot" />
+        <uipath:inputOutput id="runLedgerbackupRobotAgain_processResponse" name="runLedgerbackupRobotAgain_processResponse" type="json" elementId="runLedgerbackupRobotAgain" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Monday to Friday at 22:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="a7b5a023-6f1e-4799-b079-003ff581b596" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_runsToday</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-27T22:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="runsToday" name="Monday – Friday?" default="Flow_runsToday_noRunToday">
+      <bpmn:incoming>Flow_Event_start_runsToday</bpmn:incoming>
+      <bpmn:outgoing>Flow_runsToday_noRunToday</bpmn:outgoing>
+      <bpmn:outgoing>Flow_runsToday_setHow</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="noRunToday" name="No run today">
+      <bpmn:incoming>Flow_runsToday_noRunToday</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="setHow" name="Set how">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="how" type="string" source="=js:&quot;good&quot;" var="how" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_runsToday_setHow</bpmn:incoming>
+      <bpmn:outgoing>Flow_setHow_runLedgerbackupRobot</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="runLedgerbackupRobot" name="Run LedgerBackup robot">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="runLedgerbackupRobot_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setHow_runLedgerbackupRobot</bpmn:incoming>
+      <bpmn:outgoing>Flow_runLedgerbackupRobot_addLineToBackupsTable</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="after2Hours" name="After 2 hours" cancelActivity="false" attachedToRef="runLedgerbackupRobot">
+      <bpmn:outgoing>Flow_after2Hours_alertOnCallEngineerIn</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT2H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="alertOnCallEngineerIn" name="Alert on call engineer in PagerDuty">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after2Hours_alertOnCallEngineerIn</bpmn:incoming>
+      <bpmn:outgoing>Flow_alertOnCallEngineerIn_after2HoursDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after2HoursDone">
+      <bpmn:incoming>Flow_alertOnCallEngineerIn_after2HoursDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="runLedgerbackupRobot">
+      <bpmn:outgoing>Flow_onError_wait15Minutes</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:intermediateCatchEvent id="wait15Minutes" name="Wait 15 minutes">
+      <bpmn:incoming>Flow_onError_wait15Minutes</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait15Minutes_setHow2</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT15M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="setHow2" name="Set how">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="how" type="string" source="=js:&quot;good the second time&quot;" var="how" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait15Minutes_setHow2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setHow2_runLedgerbackupRobotAgain</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="runLedgerbackupRobotAgain" name="Run LedgerBackup robot again">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="runLedgerbackupRobotAgain_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setHow2_runLedgerbackupRobotAgain</bpmn:incoming>
+      <bpmn:outgoing>Flow_runLedgerbackupRobotAgain_addLineToBackupsTable</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="after2Hours2" name="After 2 hours" cancelActivity="false" attachedToRef="runLedgerbackupRobotAgain">
+      <bpmn:outgoing>Flow_after2Hours2_alertOnCallEngineerIn2</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT2H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="alertOnCallEngineerIn2" name="Alert on call engineer in PagerDuty again">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_after2Hours2_alertOnCallEngineerIn2</bpmn:incoming>
+      <bpmn:outgoing>Flow_alertOnCallEngineerIn2_after2HoursDone2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="after2HoursDone2">
+      <bpmn:incoming>Flow_alertOnCallEngineerIn2_after2HoursDone2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError2" name="On error" attachedToRef="runLedgerbackupRobotAgain">
+      <bpmn:outgoing>Flow_onError2_setHow3</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setHow3" name="Set how">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="how" type="string" source="=js:&quot;failed twice&quot;" var="how" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError2_setHow3</bpmn:incoming>
+      <bpmn:outgoing>Flow_setHow3_alertOnCallEngineerThat</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="alertOnCallEngineerThat" name="Alert on call engineer that it failed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setHow3_alertOnCallEngineerThat</bpmn:incoming>
+      <bpmn:outgoing>Flow_alertOnCallEngineerThat_addLineToBackupsTable</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="addLineToBackupsTable" name="Add line to Backups table">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_runLedgerbackupRobot_addLineToBackupsTable</bpmn:incoming>
+      <bpmn:incoming>Flow_runLedgerbackupRobotAgain_addLineToBackupsTable</bpmn:incoming>
+      <bpmn:incoming>Flow_alertOnCallEngineerThat_addLineToBackupsTable</bpmn:incoming>
+      <bpmn:outgoing>Flow_addLineToBackupsTable_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_addLineToBackupsTable_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_runsToday" sourceRef="Event_start" targetRef="runsToday" />
+    <bpmn:sequenceFlow id="Flow_runsToday_noRunToday" name="Otherwise" sourceRef="runsToday" targetRef="noRunToday" />
+    <bpmn:sequenceFlow id="Flow_runsToday_setHow" name="Monday – Friday" sourceRef="runsToday" targetRef="setHow">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:[1,2,3,4,5].indexOf(new Date().getUTCDay()) &gt;= 0</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setHow_runLedgerbackupRobot" sourceRef="setHow" targetRef="runLedgerbackupRobot" />
+    <bpmn:sequenceFlow id="Flow_after2Hours_alertOnCallEngineerIn" sourceRef="after2Hours" targetRef="alertOnCallEngineerIn" />
+    <bpmn:sequenceFlow id="Flow_alertOnCallEngineerIn_after2HoursDone" sourceRef="alertOnCallEngineerIn" targetRef="after2HoursDone" />
+    <bpmn:sequenceFlow id="Flow_onError_wait15Minutes" sourceRef="onError" targetRef="wait15Minutes" />
+    <bpmn:sequenceFlow id="Flow_wait15Minutes_setHow2" sourceRef="wait15Minutes" targetRef="setHow2" />
+    <bpmn:sequenceFlow id="Flow_setHow2_runLedgerbackupRobotAgain" sourceRef="setHow2" targetRef="runLedgerbackupRobotAgain" />
+    <bpmn:sequenceFlow id="Flow_after2Hours2_alertOnCallEngineerIn2" sourceRef="after2Hours2" targetRef="alertOnCallEngineerIn2" />
+    <bpmn:sequenceFlow id="Flow_alertOnCallEngineerIn2_after2HoursDone2" sourceRef="alertOnCallEngineerIn2" targetRef="after2HoursDone2" />
+    <bpmn:sequenceFlow id="Flow_onError2_setHow3" sourceRef="onError2" targetRef="setHow3" />
+    <bpmn:sequenceFlow id="Flow_setHow3_alertOnCallEngineerThat" sourceRef="setHow3" targetRef="alertOnCallEngineerThat" />
+    <bpmn:sequenceFlow id="Flow_runLedgerbackupRobot_addLineToBackupsTable" sourceRef="runLedgerbackupRobot" targetRef="addLineToBackupsTable" />
+    <bpmn:sequenceFlow id="Flow_runLedgerbackupRobotAgain_addLineToBackupsTable" sourceRef="runLedgerbackupRobotAgain" targetRef="addLineToBackupsTable" />
+    <bpmn:sequenceFlow id="Flow_alertOnCallEngineerThat_addLineToBackupsTable" sourceRef="alertOnCallEngineerThat" targetRef="addLineToBackupsTable" />
+    <bpmn:sequenceFlow id="Flow_addLineToBackupsTable_done" sourceRef="addLineToBackupsTable" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_addLineToBackupsTable" bpmnElement="addLineToBackupsTable"><dc:Bounds x="1488" y="385" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_after2Hours" bpmnElement="after2Hours"><dc:Bounds x="620" y="447" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_after2Hours2" bpmnElement="after2Hours2"><dc:Bounds x="1070" y="318" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_after2HoursDone" bpmnElement="after2HoursDone"><dc:Bounds x="888" y="472" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_after2HoursDone2" bpmnElement="after2HoursDone2"><dc:Bounds x="1338" y="343" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_alertOnCallEngineerIn" bpmnElement="alertOnCallEngineerIn"><dc:Bounds x="738" y="450" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_alertOnCallEngineerIn2" bpmnElement="alertOnCallEngineerIn2"><dc:Bounds x="1188" y="321" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_alertOnCallEngineerThat" bpmnElement="alertOnCallEngineerThat"><dc:Bounds x="1338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="1638" y="407" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="407" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_noRunToday" bpmnElement="noRunToday"><dc:Bounds x="438" y="515" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onError" bpmnElement="onError"><dc:Bounds x="620" y="367" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onError2" bpmnElement="onError2"><dc:Bounds x="1070" y="238" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_runLedgerbackupRobot" bpmnElement="runLedgerbackupRobot"><dc:Bounds x="588" y="385" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_runLedgerbackupRobotAgain" bpmnElement="runLedgerbackupRobotAgain"><dc:Bounds x="1038" y="256" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_runsToday" bpmnElement="runsToday"><dc:Bounds x="338" y="400" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setHow" bpmnElement="setHow"><dc:Bounds x="438" y="385" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setHow2" bpmnElement="setHow2"><dc:Bounds x="888" y="256" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setHow3" bpmnElement="setHow3"><dc:Bounds x="1188" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_wait15Minutes" bpmnElement="wait15Minutes"><dc:Bounds x="770" y="278" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_addLineToBackupsTable_done" bpmnElement="Flow_addLineToBackupsTable_done"><di:waypoint x="1588" y="425" /><di:waypoint x="1638" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_after2Hours_alertOnCallEngineerIn" bpmnElement="Flow_after2Hours_alertOnCallEngineerIn"><di:waypoint x="638" y="483" /><di:waypoint x="638" y="490" /><di:waypoint x="738" y="490" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_after2Hours2_alertOnCallEngineerIn2" bpmnElement="Flow_after2Hours2_alertOnCallEngineerIn2"><di:waypoint x="1088" y="354" /><di:waypoint x="1088" y="361" /><di:waypoint x="1188" y="361" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_alertOnCallEngineerIn_after2HoursDone" bpmnElement="Flow_alertOnCallEngineerIn_after2HoursDone"><di:waypoint x="838" y="490" /><di:waypoint x="888" y="490" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_alertOnCallEngineerIn2_after2HoursDone2" bpmnElement="Flow_alertOnCallEngineerIn2_after2HoursDone2"><di:waypoint x="1288" y="361" /><di:waypoint x="1338" y="361" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_alertOnCallEngineerThat_addLineToBackupsTable" bpmnElement="Flow_alertOnCallEngineerThat_addLineToBackupsTable"><di:waypoint x="1438" y="232" /><di:waypoint x="1462" y="232" /><di:waypoint x="1462" y="425" /><di:waypoint x="1488" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_runsToday" bpmnElement="Flow_Event_start_runsToday"><di:waypoint x="288" y="425" /><di:waypoint x="338" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onError_wait15Minutes" bpmnElement="Flow_onError_wait15Minutes"><di:waypoint x="638" y="367" /><di:waypoint x="638" y="296" /><di:waypoint x="770" y="296" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onError2_setHow3" bpmnElement="Flow_onError2_setHow3"><di:waypoint x="1088" y="238" /><di:waypoint x="1088" y="232" /><di:waypoint x="1188" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_runLedgerbackupRobot_addLineToBackupsTable" bpmnElement="Flow_runLedgerbackupRobot_addLineToBackupsTable"><di:waypoint x="688" y="425" /><di:waypoint x="1488" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_runLedgerbackupRobotAgain_addLineToBackupsTable" bpmnElement="Flow_runLedgerbackupRobotAgain_addLineToBackupsTable"><di:waypoint x="1138" y="296" /><di:waypoint x="1462" y="296" /><di:waypoint x="1462" y="425" /><di:waypoint x="1488" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_runsToday_noRunToday" bpmnElement="Flow_runsToday_noRunToday"><di:waypoint x="388" y="425" /><di:waypoint x="412" y="425" /><di:waypoint x="412" y="533" /><di:waypoint x="438" y="533" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_runsToday_setHow" bpmnElement="Flow_runsToday_setHow"><di:waypoint x="388" y="425" /><di:waypoint x="438" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setHow_runLedgerbackupRobot" bpmnElement="Flow_setHow_runLedgerbackupRobot"><di:waypoint x="538" y="425" /><di:waypoint x="588" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setHow2_runLedgerbackupRobotAgain" bpmnElement="Flow_setHow2_runLedgerbackupRobotAgain"><di:waypoint x="988" y="296" /><di:waypoint x="1038" y="296" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setHow3_alertOnCallEngineerThat" bpmnElement="Flow_setHow3_alertOnCallEngineerThat"><di:waypoint x="1288" y="232" /><di:waypoint x="1338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wait15Minutes_setHow2" bpmnElement="Flow_wait15Minutes_setHow2"><di:waypoint x="806" y="296" /><di:waypoint x="888" y="296" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

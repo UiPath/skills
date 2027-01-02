@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="CreditCheck" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="companyNumber" name="companyNumber" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="companyNumberIn" name="companyNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="credit" name="credit" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="creditManagerDecides" />
+        <uipath:inputOutput id="getCreditsafeRating_response" name="getCreditsafeRating_response" type="json" elementId="getCreditsafeRating" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Credit check requested">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="23376752-91f2-41ff-8a40-a67b45286542" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="companyNumber" type="string" source="=vars.companyNumber" var="companyNumberIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getCreditsafeRating</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getCreditsafeRating" name="Get Creditsafe rating">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="mode" type="string" value="manual" />
+            <uipath:input name="method" type="string" value="GET" />
+            <uipath:input name="url" type="string" value="" />
+            <uipath:input name="headers" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="parameters" type="json"><![CDATA[{}]]></uipath:input>
+            <uipath:input name="body" type="json"><![CDATA[{}]]></uipath:input>
+          </uipath:context>
+          <uipath:output name="response" type="jsonSchema" source="=response" var="getCreditsafeRating_response" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getCreditsafeRating</bpmn:incoming>
+      <bpmn:outgoing>Flow_getCreditsafeRating_creditManagerDecides</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="creditManagerDecides" name="Credit manager decides">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"84994122-c240-5394-8751-2b6a071110a0","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="84994122-c240-5394-8751-2b6a071110a0" />
+            <uipath:input name="taskTitle" type="string" value="Credit manager decides" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getCreditsafeRating_creditManagerDecides</bpmn:incoming>
+      <bpmn:outgoing>Flow_creditManagerDecides_companynumberIsMissing</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="companynumberIsMissing" name="CompanyNumber is &quot;missing&quot;?" default="Flow_companynumberIsMissing_done">
+      <bpmn:incoming>Flow_creditManagerDecides_companynumberIsMissing</bpmn:incoming>
+      <bpmn:outgoing>Flow_companynumberIsMissing_refused</bpmn:outgoing>
+      <bpmn:outgoing>Flow_companynumberIsMissing_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="refused" name="Refused">
+      <bpmn:incoming>Flow_companynumberIsMissing_refused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_companynumberIsMissing_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getCreditsafeRating" sourceRef="Event_start" targetRef="getCreditsafeRating" />
+    <bpmn:sequenceFlow id="Flow_getCreditsafeRating_creditManagerDecides" sourceRef="getCreditsafeRating" targetRef="creditManagerDecides" />
+    <bpmn:sequenceFlow id="Flow_creditManagerDecides_companynumberIsMissing" sourceRef="creditManagerDecides" targetRef="companynumberIsMissing" />
+    <bpmn:sequenceFlow id="Flow_companynumberIsMissing_refused" name="CompanyNumber is &quot;missing&quot;" sourceRef="companynumberIsMissing" targetRef="refused">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.companyNumberIn == "missing"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_companynumberIsMissing_done" name="Otherwise" sourceRef="companynumberIsMissing" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

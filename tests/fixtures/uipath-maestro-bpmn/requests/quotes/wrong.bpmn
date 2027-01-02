@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Mail arrives (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="FreightQuotes" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="insurers" name="insurers" type="json" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Mail arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="12c5e724-07aa-4ccd-bd3e-911d34ec6f21" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_forEachInsurer</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:subProcess id="forEachInsurer" name="For each insurer">
+      <bpmn:incoming>Flow_Event_start_forEachInsurer</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachInsurer_pickBestOffer</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.insurers" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachInsurer_start">
+        <bpmn:outgoing>Flow_forEachInsurer_start_askInsurer</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sendTask id="askInsurer" name="Ask insurer">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachInsurer_start_askInsurer</bpmn:incoming>
+        <bpmn:outgoing>Flow_askInsurer_forEachInsurer_end</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:boundaryEvent cancelActivity="true" id="onTimeout3Hours" name="On timeout 3 hours" attachedToRef="askInsurer">
+        <bpmn:outgoing>Flow_onTimeout3Hours_slow</bpmn:outgoing>
+        <bpmn:timerEventDefinition>
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT3H</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:endEvent id="slow" name="Slow">
+        <bpmn:incoming>Flow_onTimeout3Hours_slow</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="forEachInsurer_end">
+        <bpmn:incoming>Flow_askInsurer_forEachInsurer_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachInsurer_start_askInsurer" sourceRef="forEachInsurer_start" targetRef="askInsurer" />
+      <bpmn:sequenceFlow id="Flow_onTimeout3Hours_slow" sourceRef="onTimeout3Hours" targetRef="slow" />
+      <bpmn:sequenceFlow id="Flow_askInsurer_forEachInsurer_end" sourceRef="askInsurer" targetRef="forEachInsurer_end" />
+    </bpmn:subProcess>
+    <bpmn:userTask id="pickBestOffer" name="Pick best offer">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"cc07c04e-4941-5dd3-b36d-e1983e440937","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="cc07c04e-4941-5dd3-b36d-e1983e440937" />
+            <uipath:input name="taskTitle" type="string" value="Pick best offer" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachInsurer_pickBestOffer</bpmn:incoming>
+      <bpmn:outgoing>Flow_pickBestOffer_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_pickBestOffer_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_forEachInsurer" sourceRef="Event_start" targetRef="forEachInsurer" />
+    <bpmn:sequenceFlow id="Flow_forEachInsurer_pickBestOffer" sourceRef="forEachInsurer" targetRef="pickBestOffer" />
+    <bpmn:sequenceFlow id="Flow_pickBestOffer_done" sourceRef="pickBestOffer" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

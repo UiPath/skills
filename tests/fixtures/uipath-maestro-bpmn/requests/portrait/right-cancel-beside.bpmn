@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="customer cancels on our site" />
+  <bpmn:process id="Process_1" name="Por2" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:input id="photo" name="photo" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="photoIn" name="photoIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="shipped" name="shipped" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="reply" name="reply" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="changes" name="changes" type="boolean" elementId="Process_1" />
+        <uipath:output id="shippedOut" name="shipped" type="boolean" elementId="portraitShipped" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="workOutIfTheCustomer_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="workOutIfTheCustomer_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Someone orders a portrait on our site">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="90adfe66-d6ed-4363-a068-0536273c84b5" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+          <uipath:output name="photo" type="string" source="=vars.photo" var="photoIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setShipped</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setShipped" name="Set shipped">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="shipped" type="boolean" source="=js:false" var="shipped" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setShipped</bpmn:incoming>
+      <bpmn:outgoing>Flow_setShipped_portraitWorkBeforeShipping</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:subProcess id="portraitWorkBeforeShipping" name="Portrait work before shipping">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="workOutIfTheCustomer_processResponse" name="workOutIfTheCustomer_processResponse" type="json" elementId="workOutIfTheCustomer" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setShipped_portraitWorkBeforeShipping</bpmn:incoming>
+      <bpmn:outgoing>Flow_portraitWorkBeforeShipping_portraitShipped</bpmn:outgoing>
+      <bpmn:startEvent id="portraitWorkBeforeShipping_start">
+        <bpmn:outgoing>Flow_portraitWorkBeforeShipping_start_artistPaintsThePortrait</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="artistPaintsThePortrait" name="Artist paints the portrait">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"543602c8-889e-590d-8578-3535b5d8b547","fields":[{"id":"photo","label":"Photo","type":"string","direction":"input","binding":"vars.photoIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="543602c8-889e-590d-8578-3535b5d8b547" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"photo":"vars.photoIn"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Artist paints the portrait" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"photo":{"type":"string","title":"Photo"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"photo":"=js:vars.photoIn"}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_portraitWorkBeforeShipping_start_artistPaintsThePortrait</bpmn:incoming>
+        <bpmn:outgoing>Flow_artistPaintsThePortrait_sendCustomerAPictureOf</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:sendTask id="sendCustomerAPictureOf" name="Send customer a picture of the portrait by email">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_artistPaintsThePortrait_sendCustomerAPictureOf</bpmn:incoming>
+        <bpmn:outgoing>Flow_sendCustomerAPictureOf_customerWritesBackWhatThey</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:receiveTask id="customerWritesBackWhatThey" name="Customer writes back what they think">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.WaitForEvent</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_sendCustomerAPictureOf_customerWritesBackWhatThey</bpmn:incoming>
+        <bpmn:incoming>Flow_changesIsFalse_customerWritesBackWhatThey</bpmn:incoming>
+        <bpmn:outgoing>Flow_customerWritesBackWhatThey_workOutIfTheCustomer</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:serviceTask id="workOutIfTheCustomer" name="Work out if the customer asks for something changed">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+            <uipath:context>
+              <uipath:input name="name" type="string" value="=bindings.workOutIfTheCustomer_name" />
+              <uipath:input name="folderPath" type="string" value="=bindings.workOutIfTheCustomer_folderPath" />
+            </uipath:context>
+            <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"reply":"=js:vars.reply"}]]></uipath:input>
+            <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="workOutIfTheCustomer_processResponse" />
+            <uipath:output name="changes" type="boolean" source="=js:vars.workOutIfTheCustomer_processResponse.changes" var="changes" custom="true" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_customerWritesBackWhatThey_workOutIfTheCustomer</bpmn:incoming>
+        <bpmn:outgoing>Flow_workOutIfTheCustomer_changes2</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="changes2" name="Changes?" default="Flow_changes2_changes2_join">
+        <bpmn:incoming>Flow_workOutIfTheCustomer_changes2</bpmn:incoming>
+        <bpmn:outgoing>Flow_changes2_artistWorksOnThePortrait</bpmn:outgoing>
+        <bpmn:outgoing>Flow_changes2_changes2_join</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="artistWorksOnThePortrait" name="Artist works on the portrait again">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"3e669a78-b95d-55bd-a967-da4bff4b3354","fields":[{"id":"reply","label":"Reply","type":"string","direction":"input","binding":"vars.reply"},{"id":"photo","label":"Photo","type":"string","direction":"input","binding":"vars.photoIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="3e669a78-b95d-55bd-a967-da4bff4b3354" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"reply":"vars.reply","photo":"vars.photoIn"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Artist works on the portrait again" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"reply":{"type":"string","title":"Reply"},"photo":{"type":"string","title":"Photo"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"reply":"=js:vars.reply","photo":"=js:vars.photoIn"}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_changes2_artistWorksOnThePortrait</bpmn:incoming>
+        <bpmn:outgoing>Flow_artistWorksOnThePortrait_sendCustomerANewPicture</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:sendTask id="sendCustomerANewPicture" name="Send customer a new picture by email">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_artistWorksOnThePortrait_sendCustomerANewPicture</bpmn:incoming>
+        <bpmn:outgoing>Flow_sendCustomerANewPicture_changes2_join</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:exclusiveGateway id="changes2_join">
+        <bpmn:incoming>Flow_sendCustomerANewPicture_changes2_join</bpmn:incoming>
+        <bpmn:incoming>Flow_changes2_changes2_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_changes2_join_changesIsFalse</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="changesIsFalse" name="Changes is false?" default="Flow_changesIsFalse_customerWritesBackWhatThey">
+        <bpmn:incoming>Flow_changes2_join_changesIsFalse</bpmn:incoming>
+        <bpmn:outgoing>Flow_changesIsFalse_customerWritesBackWhatThey</bpmn:outgoing>
+        <bpmn:outgoing>Flow_changesIsFalse_setShipped2</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:task id="setShipped2" name="Set shipped">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="shipped" type="boolean" source="=js:true" var="shipped" custom="true" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_changesIsFalse_setShipped2</bpmn:incoming>
+        <bpmn:outgoing>Flow_setShipped2_shipThePortrait</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:userTask id="shipThePortrait" name="Ship the portrait">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"021f06b4-4679-5558-ab27-6057586cafd5","fields":[{"id":"email","label":"Email","type":"string","direction":"input","binding":"vars.emailIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="021f06b4-4679-5558-ab27-6057586cafd5" />
+              <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"email":"vars.emailIn"}]]></uipath:input>
+              <uipath:input name="taskTitle" type="string" value="Ship the portrait" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"email":{"type":"string","title":"Email"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"email":"=js:vars.emailIn"}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_setShipped2_shipThePortrait</bpmn:incoming>
+        <bpmn:outgoing>Flow_shipThePortrait_portraitWorkBeforeShipping_end</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:endEvent id="portraitWorkBeforeShipping_end">
+        <bpmn:incoming>Flow_shipThePortrait_portraitWorkBeforeShipping_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_portraitWorkBeforeShipping_start_artistPaintsThePortrait" sourceRef="portraitWorkBeforeShipping_start" targetRef="artistPaintsThePortrait" />
+      <bpmn:sequenceFlow id="Flow_artistPaintsThePortrait_sendCustomerAPictureOf" sourceRef="artistPaintsThePortrait" targetRef="sendCustomerAPictureOf" />
+      <bpmn:sequenceFlow id="Flow_sendCustomerAPictureOf_customerWritesBackWhatThey" sourceRef="sendCustomerAPictureOf" targetRef="customerWritesBackWhatThey" />
+      <bpmn:sequenceFlow id="Flow_customerWritesBackWhatThey_workOutIfTheCustomer" sourceRef="customerWritesBackWhatThey" targetRef="workOutIfTheCustomer" />
+      <bpmn:sequenceFlow id="Flow_workOutIfTheCustomer_changes2" sourceRef="workOutIfTheCustomer" targetRef="changes2" />
+      <bpmn:sequenceFlow id="Flow_changes2_artistWorksOnThePortrait" name="Changes" sourceRef="changes2" targetRef="artistWorksOnThePortrait">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.changes == true</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_artistWorksOnThePortrait_sendCustomerANewPicture" sourceRef="artistWorksOnThePortrait" targetRef="sendCustomerANewPicture" />
+      <bpmn:sequenceFlow id="Flow_sendCustomerANewPicture_changes2_join" sourceRef="sendCustomerANewPicture" targetRef="changes2_join" />
+      <bpmn:sequenceFlow id="Flow_changes2_changes2_join" name="Otherwise" sourceRef="changes2" targetRef="changes2_join" />
+      <bpmn:sequenceFlow id="Flow_changes2_join_changesIsFalse" sourceRef="changes2_join" targetRef="changesIsFalse" />
+      <bpmn:sequenceFlow id="Flow_changesIsFalse_customerWritesBackWhatThey" name="Again" sourceRef="changesIsFalse" targetRef="customerWritesBackWhatThey" />
+      <bpmn:sequenceFlow id="Flow_changesIsFalse_setShipped2" name="Done" sourceRef="changesIsFalse" targetRef="setShipped2">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.changes == false</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_setShipped2_shipThePortrait" sourceRef="setShipped2" targetRef="shipThePortrait" />
+      <bpmn:sequenceFlow id="Flow_shipThePortrait_portraitWorkBeforeShipping_end" sourceRef="shipThePortrait" targetRef="portraitWorkBeforeShipping_end" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="portraitShipped" name="Portrait shipped">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="shipped" type="boolean" source="=js:vars.shipped" var="shippedOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_portraitWorkBeforeShipping_portraitShipped</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="onCustomerCancelsOnOur" name="Customer cancels on our site" triggeredByEvent="true">
+      <bpmn:startEvent id="onCustomerCancelsOnOur_start">
+        <bpmn:outgoing>Flow_onCustomerCancelsOnOur_start_refundCustomerThroughStripe</bpmn:outgoing>
+        <bpmn:messageEventDefinition messageRef="Message_1" />
+      </bpmn:startEvent>
+      <bpmn:sendTask id="refundCustomerThroughStripe" name="Refund customer through Stripe">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onCustomerCancelsOnOur_start_refundCustomerThroughStripe</bpmn:incoming>
+        <bpmn:outgoing>Flow_refundCustomerThroughStripe_cancelled</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="cancelled" name="Cancelled">
+        <bpmn:incoming>Flow_refundCustomerThroughStripe_cancelled</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_onCustomerCancelsOnOur_start_refundCustomerThroughStripe" sourceRef="onCustomerCancelsOnOur_start" targetRef="refundCustomerThroughStripe" />
+      <bpmn:sequenceFlow id="Flow_refundCustomerThroughStripe_cancelled" sourceRef="refundCustomerThroughStripe" targetRef="cancelled" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="Flow_Event_start_setShipped" sourceRef="Event_start" targetRef="setShipped" />
+    <bpmn:sequenceFlow id="Flow_setShipped_portraitWorkBeforeShipping" sourceRef="setShipped" targetRef="portraitWorkBeforeShipping" />
+    <bpmn:sequenceFlow id="Flow_portraitWorkBeforeShipping_portraitShipped" sourceRef="portraitWorkBeforeShipping" targetRef="portraitShipped" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_artistPaintsThePortrait" bpmnElement="artistPaintsThePortrait"><dc:Bounds x="552" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_artistWorksOnThePortrait" bpmnElement="artistWorksOnThePortrait"><dc:Bounds x="1302" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_cancelled" bpmnElement="cancelled"><dc:Bounds x="2470" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_changes2" bpmnElement="changes2"><dc:Bounds x="1192" y="160" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_changes2_join" bpmnElement="changes2_join"><dc:Bounds x="1302" y="270" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_changesIsFalse" bpmnElement="changesIsFalse"><dc:Bounds x="1462" y="160" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_customerWritesBackWhatThey" bpmnElement="customerWritesBackWhatThey"><dc:Bounds x="872" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="160" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onCustomerCancelsOnOur" bpmnElement="onCustomerCancelsOnOur" isExpanded="true"><dc:Bounds x="2174" y="100" width="372" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onCustomerCancelsOnOur_start" bpmnElement="onCustomerCancelsOnOur_start"><dc:Bounds x="2214" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_portraitShipped" bpmnElement="portraitShipped"><dc:Bounds x="2078" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_portraitWorkBeforeShipping" bpmnElement="portraitWorkBeforeShipping" isExpanded="true"><dc:Bounds x="416" y="100" width="1602" height="290" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_portraitWorkBeforeShipping_end" bpmnElement="portraitWorkBeforeShipping_end"><dc:Bounds x="1942" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_portraitWorkBeforeShipping_start" bpmnElement="portraitWorkBeforeShipping_start"><dc:Bounds x="456" y="160" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_refundCustomerThroughStripe" bpmnElement="refundCustomerThroughStripe"><dc:Bounds x="2310" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendCustomerANewPicture" bpmnElement="sendCustomerANewPicture"><dc:Bounds x="1462" y="270" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sendCustomerAPictureOf" bpmnElement="sendCustomerAPictureOf"><dc:Bounds x="712" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setShipped" bpmnElement="setShipped"><dc:Bounds x="256" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setShipped2" bpmnElement="setShipped2"><dc:Bounds x="1622" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_shipThePortrait" bpmnElement="shipThePortrait"><dc:Bounds x="1782" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_workOutIfTheCustomer" bpmnElement="workOutIfTheCustomer"><dc:Bounds x="1032" y="160" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_artistPaintsThePortrait_sendCustomerAPictureOf" bpmnElement="Flow_artistPaintsThePortrait_sendCustomerAPictureOf"><di:waypoint x="652" y="200" /><di:waypoint x="712" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_artistWorksOnThePortrait_sendCustomerANewPicture" bpmnElement="Flow_artistWorksOnThePortrait_sendCustomerANewPicture"><di:waypoint x="1402" y="200" /><di:waypoint x="1462" y="310" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_changes2_artistWorksOnThePortrait" bpmnElement="Flow_changes2_artistWorksOnThePortrait"><di:waypoint x="1242" y="185" /><di:waypoint x="1302" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_changes2_changes2_join" bpmnElement="Flow_changes2_changes2_join"><di:waypoint x="1242" y="185" /><di:waypoint x="1302" y="295" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_changes2_join_changesIsFalse" bpmnElement="Flow_changes2_join_changesIsFalse"><di:waypoint x="1352" y="295" /><di:waypoint x="1462" y="185" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_changesIsFalse_customerWritesBackWhatThey" bpmnElement="Flow_changesIsFalse_customerWritesBackWhatThey"><di:waypoint x="1462" y="185" /><di:waypoint x="972" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_changesIsFalse_setShipped2" bpmnElement="Flow_changesIsFalse_setShipped2"><di:waypoint x="1512" y="185" /><di:waypoint x="1622" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_customerWritesBackWhatThey_workOutIfTheCustomer" bpmnElement="Flow_customerWritesBackWhatThey_workOutIfTheCustomer"><di:waypoint x="972" y="200" /><di:waypoint x="1032" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_setShipped" bpmnElement="Flow_Event_start_setShipped"><di:waypoint x="196" y="118" /><di:waypoint x="256" y="140" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onCustomerCancelsOnOur_start_refundCustomerThroughStripe" bpmnElement="Flow_onCustomerCancelsOnOur_start_refundCustomerThroughStripe"><di:waypoint x="2250" y="178" /><di:waypoint x="2310" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_portraitWorkBeforeShipping_portraitShipped" bpmnElement="Flow_portraitWorkBeforeShipping_portraitShipped"><di:waypoint x="2018" y="245" /><di:waypoint x="2078" y="118" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_portraitWorkBeforeShipping_start_artistPaintsThePortrait" bpmnElement="Flow_portraitWorkBeforeShipping_start_artistPaintsThePortrait"><di:waypoint x="492" y="178" /><di:waypoint x="552" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_refundCustomerThroughStripe_cancelled" bpmnElement="Flow_refundCustomerThroughStripe_cancelled"><di:waypoint x="2410" y="200" /><di:waypoint x="2470" y="178" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_sendCustomerANewPicture_changes2_join" bpmnElement="Flow_sendCustomerANewPicture_changes2_join"><di:waypoint x="1462" y="310" /><di:waypoint x="1352" y="295" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_sendCustomerAPictureOf_customerWritesBackWhatThey" bpmnElement="Flow_sendCustomerAPictureOf_customerWritesBackWhatThey"><di:waypoint x="812" y="200" /><di:waypoint x="872" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setShipped_portraitWorkBeforeShipping" bpmnElement="Flow_setShipped_portraitWorkBeforeShipping"><di:waypoint x="356" y="140" /><di:waypoint x="416" y="245" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setShipped2_shipThePortrait" bpmnElement="Flow_setShipped2_shipThePortrait"><di:waypoint x="1722" y="200" /><di:waypoint x="1782" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_shipThePortrait_portraitWorkBeforeShipping_end" bpmnElement="Flow_shipThePortrait_portraitWorkBeforeShipping_end"><di:waypoint x="1882" y="200" /><di:waypoint x="1942" y="178" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_workOutIfTheCustomer_changes2" bpmnElement="Flow_workOutIfTheCustomer_changes2"><di:waypoint x="1132" y="200" /><di:waypoint x="1192" y="185" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

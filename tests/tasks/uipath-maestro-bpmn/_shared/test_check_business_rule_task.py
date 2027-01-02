@@ -50,6 +50,11 @@ def test_team_decision_read_by_its_column_passes(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
+def test_team_set_from_the_kept_result_passes(tmp_path: Path) -> None:
+    result = run(tmp_path, [(TEAM_ROW, 'source="=js:vars.route_businessRuleResponse.team.team" var="team" custom="true"')])
+    assert result.returncode == 0, result.stdout
+
+
 @pytest.mark.parametrize("read", ["vars.route_businessRuleResponse?.team?.team",
                                   "vars.route_businessRuleResponse['team']['team']"])
 def test_optional_chaining_and_quoted_access_pass(tmp_path: Path, read: str) -> None:

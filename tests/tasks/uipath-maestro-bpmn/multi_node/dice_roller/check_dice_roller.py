@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Structural check for the dice_roller BPMN port.
-
-Enforces the ported intent: a script task that produces a random value and an
-exclusive gateway that routes on the result. Grades authored XML shape.
-"""
+"""The process is run ninety times: every face comes up, nothing else does, and the end matches the roll."""
 
 from __future__ import annotations
 
@@ -16,55 +12,37 @@ while _d != os.path.dirname(_d) and not os.path.isdir(os.path.join(_d, "_shared"
 sys.path.insert(0, _d)
 
 from _shared.bpmn_check import (  # noqa: E402
-    NS,
-    attr,
-    elements,
     fail,
-    one_or_more,
     parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
     require_sequence_integrity,
-    text_content,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
+
+ROLLS = 90
 
 
 def main() -> None:
     path, root = parse_bpmn("DiceRollerBpmn")
-
-    one_or_more(root, "startEvent")
-    one_or_more(root, "endEvent")
-
-    scripts = one_or_more(root, "scriptTask")
-    if not any("random" in text_content(s).lower() for s in scripts):
-        fail("no script task uses randomness (expected Math.random or similar) to roll the die")
-
-    gateways = one_or_more(root, "exclusiveGateway")
-    flows = elements(root, "sequenceFlow")
-    routed = False
-    for gw in gateways:
-        gw_id = attr(gw, "id")
-        outgoing = [f for f in flows if attr(f, "sourceRef") == gw_id]
-        if len(outgoing) < 2:
-            continue
-        default_id = attr(gw, "default")
-        if not default_id:
-            fail(f"exclusive gateway {gw_id} has no default flow")
-        conditioned = [
-            f for f in outgoing
-            if attr(f, "id") != default_id and f.find("bpmn:conditionExpression", NS) is not None
-        ]
-        if not conditioned:
-            fail(f"exclusive gateway {gw_id} has no conditioned branch on the roll result")
-        routed = True
-
-    if not routed:
-        fail("no exclusive gateway classifying the roll into two branches")
+    seen = set()
+    for _ in range(ROLLS):
+        run = finished(process_run(root), "a roll")
+        roll = run["outputs"].get("roll")
+        if roll not in range(1, 7) or isinstance(roll, (bool, float)):
+            fail(f"a roll of {roll!r} is not on a six-sided die")
+        wanted = "high" if roll >= 4 else "low"
+        if not any(wanted in end.lower() for end in run["ends"]):
+            fail(f"a roll of {roll} is {wanted}, but the run ends at {run['ends']}")
+        seen.add(roll)
+    # Ninety fair rolls miss one of the six faces about once in two million runs.
+    if seen != set(range(1, 7)):
+        fail(f"{ROLLS} rolls only gave {sorted(seen)}")
 
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)
     require_no_private_connector_values(root)
-    print(f"OK: {path} rolls a die in a script task and classifies it through an exclusive gateway")
+    print(f"OK: {path} rolls a fair die and ends high or low to match")
 
 
 if __name__ == "__main__":

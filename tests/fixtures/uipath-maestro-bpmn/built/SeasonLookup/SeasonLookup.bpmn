@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="SeasonLookup" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="quarter" name="quarter" type="integer" elementId="Event_start" />
+        <uipath:inputOutput id="quarterIn" name="quarterIn" type="integer" elementId="Event_start" />
+        <uipath:inputOutput id="season" name="season" type="string" elementId="Process_1" />
+        <uipath:output id="seasonOut" name="season" type="string" elementId="quarter1Spring" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Quarter is given">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="0f8cfac2-b43c-429c-98aa-f39a2cffcb74" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="quarter" type="integer" source="=vars.quarter" var="quarterIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_quarterIs1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="quarterIs1" name="Quarter is 1?" default="Flow_quarterIs1_done">
+      <bpmn:incoming>Flow_Event_start_quarterIs1</bpmn:incoming>
+      <bpmn:outgoing>Flow_quarterIs1_setSeason</bpmn:outgoing>
+      <bpmn:outgoing>Flow_quarterIs1_setSeason2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_quarterIs1_setSeason3</bpmn:outgoing>
+      <bpmn:outgoing>Flow_quarterIs1_setSeason4</bpmn:outgoing>
+      <bpmn:outgoing>Flow_quarterIs1_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="setSeason" name="Set season">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:&quot;Spring&quot;" var="season" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_quarterIs1_setSeason</bpmn:incoming>
+      <bpmn:outgoing>Flow_setSeason_quarter1Spring</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="quarter1Spring" name="Quarter 1 Spring">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:vars.season" var="seasonOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setSeason_quarter1Spring</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="setSeason2" name="Set season">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:&quot;Summer&quot;" var="season" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_quarterIs1_setSeason2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setSeason2_quarter2Summer</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="quarter2Summer" name="Quarter 2 Summer">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:vars.season" var="seasonOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setSeason2_quarter2Summer</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="setSeason3" name="Set season">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:&quot;Fall&quot;" var="season" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_quarterIs1_setSeason3</bpmn:incoming>
+      <bpmn:outgoing>Flow_setSeason3_quarter3Fall</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="quarter3Fall" name="Quarter 3 Fall">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:vars.season" var="seasonOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setSeason3_quarter3Fall</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="setSeason4" name="Set season">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:&quot;Winter&quot;" var="season" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_quarterIs1_setSeason4</bpmn:incoming>
+      <bpmn:outgoing>Flow_setSeason4_quarter4Winter</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="quarter4Winter" name="Quarter 4 Winter">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:vars.season" var="seasonOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setSeason4_quarter4Winter</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_quarterIs1_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_quarterIs1" sourceRef="Event_start" targetRef="quarterIs1" />
+    <bpmn:sequenceFlow id="Flow_quarterIs1_setSeason" name="Quarter is 1" sourceRef="quarterIs1" targetRef="setSeason">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.quarterIn == 1</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setSeason_quarter1Spring" sourceRef="setSeason" targetRef="quarter1Spring" />
+    <bpmn:sequenceFlow id="Flow_quarterIs1_setSeason2" name="Quarter is 2" sourceRef="quarterIs1" targetRef="setSeason2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.quarterIn == 2</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setSeason2_quarter2Summer" sourceRef="setSeason2" targetRef="quarter2Summer" />
+    <bpmn:sequenceFlow id="Flow_quarterIs1_setSeason3" name="Quarter is 3" sourceRef="quarterIs1" targetRef="setSeason3">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.quarterIn == 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setSeason3_quarter3Fall" sourceRef="setSeason3" targetRef="quarter3Fall" />
+    <bpmn:sequenceFlow id="Flow_quarterIs1_setSeason4" name="Quarter is 4" sourceRef="quarterIs1" targetRef="setSeason4">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.quarterIn == 4</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setSeason4_quarter4Winter" sourceRef="setSeason4" targetRef="quarter4Winter" />
+    <bpmn:sequenceFlow id="Flow_quarterIs1_done" name="Otherwise" sourceRef="quarterIs1" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="438" y="452" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_quarter1Spring" bpmnElement="quarter1Spring"><dc:Bounds x="588" y="560" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_quarter2Summer" bpmnElement="quarter2Summer"><dc:Bounds x="588" y="690" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_quarter3Fall" bpmnElement="quarter3Fall"><dc:Bounds x="588" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_quarter4Winter" bpmnElement="quarter4Winter"><dc:Bounds x="588" y="344" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_quarterIs1" bpmnElement="quarterIs1"><dc:Bounds x="338" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setSeason" bpmnElement="setSeason"><dc:Bounds x="438" y="538" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setSeason2" bpmnElement="setSeason2"><dc:Bounds x="438" y="668" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setSeason3" bpmnElement="setSeason3"><dc:Bounds x="438" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setSeason4" bpmnElement="setSeason4"><dc:Bounds x="438" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_quarterIs1" bpmnElement="Flow_Event_start_quarterIs1"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_quarterIs1_done" bpmnElement="Flow_quarterIs1_done"><di:waypoint x="388" y="232" /><di:waypoint x="412" y="232" /><di:waypoint x="412" y="470" /><di:waypoint x="438" y="470" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_quarterIs1_setSeason" bpmnElement="Flow_quarterIs1_setSeason"><di:waypoint x="388" y="232" /><di:waypoint x="412" y="232" /><di:waypoint x="412" y="578" /><di:waypoint x="438" y="578" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_quarterIs1_setSeason2" bpmnElement="Flow_quarterIs1_setSeason2"><di:waypoint x="388" y="232" /><di:waypoint x="412" y="232" /><di:waypoint x="412" y="708" /><di:waypoint x="438" y="708" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_quarterIs1_setSeason3" bpmnElement="Flow_quarterIs1_setSeason3"><di:waypoint x="388" y="232" /><di:waypoint x="438" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_quarterIs1_setSeason4" bpmnElement="Flow_quarterIs1_setSeason4"><di:waypoint x="388" y="232" /><di:waypoint x="412" y="232" /><di:waypoint x="412" y="362" /><di:waypoint x="438" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setSeason_quarter1Spring" bpmnElement="Flow_setSeason_quarter1Spring"><di:waypoint x="538" y="578" /><di:waypoint x="588" y="578" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setSeason2_quarter2Summer" bpmnElement="Flow_setSeason2_quarter2Summer"><di:waypoint x="538" y="708" /><di:waypoint x="588" y="708" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setSeason3_quarter3Fall" bpmnElement="Flow_setSeason3_quarter3Fall"><di:waypoint x="538" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setSeason4_quarter4Winter" bpmnElement="Flow_setSeason4_quarter4Winter"><di:waypoint x="538" y="362" /><di:waypoint x="588" y="362" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="New alarm in ServiceNow (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="WaterLeaks" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="address" name="address" type="string" elementId="Event_start" />
+        <uipath:input id="phoneNumber" name="phoneNumber" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="addressIn" name="addressIn" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="phoneNumberIn" name="phoneNumberIn" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="report" name="report" type="string" elementId="plumberRepairsTheLeak" />
+        <uipath:inputOutput id="whatWasBroken" name="whatWasBroken" type="string" elementId="plumberRepairsTheLeak" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Website form filled in">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="35f75227-0ae0-43e0-ad8f-1db2829a5dfc" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="address" type="string" source="=vars.address" var="addressIn" />
+          <uipath:output name="phoneNumber" type="string" source="=vars.phoneNumber" var="phoneNumberIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_started</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="started" default="Flow_started_plumberRepairsTheLeak">
+      <bpmn:incoming>Flow_Event_start_started</bpmn:incoming>
+      <bpmn:incoming>Flow_Event_start2_started</bpmn:incoming>
+      <bpmn:outgoing>Flow_started_plumberRepairsTheLeak</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="plumberRepairsTheLeak" name="Plumber repairs the leak">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"9923f477-ba0f-5145-9fb5-fcfd90b9b9e0","fields":[{"id":"whatWasBroken","label":"What was broken","type":"string","direction":"output","variable":"vars.whatWasBroken"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="9923f477-ba0f-5145-9fb5-fcfd90b9b9e0" />
+            <uipath:input name="taskTitle" type="string" value="Plumber repairs the leak" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="whatWasBroken" type="string" source="=whatWasBroken" var="whatWasBroken" custom="true" />
+          <uipath:output name="report" type="string" source="=Action" var="report" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_started_plumberRepairsTheLeak</bpmn:incoming>
+      <bpmn:outgoing>Flow_plumberRepairsTheLeak_billRepairInXero</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="billRepairInXero" name="Bill repair in Xero">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_plumberRepairsTheLeak_billRepairInXero</bpmn:incoming>
+      <bpmn:outgoing>Flow_billRepairInXero_repairBilled</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="repairBilled" name="Repair billed">
+      <bpmn:incoming>Flow_billRepairInXero_repairBilled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="Event_start2" name="New alarm in ServiceNow">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="a14a925b-c508-d6f2-c111-9746ef4b06fb" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start2_started</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_started" sourceRef="Event_start" targetRef="started" />
+    <bpmn:sequenceFlow id="Flow_started_plumberRepairsTheLeak" sourceRef="started" targetRef="plumberRepairsTheLeak" />
+    <bpmn:sequenceFlow id="Flow_plumberRepairsTheLeak_billRepairInXero" sourceRef="plumberRepairsTheLeak" targetRef="billRepairInXero" />
+    <bpmn:sequenceFlow id="Flow_billRepairInXero_repairBilled" sourceRef="billRepairInXero" targetRef="repairBilled" />
+    <bpmn:sequenceFlow id="Flow_Event_start2_started" sourceRef="Event_start2" targetRef="started" />
+  </bpmn:process>
+</bpmn:definitions>

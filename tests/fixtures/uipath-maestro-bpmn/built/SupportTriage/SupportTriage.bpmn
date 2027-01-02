@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Support email arrives (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="SupportTriage" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="category" name="category" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="confidence" name="confidence" type="number" elementId="classifyTheEmail" />
+        <uipath:inputOutput id="classifyTheEmail_processResponse" name="classifyTheEmail_processResponse" type="json" elementId="classifyTheEmail" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="classifyTheEmail_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="classifyTheEmail_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Support email arrives">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="7c939f14-b953-4bee-ab44-1b00d79a0cb9" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_classifyTheEmail</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="classifyTheEmail" name="Classify the email">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.classifyTheEmail_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.classifyTheEmail_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="classifyTheEmail_processResponse" />
+          <uipath:output name="confidence" type="number" source="=result.confidence" var="confidence" />
+          <uipath:output name="category" type="string" source="=js:vars.classifyTheEmail_processResponse.category" var="category" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_classifyTheEmail</bpmn:incoming>
+      <bpmn:outgoing>Flow_classifyTheEmail_confidence08</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="confidence08" name="Confidence &lt; 0.8?" default="Flow_confidence08_confidence08_join">
+      <bpmn:incoming>Flow_classifyTheEmail_confidence08</bpmn:incoming>
+      <bpmn:outgoing>Flow_confidence08_personPicksTheCategory</bpmn:outgoing>
+      <bpmn:outgoing>Flow_confidence08_confidence08_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="personPicksTheCategory" name="Person picks the category">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"ace9d42f-e0ee-547a-bb17-04a0527c269b","fields":[],"outcomes":[{"id":"billing","name":"Billing","type":"string","isPrimary":true,"action":"Continue"},{"id":"technical","name":"Technical","type":"string","isPrimary":false,"action":"Continue"},{"id":"spam","name":"Spam","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="ace9d42f-e0ee-547a-bb17-04a0527c269b" />
+            <uipath:input name="taskTitle" type="string" value="Person picks the category" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="category" type="string" source="=Action" var="category" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_confidence08_personPicksTheCategory</bpmn:incoming>
+      <bpmn:outgoing>Flow_personPicksTheCategory_confidence08_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="confidence08_join">
+      <bpmn:incoming>Flow_personPicksTheCategory_confidence08_join</bpmn:incoming>
+      <bpmn:incoming>Flow_confidence08_confidence08_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_confidence08_join_categoryIsBilling</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="categoryIsBilling" name="Category is Billing?" default="Flow_categoryIsBilling_categoryIsTechnical">
+      <bpmn:incoming>Flow_confidence08_join_categoryIsBilling</bpmn:incoming>
+      <bpmn:outgoing>Flow_categoryIsBilling_handleBilling</bpmn:outgoing>
+      <bpmn:outgoing>Flow_categoryIsBilling_categoryIsTechnical</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="handleBilling" name="Handle billing">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_categoryIsBilling_handleBilling</bpmn:incoming>
+      <bpmn:outgoing>Flow_handleBilling_billingHandled</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="billingHandled" name="Billing handled">
+      <bpmn:incoming>Flow_handleBilling_billingHandled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="categoryIsTechnical" name="Category is Technical?" default="Flow_categoryIsTechnical_markAsSpam">
+      <bpmn:incoming>Flow_categoryIsBilling_categoryIsTechnical</bpmn:incoming>
+      <bpmn:outgoing>Flow_categoryIsTechnical_handleTechnical</bpmn:outgoing>
+      <bpmn:outgoing>Flow_categoryIsTechnical_markAsSpam</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="handleTechnical" name="Handle technical">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_categoryIsTechnical_handleTechnical</bpmn:incoming>
+      <bpmn:outgoing>Flow_handleTechnical_technicalHandled</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="technicalHandled" name="Technical handled">
+      <bpmn:incoming>Flow_handleTechnical_technicalHandled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="markAsSpam" name="Mark as spam">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_categoryIsTechnical_markAsSpam</bpmn:incoming>
+      <bpmn:outgoing>Flow_markAsSpam_spamHandled</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="spamHandled" name="Spam handled">
+      <bpmn:incoming>Flow_markAsSpam_spamHandled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_classifyTheEmail" sourceRef="Event_start" targetRef="classifyTheEmail" />
+    <bpmn:sequenceFlow id="Flow_classifyTheEmail_confidence08" sourceRef="classifyTheEmail" targetRef="confidence08" />
+    <bpmn:sequenceFlow id="Flow_confidence08_personPicksTheCategory" name="Confidence &lt; 0.8" sourceRef="confidence08" targetRef="personPicksTheCategory">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.confidence &lt; 0.8</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_personPicksTheCategory_confidence08_join" sourceRef="personPicksTheCategory" targetRef="confidence08_join" />
+    <bpmn:sequenceFlow id="Flow_confidence08_confidence08_join" name="Otherwise" sourceRef="confidence08" targetRef="confidence08_join" />
+    <bpmn:sequenceFlow id="Flow_confidence08_join_categoryIsBilling" sourceRef="confidence08_join" targetRef="categoryIsBilling" />
+    <bpmn:sequenceFlow id="Flow_categoryIsBilling_handleBilling" name="Category is Billing" sourceRef="categoryIsBilling" targetRef="handleBilling">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.category == "Billing"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_handleBilling_billingHandled" sourceRef="handleBilling" targetRef="billingHandled" />
+    <bpmn:sequenceFlow id="Flow_categoryIsBilling_categoryIsTechnical" name="Otherwise" sourceRef="categoryIsBilling" targetRef="categoryIsTechnical" />
+    <bpmn:sequenceFlow id="Flow_categoryIsTechnical_handleTechnical" name="Category is Technical" sourceRef="categoryIsTechnical" targetRef="handleTechnical">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.category == "Technical"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_handleTechnical_technicalHandled" sourceRef="handleTechnical" targetRef="technicalHandled" />
+    <bpmn:sequenceFlow id="Flow_categoryIsTechnical_markAsSpam" name="Otherwise" sourceRef="categoryIsTechnical" targetRef="markAsSpam" />
+    <bpmn:sequenceFlow id="Flow_markAsSpam_spamHandled" sourceRef="markAsSpam" targetRef="spamHandled" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_billingHandled" bpmnElement="billingHandled"><dc:Bounds x="1088" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_categoryIsBilling" bpmnElement="categoryIsBilling"><dc:Bounds x="838" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_categoryIsTechnical" bpmnElement="categoryIsTechnical"><dc:Bounds x="963" y="322" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_classifyTheEmail" bpmnElement="classifyTheEmail"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_confidence08" bpmnElement="confidence08"><dc:Bounds x="488" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_confidence08_join" bpmnElement="confidence08_join"><dc:Bounds x="738" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_handleBilling" bpmnElement="handleBilling"><dc:Bounds x="938" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_handleTechnical" bpmnElement="handleTechnical"><dc:Bounds x="1088" y="307" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_markAsSpam" bpmnElement="markAsSpam"><dc:Bounds x="1088" y="437" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_personPicksTheCategory" bpmnElement="personPicksTheCategory"><dc:Bounds x="588" y="257" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_spamHandled" bpmnElement="spamHandled"><dc:Bounds x="1238" y="459" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_technicalHandled" bpmnElement="technicalHandled"><dc:Bounds x="1238" y="329" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_categoryIsBilling_categoryIsTechnical" bpmnElement="Flow_categoryIsBilling_categoryIsTechnical"><di:waypoint x="888" y="232" /><di:waypoint x="912" y="232" /><di:waypoint x="912" y="347" /><di:waypoint x="963" y="347" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_categoryIsBilling_handleBilling" bpmnElement="Flow_categoryIsBilling_handleBilling"><di:waypoint x="888" y="232" /><di:waypoint x="938" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_categoryIsTechnical_handleTechnical" bpmnElement="Flow_categoryIsTechnical_handleTechnical"><di:waypoint x="1013" y="347" /><di:waypoint x="1088" y="347" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_categoryIsTechnical_markAsSpam" bpmnElement="Flow_categoryIsTechnical_markAsSpam"><di:waypoint x="1013" y="347" /><di:waypoint x="1062" y="347" /><di:waypoint x="1062" y="477" /><di:waypoint x="1088" y="477" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_classifyTheEmail_confidence08" bpmnElement="Flow_classifyTheEmail_confidence08"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_confidence08_confidence08_join" bpmnElement="Flow_confidence08_confidence08_join"><di:waypoint x="538" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_confidence08_join_categoryIsBilling" bpmnElement="Flow_confidence08_join_categoryIsBilling"><di:waypoint x="788" y="232" /><di:waypoint x="838" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_confidence08_personPicksTheCategory" bpmnElement="Flow_confidence08_personPicksTheCategory"><di:waypoint x="538" y="232" /><di:waypoint x="562" y="232" /><di:waypoint x="562" y="297" /><di:waypoint x="588" y="297" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_classifyTheEmail" bpmnElement="Flow_Event_start_classifyTheEmail"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_handleBilling_billingHandled" bpmnElement="Flow_handleBilling_billingHandled"><di:waypoint x="1038" y="232" /><di:waypoint x="1088" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_handleTechnical_technicalHandled" bpmnElement="Flow_handleTechnical_technicalHandled"><di:waypoint x="1188" y="347" /><di:waypoint x="1238" y="347" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_markAsSpam_spamHandled" bpmnElement="Flow_markAsSpam_spamHandled"><di:waypoint x="1188" y="477" /><di:waypoint x="1238" y="477" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_personPicksTheCategory_confidence08_join" bpmnElement="Flow_personPicksTheCategory_confidence08_join"><di:waypoint x="688" y="297" /><di:waypoint x="712" y="297" /><di:waypoint x="712" y="232" /><di:waypoint x="738" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

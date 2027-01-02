@@ -84,7 +84,10 @@ _ERROR_COUNT = re.compile(r"Found (\d+) error")
 _GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
-def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> str | None:
+ANY = "any"  # --accept-unbound-connection any: a request that names several apps and no connection
+
+
+def unbound_connection_refusal(path: Path, stdout: str, connector_key: str, known: frozenset | set = frozenset()) -> str | None:
     """Why a failed validate is the documented unbound-connection refusal, or None.
 
     Opt-in (``--accept-unbound-connection <connectorKey>``) for a task whose
@@ -95,7 +98,7 @@ def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> s
     ``validate`` then reports ``MISSING_BINDING`` (builder-sdk#1884).
 
     Accepted only when EVERY error is ``MISSING_BINDING`` on a node whose
-    ``connectorKey`` is ``connector_key``, and each such node's connection reads
+    ``connectorKey`` is ``connector_key`` (or any, with ``any``), and each such node's connection reads
     a binding whose default is a placeholder, not a GUID. A made-up connection
     id is GUID-shaped and still fails, and so does any other error. Whether the
     agent SAID why it left the binding open is the task's own judge criterion.
@@ -120,10 +123,12 @@ def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> s
     bindings = root_bindings(root)
     placeholders = []
     for error in errors:
-        if error["code"] != "MISSING_BINDING" or connector_key not in error["message"]:
+        if (error["element"].strip(), error["code"]) in known:
+            continue
+        if error["code"] != "MISSING_BINDING" or (connector_key != ANY and connector_key not in error["message"]):
             return None
         node = by_id.get(error["element"].strip())
-        if node is None or context_value(node, "connectorKey") != connector_key:
+        if node is None or connector_key not in (ANY, context_value(node, "connectorKey")):
             return None
         connection = context_value(node, "connection")
         if not connection.startswith("=bindings."):
@@ -133,6 +138,22 @@ def unbound_connection_refusal(path: Path, stdout: str, connector_key: str) -> s
             return None
         placeholders.append(f"{error['element'].strip()} -> {default!r}")
     return ", ".join(placeholders)
+
+
+def errors_of(path: Path, timeout: int) -> set[tuple[str, str]] | None:
+    """The errors ``validate`` finds in a file, as (element, code); None when one of them can't be read."""
+    proc = subprocess.run(["uip", "maestro", "bpmn", "validate", str(path), "--output", "json"], capture_output=True, text=True, timeout=timeout)
+    return set() if proc.returncode == 0 else _errors_in(proc.stdout)
+
+
+def _errors_in(stdout: str) -> set[tuple[str, str]] | None:
+    try:
+        text = str(json.loads(stdout).get("Instructions", ""))
+    except (ValueError, AttributeError):
+        return None
+    errors = [m for m in map(_ERROR_LINE.match, text.splitlines()) if m]
+    count = _ERROR_COUNT.search(text)
+    return {(m["element"].strip(), m["code"]) for m in errors} if errors and count and int(count.group(1)) == len(errors) else None
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -159,7 +180,19 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "(the documented refusal to bind an unrelated connection)"
         ),
     )
+    parser.add_argument(
+        "--as-before",
+        type=Path,
+        metavar="ORIGINAL",
+        help="for a change to an existing process: accept the errors the original has too, such as connections of another tenant",
+    )
     return parser.parse_args(argv)
+
+
+def _errors_first(output: str) -> str:
+    """The errors, then the end of the output: a list of warnings alone fills the end, and then nothing says what failed."""
+    errors = [line.strip()[:500] for line in output.replace("\\n", "\n").splitlines() if "[error]" in line]
+    return "\n".join([*errors, output.strip()[-1500:]])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -221,8 +254,16 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 accepted += 1
                 continue
+        if proc.returncode != 0 and args.as_before:
+            known = errors_of(args.as_before, max(1, int(deadline - time.monotonic())))
+            now = _errors_in(proc.stdout or "")
+            fresh = None if known is None or now is None else now - known
+            if fresh == set() or (fresh and args.accept_unbound_connection
+                                  and unbound_connection_refusal(path, proc.stdout or "", args.accept_unbound_connection, known)):
+                print(f"ACCEPTED: {path} has only errors the original has too, or a new step's open connection", flush=True)
+                continue
         if proc.returncode != 0:
-            tail = (proc.stdout or proc.stderr or "").strip()[-1500:]
+            tail = _errors_first(proc.stdout or proc.stderr or "")
             print(
                 f"FAIL: validate failed for {path}\n{tail}",
                 file=sys.stderr,

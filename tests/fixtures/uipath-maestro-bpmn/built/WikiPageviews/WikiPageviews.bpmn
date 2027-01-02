@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="WikiPageviews" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="article" name="article" type="string" elementId="Event_start" />
+        <uipath:input id="date1" name="date1" type="string" elementId="Event_start" />
+        <uipath:input id="date2" name="date2" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="articleIn" name="articleIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="date1In" name="date1In" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="date2In" name="date2In" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="message" name="message" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="busy" name="busy" type="string" elementId="keepBusyDays" />
+        <uipath:inputOutput id="total" name="total" type="string" elementId="addUpViews" />
+        <uipath:inputOutput id="getDailyPageViews_code" name="code" type="number" elementId="getDailyPageViews" />
+        <uipath:inputOutput id="getDailyPageViews_headers" name="headers" type="json" elementId="getDailyPageViews" />
+        <uipath:inputOutput id="views" name="body" type="json" elementId="getDailyPageViews" />
+        <uipath:inputOutput id="getDailyPageViews_Error" name="Error" type="jsonSchema" elementId="getDailyPageViews" />
+        <uipath:inputOutput id="keepBusyDays_response" name="keepBusyDays_response" type="json" elementId="keepBusyDays" />
+        <uipath:inputOutput id="keepBusyDays_Error" name="keepBusyDays_Error" type="json" elementId="keepBusyDays" />
+        <uipath:inputOutput id="addUpViews_response" name="addUpViews_response" type="json" elementId="addUpViews" />
+        <uipath:inputOutput id="addUpViews_Error" name="addUpViews_Error" type="json" elementId="addUpViews" />
+        <uipath:output id="messageOut" name="message" type="string" elementId="articleNotFound" />
+        <uipath:output id="totalOut" name="total" type="string" elementId="totalReady" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bodyYna9C" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Started">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="6c769e4b-6cc2-47ab-846a-7270ce6b2df3" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="article" type="string" source="=vars.article" var="articleIn" />
+          <uipath:output name="date1" type="string" source="=vars.date1" var="date1In" />
+          <uipath:output name="date2" type="string" source="=vars.date2" var="date2In" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getDailyPageViews</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getDailyPageViews" name="Get daily page views">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"=js:\"https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/all-agents/\" + encodeURIComponent(vars.articleIn) + \"/daily/\" + encodeURIComponent(vars.date1In) + \"/\" + encodeURIComponent(vars.date2In)"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="getDailyPageViews_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="getDailyPageViews_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="views" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="getDailyPageViews_Error" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getDailyPageViews</bpmn:incoming>
+      <bpmn:outgoing>Flow_getDailyPageViews_keepBusyDays</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="getDailyPageViews">
+      <bpmn:outgoing>Flow_onError_setMessage</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setMessage" name="Set message">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="message" type="string" source="=js:&quot;Article not found&quot;" var="message" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_setMessage</bpmn:incoming>
+      <bpmn:outgoing>Flow_setMessage_articleNotFound</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="articleNotFound" name="Article not found">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="message" type="string" source="=js:vars.message" var="messageOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setMessage_articleNotFound</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:scriptTask id="keepBusyDays" name="Keep busy days" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="keepBusyDays_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="keepBusyDays_Error" />
+          <uipath:output name="busy" type="string" source="=result.response" var="busy" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getDailyPageViews_keepBusyDays</bpmn:incoming>
+      <bpmn:outgoing>Flow_keepBusyDays_addUpViews</bpmn:outgoing>
+      <bpmn:script>return vars.views.items.filter(d =&gt; d.views &gt; 500)</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="addUpViews" name="Add up views" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="addUpViews_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="addUpViews_Error" />
+          <uipath:output name="total" type="string" source="=result.response" var="total" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_keepBusyDays_addUpViews</bpmn:incoming>
+      <bpmn:outgoing>Flow_addUpViews_totalReady</bpmn:outgoing>
+      <bpmn:script>return vars.busy.reduce((s, d) =&gt; s + d.views, 0)</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="totalReady" name="Total ready">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="total" type="string" source="=js:vars.total" var="totalOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_addUpViews_totalReady</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getDailyPageViews" sourceRef="Event_start" targetRef="getDailyPageViews" />
+    <bpmn:sequenceFlow id="Flow_onError_setMessage" sourceRef="onError" targetRef="setMessage" />
+    <bpmn:sequenceFlow id="Flow_setMessage_articleNotFound" sourceRef="setMessage" targetRef="articleNotFound" />
+    <bpmn:sequenceFlow id="Flow_getDailyPageViews_keepBusyDays" sourceRef="getDailyPageViews" targetRef="keepBusyDays" />
+    <bpmn:sequenceFlow id="Flow_keepBusyDays_addUpViews" sourceRef="keepBusyDays" targetRef="addUpViews" />
+    <bpmn:sequenceFlow id="Flow_addUpViews_totalReady" sourceRef="addUpViews" targetRef="totalReady" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_addUpViews" bpmnElement="addUpViews"><dc:Bounds x="638" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_articleNotFound" bpmnElement="articleNotFound"><dc:Bounds x="638" y="344" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_getDailyPageViews" bpmnElement="getDailyPageViews"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_keepBusyDays" bpmnElement="keepBusyDays"><dc:Bounds x="488" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onError" bpmnElement="onError"><dc:Bounds x="370" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setMessage" bpmnElement="setMessage"><dc:Bounds x="488" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_totalReady" bpmnElement="totalReady"><dc:Bounds x="788" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_addUpViews_totalReady" bpmnElement="Flow_addUpViews_totalReady"><di:waypoint x="738" y="232" /><di:waypoint x="788" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_getDailyPageViews" bpmnElement="Flow_Event_start_getDailyPageViews"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_getDailyPageViews_keepBusyDays" bpmnElement="Flow_getDailyPageViews_keepBusyDays"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_keepBusyDays_addUpViews" bpmnElement="Flow_keepBusyDays_addUpViews"><di:waypoint x="588" y="232" /><di:waypoint x="638" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onError_setMessage" bpmnElement="Flow_onError_setMessage"><di:waypoint x="388" y="290" /><di:waypoint x="388" y="362" /><di:waypoint x="488" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setMessage_articleNotFound" bpmnElement="Flow_setMessage_articleNotFound"><di:waypoint x="588" y="362" /><di:waypoint x="638" y="362" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

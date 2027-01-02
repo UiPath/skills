@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="SupplierBankDetails" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="supplier" name="supplier" type="string" elementId="lookUpSupplierInSap" />
+        <uipath:inputOutput id="real" name="real" type="string" elementId="purchasingPhonesSupplier" />
+        <uipath:inputOutput id="lookUpSupplierInSap_processResponse" name="lookUpSupplierInSap_processResponse" type="json" elementId="lookUpSupplierInSap" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Form is filled in">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="67e96993-cc0f-4a22-8ce6-ece7c3eab17c" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_lookUpSupplierInSap</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="lookUpSupplierInSap" name="Look up supplier in SAP">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="lookUpSupplierInSap_processResponse" />
+          <uipath:output name="supplier" type="string" source="=result.supplier" var="supplier" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_lookUpSupplierInSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_lookUpSupplierInSap_saveChangeInBankchanges</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="saveChangeInBankchanges" name="Save change in BankChanges">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_lookUpSupplierInSap_saveChangeInBankchanges</bpmn:incoming>
+      <bpmn:outgoing>Flow_saveChangeInBankchanges_changeAccountInSap</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="changeAccountInSap" name="Change account in SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_saveChangeInBankchanges_changeAccountInSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_changeAccountInSap_purchasingPhonesSupplier</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="purchasingPhonesSupplier" name="Purchasing phones supplier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"af3a9405-de39-5535-8945-bdb57374fd99","fields":[{"id":"supplier","label":"Supplier","type":"string","direction":"input","binding":"vars.supplier"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="af3a9405-de39-5535-8945-bdb57374fd99" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"supplier":"vars.supplier"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Purchasing phones supplier" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"supplier":{"type":"string","title":"Supplier"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"supplier":"=js:vars.supplier"}]]></uipath:input>
+          <uipath:output name="real" type="string" source="=Action" var="real" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_changeAccountInSap_purchasingPhonesSupplier</bpmn:incoming>
+      <bpmn:outgoing>Flow_purchasingPhonesSupplier_tellFinanceOnTeams</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="tellFinanceOnTeams" name="Tell finance on Teams">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_purchasingPhonesSupplier_tellFinanceOnTeams</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellFinanceOnTeams_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_tellFinanceOnTeams_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_lookUpSupplierInSap" sourceRef="Event_start" targetRef="lookUpSupplierInSap" />
+    <bpmn:sequenceFlow id="Flow_lookUpSupplierInSap_saveChangeInBankchanges" sourceRef="lookUpSupplierInSap" targetRef="saveChangeInBankchanges" />
+    <bpmn:sequenceFlow id="Flow_saveChangeInBankchanges_changeAccountInSap" sourceRef="saveChangeInBankchanges" targetRef="changeAccountInSap" />
+    <bpmn:sequenceFlow id="Flow_changeAccountInSap_purchasingPhonesSupplier" sourceRef="changeAccountInSap" targetRef="purchasingPhonesSupplier" />
+    <bpmn:sequenceFlow id="Flow_purchasingPhonesSupplier_tellFinanceOnTeams" sourceRef="purchasingPhonesSupplier" targetRef="tellFinanceOnTeams" />
+    <bpmn:sequenceFlow id="Flow_tellFinanceOnTeams_done" sourceRef="tellFinanceOnTeams" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

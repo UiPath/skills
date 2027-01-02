@@ -27,25 +27,35 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
-
-  A running Maestro BPMN file `ClaimsIntake.bpmn` is in the working directory.
-  Today every claim is scored and then settled automatically.
+  `ClaimsIntake.bpmn` is a process we run today. Every claim is scored and then
+  settled automatically.
 
   Change it so that only claims the scoring step is confident about settle
   automatically. Anything below the confidence bar goes to a person first: if
   they approve, it settles the same way it would have; if they reject, the
   process ends with that recorded as its outcome.
 
-  Make a SURGICAL edit. Everything you are not changing — element ids, the
-  existing variables, the uipath:* extension payloads, and
-  uipath:migrationVersion — must round-trip untouched, and the file must still
-  carry a complete diagram.
+  It's in use: what you don't have to change has to stay exactly as it is.
 
-  Validate the edited file locally before finishing. Do not upload, publish,
-  deploy, debug, run, or pack anything, and do not pause for approval.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
 
 success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: file_exists
     description: "The edited BPMN file is still present"
     path: "ClaimsIntake.bpmn"
@@ -60,4 +70,12 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0

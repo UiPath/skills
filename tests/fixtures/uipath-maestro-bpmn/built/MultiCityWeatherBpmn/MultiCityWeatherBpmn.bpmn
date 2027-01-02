@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="MultiCityWeatherBpmn" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="readings" name="readings" type="json" elementId="Event_start" />
+        <uipath:inputOutput id="readingsIn" name="readingsIn" type="json" elementId="Event_start" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Started">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="f0fbe41e-ab7d-41bb-b18e-8213e96bfa8e" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="readings" type="array" source="=vars.readings" var="readingsIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_forEachReading</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:subProcess id="forEachReading" name="For each reading">
+      <bpmn:incoming>Flow_Event_start_forEachReading</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachReading_done</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.readingsIn" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachReading_start">
+        <bpmn:outgoing>Flow_forEachReading_start_readingTemperature60</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="readingTemperature60" name="Reading.temperature &gt; 60?" default="Flow_readingTemperature60_askFacilitiesToHeatThe">
+        <bpmn:incoming>Flow_forEachReading_start_readingTemperature60</bpmn:incoming>
+        <bpmn:outgoing>Flow_readingTemperature60_askFacilitiesToCoolThe</bpmn:outgoing>
+        <bpmn:outgoing>Flow_readingTemperature60_askFacilitiesToHeatThe</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:sendTask id="askFacilitiesToCoolThe" name="Ask facilities to cool the office">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_readingTemperature60_askFacilitiesToCoolThe</bpmn:incoming>
+        <bpmn:outgoing>Flow_askFacilitiesToCoolThe_readingTemperature60_join</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:sendTask id="askFacilitiesToHeatThe" name="Ask facilities to heat the office">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_readingTemperature60_askFacilitiesToHeatThe</bpmn:incoming>
+        <bpmn:outgoing>Flow_askFacilitiesToHeatThe_readingTemperature60_join</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:exclusiveGateway id="readingTemperature60_join">
+        <bpmn:incoming>Flow_askFacilitiesToCoolThe_readingTemperature60_join</bpmn:incoming>
+        <bpmn:incoming>Flow_askFacilitiesToHeatThe_readingTemperature60_join</bpmn:incoming>
+        <bpmn:outgoing>Flow_readingTemperature60_join_forEachReading_end</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="forEachReading_end">
+        <bpmn:incoming>Flow_readingTemperature60_join_forEachReading_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachReading_start_readingTemperature60" sourceRef="forEachReading_start" targetRef="readingTemperature60" />
+      <bpmn:sequenceFlow id="Flow_readingTemperature60_askFacilitiesToCoolThe" name="Reading.temperature &gt; 60" sourceRef="readingTemperature60" targetRef="askFacilitiesToCoolThe">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:iterator[0].item.temperature &gt; 60</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_readingTemperature60_askFacilitiesToHeatThe" name="Otherwise" sourceRef="readingTemperature60" targetRef="askFacilitiesToHeatThe" />
+      <bpmn:sequenceFlow id="Flow_askFacilitiesToCoolThe_readingTemperature60_join" sourceRef="askFacilitiesToCoolThe" targetRef="readingTemperature60_join" />
+      <bpmn:sequenceFlow id="Flow_askFacilitiesToHeatThe_readingTemperature60_join" sourceRef="askFacilitiesToHeatThe" targetRef="readingTemperature60_join" />
+      <bpmn:sequenceFlow id="Flow_readingTemperature60_join_forEachReading_end" sourceRef="readingTemperature60_join" targetRef="forEachReading_end" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_forEachReading_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_forEachReading" sourceRef="Event_start" targetRef="forEachReading" />
+    <bpmn:sequenceFlow id="Flow_forEachReading_done" sourceRef="forEachReading" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_askFacilitiesToCoolThe" bpmnElement="askFacilitiesToCoolThe"><dc:Bounds x="564" y="362" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_askFacilitiesToHeatThe" bpmnElement="askFacilitiesToHeatThe"><dc:Bounds x="564" y="232" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="940" y="319" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="319" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachReading" bpmnElement="forEachReading" isExpanded="true"><dc:Bounds x="338" y="192" width="552" height="290" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachReading_end" bpmnElement="forEachReading_end"><dc:Bounds x="814" y="384" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachReading_start" bpmnElement="forEachReading_start"><dc:Bounds x="378" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_readingTemperature60" bpmnElement="readingTemperature60"><dc:Bounds x="464" y="247" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_readingTemperature60_join" bpmnElement="readingTemperature60_join"><dc:Bounds x="714" y="377" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_askFacilitiesToCoolThe_readingTemperature60_join" bpmnElement="Flow_askFacilitiesToCoolThe_readingTemperature60_join"><di:waypoint x="664" y="402" /><di:waypoint x="714" y="402" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_askFacilitiesToHeatThe_readingTemperature60_join" bpmnElement="Flow_askFacilitiesToHeatThe_readingTemperature60_join"><di:waypoint x="664" y="272" /><di:waypoint x="688" y="272" /><di:waypoint x="688" y="402" /><di:waypoint x="714" y="402" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_forEachReading" bpmnElement="Flow_Event_start_forEachReading"><di:waypoint x="288" y="337" /><di:waypoint x="338" y="337" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_forEachReading_done" bpmnElement="Flow_forEachReading_done"><di:waypoint x="890" y="337" /><di:waypoint x="940" y="337" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_forEachReading_start_readingTemperature60" bpmnElement="Flow_forEachReading_start_readingTemperature60"><di:waypoint x="414" y="272" /><di:waypoint x="464" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_readingTemperature60_askFacilitiesToCoolThe" bpmnElement="Flow_readingTemperature60_askFacilitiesToCoolThe"><di:waypoint x="514" y="272" /><di:waypoint x="538" y="272" /><di:waypoint x="538" y="402" /><di:waypoint x="564" y="402" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_readingTemperature60_askFacilitiesToHeatThe" bpmnElement="Flow_readingTemperature60_askFacilitiesToHeatThe"><di:waypoint x="514" y="272" /><di:waypoint x="564" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_readingTemperature60_join_forEachReading_end" bpmnElement="Flow_readingTemperature60_join_forEachReading_end"><di:waypoint x="764" y="402" /><di:waypoint x="814" y="402" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="HallRental" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="date" name="date" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="dateIn" name="dateIn" type="string" elementId="Event_start" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Town hall requested">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="8a4603fd-a5ad-42c5-95fd-78ceb823f3d1" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="date" type="string" source="=vars.date" var="dateIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_parallel</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_Event_start_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_caretakerChecksRequest</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_mayorSOfficeChecksRequest</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="caretakerChecksRequest" name="Caretaker checks request">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"77745273-3eb1-560f-8725-3f02bb73eb9e","fields":[{"id":"date","label":"Date","type":"string","direction":"input","binding":"vars.dateIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="77745273-3eb1-560f-8725-3f02bb73eb9e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"date":"vars.dateIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Caretaker checks request" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"date":{"type":"string","title":"Date"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"date":"=js:vars.dateIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_caretakerChecksRequest</bpmn:incoming>
+      <bpmn:outgoing>Flow_caretakerChecksRequest_parallel_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="mayorSOfficeChecksRequest" name="Mayor&apos;s office checks request">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"39210a19-2c42-5ba2-9c6d-481004320d93","fields":[{"id":"date","label":"Date","type":"string","direction":"input","binding":"vars.dateIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="39210a19-2c42-5ba2-9c6d-481004320d93" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"date":"vars.dateIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Mayor&apos;s office checks request" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"date":{"type":"string","title":"Date"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"date":"=js:vars.dateIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_mayorSOfficeChecksRequest</bpmn:incoming>
+      <bpmn:outgoing>Flow_mayorSOfficeChecksRequest_parallel_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_caretakerChecksRequest_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_mayorSOfficeChecksRequest_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_addHallBookingToGoogle</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sendTask id="addHallBookingToGoogle" name="Add hall booking to Google Calendar">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_join_addHallBookingToGoogle</bpmn:incoming>
+      <bpmn:outgoing>Flow_addHallBookingToGoogle_emailPersonTheAnswer</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailPersonTheAnswer" name="Email person the answer">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_addHallBookingToGoogle_emailPersonTheAnswer</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailPersonTheAnswer_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailPersonTheAnswer_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_parallel" sourceRef="Event_start" targetRef="parallel" />
+    <bpmn:sequenceFlow id="Flow_parallel_caretakerChecksRequest" sourceRef="parallel" targetRef="caretakerChecksRequest" />
+    <bpmn:sequenceFlow id="Flow_parallel_mayorSOfficeChecksRequest" sourceRef="parallel" targetRef="mayorSOfficeChecksRequest" />
+    <bpmn:sequenceFlow id="Flow_caretakerChecksRequest_parallel_join" sourceRef="caretakerChecksRequest" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_mayorSOfficeChecksRequest_parallel_join" sourceRef="mayorSOfficeChecksRequest" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_addHallBookingToGoogle" sourceRef="parallel_join" targetRef="addHallBookingToGoogle" />
+    <bpmn:sequenceFlow id="Flow_addHallBookingToGoogle_emailPersonTheAnswer" sourceRef="addHallBookingToGoogle" targetRef="emailPersonTheAnswer" />
+    <bpmn:sequenceFlow id="Flow_emailPersonTheAnswer_done" sourceRef="emailPersonTheAnswer" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

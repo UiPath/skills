@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Complaint sent" />
+  <bpmn:process id="Process_1" name="PassengerComplaints" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="email" name="email" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="flightNumber" name="flightNumber" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="complaint" name="complaint" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="verdict" name="verdict" type="json" elementId="agentReadsComplaint" />
+        <uipath:inputOutput id="addComplaintToQueueComplaints_response" name="addComplaintToQueueComplaints_response" type="json" elementId="addComplaintToQueueComplaints" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="agentReadsComplaint_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="agentReadsComplaint_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Complaint sent">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="d84464ca-2a6b-466b-8d3b-79ce9d916b7b" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_agentReadsComplaint</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="agentReadsComplaint" name="Agent reads complaint">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.agentReadsComplaint_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.agentReadsComplaint_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"email":"=js:vars.email"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="verdict" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_agentReadsComplaint</bpmn:incoming>
+      <bpmn:outgoing>Flow_agentReadsComplaint_addComplaintToQueueComplaints</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="addComplaintToQueueComplaints" name="Add complaint to queue Complaints">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.CreateQueueItem" version="v2" />
+          <uipath:input name="ItemData" type="json" target="body"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="response" type="Orchestrator.CreateQueueItem" source="=result" var="addComplaintToQueueComplaints_response" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_agentReadsComplaint_addComplaintToQueueComplaints</bpmn:incoming>
+      <bpmn:outgoing>Flow_addComplaintToQueueComplaints_verdictUrgentIsTrue</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="verdictUrgentIsTrue" name="Verdict.urgent is true?" default="Flow_verdictUrgentIsTrue_verdictUrgentIsTrue_join">
+      <bpmn:incoming>Flow_addComplaintToQueueComplaints_verdictUrgentIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_verdictUrgentIsTrue_headOfCustomerCareHandles</bpmn:outgoing>
+      <bpmn:outgoing>Flow_verdictUrgentIsTrue_verdictUrgentIsTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="headOfCustomerCareHandles" name="Head of customer care handles complaint">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"2f80b1cc-dd07-5238-a6f9-fbcfc0e25000","fields":[{"id":"flightNumber","label":"Flight number","type":"string","direction":"input","binding":"vars.flightNumber"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="2f80b1cc-dd07-5238-a6f9-fbcfc0e25000" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"flightNumber":"vars.flightNumber"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Head of customer care handles complaint" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"flightNumber":{"type":"string","title":"Flight number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"flightNumber":"=js:vars.flightNumber"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_verdictUrgentIsTrue_headOfCustomerCareHandles</bpmn:incoming>
+      <bpmn:outgoing>Flow_headOfCustomerCareHandles_emailPassengerThatWeReceived</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="emailPassengerThatWeReceived" name="Email passenger that we received it">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_headOfCustomerCareHandles_emailPassengerThatWeReceived</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailPassengerThatWeReceived_verdictUrgentIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="verdictUrgentIsTrue_join">
+      <bpmn:incoming>Flow_emailPassengerThatWeReceived_verdictUrgentIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_verdictUrgentIsTrue_verdictUrgentIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_verdictUrgentIsTrue_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_verdictUrgentIsTrue_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_agentReadsComplaint" sourceRef="Event_start" targetRef="agentReadsComplaint" />
+    <bpmn:sequenceFlow id="Flow_agentReadsComplaint_addComplaintToQueueComplaints" sourceRef="agentReadsComplaint" targetRef="addComplaintToQueueComplaints" />
+    <bpmn:sequenceFlow id="Flow_addComplaintToQueueComplaints_verdictUrgentIsTrue" sourceRef="addComplaintToQueueComplaints" targetRef="verdictUrgentIsTrue" />
+    <bpmn:sequenceFlow id="Flow_verdictUrgentIsTrue_headOfCustomerCareHandles" name="Verdict.urgent is true" sourceRef="verdictUrgentIsTrue" targetRef="headOfCustomerCareHandles">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.verdict.urgent == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_headOfCustomerCareHandles_emailPassengerThatWeReceived" sourceRef="headOfCustomerCareHandles" targetRef="emailPassengerThatWeReceived" />
+    <bpmn:sequenceFlow id="Flow_emailPassengerThatWeReceived_verdictUrgentIsTrue_join" sourceRef="emailPassengerThatWeReceived" targetRef="verdictUrgentIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_verdictUrgentIsTrue_verdictUrgentIsTrue_join" name="Otherwise" sourceRef="verdictUrgentIsTrue" targetRef="verdictUrgentIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_verdictUrgentIsTrue_join_done" sourceRef="verdictUrgentIsTrue_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

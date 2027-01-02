@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Structural check for the calculator BPMN port.
-
-Enforces the ported intent: a multi-way exclusive gateway that routes on an
-operator variable to one script task per arithmetic operation, with a valid
-diagram. Grades authored XML shape, not runtime output (the BPMN skill is
-authoring-only and cannot debug/run locally).
-"""
+"""Every operation is run with real numbers, returns the right result, and has its own step."""
 
 from __future__ import annotations
 
@@ -18,54 +12,34 @@ while _d != os.path.dirname(_d) and not os.path.isdir(os.path.join(_d, "_shared"
 sys.path.insert(0, _d)
 
 from _shared.bpmn_check import (  # noqa: E402
-    NS,
-    attr,
-    elements,
     fail,
-    one_or_more,
     parse_bpmn,
     require_di_for_visible_elements,
     require_no_private_connector_values,
     require_sequence_integrity,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
+
+CASES = (("add", 12, 5, 17), ("subtract", 12, 5, 7), ("multiply", 12, 5, 60), ("divide", 12, 5, 2.4))
 
 
 def main() -> None:
     path, root = parse_bpmn("CalculatorBpmn")
-
-    one_or_more(root, "startEvent")
-    one_or_more(root, "endEvent")
-
-    scripts = elements(root, "scriptTask")
-    if len(scripts) < 3:
-        fail(f"expected at least 3 script tasks (one per operation), found {len(scripts)}")
-
-    gateways = one_or_more(root, "exclusiveGateway")
-    flows = elements(root, "sequenceFlow")
-
-    routed = False
-    for gw in gateways:
-        gw_id = attr(gw, "id")
-        outgoing = [f for f in flows if attr(f, "sourceRef") == gw_id]
-        if len(outgoing) < 3:
-            continue
-        default_id = attr(gw, "default")
-        if not default_id:
-            fail(f"multi-way gateway {gw_id} has no default flow")
-        for flow in outgoing:
-            fid = attr(flow, "id")
-            has_condition = flow.find("bpmn:conditionExpression", NS) is not None
-            if fid != default_id and not has_condition:
-                fail(f"non-default flow {fid} from gateway {gw_id} has no condition")
-        routed = True
-
-    if not routed:
-        fail("no exclusive gateway with >= 3 outgoing branches (multi-way operator routing)")
+    paths = set()
+    for operator, a, b, wanted in CASES:
+        case = f"{a} {operator} {b}"
+        run = finished(process_run(root, {"operandA": a, "operandB": b, "operator": operator}), case)
+        got = run["outputs"].get("result")
+        if not isinstance(got, (int, float)) or abs(got - wanted) > 1e-9:
+            fail(f"{case}: expected {wanted}, the process returns {got!r}")
+        paths.add(tuple(run["did"]))
+    if len(paths) < len(CASES):
+        fail("the operations share a step; each is to be its own step on its own path")
 
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)
     require_no_private_connector_values(root)
-    print(f"OK: {path} routes an operator through a multi-way exclusive gateway with per-branch script tasks")
+    print(f"OK: {path} calculates all four operations, each on its own path")
 
 
 if __name__ == "__main__":

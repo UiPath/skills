@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="BakeryLabels" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="orders" name="orders" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="printBoxLabelsWithPrintlabels_processResponse" name="printBoxLabelsWithPrintlabels_processResponse" type="json" elementId="printBoxLabelsWithPrintlabels" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 5:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="31898b7a-ab6b-4297-bece-875e524de19b" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_getOrdersFromShopify</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T05:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="getOrdersFromShopify" name="Get orders from Shopify">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_getOrdersFromShopify</bpmn:incoming>
+      <bpmn:outgoing>Flow_getOrdersFromShopify_printBoxLabelsWithPrintlabels</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="printBoxLabelsWithPrintlabels" name="Print box labels with PrintLabels">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="printBoxLabelsWithPrintlabels_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getOrdersFromShopify_printBoxLabelsWithPrintlabels</bpmn:incoming>
+      <bpmn:outgoing>Flow_printBoxLabelsWithPrintlabels_tellBakersOnSlack</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="tellBakersOnSlack" name="Tell bakers on Slack">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_printBoxLabelsWithPrintlabels_tellBakersOnSlack</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellBakersOnSlack_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_tellBakersOnSlack_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_getOrdersFromShopify" sourceRef="Event_start" targetRef="getOrdersFromShopify" />
+    <bpmn:sequenceFlow id="Flow_getOrdersFromShopify_printBoxLabelsWithPrintlabels" sourceRef="getOrdersFromShopify" targetRef="printBoxLabelsWithPrintlabels" />
+    <bpmn:sequenceFlow id="Flow_printBoxLabelsWithPrintlabels_tellBakersOnSlack" sourceRef="printBoxLabelsWithPrintlabels" targetRef="tellBakersOnSlack" />
+    <bpmn:sequenceFlow id="Flow_tellBakersOnSlack_done" sourceRef="tellBakersOnSlack" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

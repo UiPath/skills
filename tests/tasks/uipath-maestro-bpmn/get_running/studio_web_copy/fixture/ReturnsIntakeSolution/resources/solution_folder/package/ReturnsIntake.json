@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "ReturnsIntake",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "fc4ca5a6-10e0-4dff-aa79-917d2d339b95",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "ReturnsIntake"
+    },
+    "locks": [],
+    "key": "54d46fb0-13fc-4651-a0c0-10d95d79a029",
+    "files": []
+  }
+}

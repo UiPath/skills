@@ -137,7 +137,7 @@ def main() -> None:
     # name unless asked, so the submitted .bpmn may not be named
     # "DiceRoller*" -- find_bpmn_file() falls back to "exactly one .bpmn" or
     # "the one with project.uiproj beside it" when several exist.
-    bpmn_path = find_bpmn_file()
+    bpmn_path = find_bpmn_file(exclude_under=[LIVE_RUN_DIR])
 
     try:
         root = ET.parse(bpmn_path).getroot()
@@ -149,10 +149,12 @@ def main() -> None:
         fail(f"{bpmn_path} has no bpmn:scriptTask element (no Script node found)")
     print(f"OK: bpmn has a scriptTask ({len(script_tasks)} found)")
 
-    project_dir = resolve_project(os.path.basename(bpmn_path))
+    # The simulated talk can be graded more than once; an earlier run's own copy is not the agent's.
+    project_dir = resolve_project(os.path.basename(bpmn_path), exclude_under=[LIVE_RUN_DIR])
     LIVE_RUN_DIR.mkdir(parents=True, exist_ok=True)
+    run_dir = LIVE_RUN_DIR / str(1 + sum(1 for _ in LIVE_RUN_DIR.glob("*/")))
     imported_project = import_exact(
-        Path(bpmn_path), project_dir, LIVE_RUN_DIR / "DiceRollerSimulatedLiveEval"
+        Path(bpmn_path), project_dir, run_dir / "DiceRollerSimulatedLiveEval"
     )
 
     debug_data, instance_id = bpmn_live.run_debug(

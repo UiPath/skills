@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="FoodParcels" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="parcels" name="parcels" type="string" elementId="workOutParcelsWithParcellist" />
+        <uipath:inputOutput id="workOutParcelsWithParcellist_processResponse" name="workOutParcelsWithParcellist_processResponse" type="json" elementId="workOutParcelsWithParcellist" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="workOutParcelsWithParcellist_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="workOutParcelsWithParcellist_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Tuesday at 08:00">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="1d232f88-19e3-4bc0-a221-bc034ba3b2a6" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_workOutParcelsWithParcellist</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-29T08:00:00Z/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="workOutParcelsWithParcellist" name="Work out parcels with ParcelList">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.workOutParcelsWithParcellist_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.workOutParcelsWithParcellist_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="workOutParcelsWithParcellist_processResponse" />
+          <uipath:output name="parcels" type="string" source="=result.parcels" var="parcels" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_workOutParcelsWithParcellist</bpmn:incoming>
+      <bpmn:outgoing>Flow_workOutParcelsWithParcellist_emailDriversTheirAddresses</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="emailDriversTheirAddresses" name="Email drivers their addresses">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_workOutParcelsWithParcellist_emailDriversTheirAddresses</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailDriversTheirAddresses_warehousePacksParcels</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:task id="warehousePacksParcels" name="Warehouse packs parcels">
+      <bpmn:incoming>Flow_emailDriversTheirAddresses_warehousePacksParcels</bpmn:incoming>
+      <bpmn:outgoing>Flow_warehousePacksParcels_emailIneke</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="emailIneke" name="Email Ineke">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_warehousePacksParcels_emailIneke</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailIneke_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_emailIneke_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_workOutParcelsWithParcellist" sourceRef="Event_start" targetRef="workOutParcelsWithParcellist" />
+    <bpmn:sequenceFlow id="Flow_workOutParcelsWithParcellist_emailDriversTheirAddresses" sourceRef="workOutParcelsWithParcellist" targetRef="emailDriversTheirAddresses" />
+    <bpmn:sequenceFlow id="Flow_emailDriversTheirAddresses_warehousePacksParcels" sourceRef="emailDriversTheirAddresses" targetRef="warehousePacksParcels" />
+    <bpmn:sequenceFlow id="Flow_warehousePacksParcels_emailIneke" sourceRef="warehousePacksParcels" targetRef="emailIneke" />
+    <bpmn:sequenceFlow id="Flow_emailIneke_done" sourceRef="emailIneke" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

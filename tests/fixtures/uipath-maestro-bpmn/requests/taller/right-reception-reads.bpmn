@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="respuesta por correo del cliente (Intsvc.WaitForEvent)" />
+  <bpmn:process id="Process_1" name="ReparacionCoches" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="matricula" name="matricula" type="string" elementId="Event_start" />
+        <uipath:input id="correo" name="correo" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="matriculaIn" name="matriculaIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="correoIn" name="correoIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="acepta" name="acepta" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="fallo" name="fallo" type="string" elementId="elMecanicoRevisaElCoche" />
+        <uipath:inputOutput id="precio" name="precio" type="number" elementId="elMecanicoRevisaElCoche" />
+        <uipath:inputOutput id="aceptaAnswer" name="aceptaAnswer" type="boolean" elementId="recepcionLeeSiElCliente" />
+        <uipath:inputOutput id="aceptaAnswer2" name="aceptaAnswer2" type="boolean" elementId="recepcionLlamaAlClienteY" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="El cliente deja el coche en el taller">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="c5aab91c-d3f8-414b-a156-b6140d0286d8" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="matricula" type="string" source="=vars.matricula" var="matriculaIn" />
+          <uipath:output name="correo" type="string" source="=vars.correo" var="correoIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_recepcionDaDeAltaEl</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="recepcionDaDeAltaEl" name="Recepción da de alta el coche … correo del cliente">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_recepcionDaDeAltaEl</bpmn:incoming>
+      <bpmn:outgoing>Flow_recepcionDaDeAltaEl_elMecanicoRevisaElCoche</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="elMecanicoRevisaElCoche" name="El mecánico revisa el coche y … y el precio">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"100cf718-7824-5d96-8461-23805ce285db","fields":[{"id":"matricula","label":"Matricula","type":"string","direction":"input","binding":"vars.matriculaIn"},{"id":"fallo","label":"Fallo","type":"string","direction":"output","variable":"vars.fallo"},{"id":"precio","label":"Precio","type":"number","direction":"output","variable":"vars.precio"}],"outcomes":[{"id":"terminado","name":"Terminado","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="100cf718-7824-5d96-8461-23805ce285db" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"matricula":"vars.matriculaIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="El mecánico revisa el coche y … y el precio" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"matricula":{"type":"string","title":"Matricula"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"matricula":"=js:vars.matriculaIn"}]]></uipath:input>
+          <uipath:output name="fallo" type="string" source="=fallo" var="fallo" custom="true" />
+          <uipath:output name="precio" type="number" source="=precio" var="precio" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_recepcionDaDeAltaEl_elMecanicoRevisaElCoche</bpmn:incoming>
+      <bpmn:outgoing>Flow_elMecanicoRevisaElCoche_elPrecioPasaDe300</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="elPrecioPasaDe300" name="El precio pasa de 300?" default="Flow_elPrecioPasaDe300_elMecanicoHaceLaReparacion2">
+      <bpmn:incoming>Flow_elMecanicoRevisaElCoche_elPrecioPasaDe300</bpmn:incoming>
+      <bpmn:outgoing>Flow_elPrecioPasaDe300_recepcionMandaElPresupuestoAl</bpmn:outgoing>
+      <bpmn:outgoing>Flow_elPrecioPasaDe300_elMecanicoHaceLaReparacion2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="recepcionMandaElPresupuestoAl" name="Recepción manda el presupuesto al cliente por correo">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_elPrecioPasaDe300_recepcionMandaElPresupuestoAl</bpmn:incoming>
+      <bpmn:outgoing>Flow_recepcionMandaElPresupuestoAl_waitForFirst</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="waitForFirst">
+      <bpmn:incoming>Flow_recepcionMandaElPresupuestoAl_waitForFirst</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_respuestaPorCorreoDelCliente</bpmn:outgoing>
+      <bpmn:outgoing>Flow_waitForFirst_event24Horas</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="respuestaPorCorreoDelCliente" name="Respuesta por correo del cliente">
+      <bpmn:incoming>Flow_waitForFirst_respuestaPorCorreoDelCliente</bpmn:incoming>
+      <bpmn:outgoing>Flow_respuestaPorCorreoDelCliente_recepcionLeeSiElCliente</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="recepcionLeeSiElCliente" name="Recepción lee si el cliente acepta el presupuesto">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"8e8f844e-0e2c-5e71-9e42-127a1cbcfef9","fields":[{"id":"matricula","label":"Matricula","type":"string","direction":"input","binding":"vars.matriculaIn"},{"id":"fallo","label":"Fallo","type":"string","direction":"input","binding":"vars.fallo"},{"id":"precio","label":"Precio","type":"number","direction":"input","binding":"vars.precio"},{"id":"acepta","label":"Acepta","type":"boolean","direction":"output","variable":"vars.aceptaAnswer"}],"outcomes":[{"id":"terminado","name":"Terminado","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="8e8f844e-0e2c-5e71-9e42-127a1cbcfef9" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"matricula":"vars.matriculaIn","fallo":"vars.fallo","precio":"vars.precio"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Recepción lee si el cliente acepta el presupuesto" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"matricula":{"type":"string","title":"Matricula"},"fallo":{"type":"string","title":"Fallo"},"precio":{"type":"number","title":"Precio"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"matricula":"=js:vars.matriculaIn","fallo":"=js:vars.fallo","precio":"=js:vars.precio"}]]></uipath:input>
+          <uipath:output name="aceptaAnswer" type="boolean" source="=acepta" var="aceptaAnswer" custom="true" />
+          <uipath:output name="acepta" type="boolean" source="=js:vars.aceptaAnswer" var="acepta" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_respuestaPorCorreoDelCliente_recepcionLeeSiElCliente</bpmn:incoming>
+      <bpmn:outgoing>Flow_recepcionLeeSiElCliente_waitForFirst_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="event24Horas" name="24 horas">
+      <bpmn:incoming>Flow_waitForFirst_event24Horas</bpmn:incoming>
+      <bpmn:outgoing>Flow_event24Horas_recepcionLlamaAlClienteY</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT24H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="recepcionLlamaAlClienteY" name="Recepción llama al cliente y apunta si acepta">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"6366015a-d5e5-5e09-a51a-696f86c954b6","fields":[{"id":"matricula","label":"Matricula","type":"string","direction":"input","binding":"vars.matriculaIn"},{"id":"fallo","label":"Fallo","type":"string","direction":"input","binding":"vars.fallo"},{"id":"precio","label":"Precio","type":"number","direction":"input","binding":"vars.precio"},{"id":"acepta","label":"Acepta","type":"boolean","direction":"output","variable":"vars.aceptaAnswer2"}],"outcomes":[{"id":"terminado","name":"Terminado","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="6366015a-d5e5-5e09-a51a-696f86c954b6" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"matricula":"vars.matriculaIn","fallo":"vars.fallo","precio":"vars.precio"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Recepción llama al cliente y apunta si acepta" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"matricula":{"type":"string","title":"Matricula"},"fallo":{"type":"string","title":"Fallo"},"precio":{"type":"number","title":"Precio"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"matricula":"=js:vars.matriculaIn","fallo":"=js:vars.fallo","precio":"=js:vars.precio"}]]></uipath:input>
+          <uipath:output name="aceptaAnswer2" type="boolean" source="=acepta" var="aceptaAnswer2" custom="true" />
+          <uipath:output name="acepta" type="boolean" source="=js:vars.aceptaAnswer2" var="acepta" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_event24Horas_recepcionLlamaAlClienteY</bpmn:incoming>
+      <bpmn:outgoing>Flow_recepcionLlamaAlClienteY_waitForFirst_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="waitForFirst_join">
+      <bpmn:incoming>Flow_recepcionLeeSiElCliente_waitForFirst_join</bpmn:incoming>
+      <bpmn:incoming>Flow_recepcionLlamaAlClienteY_waitForFirst_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitForFirst_join_aceptaNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="aceptaNo" name="Acepta: no?" default="Flow_aceptaNo_elMecanicoHaceLaReparacion">
+      <bpmn:incoming>Flow_waitForFirst_join_aceptaNo</bpmn:incoming>
+      <bpmn:outgoing>Flow_aceptaNo_recepcionCobra40EurosDe</bpmn:outgoing>
+      <bpmn:outgoing>Flow_aceptaNo_elMecanicoHaceLaReparacion</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="recepcionCobra40EurosDe" name="Recepción cobra 40 euros de la revisión con Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_aceptaNo_recepcionCobra40EurosDe</bpmn:incoming>
+      <bpmn:outgoing>Flow_recepcionCobra40EurosDe_aceptaNo_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="elMecanicoHaceLaReparacion" name="El mecánico hace la reparación">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"67351e6f-dfaa-5199-8ac5-26cce7bcff0a","fields":[{"id":"matricula","label":"Matricula","type":"string","direction":"input","binding":"vars.matriculaIn"},{"id":"fallo","label":"Fallo","type":"string","direction":"input","binding":"vars.fallo"}],"outcomes":[{"id":"terminado","name":"Terminado","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="67351e6f-dfaa-5199-8ac5-26cce7bcff0a" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"matricula":"vars.matriculaIn","fallo":"vars.fallo"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="El mecánico hace la reparación" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"matricula":{"type":"string","title":"Matricula"},"fallo":{"type":"string","title":"Fallo"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"matricula":"=js:vars.matriculaIn","fallo":"=js:vars.fallo"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_aceptaNo_elMecanicoHaceLaReparacion</bpmn:incoming>
+      <bpmn:outgoing>Flow_elMecanicoHaceLaReparacion_recepcionCobraElPrecioDe</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="recepcionCobraElPrecioDe" name="Recepción cobra el precio de la reparación con Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_elMecanicoHaceLaReparacion_recepcionCobraElPrecioDe</bpmn:incoming>
+      <bpmn:outgoing>Flow_recepcionCobraElPrecioDe_aceptaNo_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="aceptaNo_join">
+      <bpmn:incoming>Flow_recepcionCobra40EurosDe_aceptaNo_join</bpmn:incoming>
+      <bpmn:incoming>Flow_recepcionCobraElPrecioDe_aceptaNo_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_aceptaNo_join_elPrecioPasaDe300_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="elMecanicoHaceLaReparacion2" name="El mecánico hace la reparación">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"5d8e3d1d-ee84-54a0-976c-846c5ca50bed","fields":[{"id":"matricula","label":"Matricula","type":"string","direction":"input","binding":"vars.matriculaIn"},{"id":"fallo","label":"Fallo","type":"string","direction":"input","binding":"vars.fallo"}],"outcomes":[{"id":"terminado","name":"Terminado","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="5d8e3d1d-ee84-54a0-976c-846c5ca50bed" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"matricula":"vars.matriculaIn","fallo":"vars.fallo"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="El mecánico hace la reparación" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"matricula":{"type":"string","title":"Matricula"},"fallo":{"type":"string","title":"Fallo"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"matricula":"=js:vars.matriculaIn","fallo":"=js:vars.fallo"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_elPrecioPasaDe300_elMecanicoHaceLaReparacion2</bpmn:incoming>
+      <bpmn:outgoing>Flow_elMecanicoHaceLaReparacion2_recepcionCobraElPrecioDe2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="recepcionCobraElPrecioDe2" name="Recepción cobra el precio de la reparación con Stripe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_elMecanicoHaceLaReparacion2_recepcionCobraElPrecioDe2</bpmn:incoming>
+      <bpmn:outgoing>Flow_recepcionCobraElPrecioDe2_elPrecioPasaDe300_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="elPrecioPasaDe300_join">
+      <bpmn:incoming>Flow_aceptaNo_join_elPrecioPasaDe300_join</bpmn:incoming>
+      <bpmn:incoming>Flow_recepcionCobraElPrecioDe2_elPrecioPasaDe300_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_elPrecioPasaDe300_join_recepcionMandaAlClienteUn</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="recepcionMandaAlClienteUn" name="Recepción manda al cliente un correo … recoger el coche">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_elPrecioPasaDe300_join_recepcionMandaAlClienteUn</bpmn:incoming>
+      <bpmn:outgoing>Flow_recepcionMandaAlClienteUn_cocheListo</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="cocheListo" name="Coche listo">
+      <bpmn:incoming>Flow_recepcionMandaAlClienteUn_cocheListo</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_recepcionDaDeAltaEl" sourceRef="Event_start" targetRef="recepcionDaDeAltaEl" />
+    <bpmn:sequenceFlow id="Flow_recepcionDaDeAltaEl_elMecanicoRevisaElCoche" sourceRef="recepcionDaDeAltaEl" targetRef="elMecanicoRevisaElCoche" />
+    <bpmn:sequenceFlow id="Flow_elMecanicoRevisaElCoche_elPrecioPasaDe300" sourceRef="elMecanicoRevisaElCoche" targetRef="elPrecioPasaDe300" />
+    <bpmn:sequenceFlow id="Flow_elPrecioPasaDe300_recepcionMandaElPresupuestoAl" name="El precio pasa de 300" sourceRef="elPrecioPasaDe300" targetRef="recepcionMandaElPresupuestoAl">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.precio &gt; 300</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_recepcionMandaElPresupuestoAl_waitForFirst" sourceRef="recepcionMandaElPresupuestoAl" targetRef="waitForFirst" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_respuestaPorCorreoDelCliente" sourceRef="waitForFirst" targetRef="respuestaPorCorreoDelCliente" />
+    <bpmn:sequenceFlow id="Flow_respuestaPorCorreoDelCliente_recepcionLeeSiElCliente" sourceRef="respuestaPorCorreoDelCliente" targetRef="recepcionLeeSiElCliente" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_event24Horas" sourceRef="waitForFirst" targetRef="event24Horas" />
+    <bpmn:sequenceFlow id="Flow_event24Horas_recepcionLlamaAlClienteY" sourceRef="event24Horas" targetRef="recepcionLlamaAlClienteY" />
+    <bpmn:sequenceFlow id="Flow_recepcionLeeSiElCliente_waitForFirst_join" sourceRef="recepcionLeeSiElCliente" targetRef="waitForFirst_join" />
+    <bpmn:sequenceFlow id="Flow_recepcionLlamaAlClienteY_waitForFirst_join" sourceRef="recepcionLlamaAlClienteY" targetRef="waitForFirst_join" />
+    <bpmn:sequenceFlow id="Flow_waitForFirst_join_aceptaNo" sourceRef="waitForFirst_join" targetRef="aceptaNo" />
+    <bpmn:sequenceFlow id="Flow_aceptaNo_recepcionCobra40EurosDe" name="Acepta: no" sourceRef="aceptaNo" targetRef="recepcionCobra40EurosDe">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.acepta == false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_aceptaNo_elMecanicoHaceLaReparacion" name="En otro caso" sourceRef="aceptaNo" targetRef="elMecanicoHaceLaReparacion" />
+    <bpmn:sequenceFlow id="Flow_elMecanicoHaceLaReparacion_recepcionCobraElPrecioDe" sourceRef="elMecanicoHaceLaReparacion" targetRef="recepcionCobraElPrecioDe" />
+    <bpmn:sequenceFlow id="Flow_recepcionCobra40EurosDe_aceptaNo_join" sourceRef="recepcionCobra40EurosDe" targetRef="aceptaNo_join" />
+    <bpmn:sequenceFlow id="Flow_recepcionCobraElPrecioDe_aceptaNo_join" sourceRef="recepcionCobraElPrecioDe" targetRef="aceptaNo_join" />
+    <bpmn:sequenceFlow id="Flow_elPrecioPasaDe300_elMecanicoHaceLaReparacion2" name="En otro caso" sourceRef="elPrecioPasaDe300" targetRef="elMecanicoHaceLaReparacion2" />
+    <bpmn:sequenceFlow id="Flow_elMecanicoHaceLaReparacion2_recepcionCobraElPrecioDe2" sourceRef="elMecanicoHaceLaReparacion2" targetRef="recepcionCobraElPrecioDe2" />
+    <bpmn:sequenceFlow id="Flow_aceptaNo_join_elPrecioPasaDe300_join" sourceRef="aceptaNo_join" targetRef="elPrecioPasaDe300_join" />
+    <bpmn:sequenceFlow id="Flow_recepcionCobraElPrecioDe2_elPrecioPasaDe300_join" sourceRef="recepcionCobraElPrecioDe2" targetRef="elPrecioPasaDe300_join" />
+    <bpmn:sequenceFlow id="Flow_elPrecioPasaDe300_join_recepcionMandaAlClienteUn" sourceRef="elPrecioPasaDe300_join" targetRef="recepcionMandaAlClienteUn" />
+    <bpmn:sequenceFlow id="Flow_recepcionMandaAlClienteUn_cocheListo" sourceRef="recepcionMandaAlClienteUn" targetRef="cocheListo" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_aceptaNo" bpmnElement="aceptaNo"><dc:Bounds x="1424" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_aceptaNo_join" bpmnElement="aceptaNo_join"><dc:Bounds x="1824" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_cocheListo" bpmnElement="cocheListo"><dc:Bounds x="2174" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_elMecanicoHaceLaReparacion" bpmnElement="elMecanicoHaceLaReparacion"><dc:Bounds x="1524" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_elMecanicoHaceLaReparacion2" bpmnElement="elMecanicoHaceLaReparacion2"><dc:Bounds x="888" y="437" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_elMecanicoRevisaElCoche" bpmnElement="elMecanicoRevisaElCoche"><dc:Bounds x="488" y="437" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_elPrecioPasaDe300" bpmnElement="elPrecioPasaDe300"><dc:Bounds x="638" y="452" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_elPrecioPasaDe300_join" bpmnElement="elPrecioPasaDe300_join"><dc:Bounds x="1924" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="459" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_event24Horas" bpmnElement="event24Horas"><dc:Bounds x="1038" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recepcionCobra40EurosDe" bpmnElement="recepcionCobra40EurosDe"><dc:Bounds x="1674" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recepcionCobraElPrecioDe" bpmnElement="recepcionCobraElPrecioDe"><dc:Bounds x="1674" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recepcionCobraElPrecioDe2" bpmnElement="recepcionCobraElPrecioDe2"><dc:Bounds x="1274" y="437" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recepcionDaDeAltaEl" bpmnElement="recepcionDaDeAltaEl"><dc:Bounds x="338" y="437" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recepcionLeeSiElCliente" bpmnElement="recepcionLeeSiElCliente"><dc:Bounds x="1124" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recepcionLlamaAlClienteY" bpmnElement="recepcionLlamaAlClienteY"><dc:Bounds x="1124" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recepcionMandaAlClienteUn" bpmnElement="recepcionMandaAlClienteUn"><dc:Bounds x="2024" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_recepcionMandaElPresupuestoAl" bpmnElement="recepcionMandaElPresupuestoAl"><dc:Bounds x="738" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_respuestaPorCorreoDelCliente" bpmnElement="respuestaPorCorreoDelCliente"><dc:Bounds x="1038" y="344" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForFirst" bpmnElement="waitForFirst"><dc:Bounds x="913" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitForFirst_join" bpmnElement="waitForFirst_join"><dc:Bounds x="1299" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_aceptaNo_elMecanicoHaceLaReparacion" bpmnElement="Flow_aceptaNo_elMecanicoHaceLaReparacion"><di:waypoint x="1474" y="362" /><di:waypoint x="1498" y="362" /><di:waypoint x="1498" y="232" /><di:waypoint x="1524" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_aceptaNo_join_elPrecioPasaDe300_join" bpmnElement="Flow_aceptaNo_join_elPrecioPasaDe300_join"><di:waypoint x="1874" y="232" /><di:waypoint x="1924" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_aceptaNo_recepcionCobra40EurosDe" bpmnElement="Flow_aceptaNo_recepcionCobra40EurosDe"><di:waypoint x="1474" y="362" /><di:waypoint x="1674" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_elMecanicoHaceLaReparacion_recepcionCobraElPrecioDe" bpmnElement="Flow_elMecanicoHaceLaReparacion_recepcionCobraElPrecioDe"><di:waypoint x="1624" y="232" /><di:waypoint x="1674" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_elMecanicoHaceLaReparacion2_recepcionCobraElPrecioDe2" bpmnElement="Flow_elMecanicoHaceLaReparacion2_recepcionCobraElPrecioDe2"><di:waypoint x="988" y="477" /><di:waypoint x="1274" y="477" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_elMecanicoRevisaElCoche_elPrecioPasaDe300" bpmnElement="Flow_elMecanicoRevisaElCoche_elPrecioPasaDe300"><di:waypoint x="588" y="477" /><di:waypoint x="638" y="477" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_elPrecioPasaDe300_elMecanicoHaceLaReparacion2" bpmnElement="Flow_elPrecioPasaDe300_elMecanicoHaceLaReparacion2"><di:waypoint x="688" y="477" /><di:waypoint x="888" y="477" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_elPrecioPasaDe300_join_recepcionMandaAlClienteUn" bpmnElement="Flow_elPrecioPasaDe300_join_recepcionMandaAlClienteUn"><di:waypoint x="1974" y="232" /><di:waypoint x="2024" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_elPrecioPasaDe300_recepcionMandaElPresupuestoAl" bpmnElement="Flow_elPrecioPasaDe300_recepcionMandaElPresupuestoAl"><di:waypoint x="688" y="477" /><di:waypoint x="712" y="477" /><di:waypoint x="712" y="362" /><di:waypoint x="738" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_recepcionDaDeAltaEl" bpmnElement="Flow_Event_start_recepcionDaDeAltaEl"><di:waypoint x="288" y="477" /><di:waypoint x="338" y="477" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_event24Horas_recepcionLlamaAlClienteY" bpmnElement="Flow_event24Horas_recepcionLlamaAlClienteY"><di:waypoint x="1074" y="232" /><di:waypoint x="1124" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recepcionCobra40EurosDe_aceptaNo_join" bpmnElement="Flow_recepcionCobra40EurosDe_aceptaNo_join"><di:waypoint x="1774" y="362" /><di:waypoint x="1798" y="362" /><di:waypoint x="1798" y="232" /><di:waypoint x="1824" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recepcionCobraElPrecioDe_aceptaNo_join" bpmnElement="Flow_recepcionCobraElPrecioDe_aceptaNo_join"><di:waypoint x="1774" y="232" /><di:waypoint x="1824" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recepcionCobraElPrecioDe2_elPrecioPasaDe300_join" bpmnElement="Flow_recepcionCobraElPrecioDe2_elPrecioPasaDe300_join"><di:waypoint x="1374" y="477" /><di:waypoint x="1898" y="477" /><di:waypoint x="1898" y="232" /><di:waypoint x="1924" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recepcionDaDeAltaEl_elMecanicoRevisaElCoche" bpmnElement="Flow_recepcionDaDeAltaEl_elMecanicoRevisaElCoche"><di:waypoint x="438" y="477" /><di:waypoint x="488" y="477" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recepcionLeeSiElCliente_waitForFirst_join" bpmnElement="Flow_recepcionLeeSiElCliente_waitForFirst_join"><di:waypoint x="1224" y="362" /><di:waypoint x="1299" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recepcionLlamaAlClienteY_waitForFirst_join" bpmnElement="Flow_recepcionLlamaAlClienteY_waitForFirst_join"><di:waypoint x="1224" y="232" /><di:waypoint x="1248" y="232" /><di:waypoint x="1248" y="362" /><di:waypoint x="1299" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recepcionMandaAlClienteUn_cocheListo" bpmnElement="Flow_recepcionMandaAlClienteUn_cocheListo"><di:waypoint x="2124" y="232" /><di:waypoint x="2174" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_recepcionMandaElPresupuestoAl_waitForFirst" bpmnElement="Flow_recepcionMandaElPresupuestoAl_waitForFirst"><di:waypoint x="838" y="362" /><di:waypoint x="913" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_respuestaPorCorreoDelCliente_recepcionLeeSiElCliente" bpmnElement="Flow_respuestaPorCorreoDelCliente_recepcionLeeSiElCliente"><di:waypoint x="1074" y="362" /><di:waypoint x="1124" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForFirst_event24Horas" bpmnElement="Flow_waitForFirst_event24Horas"><di:waypoint x="963" y="362" /><di:waypoint x="1012" y="362" /><di:waypoint x="1012" y="232" /><di:waypoint x="1038" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForFirst_join_aceptaNo" bpmnElement="Flow_waitForFirst_join_aceptaNo"><di:waypoint x="1349" y="362" /><di:waypoint x="1424" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitForFirst_respuestaPorCorreoDelCliente" bpmnElement="Flow_waitForFirst_respuestaPorCorreoDelCliente"><di:waypoint x="963" y="362" /><di:waypoint x="1038" y="362" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

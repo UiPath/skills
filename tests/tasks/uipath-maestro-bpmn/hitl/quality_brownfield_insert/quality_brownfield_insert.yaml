@@ -1,9 +1,7 @@
 task_id: skill-bpmn-hitl-brownfield-insert
 description: >
-  Quality test (ported from flow hitl/quality_04): agent inserts a HITL approval
-  gate into an EXISTING .bpmn (shipped as a fixture) with a surgical edit —
-  preserving every original element ID and script, removing only the one edge it
-  splices, and adding the HITL node with a diagram shape.
+  A person has to approve before an existing process ends. Grades that the
+  approval is in the right place and nothing else changed.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:hitl", "feature:approval-gate"]
 
 run_limits:
@@ -19,30 +17,32 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  An existing UiPath Maestro BPMN project is at `OrderFulfillmentBpmn/` in the
-  current directory. Its process is:
-    Start -> Validate order (script) -> Compute total (script) -> End
+  `OrderFulfillmentBpmn/` holds our order process: it validates an order, computes
+  the total and ends. From now on someone has to approve the order after the total
+  is computed, before the process ends. Add that.
 
-  Insert a human approval gate BETWEEN the "Compute total" script task and the
-  End event: after computing the total, a reviewer must approve before the
-  process ends. After the edit the flow must be:
-    Start -> Validate order -> Compute total -> HITL approval -> End
+  It's in use, so change nothing else: the steps, values and scripts that are there
+  have to stay exactly as they are.
 
-  Requirements:
-  - Edit the existing `.bpmn` XML in place with the uipath-maestro-bpmn skill.
-    Do NOT convert it to a `.flow` or regenerate it from scratch.
-  - Model the approval as a `bpmn:userTask` using the documented `Actions.HITL`
-    activity type; do not invent the uipath:* payload from prose.
-  - Make a SURGICAL edit: preserve every existing element ID, variable, and
-    script body untouched. Remove only the single Compute total -> End sequence
-    flow and re-route it through the new HITL task. Do not regenerate the file.
-  - Add a BPMN DI shape for the new HITL node and edges for the new sequence
-    flows; keep all existing diagram elements.
-  - Use synthetic placeholder resource names only.
-  - Do not upload, publish, deploy, debug, or run the process. Do not pause for
-    approval, confirmation, or feedback.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: run_command
     description: "The existing BPMN file is still present"
     command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py OrderFulfillmentBpmn"
@@ -65,4 +65,12 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0

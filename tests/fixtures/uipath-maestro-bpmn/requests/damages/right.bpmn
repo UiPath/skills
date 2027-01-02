@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Damage claim received" />
+  <bpmn:process id="Process_1" name="GuestDamages" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="claim" name="claim" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="sample" name="sample" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="advice" name="advice" type="json" elementId="decideOnClaim" />
+        <uipath:inputOutput id="pickOneInTwenty_response" name="pickOneInTwenty_response" type="json" elementId="pickOneInTwenty" />
+        <uipath:inputOutput id="pickOneInTwenty_Error" name="pickOneInTwenty_Error" type="json" elementId="pickOneInTwenty" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="decideOnClaim_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="decideOnClaim_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Damage claim received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="d1cab275-e7be-4287-a467-cd8730188ff2" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_decideOnClaim</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="decideOnClaim" name="Decide on claim">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.decideOnClaim_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.decideOnClaim_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="advice" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_decideOnClaim</bpmn:incoming>
+      <bpmn:outgoing>Flow_decideOnClaim_adviceConfidence85AndClaim</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="decideOnClaim">
+      <bpmn:outgoing>Flow_onError_frontOfficeDecidesAlone</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="frontOfficeDecidesAlone" name="Front office decides alone">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"b5efb65f-220f-504a-9d01-f0ef50c3c37b","fields":[{"id":"claim_text","label":"Text","type":"string","direction":"input","binding":"vars.claim.text"}],"outcomes":[{"id":"pay","name":"pay","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="b5efb65f-220f-504a-9d01-f0ef50c3c37b" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"claim_text":"vars.claim.text"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Front office decides alone" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"claim_text":{"type":"string","title":"Text"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"claim_text":"=js:vars.claim.text"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_frontOfficeDecidesAlone</bpmn:incoming>
+      <bpmn:outgoing>Flow_frontOfficeDecidesAlone_decisionIsPay</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsPay" name="Decision is pay?" default="Flow_decisionIsPay_decisionIsPay_join">
+      <bpmn:incoming>Flow_frontOfficeDecidesAlone_decisionIsPay</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsPay_payGuestAfterCrash</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsPay_decisionIsPay_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="payGuestAfterCrash" name="Pay guest after crash">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsPay_payGuestAfterCrash</bpmn:incoming>
+      <bpmn:outgoing>Flow_payGuestAfterCrash_decisionIsPay_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="decisionIsPay_join">
+      <bpmn:incoming>Flow_payGuestAfterCrash_decisionIsPay_join</bpmn:incoming>
+      <bpmn:incoming>Flow_decisionIsPay_decisionIsPay_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsPay_join_settledByHand</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="settledByHand" name="Settled by hand">
+      <bpmn:incoming>Flow_decisionIsPay_join_settledByHand</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="adviceConfidence85AndClaim" name="Advice.confidence &gt;= 85 and claim.amount &lt; 300?" default="Flow_adviceConfidence85AndClaim_frontOfficeDecides">
+      <bpmn:incoming>Flow_decideOnClaim_adviceConfidence85AndClaim</bpmn:incoming>
+      <bpmn:outgoing>Flow_adviceConfidence85AndClaim_advicePayIsTrue</bpmn:outgoing>
+      <bpmn:outgoing>Flow_adviceConfidence85AndClaim_frontOfficeDecides</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="advicePayIsTrue" name="Advice.pay is true?" default="Flow_advicePayIsTrue_advicePayIsTrue_join">
+      <bpmn:incoming>Flow_adviceConfidence85AndClaim_advicePayIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_advicePayIsTrue_payGuest</bpmn:outgoing>
+      <bpmn:outgoing>Flow_advicePayIsTrue_advicePayIsTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="payGuest" name="Pay guest">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_advicePayIsTrue_payGuest</bpmn:incoming>
+      <bpmn:outgoing>Flow_payGuest_advicePayIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="advicePayIsTrue_join">
+      <bpmn:incoming>Flow_payGuest_advicePayIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_advicePayIsTrue_advicePayIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_advicePayIsTrue_join_pickOneInTwenty</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="pickOneInTwenty" name="Pick one in twenty" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="pickOneInTwenty_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="pickOneInTwenty_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_advicePayIsTrue_join_pickOneInTwenty</bpmn:incoming>
+      <bpmn:outgoing>Flow_pickOneInTwenty_sampleIsTrue</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="sampleIsTrue" name="Sample is true?" default="Flow_sampleIsTrue_sampleIsTrue_join">
+      <bpmn:incoming>Flow_pickOneInTwenty_sampleIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_sampleIsTrue_qualityTeamLooksAtClaim</bpmn:outgoing>
+      <bpmn:outgoing>Flow_sampleIsTrue_sampleIsTrue_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="qualityTeamLooksAtClaim" name="Quality team looks at claim">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"26a5ac2b-8e77-5d91-aee1-9fbc37258012","fields":[{"id":"claim_text","label":"Text","type":"string","direction":"input","binding":"vars.claim.text"},{"id":"advice_reason","label":"Reason","type":"string","direction":"input","binding":"vars.advice.reason"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="26a5ac2b-8e77-5d91-aee1-9fbc37258012" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"claim_text":"vars.claim.text","advice_reason":"vars.advice.reason"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Quality team looks at claim" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"claim_text":{"type":"string","title":"Text"},"advice_reason":{"type":"string","title":"Reason"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"claim_text":"=js:vars.claim.text","advice_reason":"=js:vars.advice.reason"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_sampleIsTrue_qualityTeamLooksAtClaim</bpmn:incoming>
+      <bpmn:outgoing>Flow_qualityTeamLooksAtClaim_sampleIsTrue_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="sampleIsTrue_join">
+      <bpmn:incoming>Flow_qualityTeamLooksAtClaim_sampleIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_sampleIsTrue_sampleIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_sampleIsTrue_join_settledByAgent</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="settledByAgent" name="Settled by agent">
+      <bpmn:incoming>Flow_sampleIsTrue_join_settledByAgent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="frontOfficeDecides" name="Front office decides">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"9ca0a2eb-f9d8-5694-a473-da1f73647728","fields":[{"id":"claim_text","label":"Text","type":"string","direction":"input","binding":"vars.claim.text"},{"id":"advice_pay","label":"Pay","type":"boolean","direction":"input","binding":"vars.advice.pay"},{"id":"advice_reason","label":"Reason","type":"string","direction":"input","binding":"vars.advice.reason"}],"outcomes":[{"id":"pay","name":"pay","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="9ca0a2eb-f9d8-5694-a473-da1f73647728" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"claim_text":"vars.claim.text","advice_pay":"vars.advice.pay","advice_reason":"vars.advice.reason"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Front office decides" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"claim_text":{"type":"string","title":"Text"},"advice_pay":{"type":"boolean","title":"Pay"},"advice_reason":{"type":"string","title":"Reason"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"claim_text":"=js:vars.claim.text","advice_pay":"=js:vars.advice.pay","advice_reason":"=js:vars.advice.reason"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_adviceConfidence85AndClaim_frontOfficeDecides</bpmn:incoming>
+      <bpmn:outgoing>Flow_frontOfficeDecides_decisionIsPay2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsPay2" name="Decision is pay?" default="Flow_decisionIsPay2_decisionIsPay2_join">
+      <bpmn:incoming>Flow_frontOfficeDecides_decisionIsPay2</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsPay2_payGuestByHand</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsPay2_decisionIsPay2_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="payGuestByHand" name="Pay guest by hand">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsPay2_payGuestByHand</bpmn:incoming>
+      <bpmn:outgoing>Flow_payGuestByHand_decisionIsPay2_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="decisionIsPay2_join">
+      <bpmn:incoming>Flow_payGuestByHand_decisionIsPay2_join</bpmn:incoming>
+      <bpmn:incoming>Flow_decisionIsPay2_decisionIsPay2_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsPay2_join_settledByFrontOffice</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="settledByFrontOffice" name="Settled by front office">
+      <bpmn:incoming>Flow_decisionIsPay2_join_settledByFrontOffice</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_decideOnClaim" sourceRef="Event_start" targetRef="decideOnClaim" />
+    <bpmn:sequenceFlow id="Flow_onError_frontOfficeDecidesAlone" sourceRef="onError" targetRef="frontOfficeDecidesAlone" />
+    <bpmn:sequenceFlow id="Flow_frontOfficeDecidesAlone_decisionIsPay" sourceRef="frontOfficeDecidesAlone" targetRef="decisionIsPay" />
+    <bpmn:sequenceFlow id="Flow_decisionIsPay_payGuestAfterCrash" name="Decision is pay" sourceRef="decisionIsPay" targetRef="payGuestAfterCrash">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "pay"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_payGuestAfterCrash_decisionIsPay_join" sourceRef="payGuestAfterCrash" targetRef="decisionIsPay_join" />
+    <bpmn:sequenceFlow id="Flow_decisionIsPay_decisionIsPay_join" name="Otherwise" sourceRef="decisionIsPay" targetRef="decisionIsPay_join" />
+    <bpmn:sequenceFlow id="Flow_decisionIsPay_join_settledByHand" sourceRef="decisionIsPay_join" targetRef="settledByHand" />
+    <bpmn:sequenceFlow id="Flow_decideOnClaim_adviceConfidence85AndClaim" sourceRef="decideOnClaim" targetRef="adviceConfidence85AndClaim" />
+    <bpmn:sequenceFlow id="Flow_adviceConfidence85AndClaim_advicePayIsTrue" name="Advice.confidence &gt;= 85 and claim.amount &lt; 300" sourceRef="adviceConfidence85AndClaim" targetRef="advicePayIsTrue">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.advice.confidence &gt;= 85 &amp;&amp; vars.claim.amount &lt; 300</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_advicePayIsTrue_payGuest" name="Advice.pay is true" sourceRef="advicePayIsTrue" targetRef="payGuest">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.advice.pay == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_payGuest_advicePayIsTrue_join" sourceRef="payGuest" targetRef="advicePayIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_advicePayIsTrue_advicePayIsTrue_join" name="Otherwise" sourceRef="advicePayIsTrue" targetRef="advicePayIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_advicePayIsTrue_join_pickOneInTwenty" sourceRef="advicePayIsTrue_join" targetRef="pickOneInTwenty" />
+    <bpmn:sequenceFlow id="Flow_pickOneInTwenty_sampleIsTrue" sourceRef="pickOneInTwenty" targetRef="sampleIsTrue" />
+    <bpmn:sequenceFlow id="Flow_sampleIsTrue_qualityTeamLooksAtClaim" name="Sample is true" sourceRef="sampleIsTrue" targetRef="qualityTeamLooksAtClaim">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.sample == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_qualityTeamLooksAtClaim_sampleIsTrue_join" sourceRef="qualityTeamLooksAtClaim" targetRef="sampleIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_sampleIsTrue_sampleIsTrue_join" name="Otherwise" sourceRef="sampleIsTrue" targetRef="sampleIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_sampleIsTrue_join_settledByAgent" sourceRef="sampleIsTrue_join" targetRef="settledByAgent" />
+    <bpmn:sequenceFlow id="Flow_adviceConfidence85AndClaim_frontOfficeDecides" name="Otherwise" sourceRef="adviceConfidence85AndClaim" targetRef="frontOfficeDecides" />
+    <bpmn:sequenceFlow id="Flow_frontOfficeDecides_decisionIsPay2" sourceRef="frontOfficeDecides" targetRef="decisionIsPay2" />
+    <bpmn:sequenceFlow id="Flow_decisionIsPay2_payGuestByHand" name="Decision is pay" sourceRef="decisionIsPay2" targetRef="payGuestByHand">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "pay"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_payGuestByHand_decisionIsPay2_join" sourceRef="payGuestByHand" targetRef="decisionIsPay2_join" />
+    <bpmn:sequenceFlow id="Flow_decisionIsPay2_decisionIsPay2_join" name="Otherwise" sourceRef="decisionIsPay2" targetRef="decisionIsPay2_join" />
+    <bpmn:sequenceFlow id="Flow_decisionIsPay2_join_settledByFrontOffice" sourceRef="decisionIsPay2_join" targetRef="settledByFrontOffice" />
+  </bpmn:process>
+</bpmn:definitions>

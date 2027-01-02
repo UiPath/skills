@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="MultiInstanceIteratorBpmn" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="items" name="items" type="json" elementId="Event_start" />
+        <uipath:inputOutput id="lines" name="lines" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="itemsIn" name="itemsIn" type="json" elementId="Event_start" />
+        <uipath:output id="linesOut" name="lines" type="json" elementId="done" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Started">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="0dfb8c25-359b-480d-a855-2ee3d72510c5" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="items" type="array" source="=vars.items" var="itemsIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setLines</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setLines" name="Set lines">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="lines" type="json" source="=js:[]" var="lines" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setLines</bpmn:incoming>
+      <bpmn:outgoing>Flow_setLines_forEachItem</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:subProcess id="forEachItem" name="For each item">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="addLine_response" name="addLine_response" type="json" elementId="addLine" />
+          <uipath:inputOutput id="addLine_Error" name="addLine_Error" type="json" elementId="addLine" />
+          <uipath:inputOutput id="linesResult" name="linesResult" type="json" elementId="addLine" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setLines_forEachItem</bpmn:incoming>
+      <bpmn:outgoing>Flow_forEachItem_done</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+        <bpmn:extensionElements>
+          <uipath:loopCharacteristics inputCollection="=js:vars.itemsIn" inputElement="iterator[0]" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+      <bpmn:startEvent id="forEachItem_start">
+        <bpmn:outgoing>Flow_forEachItem_start_addLine</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:scriptTask id="addLine" name="Add line" scriptFormat="JavaScript">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:context>
+              <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"},"iterator[0]":{}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata","iterator[0]":"=iterator[0]"}]]></uipath:input>
+            <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="addLine_response" />
+            <uipath:output name="Error" type="jsonSchema" source="=Error" var="addLine_Error" />
+            <uipath:output name="linesResult" type="json" source="=result.response" var="linesResult" />
+            <uipath:output name="lines" type="json" source="=js:vars.linesResult" var="lines" custom="true" />
+          </uipath:mapping>
+          <uipath:scriptVersion value="v3" />
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_forEachItem_start_addLine</bpmn:incoming>
+        <bpmn:outgoing>Flow_addLine_forEachItem_end</bpmn:outgoing>
+        <bpmn:script>return vars.lines.concat([(vars.lines.length + 1) + ". " + iterator[0].item])</bpmn:script>
+      </bpmn:scriptTask>
+      <bpmn:endEvent id="forEachItem_end">
+        <bpmn:incoming>Flow_addLine_forEachItem_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_forEachItem_start_addLine" sourceRef="forEachItem_start" targetRef="addLine" />
+      <bpmn:sequenceFlow id="Flow_addLine_forEachItem_end" sourceRef="addLine" targetRef="forEachItem_end" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="lines" type="array" source="=js:vars.lines" var="linesOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_forEachItem_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setLines" sourceRef="Event_start" targetRef="setLines" />
+    <bpmn:sequenceFlow id="Flow_setLines_forEachItem" sourceRef="setLines" targetRef="forEachItem" />
+    <bpmn:sequenceFlow id="Flow_forEachItem_done" sourceRef="forEachItem" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_addLine" bpmnElement="addLine"><dc:Bounds x="614" y="232" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="890" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachItem" bpmnElement="forEachItem" isExpanded="true"><dc:Bounds x="488" y="192" width="352" height="160" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachItem_end" bpmnElement="forEachItem_end"><dc:Bounds x="764" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_forEachItem_start" bpmnElement="forEachItem_start"><dc:Bounds x="528" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setLines" bpmnElement="setLines"><dc:Bounds x="338" y="232" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_addLine_forEachItem_end" bpmnElement="Flow_addLine_forEachItem_end"><di:waypoint x="714" y="272" /><di:waypoint x="764" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_setLines" bpmnElement="Flow_Event_start_setLines"><di:waypoint x="288" y="272" /><di:waypoint x="338" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_forEachItem_done" bpmnElement="Flow_forEachItem_done"><di:waypoint x="840" y="272" /><di:waypoint x="890" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_forEachItem_start_addLine" bpmnElement="Flow_forEachItem_start_addLine"><di:waypoint x="564" y="272" /><di:waypoint x="614" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setLines_forEachItem" bpmnElement="Flow_setLines_forEachItem"><di:waypoint x="438" y="272" /><di:waypoint x="488" y="272" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

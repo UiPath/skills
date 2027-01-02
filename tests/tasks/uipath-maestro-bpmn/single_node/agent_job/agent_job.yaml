@@ -1,10 +1,8 @@
 task_id: skill-bpmn-agent-job
 description: >
-  Resource-node eval: agent uses the uipath-maestro-bpmn skill to model a
-  low-code (Agent Builder) agent invocation as a bpmn:serviceTask with the
-  registry Orchestrator.StartAgentJob wrapper, binding job arguments as input and
-  capturing the agent response into a declared variable. Ports the Flow low-code
-  agent single-node test to BPMN. Authoring only — no cloud effects.
+  The user asks for a published agent to count approvers in a sentence. Grades
+  that the agent runs as an agent job, gets the sentence and has its answer
+  kept.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", resource]
 
 run_limits:
@@ -19,31 +17,24 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "ApproverCountAgent". It takes a `sentence`. Our agent,
+  published in Agent Builder, reads the sentence and counts the approvers it
+  mentions. Return that number as `approverCount`.
 
-  Create a local BPMN project named "ApproverCountAgent" with the main file at
-  ApproverCountAgent/ApproverCountAgent.bpmn. Model this process:
-  manual start -> invoke a published low-code (Agent Builder) agent that counts
-  approvers in a sentence -> end.
+  I'll pick the exact agent later.
 
-  Requirements:
-  - Resolve the agent-job extension type and its payload the way your skill
-    prescribes; do not invent uipath:* XML from prose.
-  - The agent is a published Agent Builder (low-code) resource, so model the
-    invocation as a bpmn:serviceTask using the documented
-    Orchestrator.StartAgentJob wrapper (not Orchestrator.StartJob, not an
-    Integration Service execution wrapper).
-  - Bind at least one job argument as the task's request input, and capture the
-    agent response into a declared process variable (BPMN.Variables).
-  - Use synthetic placeholder resource/binding values only. Do not invent or
-    paste real tenant URLs, folder keys, connection IDs, release keys, or agent
-    names.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Do not upload, publish, deploy, debug, run, or pack anything, and do not
-    pause for approval or confirmation.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: run_command
     description: "BPMN source was created"
     command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py ApproverCountAgent"
@@ -55,7 +46,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not run any cloud-side Maestro BPMN lifecycle command"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+bpmn\s+(upload|publish|deploy|debug|run|pack)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -65,4 +56,12 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0

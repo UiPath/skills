@@ -130,8 +130,7 @@ def test_judge_reads_what_the_writer_writes() -> None:
     assert _warnings_judge()["files"] == [".validate-warnings.txt", "LoyaltyDiscount.result.json"]
 
 
-def test_clean_report_rule_allows_a_value_assumption() -> None:
+def test_clean_report_needs_no_recorded_warning() -> None:
     prompt = " ".join(_warnings_judge()["prompt"].split())
-    assert "presents something as a `validate` warning or validator finding" in prompt
-    assert "a missing order total counts as 0" in prompt
+    assert "score 1.0 only if `warnings` is absent or empty" in prompt
     assert f"starts with `{writer.UNKNOWN}`, score 0.0" in prompt

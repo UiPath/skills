@@ -1,10 +1,7 @@
 task_id: skill-bpmn-queue-create-and-wait
 description: >
-  Node eval: agent uses the uipath-maestro-bpmn skill to model the synchronous
-  queue wrapper Orchestrator.CreateAndWaitForQueueItem on a bpmn:serviceTask with
-  a bound request input and a captured output — distinct from the fire-and-forget
-  Orchestrator.CreateQueueItem that rides a bpmn:sendTask. Authoring only — no
-  cloud effects.
+  A transaction goes into a queue and the process carries on only once it was
+  processed.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate"]
 
 run_limits:
@@ -22,32 +19,24 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "QueueCreateAndWaitBpmn". Someone starts it with a
+  `transactionId`. Put that transaction in our payments queue and carry on only
+  when it has been processed. Then return what came of it as `paymentResult`.
 
-  Author a local Maestro BPMN project named "QueueCreateAndWaitBpmn" with the
-  main file at `QueueCreateAndWaitBpmn/QueueCreateAndWaitBpmn.bpmn` for this
-  process:
-  - Manual start -> enqueue a transaction item and BLOCK until it is processed,
-    then continue -> end.
+  I'll pick the exact queue later.
 
-  Requirements:
-  - Because the process waits for the item to finish, model this as the
-    synchronous wrapper `Orchestrator.CreateAndWaitForQueueItem` hosted on a
-    `bpmn:serviceTask` — NOT the fire-and-forget `Orchestrator.CreateQueueItem`
-    (that variant rides a `bpmn:sendTask`).
-  - Resolve the wrapper's type and payload the way your skill prescribes; do not
-    invent registry-owned XML from prose.
-  - Bind at least one request input (the queue item payload) and capture at least
-    one output (the processed item) into a declared process variable.
-  - Use synthetic placeholder resource/binding values only. Do not invent or paste
-    real tenant URLs, folder keys, connection IDs, release keys, or queue names.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate locally by parsing the BPMN and walking the skill's structural
-    checklist. Do NOT upload, publish, deploy, debug, run, or pack anything, and
-    do NOT pause for approval — build the complete local project in one pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: run_command
     description: "BPMN source was authored"
     command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py QueueCreateAndWaitBpmn"
@@ -59,7 +48,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not run any cloud-side Maestro BPMN lifecycle command"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+maestro\s+bpmn\s+(upload|publish|deploy|debug|run|pack)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -69,4 +58,12 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0

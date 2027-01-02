@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Delivery note queued (Orchestrator.QueueItemAdded)" />
+  <bpmn:process id="Process_1" name="DeliveryNotes" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="note" name="note" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="order" name="order" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="match" name="match" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="warehouseDecidesOnGoods" />
+        <uipath:inputOutput id="compareNoteWithOrder_response" name="compareNoteWithOrder_response" type="json" elementId="compareNoteWithOrder" />
+        <uipath:inputOutput id="compareNoteWithOrder_Error" name="compareNoteWithOrder_Error" type="json" elementId="compareNoteWithOrder" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Delivery note queued">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="b72df333-c5dd-42a5-bfc2-4eeb58db8f3b" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_readDeliveryNote</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="readDeliveryNote" name="Read delivery note">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">IXP.Extraction</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_readDeliveryNote</bpmn:incoming>
+      <bpmn:outgoing>Flow_readDeliveryNote_getOrderFromSap</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="readDeliveryNote">
+      <bpmn:outgoing>Flow_onError_markNoteFailed</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="markNoteFailed" name="Mark note failed">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Orchestrator.SetTransactionStatus</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_markNoteFailed</bpmn:incoming>
+      <bpmn:outgoing>Flow_markNoteFailed_noteUnreadable</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="noteUnreadable" name="Note unreadable">
+      <bpmn:incoming>Flow_markNoteFailed_noteUnreadable</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="getOrderFromSap" name="Get order from SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_readDeliveryNote_getOrderFromSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_getOrderFromSap_compareNoteWithOrder</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError2" name="On error" attachedToRef="getOrderFromSap">
+      <bpmn:outgoing>Flow_onError2_tryNoteInAnHour</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="tryNoteInAnHour" name="Try note in an hour">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Orchestrator.PostponeTransactionItem</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError2_tryNoteInAnHour</bpmn:incoming>
+      <bpmn:outgoing>Flow_tryNoteInAnHour_notePostponed</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="notePostponed" name="Note postponed">
+      <bpmn:incoming>Flow_tryNoteInAnHour_notePostponed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:scriptTask id="compareNoteWithOrder" name="Compare note with order" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="compareNoteWithOrder_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="compareNoteWithOrder_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_getOrderFromSap_compareNoteWithOrder</bpmn:incoming>
+      <bpmn:outgoing>Flow_compareNoteWithOrder_matchIsFalse</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="matchIsFalse" name="Match is false?" default="Flow_matchIsFalse_matchIsFalse_join">
+      <bpmn:incoming>Flow_compareNoteWithOrder_matchIsFalse</bpmn:incoming>
+      <bpmn:outgoing>Flow_matchIsFalse_warehouseDecidesOnGoods</bpmn:outgoing>
+      <bpmn:outgoing>Flow_matchIsFalse_matchIsFalse_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="warehouseDecidesOnGoods" name="Warehouse decides on goods">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"04635b95-89cc-5fc2-83fd-2262fac4a578","fields":[{"id":"note","label":"Note","type":"string","direction":"input","binding":"vars.note"},{"id":"order","label":"Order","type":"string","direction":"input","binding":"vars.order"}],"outcomes":[{"id":"send-back","name":"send back","type":"string","isPrimary":true,"action":"Continue"},{"id":"other","name":"Other","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="04635b95-89cc-5fc2-83fd-2262fac4a578" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"note":"vars.note","order":"vars.order"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Warehouse decides on goods" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"note":{"type":"string","title":"Note"},"order":{"type":"string","title":"Order"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"note":"=js:vars.note","order":"=js:vars.order"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_matchIsFalse_warehouseDecidesOnGoods</bpmn:incoming>
+      <bpmn:outgoing>Flow_warehouseDecidesOnGoods_decisionIsSendBack</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="decisionIsSendBack" name="Decision is send back?" default="Flow_decisionIsSendBack_matchIsFalse_join">
+      <bpmn:incoming>Flow_warehouseDecidesOnGoods_decisionIsSendBack</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsSendBack_markNoteHandled</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsSendBack_matchIsFalse_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="markNoteHandled" name="Mark note handled">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Orchestrator.SetTransactionStatus</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsSendBack_markNoteHandled</bpmn:incoming>
+      <bpmn:outgoing>Flow_markNoteHandled_goodsSentBack</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="goodsSentBack" name="Goods sent back">
+      <bpmn:incoming>Flow_markNoteHandled_goodsSentBack</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="matchIsFalse_join">
+      <bpmn:incoming>Flow_decisionIsSendBack_matchIsFalse_join</bpmn:incoming>
+      <bpmn:incoming>Flow_matchIsFalse_matchIsFalse_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_matchIsFalse_join_postGoodsReceiptInSap</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="postGoodsReceiptInSap" name="Post goods receipt in SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_matchIsFalse_join_postGoodsReceiptInSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_postGoodsReceiptInSap_markNoteDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError3" name="On error" attachedToRef="postGoodsReceiptInSap">
+      <bpmn:outgoing>Flow_onError3_tryReceiptInAnHour</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="tryReceiptInAnHour" name="Try receipt in an hour">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Orchestrator.PostponeTransactionItem</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError3_tryReceiptInAnHour</bpmn:incoming>
+      <bpmn:outgoing>Flow_tryReceiptInAnHour_receiptPostponed</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="receiptPostponed" name="Receipt postponed">
+      <bpmn:incoming>Flow_tryReceiptInAnHour_receiptPostponed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="markNoteDone" name="Mark note done">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Orchestrator.SetTransactionStatus</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_postGoodsReceiptInSap_markNoteDone</bpmn:incoming>
+      <bpmn:outgoing>Flow_markNoteDone_noteDone</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="noteDone" name="Note done">
+      <bpmn:incoming>Flow_markNoteDone_noteDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_readDeliveryNote" sourceRef="Event_start" targetRef="readDeliveryNote" />
+    <bpmn:sequenceFlow id="Flow_onError_markNoteFailed" sourceRef="onError" targetRef="markNoteFailed" />
+    <bpmn:sequenceFlow id="Flow_markNoteFailed_noteUnreadable" sourceRef="markNoteFailed" targetRef="noteUnreadable" />
+    <bpmn:sequenceFlow id="Flow_readDeliveryNote_getOrderFromSap" sourceRef="readDeliveryNote" targetRef="getOrderFromSap" />
+    <bpmn:sequenceFlow id="Flow_onError2_tryNoteInAnHour" sourceRef="onError2" targetRef="tryNoteInAnHour" />
+    <bpmn:sequenceFlow id="Flow_tryNoteInAnHour_notePostponed" sourceRef="tryNoteInAnHour" targetRef="notePostponed" />
+    <bpmn:sequenceFlow id="Flow_getOrderFromSap_compareNoteWithOrder" sourceRef="getOrderFromSap" targetRef="compareNoteWithOrder" />
+    <bpmn:sequenceFlow id="Flow_compareNoteWithOrder_matchIsFalse" sourceRef="compareNoteWithOrder" targetRef="matchIsFalse" />
+    <bpmn:sequenceFlow id="Flow_matchIsFalse_warehouseDecidesOnGoods" name="Match is false" sourceRef="matchIsFalse" targetRef="warehouseDecidesOnGoods">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.match == false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_warehouseDecidesOnGoods_decisionIsSendBack" sourceRef="warehouseDecidesOnGoods" targetRef="decisionIsSendBack" />
+    <bpmn:sequenceFlow id="Flow_decisionIsSendBack_markNoteHandled" name="Decision is send back" sourceRef="decisionIsSendBack" targetRef="markNoteHandled">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "send back"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_markNoteHandled_goodsSentBack" sourceRef="markNoteHandled" targetRef="goodsSentBack" />
+    <bpmn:sequenceFlow id="Flow_decisionIsSendBack_matchIsFalse_join" name="Otherwise" sourceRef="decisionIsSendBack" targetRef="matchIsFalse_join" />
+    <bpmn:sequenceFlow id="Flow_matchIsFalse_matchIsFalse_join" name="Otherwise" sourceRef="matchIsFalse" targetRef="matchIsFalse_join" />
+    <bpmn:sequenceFlow id="Flow_matchIsFalse_join_postGoodsReceiptInSap" sourceRef="matchIsFalse_join" targetRef="postGoodsReceiptInSap" />
+    <bpmn:sequenceFlow id="Flow_onError3_tryReceiptInAnHour" sourceRef="onError3" targetRef="tryReceiptInAnHour" />
+    <bpmn:sequenceFlow id="Flow_tryReceiptInAnHour_receiptPostponed" sourceRef="tryReceiptInAnHour" targetRef="receiptPostponed" />
+    <bpmn:sequenceFlow id="Flow_postGoodsReceiptInSap_markNoteDone" sourceRef="postGoodsReceiptInSap" targetRef="markNoteDone" />
+    <bpmn:sequenceFlow id="Flow_markNoteDone_noteDone" sourceRef="markNoteDone" targetRef="noteDone" />
+  </bpmn:process>
+</bpmn:definitions>

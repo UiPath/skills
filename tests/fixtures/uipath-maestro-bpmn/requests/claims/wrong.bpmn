@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="ClaimHandling" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="amount" name="amount" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="amountIn" name="amountIn" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="score" name="score" type="number" elementId="scoreFraud" />
+        <uipath:inputOutput id="openCase_processResponse" name="openCase_processResponse" type="json" elementId="openCase" />
+        <uipath:inputOutput id="scoreFraud_processResponse" name="scoreFraud_processResponse" type="json" elementId="scoreFraud" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="scoreFraud_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="scoreFraud_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Claim filed">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="7687c941-21f8-4ea9-b75b-d79a61efd44a" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="amount" type="number" source="=vars.amount" var="amountIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_amount2000</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="amount2000" name="Amount &gt; 2000?" default="Flow_amount2000_runSmallClaims">
+      <bpmn:incoming>Flow_Event_start_amount2000</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount2000_openCase</bpmn:outgoing>
+      <bpmn:outgoing>Flow_amount2000_runSmallClaims</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:callActivity id="openCase" name="Open case">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartCaseMgmtProcess" version="v2" />
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="openCase_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount2000_openCase</bpmn:incoming>
+      <bpmn:outgoing>Flow_openCase_writePayoutInGuidewire</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sendTask id="writePayoutInGuidewire" name="Write payout in Guidewire">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_openCase_writePayoutInGuidewire</bpmn:incoming>
+      <bpmn:outgoing>Flow_writePayoutInGuidewire_amount2000_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:callActivity id="runSmallClaims" name="Run small claims">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgenticProcessAsync" version="v2" />
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount2000_runSmallClaims</bpmn:incoming>
+      <bpmn:outgoing>Flow_runSmallClaims_amount2000_join</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:exclusiveGateway id="amount2000_join">
+      <bpmn:incoming>Flow_writePayoutInGuidewire_amount2000_join</bpmn:incoming>
+      <bpmn:incoming>Flow_runSmallClaims_amount2000_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_amount2000_join_scoreFraud</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="scoreFraud" name="Score fraud">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.scoreFraud_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.scoreFraud_folderPath" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="scoreFraud_processResponse" />
+          <uipath:output name="score" type="number" source="=result.score" var="score" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amount2000_join_scoreFraud</bpmn:incoming>
+      <bpmn:outgoing>Flow_scoreFraud_score80</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="score80" name="Score &gt; 80?" default="Flow_score80_score80_join">
+      <bpmn:incoming>Flow_scoreFraud_score80</bpmn:incoming>
+      <bpmn:outgoing>Flow_score80_reviewClaim</bpmn:outgoing>
+      <bpmn:outgoing>Flow_score80_score80_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="reviewClaim" name="Review claim">
+      <bpmn:incoming>Flow_score80_reviewClaim</bpmn:incoming>
+      <bpmn:outgoing>Flow_reviewClaim_score80_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="score80_join">
+      <bpmn:incoming>Flow_reviewClaim_score80_join</bpmn:incoming>
+      <bpmn:incoming>Flow_score80_score80_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_score80_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_score80_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_amount2000" sourceRef="Event_start" targetRef="amount2000" />
+    <bpmn:sequenceFlow id="Flow_amount2000_openCase" name="Amount &gt; 2000" sourceRef="amount2000" targetRef="openCase">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.amountIn &gt; 2000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_openCase_writePayoutInGuidewire" sourceRef="openCase" targetRef="writePayoutInGuidewire" />
+    <bpmn:sequenceFlow id="Flow_amount2000_runSmallClaims" name="Otherwise" sourceRef="amount2000" targetRef="runSmallClaims" />
+    <bpmn:sequenceFlow id="Flow_writePayoutInGuidewire_amount2000_join" sourceRef="writePayoutInGuidewire" targetRef="amount2000_join" />
+    <bpmn:sequenceFlow id="Flow_runSmallClaims_amount2000_join" sourceRef="runSmallClaims" targetRef="amount2000_join" />
+    <bpmn:sequenceFlow id="Flow_amount2000_join_scoreFraud" sourceRef="amount2000_join" targetRef="scoreFraud" />
+    <bpmn:sequenceFlow id="Flow_scoreFraud_score80" sourceRef="scoreFraud" targetRef="score80" />
+    <bpmn:sequenceFlow id="Flow_score80_reviewClaim" name="Score &gt; 80" sourceRef="score80" targetRef="reviewClaim">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.score &gt; 80</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_reviewClaim_score80_join" sourceRef="reviewClaim" targetRef="score80_join" />
+    <bpmn:sequenceFlow id="Flow_score80_score80_join" name="Otherwise" sourceRef="score80" targetRef="score80_join" />
+    <bpmn:sequenceFlow id="Flow_score80_join_done" sourceRef="score80_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

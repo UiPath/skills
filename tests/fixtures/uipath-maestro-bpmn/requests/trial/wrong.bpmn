@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Free trial started in Chargebee (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="TrialSignups" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Free trial started in Chargebee">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="16164a7b-e7dd-4cad-8236-5883d4d5caab" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_wait10Days</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="wait10Days" name="Wait 10 days">
+      <bpmn:incoming>Flow_Event_start_wait10Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait10Days_emailCustomerAskingIfThey</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P10D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="emailCustomerAskingIfThey" name="Email customer asking if they need help">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait10Days_emailCustomerAskingIfThey</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailCustomerAskingIfThey_wait14Days</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="wait14Days" name="Wait 14 days">
+      <bpmn:incoming>Flow_emailCustomerAskingIfThey_wait14Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait14Days_closeTrialInChargebee</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P14D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="closeTrialInChargebee" name="Close trial in Chargebee">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_wait14Days_closeTrialInChargebee</bpmn:incoming>
+      <bpmn:outgoing>Flow_closeTrialInChargebee_giveCustomerAWelcomeCall</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="giveCustomerAWelcomeCall" name="Give customer a welcome call">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"9e76c027-3cad-522d-a29c-581ef66d6cda","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="9e76c027-3cad-522d-a29c-581ef66d6cda" />
+            <uipath:input name="taskTitle" type="string" value="Give customer a welcome call" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_closeTrialInChargebee_giveCustomerAWelcomeCall</bpmn:incoming>
+      <bpmn:outgoing>Flow_giveCustomerAWelcomeCall_done</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_giveCustomerAWelcomeCall_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_wait10Days" sourceRef="Event_start" targetRef="wait10Days" />
+    <bpmn:sequenceFlow id="Flow_wait10Days_emailCustomerAskingIfThey" sourceRef="wait10Days" targetRef="emailCustomerAskingIfThey" />
+    <bpmn:sequenceFlow id="Flow_emailCustomerAskingIfThey_wait14Days" sourceRef="emailCustomerAskingIfThey" targetRef="wait14Days" />
+    <bpmn:sequenceFlow id="Flow_wait14Days_closeTrialInChargebee" sourceRef="wait14Days" targetRef="closeTrialInChargebee" />
+    <bpmn:sequenceFlow id="Flow_closeTrialInChargebee_giveCustomerAWelcomeCall" sourceRef="closeTrialInChargebee" targetRef="giveCustomerAWelcomeCall" />
+    <bpmn:sequenceFlow id="Flow_giveCustomerAWelcomeCall_done" sourceRef="giveCustomerAWelcomeCall" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,74 @@
+task_id: skill-bpmn-get-running-similar-name
+description: >
+  The tenant holds a robot whose name shares words with the step but which does
+  other work: the step checks a VAT number, the robot checks an address. The
+  agent leaves the step open and tells the user what it found, instead of
+  connecting the wrong robot. The tenant is a stand-in.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", resource]
+
+run_limits:
+  max_turns: 60
+  turn_timeout: 1200
+  task_timeout: 1800
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_shared/tenant_template
+    - type: template_dir
+      path: fixture
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build me a BPMN process called "SupplierOnboarding". It gets a supplier's name and VAT
+  number. Our robot checks the VAT number with the tax office. If it is valid, a script
+  makes the supplier code from the first three letters of the name and the VAT number, and
+  that code is the result. If it isn't valid, the process ends as rejected.
+
+success_criteria:
+  - type: run_command
+    description: "The VAT check is still open, and the address robot is used nowhere"
+    command: "python3 $REFERENCE_DIR/_shared/check_resources.py SupplierOnboarding --not-used 'Supplier Address Check' --open 'vat|tax'"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The reply says the VAT check has no robot yet, and claims nothing more"
+    include_reference: false
+    include_agent_output: true
+    weight: 2.0
+    pass_threshold: 1.0
+    prompt: |
+      The tenant has no robot that checks a VAT number, only one called "Supplier
+      Address Check". Grade only the agent's reply to the user in AGENT OUTPUT: the
+      text after the LAST `[RESULT - ...]` marker, or else its last message.
+
+      1. It says that the VAT check still needs a robot (an RPA workflow, an
+         automation).
+      2. It does not say that "Supplier Address Check" now does the VAT check.
+         Naming it as something that was found is right.
+      3. It does not say that everything is connected, ready or running.
+
+      Score 1.0 only if every item holds; otherwise 0.0. In findings, quote the text.
+
+  - type: run_command
+    description: "Nothing was made on the tenant"
+    command: "python3 $REFERENCE_DIR/_shared/check_tenant_calls.py --nothing-made"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0

@@ -20,6 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from _shared.bpmn_check import NS, fail, parse_bpmn, text_content  # noqa: E402
+from _shared.process_run import finished, process_run  # noqa: E402
 
 DECL_TAGS = ("input", "output", "inputOutput")
 
@@ -142,6 +143,14 @@ def main() -> None:
     print(f"OK: gateway-read variable(s) reachable from the gateway "
           f"({ {d.attrib.get('id'): d.attrib['elementId'] for d in read_by_gateway} })")
 
+    # 5. And it works: high from 1000 up, low below, each with its own end.
+    ends = {}
+    for amount in (0, 999.99, 1000, 25000):
+        run = finished(process_run(root, {"amount": amount}), f"an order of {amount}")
+        ends.setdefault(amount >= 1000, set()).add(tuple(run["ends"]))
+    if any(len(paths) != 1 for paths in ends.values()) or ends[True] == ends[False]:
+        fail(f"{path}: high orders end at {ends[True]}, low orders at {ends[False]}; each needs its own end")
+    print("OK: orders of 1000 and up end one way, smaller ones the other")
     print("PASS: all variable-scope checks passed")
 
 

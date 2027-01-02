@@ -157,9 +157,9 @@ def claim_vars(root, task, inputs: dict, result: dict) -> dict:
             scope[read] = value
     rows = [(o.attrib.get("var"), expression(o.attrib.get("source")), o.attrib.get("source"))
             for o in mapping_outputs(task) if o.attrib.get("var")]
-    values = iter(js_eval([(js, {"result": result, "Error": None}) for _, js, _ in rows if js is not None]))
+    # In order: a later row may read what an earlier one kept.
     for var, js, literal in rows:
-        scope[var] = next(values).get("value") if js is not None else literal
+        scope[var] = js_eval([(js, {"result": result, "Error": None, "vars": scope})])[0].get("value") if js is not None else literal
     return scope
 
 

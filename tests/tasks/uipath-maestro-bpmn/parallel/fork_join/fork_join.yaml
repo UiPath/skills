@@ -1,9 +1,7 @@
 task_id: skill-bpmn-parallel-fork-join
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
-  parallel gateway fork into two concurrent branches that a parallel gateway
-  synchronizes (join) before the end — the BPMN analogue of a Flow parallel-sync
-  merge. Authoring only — no cloud effects.
+  Two checks run at the same time and the process carries on when both are
+  done.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "shape:multi-node", "node:gateway", "feature:parallel-tasks"]
 
 run_limits:
@@ -14,33 +12,29 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "ParallelSync" for a new supplier. A robot checks their tax
+  number and another checks their bank account, both at the same time. Only when
+  both are done does the process end.
 
-  Author a single Maestro BPMN file `ParallelSync.bpmn` in the working directory
-  that runs two branches concurrently and synchronizes them before finishing:
-
-      start -> forkGateway ==> branchA task ==> joinGateway -> end
-                          \=> branchB task =/
-
-  Requirements:
-  - A bpmn:parallelGateway fork (one incoming, two outgoing) splits into two
-    distinct branch tasks.
-  - A bpmn:parallelGateway join (two incoming, one outgoing) synchronizes both
-    branches before a single end event. Parallel flows carry no conditions.
-  - Author the structural BPMN the way your skill prescribes (mind the
-    SUPERFLUOUS_GATEWAY and FAKE_JOIN rules — join with a gateway, not by
-    pointing two flows at one activity); do not invent uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse if the CLI
-    is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   # Presence by the shared locator, not a root path: the v1 skill writes `ParallelSync.bpmn`
   # where it stands, the builder-SDK skill scaffolds `ParallelSync/ParallelSync.bpmn` — both are the
   # task done. Same rule the grader below uses to find the file.
@@ -66,4 +60,12 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0

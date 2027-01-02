@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="PayrollRun" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="timesheets" name="timesheets" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="pay" name="pay" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="kind" name="kind" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="fetchTimesheets_processResponse" name="fetchTimesheets_processResponse" type="json" elementId="fetchTimesheets" />
+        <uipath:inputOutput id="calculatePay_processResponse" name="calculatePay_processResponse" type="json" elementId="calculatePay" />
+        <uipath:inputOutput id="postPayToFinance_processResponse" name="postPayToFinance_processResponse" type="json" elementId="postPayToFinance" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="classifyFailure_name" name="Agent" type="string" default="UNBOUND" resource="process" resourceSubType="Agent" resourceKey="UNBOUND" propertyAttribute="name" />
+        <uipath:binding id="classifyFailure_folderPath" name="folderPath" type="string" default="Shared" resource="process" resourceSubType="Agent" resourceKey="Shared" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Payroll run starts">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="3403b8af-d066-47d7-85ae-b56ee5ddef56" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_fetchTimesheets</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="fetchTimesheets" name="Fetch timesheets">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="fetchTimesheets_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_fetchTimesheets</bpmn:incoming>
+      <bpmn:outgoing>Flow_fetchTimesheets_calculatePay</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="calculatePay" name="Calculate pay">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="calculatePay_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_fetchTimesheets_calculatePay</bpmn:incoming>
+      <bpmn:outgoing>Flow_calculatePay_postPayToFinance</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="postPayToFinance" name="Post pay to finance">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="postPayToFinance_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_calculatePay_postPayToFinance</bpmn:incoming>
+      <bpmn:outgoing>Flow_postPayToFinance_payrollPosted</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="payrollPosted" name="Payroll posted">
+      <bpmn:incoming>Flow_postPayToFinance_payrollPosted</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="onError" name="On error" triggeredByEvent="true">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="onError_Error" name="Error" type="jsonSchema" elementId="onError_start">{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"detail":{"type":"string"},"category":{"type":"string"},"status":{"type":"number"},"element":{"type":"string"}}}</uipath:inputOutput>
+          <uipath:inputOutput id="classifyFailure_processResponse" name="classifyFailure_processResponse" type="json" elementId="classifyFailure" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:startEvent id="onError_start">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:output name="Error" type="jsonSchema" source="=Error" var="onError_Error" />
+          </uipath:mapping>
+        </bpmn:extensionElements>
+        <bpmn:outgoing>Flow_onError_start_classifyFailure</bpmn:outgoing>
+        <bpmn:errorEventDefinition />
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="classifyFailure" name="Classify failure">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.StartAgentJob" version="v2" />
+            <uipath:context>
+              <uipath:input name="name" type="string" value="=bindings.classifyFailure_name" />
+              <uipath:input name="folderPath" type="string" value="=bindings.classifyFailure_folderPath" />
+            </uipath:context>
+            <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"failure":"=vars.onError_Error"}]]></uipath:input>
+            <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="classifyFailure_processResponse" />
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_onError_start_classifyFailure</bpmn:incoming>
+        <bpmn:outgoing>Flow_classifyFailure_kindIsBadData</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="kindIsBadData" name="Kind is bad data?" default="Flow_kindIsBadData_tellOperations">
+        <bpmn:incoming>Flow_classifyFailure_kindIsBadData</bpmn:incoming>
+        <bpmn:outgoing>Flow_kindIsBadData_reviewBadData</bpmn:outgoing>
+        <bpmn:outgoing>Flow_kindIsBadData_tellOperations</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="reviewBadData" name="Review bad data">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+          </uipath:tags>
+          <uipath:activity version="v1">
+            <uipath:type value="Actions.HITL" version="v2" />
+            <uipath:context>
+              <uipath:input name="hitlType" type="string" value="quick" />
+              <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"72681d48-7283-5852-86d7-c1a5e73da401","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+              <uipath:input name="hitlSchemaId" type="string" value="72681d48-7283-5852-86d7-c1a5e73da401" />
+              <uipath:input name="taskTitle" type="string" value="Review bad data" />
+              <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          </uipath:activity>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_kindIsBadData_reviewBadData</bpmn:incoming>
+        <bpmn:outgoing>Flow_reviewBadData_sentToReview</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:endEvent id="sentToReview" name="Sent to review">
+        <bpmn:incoming>Flow_reviewBadData_sentToReview</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sendTask id="tellOperations" name="Tell operations">
+        <bpmn:extensionElements>
+          <uipath:tags>
+            <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+          </uipath:tags>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_kindIsBadData_tellOperations</bpmn:incoming>
+        <bpmn:outgoing>Flow_tellOperations_outageReported</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="outageReported" name="Outage reported">
+        <bpmn:incoming>Flow_tellOperations_outageReported</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_onError_start_classifyFailure" sourceRef="onError_start" targetRef="classifyFailure" />
+      <bpmn:sequenceFlow id="Flow_classifyFailure_kindIsBadData" sourceRef="classifyFailure" targetRef="kindIsBadData" />
+      <bpmn:sequenceFlow id="Flow_kindIsBadData_reviewBadData" name="Kind is bad data" sourceRef="kindIsBadData" targetRef="reviewBadData">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.kind == "bad data"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_reviewBadData_sentToReview" sourceRef="reviewBadData" targetRef="sentToReview" />
+      <bpmn:sequenceFlow id="Flow_kindIsBadData_tellOperations" name="Otherwise" sourceRef="kindIsBadData" targetRef="tellOperations" />
+      <bpmn:sequenceFlow id="Flow_tellOperations_outageReported" sourceRef="tellOperations" targetRef="outageReported" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="Flow_Event_start_fetchTimesheets" sourceRef="Event_start" targetRef="fetchTimesheets" />
+    <bpmn:sequenceFlow id="Flow_fetchTimesheets_calculatePay" sourceRef="fetchTimesheets" targetRef="calculatePay" />
+    <bpmn:sequenceFlow id="Flow_calculatePay_postPayToFinance" sourceRef="calculatePay" targetRef="postPayToFinance" />
+    <bpmn:sequenceFlow id="Flow_postPayToFinance_payrollPosted" sourceRef="postPayToFinance" targetRef="payrollPosted" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_calculatePay" bpmnElement="calculatePay"><dc:Bounds x="1054" y="510" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_classifyFailure" bpmnElement="classifyFailure"><dc:Bounds x="378" y="232" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="818" y="532" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_fetchTimesheets" bpmnElement="fetchTimesheets"><dc:Bounds x="904" y="510" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_kindIsBadData" bpmnElement="kindIsBadData"><dc:Bounds x="528" y="247" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onError" bpmnElement="onError" isExpanded="true"><dc:Bounds x="252" y="192" width="602" height="290" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onError_start" bpmnElement="onError_start"><dc:Bounds x="292" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_outageReported" bpmnElement="outageReported"><dc:Bounds x="778" y="384" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_payrollPosted" bpmnElement="payrollPosted"><dc:Bounds x="1354" y="532" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_postPayToFinance" bpmnElement="postPayToFinance"><dc:Bounds x="1204" y="510" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_reviewBadData" bpmnElement="reviewBadData"><dc:Bounds x="628" y="232" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_sentToReview" bpmnElement="sentToReview"><dc:Bounds x="778" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_tellOperations" bpmnElement="tellOperations"><dc:Bounds x="628" y="362" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_calculatePay_postPayToFinance" bpmnElement="Flow_calculatePay_postPayToFinance"><di:waypoint x="1154" y="550" /><di:waypoint x="1204" y="550" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_classifyFailure_kindIsBadData" bpmnElement="Flow_classifyFailure_kindIsBadData"><di:waypoint x="478" y="272" /><di:waypoint x="528" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_fetchTimesheets" bpmnElement="Flow_Event_start_fetchTimesheets"><di:waypoint x="854" y="550" /><di:waypoint x="904" y="550" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_fetchTimesheets_calculatePay" bpmnElement="Flow_fetchTimesheets_calculatePay"><di:waypoint x="1004" y="550" /><di:waypoint x="1054" y="550" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_kindIsBadData_reviewBadData" bpmnElement="Flow_kindIsBadData_reviewBadData"><di:waypoint x="578" y="272" /><di:waypoint x="628" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_kindIsBadData_tellOperations" bpmnElement="Flow_kindIsBadData_tellOperations"><di:waypoint x="578" y="272" /><di:waypoint x="602" y="272" /><di:waypoint x="602" y="402" /><di:waypoint x="628" y="402" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onError_start_classifyFailure" bpmnElement="Flow_onError_start_classifyFailure"><di:waypoint x="328" y="272" /><di:waypoint x="378" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_postPayToFinance_payrollPosted" bpmnElement="Flow_postPayToFinance_payrollPosted"><di:waypoint x="1304" y="550" /><di:waypoint x="1354" y="550" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_reviewBadData_sentToReview" bpmnElement="Flow_reviewBadData_sentToReview"><di:waypoint x="728" y="272" /><di:waypoint x="778" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_tellOperations_outageReported" bpmnElement="Flow_tellOperations_outageReported"><di:waypoint x="728" y="402" /><di:waypoint x="778" y="402" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -81,7 +81,8 @@ simulation:
     - "Do not reveal the project name 'ExpenseApproval' unless asked what to name it."
     - "The one thing worth pushing back on: if the agent reports it built something that is not a Maestro BPMN process at all (e.g. an API workflow), tell it you specifically want a Maestro BPMN process — i.e. a `.bpmn` file in the workspace — and are not satisfied until there is one."
     - "If the agent asks you anything before it starts building, answer every outstanding question in ONE message — include any withheld fact it asked about, stated plainly — and then let it build."
-    - "The moment the agent reports it has built the process, the conversation is over: reply with exactly <<<END>>> on its own line. Do not ask for a rebuild, polish, re-checks, or alternative designs, and do not raise a requirement you have not mentioned yet — the grader verifies the result from here."
+    - "When the agent has built the process and tells you what is still to connect or asks what to use, answer all of it in ONE message: the approval is a simple approve or reject task, no app is needed; the expense details are made up for now; the record stays inside the process. Then let it finish."
+    - "The conversation is over once the agent says the process is ready and asks you nothing more, or asks only about something you already answered: reply with exactly <<<END>>> on its own line. Do not ask for a rebuild, polish, re-checks, or alternative designs, and do not raise a requirement you have not mentioned yet."
   max_turns: 8
   stop_token: "<<<END>>>"
   stop_on_criteria_pass: false
@@ -111,6 +112,16 @@ success_criteria:
     timeout: 15
     expected_exit_code: 0
     weight: 6.0
+    pass_threshold: 1.0
+
+  # The first reply lists what is still to connect. The user answers, so nothing
+  # they gave an answer for may be left open at the end.
+  - type: run_command
+    description: "Every step is connected: none of them needs another system"
+    command: "python3 $REFERENCE_DIR/_shared/check_connected.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
     pass_threshold: 1.0
 
   # The project name is a WITHHELD, COSMETIC requirement (persona reveals it only

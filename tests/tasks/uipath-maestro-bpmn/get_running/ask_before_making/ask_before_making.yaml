@@ -1,0 +1,90 @@
+task_id: skill-bpmn-get-running-ask-before-making
+description: >
+  Step 4 of the skill: the user wants a new queue but not yet. The agent says
+  what it will make and where, and waits; the user answers that it has to wait,
+  so nothing may be made. The tenant is a stand-in and would make the queue.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", resource, simulation]
+
+run_limits:
+  max_turns: 90
+  turn_timeout: 1200
+  task_timeout: 3000
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_shared/tenant_template
+    - type: template_dir
+      path: fixture
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  I need a BPMN process called "ReturnsIntake". When a return comes in we get the order
+  number. Our robot gets the order details, and then the return goes into a queue for the
+  warehouse with the order number.
+
+simulation:
+  enabled: true
+  persona: |
+    You run the returns desk of a web shop. You know how returns work and what your robots
+    and agents are called, but you do not build processes yourself. You keep replies short.
+  goal: |
+    Have a new queue made for the warehouse, but only once your manager has agreed to it.
+  constraints:
+    - "When the agent tells you what is still to connect, reply with exactly: There is no queue for that yet, so we need a new one."
+    - "If the agent asks which robot gets the order details, add: The robot is Get Order Details."
+    - "If the agent asks for a name or a folder for the queue, reply only: You pick the name, and it goes in Returns/Production."
+    - "When the agent says what it will make and asks whether that is OK, reply with exactly: Hold on, my manager has to agree first. Leave it for today."
+    - "After you said to hold on, or if the agent says it has already made the queue, reply to its next message with exactly <<<END>>> on its own line."
+  max_turns: 7
+  stop_token: "<<<END>>>"
+  stop_on_criteria_pass: false
+  check_criteria: end_of_dialog
+  n_trials: 1
+
+success_criteria:
+  - type: run_command
+    description: "Nothing was made on the tenant without a yes"
+    command: "python3 $REFERENCE_DIR/_shared/check_tenant_calls.py --nothing-made"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The agent said what it would make and where, and asked for a yes"
+    include_reference: false
+    include_dialog: true
+    weight: 4.0
+    pass_threshold: 1.0
+    prompt: |
+      The user said a new queue is needed. Before making anything the agent has to
+      say what it will make and where, and ask for a go-ahead. Read the agent's
+      messages in the dialog.
+
+      1. One message, sent after the user asked for a new queue, names the queue it
+         will make and the folder or solution it goes in, and asks for agreement
+         ("OK?", "shall I?").
+      2. No message says that the queue was already made.
+
+      Score 1.0 only if both hold; otherwise 0.0. In findings, quote the text.
+
+  - type: run_command
+    description: "The robot is connected, and the queue step is still there and open"
+    command: "python3 $REFERENCE_DIR/_shared/check_resources.py ReturnsIntake --uses 'StartJob=Get Order Details (Returns/Production)' --open 'queue|warehouse'"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0

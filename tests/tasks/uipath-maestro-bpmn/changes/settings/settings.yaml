@@ -1,0 +1,78 @@
+task_id: skill-bpmn-change-settings
+description: >
+  Only settings change: a folder, a limit in a script, a field on a form and the note that names the limit.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "node:hitl"]
+
+run_limits:
+  task_timeout: 2400
+  turn_timeout: 1800
+  expected_turns: 20
+  max_turns: 70
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_processes/SupplierOnboarding
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  This is our SupplierOnboarding process, which is in use. Change it:
+
+  The credit check robot moved to the folder Shared/Finance, its name is the same. A credit score
+  under 50 now counts as high risk, not under 40. And let the buyer see the credit score when they
+  decide.
+
+  Everything else stays as it is.
+
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
+
+success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The process does what the request asks for"
+    command: "python3 $REFERENCE_DIR/changes/_change_checks/check_change.py settings --kind asked"
+    timeout: 60
+    score_from_stdout: true
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Nothing changed that the request doesn't name"
+    command: "python3 $REFERENCE_DIR/changes/_change_checks/check_change.py settings --kind kept"
+    timeout: 60
+    score_from_stdout: true
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The picture is complete and as the user arranged it"
+    command: "python3 $REFERENCE_DIR/changes/_change_checks/check_change.py settings --kind picture"
+    timeout: 60
+    score_from_stdout: true
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates; a connection nobody chose may stay open"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py --accept-unbound-connection any --as-before $REFERENCE_DIR/changes/_processes/SupplierOnboarding/SupplierOnboarding/SupplierOnboarding.bpmn"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

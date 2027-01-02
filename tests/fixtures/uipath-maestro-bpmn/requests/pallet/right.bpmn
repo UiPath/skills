@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="DamagedPallets" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="shipmentNumber" name="shipmentNumber" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="shipmentNumberIn" name="shipmentNumberIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="bookingNumber" name="bookingNumber" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="makeCustomsPapers_processResponse" name="makeCustomsPapers_processResponse" type="json" elementId="makeCustomsPapers" />
+        <uipath:inputOutput id="bookTruck_code" name="code" type="number" elementId="bookTruck" />
+        <uipath:inputOutput id="bookTruck_headers" name="headers" type="json" elementId="bookTruck" />
+        <uipath:inputOutput id="booked" name="body" type="json" elementId="bookTruck" />
+        <uipath:inputOutput id="bookTruck_Error" name="Error" type="jsonSchema" elementId="bookTruck" />
+        <uipath:inputOutput id="bookingNumberAnswer" name="bookingNumberAnswer" type="string" elementId="officePhonesHaulier" />
+        <uipath:output id="bookingNumberOut" name="bookingNumber" type="string" elementId="truckBookedByPhone" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bodyYna9C" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Shipment ready">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="854ace64-85e7-4b92-a04c-e52db53000d4" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="shipmentNumber" type="string" source="=vars.shipmentNumber" var="shipmentNumberIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_parallel</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="parallel">
+      <bpmn:incoming>Flow_Event_start_parallel</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_makeCustomsPapers</bpmn:outgoing>
+      <bpmn:outgoing>Flow_parallel_warehousePacksPallet</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="makeCustomsPapers" name="Make customs papers">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"robot":"CustomsForms"}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="makeCustomsPapers_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_makeCustomsPapers</bpmn:incoming>
+      <bpmn:outgoing>Flow_makeCustomsPapers_parallel_join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="warehousePacksPallet" name="Warehouse packs pallet">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"6d72ed37-f177-5e8c-9c34-8654d48a134d","fields":[{"id":"shipmentNumber","label":"Shipment number","type":"string","direction":"input","binding":"vars.shipmentNumberIn"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="6d72ed37-f177-5e8c-9c34-8654d48a134d" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"shipmentNumber":"vars.shipmentNumberIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Warehouse packs pallet" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"shipmentNumber":{"type":"string","title":"Shipment number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"shipmentNumber":"=js:vars.shipmentNumberIn"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_warehousePacksPallet</bpmn:incoming>
+      <bpmn:outgoing>Flow_warehousePacksPallet_parallel_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="parallel_join">
+      <bpmn:incoming>Flow_makeCustomsPapers_parallel_join</bpmn:incoming>
+      <bpmn:incoming>Flow_warehousePacksPallet_parallel_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_parallel_join_bookTruck</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sendTask id="bookTruck" name="Book truck">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"https://api.haulio.com/v1/bookings"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="bookTruck_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="bookTruck_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="booked" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="bookTruck_Error" />
+        </uipath:activity>
+        <uipath:retry maxRetryCount="2" retryBackoff="PT10M" retryAllErrors="true" retryBackoffType="Static" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_parallel_join_bookTruck</bpmn:incoming>
+      <bpmn:outgoing>Flow_bookTruck_setBookingNumber</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="bookTruck">
+      <bpmn:outgoing>Flow_onError_officePhonesHaulier</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="officePhonesHaulier" name="Office phones haulier">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"89ae18e6-cc58-5f5f-8cd4-de45d7ee188e","fields":[{"id":"shipmentNumber","label":"Shipment number","type":"string","direction":"input","binding":"vars.shipmentNumberIn"},{"id":"bookingNumber","label":"Booking number","type":"string","direction":"output","variable":"vars.bookingNumberAnswer"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="89ae18e6-cc58-5f5f-8cd4-de45d7ee188e" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"shipmentNumber":"vars.shipmentNumberIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Office phones haulier" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"shipmentNumber":{"type":"string","title":"Shipment number"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"shipmentNumber":"=js:vars.shipmentNumberIn"}]]></uipath:input>
+          <uipath:output name="bookingNumberAnswer" type="string" source="=bookingNumber" var="bookingNumberAnswer" custom="true" />
+          <uipath:output name="bookingNumber" type="string" source="=js:vars.bookingNumberAnswer" var="bookingNumber" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_officePhonesHaulier</bpmn:incoming>
+      <bpmn:outgoing>Flow_officePhonesHaulier_truckBookedByPhone</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="truckBookedByPhone" name="Truck booked by phone">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="bookingNumber" type="string" source="=js:vars.bookingNumber" var="bookingNumberOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_officePhonesHaulier_truckBookedByPhone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="setBookingNumber" name="Set booking number">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="bookingNumber" type="string" source="=js:vars.booked.number" var="bookingNumber" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_bookTruck_setBookingNumber</bpmn:incoming>
+      <bpmn:outgoing>Flow_setBookingNumber_done</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="bookingNumber" type="string" source="=js:vars.bookingNumber" var="bookingNumberOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setBookingNumber_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_parallel" sourceRef="Event_start" targetRef="parallel" />
+    <bpmn:sequenceFlow id="Flow_parallel_makeCustomsPapers" sourceRef="parallel" targetRef="makeCustomsPapers" />
+    <bpmn:sequenceFlow id="Flow_parallel_warehousePacksPallet" sourceRef="parallel" targetRef="warehousePacksPallet" />
+    <bpmn:sequenceFlow id="Flow_makeCustomsPapers_parallel_join" sourceRef="makeCustomsPapers" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_warehousePacksPallet_parallel_join" sourceRef="warehousePacksPallet" targetRef="parallel_join" />
+    <bpmn:sequenceFlow id="Flow_parallel_join_bookTruck" sourceRef="parallel_join" targetRef="bookTruck" />
+    <bpmn:sequenceFlow id="Flow_onError_officePhonesHaulier" sourceRef="onError" targetRef="officePhonesHaulier" />
+    <bpmn:sequenceFlow id="Flow_officePhonesHaulier_truckBookedByPhone" sourceRef="officePhonesHaulier" targetRef="truckBookedByPhone" />
+    <bpmn:sequenceFlow id="Flow_bookTruck_setBookingNumber" sourceRef="bookTruck" targetRef="setBookingNumber" />
+    <bpmn:sequenceFlow id="Flow_setBookingNumber_done" sourceRef="setBookingNumber" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

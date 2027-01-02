@@ -1,0 +1,12 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.10.0",
+  "SolutionId": "a8e076ec-8457-4b42-b797-7fa955f82021",
+  "Projects": [
+    {
+      "Type": "processOrchestration",
+      "ProjectRelativePath": "TrainingRenewals/project.uiproj",
+      "Id": "dc48b7b6-ba6d-487a-8261-32adcb647bb8"
+    }
+  ]
+}

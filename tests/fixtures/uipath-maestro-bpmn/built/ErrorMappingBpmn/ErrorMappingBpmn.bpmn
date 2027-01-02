@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:error id="Error_1" name="SERVICE_UNAVAILABLE" errorCode="SERVICE_UNAVAILABLE" />
+  <bpmn:process id="Process_1" name="ErrorMappingBpmn" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="stock" name="stock" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="checkStock_processResponse" name="checkStock_processResponse" type="json" elementId="checkStock" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Started">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="ace17c81-bead-40a9-b195-89a9b578f10d" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_checkStock</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="checkStock" name="Check stock">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.ExecuteApiWorkflowAsync" version="v1" />
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="checkStock_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_checkStock</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkStock_stockChecked</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onErrorServiceUnavailable" name="On error SERVICE_UNAVAILABLE" attachedToRef="checkStock">
+      <bpmn:outgoing>Flow_onErrorServiceUnavailable_tryAgainLater</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="Error_1" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="tryAgainLater" name="Try again later">
+      <bpmn:incoming>Flow_onErrorServiceUnavailable_tryAgainLater</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="checkStock">
+      <bpmn:outgoing>Flow_onError_failed</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="failed" name="Failed">
+      <bpmn:incoming>Flow_onError_failed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="stockChecked" name="Stock checked">
+      <bpmn:incoming>Flow_checkStock_stockChecked</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_checkStock" sourceRef="Event_start" targetRef="checkStock" />
+    <bpmn:sequenceFlow id="Flow_onErrorServiceUnavailable_tryAgainLater" sourceRef="onErrorServiceUnavailable" targetRef="tryAgainLater" />
+    <bpmn:sequenceFlow id="Flow_onError_failed" sourceRef="onError" targetRef="failed" />
+    <bpmn:sequenceFlow id="Flow_checkStock_stockChecked" sourceRef="checkStock" targetRef="stockChecked" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_checkStock" bpmnElement="checkStock"><dc:Bounds x="338" y="256" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="278" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_failed" bpmnElement="failed"><dc:Bounds x="488" y="364" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onError" bpmnElement="onError"><dc:Bounds x="370" y="318" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onErrorServiceUnavailable" bpmnElement="onErrorServiceUnavailable"><dc:Bounds x="370" y="238" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_stockChecked" bpmnElement="stockChecked"><dc:Bounds x="488" y="278" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_tryAgainLater" bpmnElement="tryAgainLater"><dc:Bounds x="488" y="192" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_checkStock_stockChecked" bpmnElement="Flow_checkStock_stockChecked"><di:waypoint x="438" y="296" /><di:waypoint x="488" y="296" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_checkStock" bpmnElement="Flow_Event_start_checkStock"><di:waypoint x="288" y="296" /><di:waypoint x="338" y="296" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onError_failed" bpmnElement="Flow_onError_failed"><di:waypoint x="388" y="354" /><di:waypoint x="388" y="382" /><di:waypoint x="488" y="382" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onErrorServiceUnavailable_tryAgainLater" bpmnElement="Flow_onErrorServiceUnavailable_tryAgainLater"><di:waypoint x="388" y="238" /><di:waypoint x="388" y="210" /><di:waypoint x="488" y="210" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

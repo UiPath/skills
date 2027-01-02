@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LeadCalls" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="phone" name="phone" type="string" elementId="Event_start" />
+        <uipath:input id="email" name="email" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="phoneIn" name="phoneIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="emailIn" name="emailIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="calls" name="calls" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="resultValue" name="resultValue" type="string" elementId="callThePerson" />
+        <uipath:inputOutput id="notes" name="notes" type="string" elementId="callThePerson" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Phone number left on website">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="94d57dfd-5871-4c8b-b2fa-142fa429d5d9" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="phone" type="string" source="=vars.phone" var="phoneIn" />
+          <uipath:output name="email" type="string" source="=vars.email" var="emailIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_setCalls</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="setCalls" name="Set calls">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="calls" type="number" source="=js:0" var="calls" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_setCalls</bpmn:incoming>
+      <bpmn:outgoing>Flow_setCalls_setCalls2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setCalls2" name="Set calls">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="calls" type="number" source="=js:(vars.calls || 0) + 1" var="calls" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setCalls_setCalls2</bpmn:incoming>
+      <bpmn:incoming>Flow_resultIsTalkedOrCalls_setCalls2</bpmn:incoming>
+      <bpmn:outgoing>Flow_setCalls2_callThePerson</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="callThePerson" name="Call the person">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"0b73de9e-c6d2-571a-963c-1d27e86cd654","fields":[{"id":"phone","label":"Phone","type":"string","direction":"input","binding":"vars.phoneIn"},{"id":"notes","label":"Notes","type":"string","direction":"output","variable":"vars.notes"}],"outcomes":[{"id":"noanswer","name":"noAnswer","type":"string","isPrimary":true,"action":"Continue"},{"id":"talked","name":"talked","type":"string","isPrimary":false,"action":"Continue"},{"id":"no-answer","name":"no answer","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="0b73de9e-c6d2-571a-963c-1d27e86cd654" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"phone":"vars.phoneIn"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Call the person" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"phone":{"type":"string","title":"Phone"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"phone":"=js:vars.phoneIn"}]]></uipath:input>
+          <uipath:output name="notes" type="string" source="=notes" var="notes" custom="true" />
+          <uipath:output name="resultValue" type="string" source="=Action" var="resultValue" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setCalls2_callThePerson</bpmn:incoming>
+      <bpmn:outgoing>Flow_callThePerson_resultIsNoAnswerAnd</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="resultIsNoAnswerAnd" name="Result is no answer and calls &lt; 3?" default="Flow_resultIsNoAnswerAnd_resultIsNoAnswerAnd_join">
+      <bpmn:incoming>Flow_callThePerson_resultIsNoAnswerAnd</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultIsNoAnswerAnd_wait1Day</bpmn:outgoing>
+      <bpmn:outgoing>Flow_resultIsNoAnswerAnd_resultIsNoAnswerAnd_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="wait1Day" name="Wait 1 day">
+      <bpmn:incoming>Flow_resultIsNoAnswerAnd_wait1Day</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait1Day_resultIsNoAnswerAnd_join</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="resultIsNoAnswerAnd_join">
+      <bpmn:incoming>Flow_wait1Day_resultIsNoAnswerAnd_join</bpmn:incoming>
+      <bpmn:incoming>Flow_resultIsNoAnswerAnd_resultIsNoAnswerAnd_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultIsNoAnswerAnd_join_resultIsTalkedOrCalls</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="resultIsTalkedOrCalls" name="Result is talked or calls &gt;= 3?" default="Flow_resultIsTalkedOrCalls_setCalls2">
+      <bpmn:incoming>Flow_resultIsNoAnswerAnd_join_resultIsTalkedOrCalls</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultIsTalkedOrCalls_setCalls2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_resultIsTalkedOrCalls_resultIsTalked</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="resultIsTalked" name="Result is talked?" default="Flow_resultIsTalked_emailThePerson">
+      <bpmn:incoming>Flow_resultIsTalkedOrCalls_resultIsTalked</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultIsTalked_logNotesInSalesforce</bpmn:outgoing>
+      <bpmn:outgoing>Flow_resultIsTalked_emailThePerson</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="logNotesInSalesforce" name="Log notes in Salesforce">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_resultIsTalked_logNotesInSalesforce</bpmn:incoming>
+      <bpmn:outgoing>Flow_logNotesInSalesforce_resultIsTalked_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="emailThePerson" name="Email the person">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_resultIsTalked_emailThePerson</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailThePerson_resultIsTalked_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="resultIsTalked_join">
+      <bpmn:incoming>Flow_logNotesInSalesforce_resultIsTalked_join</bpmn:incoming>
+      <bpmn:incoming>Flow_emailThePerson_resultIsTalked_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_resultIsTalked_join_leadHandled</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="leadHandled" name="Lead handled">
+      <bpmn:incoming>Flow_resultIsTalked_join_leadHandled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_setCalls" sourceRef="Event_start" targetRef="setCalls" />
+    <bpmn:sequenceFlow id="Flow_setCalls_setCalls2" sourceRef="setCalls" targetRef="setCalls2" />
+    <bpmn:sequenceFlow id="Flow_setCalls2_callThePerson" sourceRef="setCalls2" targetRef="callThePerson" />
+    <bpmn:sequenceFlow id="Flow_callThePerson_resultIsNoAnswerAnd" sourceRef="callThePerson" targetRef="resultIsNoAnswerAnd" />
+    <bpmn:sequenceFlow id="Flow_resultIsNoAnswerAnd_wait1Day" name="Result is no answer and calls &lt; 3" sourceRef="resultIsNoAnswerAnd" targetRef="wait1Day">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.resultValue == "noAnswer" &amp;&amp; vars.calls &lt; 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_wait1Day_resultIsNoAnswerAnd_join" sourceRef="wait1Day" targetRef="resultIsNoAnswerAnd_join" />
+    <bpmn:sequenceFlow id="Flow_resultIsNoAnswerAnd_resultIsNoAnswerAnd_join" name="Otherwise" sourceRef="resultIsNoAnswerAnd" targetRef="resultIsNoAnswerAnd_join" />
+    <bpmn:sequenceFlow id="Flow_resultIsNoAnswerAnd_join_resultIsTalkedOrCalls" sourceRef="resultIsNoAnswerAnd_join" targetRef="resultIsTalkedOrCalls" />
+    <bpmn:sequenceFlow id="Flow_resultIsTalkedOrCalls_setCalls2" name="Again" sourceRef="resultIsTalkedOrCalls" targetRef="setCalls2" />
+    <bpmn:sequenceFlow id="Flow_resultIsTalkedOrCalls_resultIsTalked" name="Done" sourceRef="resultIsTalkedOrCalls" targetRef="resultIsTalked">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.resultValue == "talked" || vars.calls &gt;= 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_resultIsTalked_logNotesInSalesforce" name="Result is talked" sourceRef="resultIsTalked" targetRef="logNotesInSalesforce">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.resultValue == "talked"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_resultIsTalked_emailThePerson" name="Otherwise" sourceRef="resultIsTalked" targetRef="emailThePerson" />
+    <bpmn:sequenceFlow id="Flow_logNotesInSalesforce_resultIsTalked_join" sourceRef="logNotesInSalesforce" targetRef="resultIsTalked_join" />
+    <bpmn:sequenceFlow id="Flow_emailThePerson_resultIsTalked_join" sourceRef="emailThePerson" targetRef="resultIsTalked_join" />
+    <bpmn:sequenceFlow id="Flow_resultIsTalked_join_leadHandled" sourceRef="resultIsTalked_join" targetRef="leadHandled" />
+  </bpmn:process>
+</bpmn:definitions>

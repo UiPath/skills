@@ -14,7 +14,8 @@ check catches them (dogfood 2026-11-17, issues 6 and 7):
    (`=vars`, `=metadata`), a human-task form input (`=vars.<path>` in
    `HitlTaskArguments`), and the start-event row that maps a process input
    (`=vars.<inputId>`). Names, ids, documentation and annotations are literal
-   text and not scanned; at least one `=js:` must exist.
+   text and not scanned; the process must compute something, in a `=js:`
+   expression or in a script task's code.
 2. No element reads a variable that is not set where it runs. A process input
    belongs to the start event, so reading `vars.<inputId>` downstream is "A
    variable is unresolved" on the canvas; `validate` reports it only as a
@@ -129,8 +130,9 @@ def main() -> None:
             "expressions not written as =js: (the designer opens them as C#):\n  "
             + "\n  ".join(sorted(set(bad)))
         )
-    if "js" in checks and not authored:
-        fail("no =js: expression: the process computes nothing")
+    scripts = root.iterfind(".//bpmn:process//bpmn:scriptTask/bpmn:script", NS)
+    if "js" in checks and not authored and not any((s.text or "").strip() for s in scripts):
+        fail("no =js: expression and no script: the process computes nothing")
 
     if "scope" not in checks:
         print(f"OK: {path} writes every authored expression as =js:")

@@ -27,19 +27,15 @@ try:
     from _shared.bpmn_live import (
         BPMN_NS, INCIDENTS_TIMEOUT, UIPATH_NS, VARIABLES_ALL_TIMEOUT, CheckFailure, DebugEvidence,
         declarations, element_output_records, fetch_incidents, fetch_variables, get_ci, import_exact,
-        normalized_identifier, q, root_scope, run_cli,
+        normalized_identifier, q, root_scope, run_cli, stage_project,
     )
 except ImportError:  # imported with _shared itself on sys.path (unit tests)
     import bpmn_check
     from bpmn_live import (
         BPMN_NS, INCIDENTS_TIMEOUT, UIPATH_NS, VARIABLES_ALL_TIMEOUT, CheckFailure, DebugEvidence,
         declarations, element_output_records, fetch_incidents, fetch_variables, get_ci, import_exact,
-        normalized_identifier, q, root_scope, run_cli,
+        normalized_identifier, q, root_scope, run_cli, stage_project,
     )
-
-PROJECT_FILE = "project.uiproj"
-# What `uip maestro bpmn init` scaffolds beside the .bpmn.
-SCAFFOLD_FILES = (PROJECT_FILE, "entry-points.json", "operate.json", "package-descriptor.json", "bindings_v2.json")
 
 FLOW_NODES = frozenset({
     "task", "scriptTask", "serviceTask", "sendTask", "receiveTask", "userTask", "manualTask",
@@ -47,7 +43,7 @@ FLOW_NODES = frozenset({
     "startEvent", "endEvent", "intermediateCatchEvent", "intermediateThrowEvent", "boundaryEvent",
     "exclusiveGateway", "parallelGateway", "inclusiveGateway", "eventBasedGateway", "complexGateway",
 })
-EVENT_DEFINITIONS = frozenset({"timerEventDefinition", "terminateEventDefinition"})
+EVENT_DEFINITIONS = frozenset({"timerEventDefinition", "terminateEventDefinition", "errorEventDefinition"})
 VARIABLES_ONLY = frozenset({"BPMN.Variables"})
 
 TENANT_NOT_READY = "TENANT NOT READY"
@@ -59,6 +55,8 @@ SOLUTION_DELETE_TIMEOUT = 30
 # Manifests of the solutions this process initialized in prepare(); run() deletes
 # exactly these. Read at delete time: the first debug upload replaces the SolutionId.
 CREATED_SOLUTIONS: list[Path] = []
+# The scripts of the process prepare() read, for run() to show when the engine refuses one.
+SCRIPTS: list[str] = []
 
 
 def _local(tag: str) -> str:
@@ -80,34 +78,6 @@ def require_only(definitions: ET.Element, nodes: set[str], types: frozenset[str]
         problems.append(f"extension types {kinds} (this task runs only {sorted(types)})")
     if problems:
         raise CheckFailure(f"not run: the process uses {'; '.join(problems)}")
-
-
-def stage_project(bpmn_path: Path, stage_dir: Path) -> Path:
-    """Copy the project's scaffold files and its .bpmn into `stage_dir/<Name>/`.
-
-    The skill scaffolds a root-level `<Name>.bpmn` with `bpmn init --path .`, so
-    the project directory can be the workspace itself. Importing that directly
-    copies the grader's own run directory into itself (`ENAMETOOLONG`). Copying
-    only regular scaffold files keeps the rest of the workspace off Studio Web.
-    """
-
-    project_dir = bpmn_path.parent
-    if not (project_dir / PROJECT_FILE).is_file():
-        raise CheckFailure(
-            f"no {PROJECT_FILE} beside {bpmn_path}: the process is not a runnable Maestro "
-            "project (`uip maestro bpmn init` scaffolds one)"
-        )
-    target = stage_dir / bpmn_path.stem
-    if target.exists():
-        shutil.rmtree(target)
-    target.mkdir(parents=True)
-    for name in (*SCAFFOLD_FILES, bpmn_path.name):
-        source = project_dir / name
-        if source.is_symlink():
-            raise CheckFailure(f"{source} is a symlink; the grader uploads only regular project files")
-        if source.is_file():
-            shutil.copyfile(source, target / name)
-    return target / bpmn_path.name
 
 
 @contextmanager
@@ -154,6 +124,7 @@ def prepare(
     if len(processes) != 1:
         raise CheckFailure(f"{bpmn_path} holds {len(processes)} bpmn:process elements, expected one")
     process = processes[0]
+    SCRIPTS[:] = [" ".join((s.text or "").split())[:400] for s in process.iter(q(BPMN_NS, "script"))]
     require_only(root, nodes, types)
     if check is not None:
         check(process)
@@ -198,7 +169,9 @@ def run(main: Callable[[], None]) -> None:
     try:
         main()
     except CheckFailure as error:
-        raise SystemExit(f"FAIL: {error}") from error
+        # CI keeps no copy of the file, and a script that fails on the engine can't be judged without its text
+        ran = f"; its scripts: {SCRIPTS}" if SCRIPTS and "final status" in str(error) else ""
+        raise SystemExit(f"FAIL: {error}{ran}") from error
     finally:
         delete_created()
 
@@ -303,12 +276,16 @@ def lookup(record: Any, key: str) -> tuple[bool, Any]:
 def end_output(process: ET.Element, debug_data: Any, variables_data: Any, name: str) -> tuple[str, Any]:
     """(end event id, value) of the process output `name`, as a caller receives it:
     what the one completed top-level end event returned, in its runtime JSON type.
-    A global the end event does not return, or a string holding JSON, is not it."""
+    A global the end event does not return, or a string holding JSON, is not it.
+    The run lists it under the output's id, which Studio Web makes up; callers see its name."""
     end_id = finished_end(process, debug_data)
+    ids = [d.attrib["id"] for d in declarations(process)
+           if _local(d.tag) == "output" and d.attrib.get("name") == name and d.attrib.get("id")]
     for record in element_output_records(variables_data, end_id):
-        found, value = lookup(record, name)
-        if found and value is not None:
-            return end_id, value
+        for key in dict.fromkeys([*ids, name]):
+            found, value = lookup(record, key)
+            if found and value is not None:
+                return end_id, value
     raise CheckFailure(f"end event {end_id!r} returned no {name!r} output; {explain(process, variables_data, end_id)}")
 
 

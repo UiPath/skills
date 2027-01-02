@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Table booked on the website" />
+  <bpmn:process id="Process_1" name="PrenotazioneTavolo" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="nome" name="nome" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="decision" name="decision" type="string" elementId="managerChecksBooking" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Table booked on the website">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="630a32a5-c416-472e-97af-49c4053ded9d" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_managerChecksBooking</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="managerChecksBooking" name="Manager checks booking">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"890b60f7-f3d9-5928-8252-86ce06aedbf4","fields":[{"id":"nome","label":"Nome","type":"string","direction":"input","binding":"vars.nome"}],"outcomes":[{"id":"approve","name":"approve","type":"string","isPrimary":true,"action":"Continue"},{"id":"reject","name":"reject","type":"string","isPrimary":false,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="890b60f7-f3d9-5928-8252-86ce06aedbf4" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"nome":"vars.nome"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Manager checks booking" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"nome":{"type":"string","title":"Nome"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"nome":"=js:vars.nome"}]]></uipath:input>
+          <uipath:output name="decision" type="string" source="=Action" var="decision" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_managerChecksBooking</bpmn:incoming>
+      <bpmn:outgoing>Flow_managerChecksBooking_addBookingToGoogleCalendar</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="addBookingToGoogleCalendar" name="Add booking to Google Calendar">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_managerChecksBooking_addBookingToGoogleCalendar</bpmn:incoming>
+      <bpmn:outgoing>Flow_addBookingToGoogleCalendar_decisionIsApprove</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="decisionIsApprove" name="Decision is approve?" default="Flow_decisionIsApprove_sendRefusalToClientBy">
+      <bpmn:incoming>Flow_addBookingToGoogleCalendar_decisionIsApprove</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsApprove_sendConfirmationToClientBy</bpmn:outgoing>
+      <bpmn:outgoing>Flow_decisionIsApprove_sendRefusalToClientBy</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="sendConfirmationToClientBy" name="Send confirmation to client by e-mail">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApprove_sendConfirmationToClientBy</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendConfirmationToClientBy_decisionIsApprove_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="sendRefusalToClientBy" name="Send refusal to client by e-mail">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_decisionIsApprove_sendRefusalToClientBy</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendRefusalToClientBy_decisionIsApprove_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="decisionIsApprove_join">
+      <bpmn:incoming>Flow_sendConfirmationToClientBy_decisionIsApprove_join</bpmn:incoming>
+      <bpmn:incoming>Flow_sendRefusalToClientBy_decisionIsApprove_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_decisionIsApprove_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_decisionIsApprove_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_managerChecksBooking" sourceRef="Event_start" targetRef="managerChecksBooking" />
+    <bpmn:sequenceFlow id="Flow_managerChecksBooking_addBookingToGoogleCalendar" sourceRef="managerChecksBooking" targetRef="addBookingToGoogleCalendar" />
+    <bpmn:sequenceFlow id="Flow_addBookingToGoogleCalendar_decisionIsApprove" sourceRef="addBookingToGoogleCalendar" targetRef="decisionIsApprove" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApprove_sendConfirmationToClientBy" name="Decision is approve" sourceRef="decisionIsApprove" targetRef="sendConfirmationToClientBy">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.decision == "approve"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_decisionIsApprove_sendRefusalToClientBy" name="Otherwise" sourceRef="decisionIsApprove" targetRef="sendRefusalToClientBy" />
+    <bpmn:sequenceFlow id="Flow_sendConfirmationToClientBy_decisionIsApprove_join" sourceRef="sendConfirmationToClientBy" targetRef="decisionIsApprove_join" />
+    <bpmn:sequenceFlow id="Flow_sendRefusalToClientBy_decisionIsApprove_join" sourceRef="sendRefusalToClientBy" targetRef="decisionIsApprove_join" />
+    <bpmn:sequenceFlow id="Flow_decisionIsApprove_join_done" sourceRef="decisionIsApprove_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

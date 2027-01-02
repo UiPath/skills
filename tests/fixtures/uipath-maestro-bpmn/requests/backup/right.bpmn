@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="LedgerBackupNightly" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="weekday" name="weekday" type="boolean" elementId="Process_1" />
+        <uipath:inputOutput id="outcome" name="outcome" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="checkForAWeekday_response" name="checkForAWeekday_response" type="json" elementId="checkForAWeekday" />
+        <uipath:inputOutput id="checkForAWeekday_Error" name="checkForAWeekday_Error" type="json" elementId="checkForAWeekday" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every day at 22:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="4ea7ad04-4c9e-4a9d-a52e-1a8afa47ccd1" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_checkForAWeekday</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T22:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="checkForAWeekday" name="Check for a weekday" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="checkForAWeekday_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="checkForAWeekday_Error" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_checkForAWeekday</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkForAWeekday_weekdayIsFalse</bpmn:outgoing>
+      <bpmn:script></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="weekdayIsFalse" name="Weekday is false?" default="Flow_weekdayIsFalse_setOutcome">
+      <bpmn:incoming>Flow_checkForAWeekday_weekdayIsFalse</bpmn:incoming>
+      <bpmn:outgoing>Flow_weekdayIsFalse_weekend</bpmn:outgoing>
+      <bpmn:outgoing>Flow_weekdayIsFalse_setOutcome</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="weekend" name="Weekend">
+      <bpmn:incoming>Flow_weekdayIsFalse_weekend</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="setOutcome" name="Set outcome">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="outcome" type="string" source="=js:&quot;done&quot;" var="outcome" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_weekdayIsFalse_setOutcome</bpmn:incoming>
+      <bpmn:outgoing>Flow_setOutcome_backup</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:subProcess id="backup" name="Backup">
+      <bpmn:extensionElements>
+        <uipath:variables version="v1">
+          <uipath:inputOutput id="runLedgerbackup_processResponse" name="runLedgerbackup_processResponse" type="json" elementId="runLedgerbackup" />
+        </uipath:variables>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setOutcome_backup</bpmn:incoming>
+      <bpmn:outgoing>Flow_backup_recordSuccess</bpmn:outgoing>
+      <bpmn:startEvent id="backup_start">
+        <bpmn:outgoing>Flow_backup_start_runLedgerbackup</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="runLedgerbackup" name="Run LedgerBackup">
+        <bpmn:extensionElements>
+          <uipath:activity version="v1">
+            <uipath:type value="Orchestrator.StartJob" version="v2" />
+            <uipath:context>
+              <uipath:input name="folderPath" type="string" value="Shared" />
+              <uipath:input name="name" type="string" value="UNBOUND" />
+            </uipath:context>
+            <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+            <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="runLedgerbackup_processResponse" />
+          </uipath:activity>
+          <uipath:retry maxRetryCount="1" retryBackoff="PT15M" retryAllErrors="true" retryBackoffType="Static" />
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_backup_start_runLedgerbackup</bpmn:incoming>
+        <bpmn:outgoing>Flow_runLedgerbackup_backup_end</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="backup_end">
+        <bpmn:incoming>Flow_runLedgerbackup_backup_end</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_backup_start_runLedgerbackup" sourceRef="backup_start" targetRef="runLedgerbackup" />
+      <bpmn:sequenceFlow id="Flow_runLedgerbackup_backup_end" sourceRef="runLedgerbackup" targetRef="backup_end" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="backup">
+      <bpmn:outgoing>Flow_onError_alertEngineerAfterFailure</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="alertEngineerAfterFailure" name="Alert engineer after failure">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_alertEngineerAfterFailure</bpmn:incoming>
+      <bpmn:outgoing>Flow_alertEngineerAfterFailure_recordFailure</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="recordFailure" name="Record failure">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_alertEngineerAfterFailure_recordFailure</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordFailure_failed</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="failed" name="Failed">
+      <bpmn:incoming>Flow_recordFailure_failed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout2Hours" name="On timeout 2 hours" attachedToRef="backup">
+      <bpmn:outgoing>Flow_onTimeout2Hours_alertEngineerAfterDelay</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT2H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="alertEngineerAfterDelay" name="Alert engineer after delay">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout2Hours_alertEngineerAfterDelay</bpmn:incoming>
+      <bpmn:outgoing>Flow_alertEngineerAfterDelay_recordDelay</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="recordDelay" name="Record delay">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_alertEngineerAfterDelay_recordDelay</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordDelay_tooLate</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="tooLate" name="Too late">
+      <bpmn:incoming>Flow_recordDelay_tooLate</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="recordSuccess" name="Record success">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_backup_recordSuccess</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordSuccess_backupDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="backupDone" name="Backup done">
+      <bpmn:incoming>Flow_recordSuccess_backupDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_checkForAWeekday" sourceRef="Event_start" targetRef="checkForAWeekday" />
+    <bpmn:sequenceFlow id="Flow_checkForAWeekday_weekdayIsFalse" sourceRef="checkForAWeekday" targetRef="weekdayIsFalse" />
+    <bpmn:sequenceFlow id="Flow_weekdayIsFalse_weekend" name="Weekday is false" sourceRef="weekdayIsFalse" targetRef="weekend">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.weekday == false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_weekdayIsFalse_setOutcome" name="Otherwise" sourceRef="weekdayIsFalse" targetRef="setOutcome" />
+    <bpmn:sequenceFlow id="Flow_setOutcome_backup" sourceRef="setOutcome" targetRef="backup" />
+    <bpmn:sequenceFlow id="Flow_onError_alertEngineerAfterFailure" sourceRef="onError" targetRef="alertEngineerAfterFailure" />
+    <bpmn:sequenceFlow id="Flow_alertEngineerAfterFailure_recordFailure" sourceRef="alertEngineerAfterFailure" targetRef="recordFailure" />
+    <bpmn:sequenceFlow id="Flow_recordFailure_failed" sourceRef="recordFailure" targetRef="failed" />
+    <bpmn:sequenceFlow id="Flow_onTimeout2Hours_alertEngineerAfterDelay" sourceRef="onTimeout2Hours" targetRef="alertEngineerAfterDelay" />
+    <bpmn:sequenceFlow id="Flow_alertEngineerAfterDelay_recordDelay" sourceRef="alertEngineerAfterDelay" targetRef="recordDelay" />
+    <bpmn:sequenceFlow id="Flow_recordDelay_tooLate" sourceRef="recordDelay" targetRef="tooLate" />
+    <bpmn:sequenceFlow id="Flow_backup_recordSuccess" sourceRef="backup" targetRef="recordSuccess" />
+    <bpmn:sequenceFlow id="Flow_recordSuccess_backupDone" sourceRef="recordSuccess" targetRef="backupDone" />
+  </bpmn:process>
+</bpmn:definitions>

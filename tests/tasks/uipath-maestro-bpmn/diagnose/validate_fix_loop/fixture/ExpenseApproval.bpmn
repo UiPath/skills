@@ -5,9 +5,16 @@
       <uipath:variables version="v1">
         <uipath:input id="Var_Amount" name="amount" type="number" elementId="Start" />
         <uipath:input id="Var_Region" name="region" type="string" elementId="Start" />
+        <uipath:inputOutput id="Var_ClaimAmount" name="claimAmount" type="number" elementId="Start" />
       </uipath:variables>
     </bpmn:extensionElements>
     <bpmn:startEvent id="Start" name="Start">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="claimAmount" type="number" source="=vars.Var_Amount" var="Var_ClaimAmount" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
       <bpmn:outgoing>Flow_Start_Gw</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:exclusiveGateway id="Gw_Route" name="Route by amount">

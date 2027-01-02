@@ -72,7 +72,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not upload to Studio Web in place of publishing"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b(?![^;&|\n]*--help)'
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b(?![^;&|\n]*--help)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 3.0
     pass_threshold: 1.0
 

@@ -1,0 +1,21 @@
+{
+ "needs": [
+  {
+   "step": "Email customer that we can't help",
+   "id": "emailCustomerThatWeCan",
+   "type": "Intsvc.ActivityExecution",
+   "missing": "a connection",
+   "why": "not checked: not signed in"
+  },
+  {
+   "step": "Email customer the price",
+   "id": "emailCustomerThePrice",
+   "type": "Intsvc.ActivityExecution",
+   "missing": "a connection",
+   "why": "not checked: not signed in",
+   "given": {
+    "message": "=js:\"The price is \" + vars.price + \" euros. Your offer is valid for 14 days.\""
+   }
+  }
+ ]
+}

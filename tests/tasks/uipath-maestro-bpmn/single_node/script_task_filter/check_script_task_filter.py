@@ -1,81 +1,47 @@
 #!/usr/bin/env python3
-"""Structural check for the filter script-task test.
-
-Asserts a Jint-safe JavaScript script task runs a filter operation (keeping
-rows whose amount meets a threshold): scriptFormat="JavaScript", scriptVersion
-v3, a mapped input and output, no non-Jint runtime APIs, a diagram shape, and a
-source that implements a filter/comparison.
-"""
+"""A few lists are run: only orders of 100 or more come back, unchanged and in order."""
 
 from __future__ import annotations
 
 import os
-import re
 import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
+_d = os.path.dirname(os.path.abspath(__file__))
+while _d != os.path.dirname(_d) and not os.path.isdir(os.path.join(_d, "_shared")):
+    _d = os.path.dirname(_d)
+sys.path.insert(0, _d)
+
 from _shared.bpmn_check import (  # noqa: E402
-    NS,
-    attr,
     elements,
     fail,
     parse_bpmn,
     require_di_for_visible_elements,
     require_sequence_integrity,
 )
+from _shared.process_run import finished, process_run  # noqa: E402
 
-FORBIDDEN_JS = ("require(", "fetch(", "XMLHttpRequest", "window.", "document.", "process.", "fs.")
-
-
-def assert_script_task(root, source_must_match, label):
-    tasks = elements(root, "scriptTask")
-    if len(tasks) != 1:
-        fail(f"expected exactly one scriptTask, found {len(tasks)}")
-    task = tasks[0]
-
-    if task.attrib.get("scriptFormat") != "JavaScript":
-        fail('scriptTask must set scriptFormat="JavaScript"')
-
-    script = task.find("bpmn:script", NS)
-    if script is None or not (script.text or "").strip():
-        fail("scriptTask has no bpmn:script source")
-    source = script.text or ""
-    bad = [t for t in FORBIDDEN_JS if t in source]
-    if bad:
-        fail(f"script uses non-Jint runtime APIs: {bad}")
-
-    version = task.find("bpmn:extensionElements/uipath:scriptVersion", NS)
-    if version is None or version.attrib.get("value") != "v3":
-        fail('scriptTask must declare uipath:scriptVersion value="v3"')
-
-    inputs = task.findall("bpmn:extensionElements/uipath:mapping/uipath:input", NS)
-    outputs = task.findall("bpmn:extensionElements/uipath:mapping/uipath:output", NS)
-    if not inputs:
-        fail("scriptTask maps no input into the script")
-    if not outputs:
-        fail("scriptTask maps no output out of the script")
-
-    for pattern in source_must_match:
-        if not re.search(pattern, source, re.IGNORECASE):
-            fail(f"script source does not implement a {label} operation (missing /{pattern}/)")
-
-    shaped = {s.attrib.get("bpmnElement") for s in root.findall(".//bpmndi:BPMNShape", NS)}
-    if attr(task, "id") not in shaped:
-        fail(f"scriptTask {attr(task, 'id')} has no BPMNShape")
-    return task
+CASES = (
+    (
+        [{"id": "a", "amount": 99.99}, {"id": "b", "amount": 100, "customer": "acme"}, {"id": "c", "amount": 2500}],
+        [{"id": "b", "amount": 100, "customer": "acme"}, {"id": "c", "amount": 2500}],
+    ),
+    ([{"id": "a", "amount": 5}], []),
+    ([], []),
+)
 
 
 def main() -> None:
     path, root = parse_bpmn("ScriptTaskFilterDemo")
-    # Filter signal: .filter( / .filter.call( / .filter.apply( or a loop+push build.
-    assert_script_task(
-        root,
-        [r"\.filter\s*[(.]|(for|while)[\s\S]*push\s*\(", r">=|>|greater"],
-        "filter/comparison",
-    )
+    if not elements(root, "scriptTask"):
+        fail("no script step: the process does this work itself")
+    for given, wanted in CASES:
+        case = f"orders {given}"
+        got = finished(process_run(root, {"orders": given}), case)["outputs"].get("largeOrders")
+        if got != wanted:
+            fail(f"{case}: expected {wanted}, the process returns {got}")
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)
-    print(f"OK: {path} has a Jint-safe scriptTask performing a filter operation")
+    print(f"OK: {path} returns only the large orders")
 
 
 if __name__ == "__main__":

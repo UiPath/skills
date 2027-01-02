@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="VisaApplications" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="country" name="country" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="countryIn" name="countryIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="sendApplicationWithVisaform_processResponse" name="sendApplicationWithVisaform_processResponse" type="json" elementId="sendApplicationWithVisaform" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Visa is asked for">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="080a574e-9a04-48da-9f9b-58de232b4aa7" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="country" type="string" source="=vars.country" var="countryIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_hrCollectsPassportCopy</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="hrCollectsPassportCopy" name="HR collects passport copy">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"c9b2995a-c0bb-5041-9494-f3c9cc3bb61f","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="c9b2995a-c0bb-5041-9494-f3c9cc3bb61f" />
+            <uipath:input name="taskTitle" type="string" value="HR collects passport copy" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_hrCollectsPassportCopy</bpmn:incoming>
+      <bpmn:outgoing>Flow_hrCollectsPassportCopy_travelManagerCollectsPassportCopy</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onTimeout3Days" name="On timeout 3 days" attachedToRef="hrCollectsPassportCopy">
+      <bpmn:outgoing>Flow_onTimeout3Days_emailHrAReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="emailHrAReminder" name="Email HR a reminder">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onTimeout3Days_emailHrAReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailHrAReminder_onTimeout3DaysDone</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="onTimeout3DaysDone">
+      <bpmn:incoming>Flow_emailHrAReminder_onTimeout3DaysDone</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="travelManagerCollectsPassportCopy" name="Travel manager collects passport copy">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"aae2c713-7228-5afd-b2f2-37f7c4c66df6","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="aae2c713-7228-5afd-b2f2-37f7c4c66df6" />
+            <uipath:input name="taskTitle" type="string" value="Travel manager collects passport copy" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_hrCollectsPassportCopy_travelManagerCollectsPassportCopy</bpmn:incoming>
+      <bpmn:outgoing>Flow_travelManagerCollectsPassportCopy_sendApplicationWithVisaform</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="sendApplicationWithVisaform" name="Send application with VisaForm">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="sendApplicationWithVisaform_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_travelManagerCollectsPassportCopy_sendApplicationWithVisaform</bpmn:incoming>
+      <bpmn:outgoing>Flow_sendApplicationWithVisaform_done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_sendApplicationWithVisaform_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_hrCollectsPassportCopy" sourceRef="Event_start" targetRef="hrCollectsPassportCopy" />
+    <bpmn:sequenceFlow id="Flow_onTimeout3Days_emailHrAReminder" sourceRef="onTimeout3Days" targetRef="emailHrAReminder" />
+    <bpmn:sequenceFlow id="Flow_emailHrAReminder_onTimeout3DaysDone" sourceRef="emailHrAReminder" targetRef="onTimeout3DaysDone" />
+    <bpmn:sequenceFlow id="Flow_hrCollectsPassportCopy_travelManagerCollectsPassportCopy" sourceRef="hrCollectsPassportCopy" targetRef="travelManagerCollectsPassportCopy" />
+    <bpmn:sequenceFlow id="Flow_travelManagerCollectsPassportCopy_sendApplicationWithVisaform" sourceRef="travelManagerCollectsPassportCopy" targetRef="sendApplicationWithVisaform" />
+    <bpmn:sequenceFlow id="Flow_sendApplicationWithVisaform_done" sourceRef="sendApplicationWithVisaform" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

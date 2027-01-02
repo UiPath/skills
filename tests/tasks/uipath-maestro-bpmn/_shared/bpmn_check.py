@@ -154,9 +154,12 @@ def bpmn_file_is_named(path: _PathLike, name: str) -> bool:
     return file.name == f"{stem}.bpmn" or (file.name == STUDIO_WEB_MAIN_FILE and file.parent.name == stem)
 
 
-def find_bpmn_file(name_hint: str | None = None) -> str:
+def find_bpmn_file(name_hint: str | None = None, exclude_under: Iterable[Path] = ()) -> str:
+    excluded = [Path(d).resolve() for d in exclude_under]
     paths = [
-        p for p in sorted(glob.glob("**/*.bpmn", recursive=True)) if not is_scratch_bpmn(p)
+        p
+        for p in sorted(glob.glob("**/*.bpmn", recursive=True))
+        if not is_scratch_bpmn(p) and not any(Path(p).resolve().is_relative_to(d) for d in excluded)
     ]
     if not paths:
         fail("no BPMN file found")
@@ -269,9 +272,27 @@ def locate_bpmn(bpmn_name: str, exclude_under: Iterable[Path]) -> Path:
 def parse_bpmn(name_hint: str | None = None) -> tuple[str, ET.Element]:
     path = find_bpmn_file(name_hint)
     try:
-        return path, ET.parse(path).getroot()
+        root = ET.parse(path).getroot()
     except ET.ParseError as exc:
         fail(f"{path} is not well-formed XML: {exc}")
+    for event, kind in open_events(root).items():
+        event.set("stands-for", kind)
+    return path, root
+
+
+def open_events(root: ET.Element) -> dict[ET.Element, str]:
+    """Each event still to be connected, with the element it stands for.
+
+    An event has no ``unboundType`` tag; the skill writes the element at the end of the name of its message.
+    """
+    says = {m.get("id"): re.search(r"\(([A-Za-z]\w*\.[A-Z]\w+)\)$", m.get("name") or "") for m in root.findall("bpmn:message", NS)}
+    found = {}
+    for event in root.iter():
+        waits = event.find("bpmn:messageEventDefinition", NS)
+        said = says.get(waits.get("messageRef")) if waits is not None else None
+        if said and event.find("bpmn:extensionElements/uipath:event", NS) is None:
+            found[event] = said[1]
+    return found
 
 
 def elements(root: ET.Element, local_name: str) -> list[ET.Element]:
@@ -294,6 +315,20 @@ def tag_case_hint(root: ET.Element, local_name: str) -> str:
     if not found:
         return ""
     return f" (found bpmn:{found[0]}; tags are case-sensitive, expected bpmn:{local_name})"
+
+
+def made_of(root: ET.Element) -> str:
+    """What the process has instead: each step and event by name, with its element and the values it sets. CI keeps no copy of the file."""
+    found = []
+    for el in root.iter():
+        tag = el.tag.rsplit("}", 1)[-1]
+        if tag.endswith(("Task", "Event")) or tag in ("task", "callActivity"):
+            kinds = [t.get("value") or "" for t in el.iter(f"{{{NS['uipath']}}}type")]
+            kinds += [t.text or "" for t in el.iter(f"{{{NS['uipath']}}}tag") if t.get("key") == "unboundType"] + [el.get("stands-for") or ""]
+            kind = next((k for k in kinds if k and k != "BPMN.Variables"), "")
+            sets = [f"{o.get('var')} = {(o.get('source') or '')[:80]}" for o in el.iter(f"{{{NS['uipath']}}}output") if o.get("custom") == "true" and o.get("var")]
+            found.append(f"{el.get('name') or el.get('id')!r} is {tag}" + (f" {kind}" if kind else "") + (f" ({'; '.join(sets)})" if sets else ""))
+    return "; the process has: " + ", ".join(found)
 
 
 def one_or_more(root: ET.Element, local_name: str) -> list[ET.Element]:

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Structural check for the timer start-event (scheduled trigger) eval.
 
-Grades the Flow scheduled-trigger port: the process start is a bpmn:startEvent
-carrying the registry Intsvc.TimerTrigger wrapper and a bpmn:timerEventDefinition
-configured with a recurring, non-zero ISO-8601 timeCycle; there is no manual
-start; and the timer start is genuinely the process entry (no inbound flow).
+The process start is a timer start event, plain or with the Intsvc.TimerTrigger
+wrapper, on a recurring ISO-8601 timeCycle of one hour; there is no manual start; and
+the timer start is genuinely the process entry (no inbound flow).
 Reuses the shared uipath-maestro-bpmn check helpers (stdlib ET, locally authored
 input — same trust boundary as the rest of the fixture corpus).
 """
@@ -27,9 +26,9 @@ from _shared.bpmn_check import (  # noqa: E402
 )
 
 BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
-UIPATH_NS = "http://uipath.org/schema/bpmn"
 # ISO-8601 repeating interval: R[n]/ then a period or start-datetime.
 REPEATING = re.compile(r"^R\d*/")
+HOURLY = re.compile(r"/P(?:T1H|T60M|T3600S)(?:/|$)")
 
 
 def child(el: ET.Element, local: str) -> ET.Element | None:
@@ -47,11 +46,10 @@ def main() -> None:
 
     timer_starts = []
     for start in starts:
-        xml = ET.tostring(start, encoding="unicode")
-        if "Intsvc.TimerTrigger" in xml and child(start, "timerEventDefinition") is not None:
+        if child(start, "timerEventDefinition") is not None:
             timer_starts.append(start)
     if not timer_starts:
-        fail("no bpmn:startEvent with Intsvc.TimerTrigger + timerEventDefinition")
+        fail("no start on a schedule (bpmn:startEvent with a timerEventDefinition)")
     if len(timer_starts) != 1:
         fail(f"expected exactly one timer start event; found {len(timer_starts)}")
     start = timer_starts[0]
@@ -65,11 +63,6 @@ def main() -> None:
     if non_timer:
         fail(f"a non-timer (manual) start event remains: {[attr(s, 'id') for s in non_timer]}")
 
-    # No entryPointId assertion: derivation selects manual root starts only, so
-    # an id here is accepted but inert (structural-bpmn.md). The prompt does not
-    # ask for one and Intsvc.TimerTrigger's template has no slot for it, so
-    # grading it failed every agent that followed the task.
-
     timer_def = child(start, "timerEventDefinition")
     cycle = child(timer_def, "timeCycle")
     if cycle is None:
@@ -77,8 +70,8 @@ def main() -> None:
     cycle_text = (cycle.text or "").strip()
     if not REPEATING.match(cycle_text):
         fail(f"timeCycle must be an ISO-8601 repeating interval (R.../...); found {cycle_text!r}")
-    if not re.search(r"[1-9]", cycle_text):
-        fail(f"timeCycle has no non-zero component (never fires): {cycle_text!r}")
+    if not HOURLY.search(cycle_text):
+        fail(f"the schedule {cycle_text!r} is not every hour")
 
     # The timer start must genuinely be the process entry: nothing flows into it.
     start_id = attr(start, "id")

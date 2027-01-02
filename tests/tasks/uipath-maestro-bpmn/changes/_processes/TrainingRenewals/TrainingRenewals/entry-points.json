@@ -1,0 +1,20 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/content/TrainingRenewals.bpmn#Event_start",
+      "uniqueId": "4d451d96-f1eb-45ca-9b82-81e4a969340d",
+      "type": "ProcessOrchestration",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "displayName": "Every Monday at 7:00"
+    }
+  ]
+}

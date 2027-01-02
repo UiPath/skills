@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="BakeryLabels" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="orders" name="orders" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="printBoxLabelsWithPrintlabels_processResponse" name="printBoxLabelsWithPrintlabels_processResponse" type="json" elementId="printBoxLabelsWithPrintlabels" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Monday to Friday at 5:30 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="fc803028-82f7-408a-9854-4f6ab2f3b8c9" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_runsToday</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T05:30:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="runsToday" name="Monday – Friday?" default="Flow_runsToday_noRunToday">
+      <bpmn:incoming>Flow_Event_start_runsToday</bpmn:incoming>
+      <bpmn:outgoing>Flow_runsToday_noRunToday</bpmn:outgoing>
+      <bpmn:outgoing>Flow_runsToday_getOrdersFromShopify</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="noRunToday" name="No run today">
+      <bpmn:incoming>Flow_runsToday_noRunToday</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="getOrdersFromShopify" name="Get orders from Shopify">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_runsToday_getOrdersFromShopify</bpmn:incoming>
+      <bpmn:outgoing>Flow_getOrdersFromShopify_ordersIsEmpty</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="ordersIsEmpty" name="Orders is empty?" default="Flow_ordersIsEmpty_printBoxLabelsWithPrintlabels">
+      <bpmn:incoming>Flow_getOrdersFromShopify_ordersIsEmpty</bpmn:incoming>
+      <bpmn:outgoing>Flow_ordersIsEmpty_tellBakersOnSlack</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ordersIsEmpty_printBoxLabelsWithPrintlabels</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="tellBakersOnSlack" name="Tell bakers on Slack">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ordersIsEmpty_tellBakersOnSlack</bpmn:incoming>
+      <bpmn:outgoing>Flow_tellBakersOnSlack_ordersIsEmpty_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="printBoxLabelsWithPrintlabels" name="Print box labels with PrintLabels">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="printBoxLabelsWithPrintlabels_processResponse" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ordersIsEmpty_printBoxLabelsWithPrintlabels</bpmn:incoming>
+      <bpmn:outgoing>Flow_printBoxLabelsWithPrintlabels_ordersIsEmpty_join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="ordersIsEmpty_join">
+      <bpmn:incoming>Flow_tellBakersOnSlack_ordersIsEmpty_join</bpmn:incoming>
+      <bpmn:incoming>Flow_printBoxLabelsWithPrintlabels_ordersIsEmpty_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_ordersIsEmpty_join_done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="done" name="Done">
+      <bpmn:incoming>Flow_ordersIsEmpty_join_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_runsToday" sourceRef="Event_start" targetRef="runsToday" />
+    <bpmn:sequenceFlow id="Flow_runsToday_noRunToday" name="Otherwise" sourceRef="runsToday" targetRef="noRunToday" />
+    <bpmn:sequenceFlow id="Flow_runsToday_getOrdersFromShopify" name="Monday – Friday" sourceRef="runsToday" targetRef="getOrdersFromShopify">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:[1,2,3,4,5].indexOf(new Date().getUTCDay()) &gt;= 0</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_getOrdersFromShopify_ordersIsEmpty" sourceRef="getOrdersFromShopify" targetRef="ordersIsEmpty" />
+    <bpmn:sequenceFlow id="Flow_ordersIsEmpty_tellBakersOnSlack" name="Orders is empty" sourceRef="ordersIsEmpty" targetRef="tellBakersOnSlack">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:(vars.orders == null || vars.orders.length === 0)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ordersIsEmpty_printBoxLabelsWithPrintlabels" name="Otherwise" sourceRef="ordersIsEmpty" targetRef="printBoxLabelsWithPrintlabels" />
+    <bpmn:sequenceFlow id="Flow_tellBakersOnSlack_ordersIsEmpty_join" sourceRef="tellBakersOnSlack" targetRef="ordersIsEmpty_join" />
+    <bpmn:sequenceFlow id="Flow_printBoxLabelsWithPrintlabels_ordersIsEmpty_join" sourceRef="printBoxLabelsWithPrintlabels" targetRef="ordersIsEmpty_join" />
+    <bpmn:sequenceFlow id="Flow_ordersIsEmpty_join_done" sourceRef="ordersIsEmpty_join" targetRef="done" />
+  </bpmn:process>
+</bpmn:definitions>

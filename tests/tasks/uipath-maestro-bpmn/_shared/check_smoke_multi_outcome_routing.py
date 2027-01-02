@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """HITL multi-outcome routing check.
 
-Asserts an Actions.HITL user task feeds an exclusive gateway that routes into
-three distinct targets via two conditioned branches (referencing a vars.*
-expression) plus exactly one default. Reuses the shared stdlib-ET helpers.
+The manager's step is an Actions.HITL user task. The process is run once for each
+button, and each answer has to lead to its own step and its own ending. One gateway
+with three ways out and two gateways in a row both do that.
 """
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from _shared.bpmn_check import (  # noqa: E402
-    NS,
-    attr,
     elements,
     fail,
     has_uipath_extension,
@@ -25,14 +25,10 @@ from _shared.bpmn_check import (  # noqa: E402
     require_sequence_integrity,
     tag_case_hint,
 )
+from _shared.process_run import _forms, finished, process_run  # noqa: E402
 
 
-def hitl_output_vars(task):
-    return [
-        o.attrib.get("var")
-        for o in task.findall("bpmn:extensionElements/uipath:activity/uipath:output", NS)
-        if o.attrib.get("var")
-    ]
+NAMES = re.compile(r"approv|reject|escalat", re.IGNORECASE)
 
 
 def main() -> None:
@@ -42,48 +38,29 @@ def main() -> None:
     if not hitl:
         fail("no bpmn:userTask carrying an Actions.HITL uipath:activity shell" + tag_case_hint(root, "userTask"))
 
-    flows = elements(root, "sequenceFlow")
-    gateways = elements(root, "exclusiveGateway")
-    if not gateways:
-        fail("no exclusive gateway to route HITL outcomes")
-
-    routing_gw = None
-    routing_outs: list = []
-    for gw in gateways:
-        outs = [f for f in flows if attr(f, "sourceRef") == attr(gw, "id")]
-        if len(outs) >= 3:
-            routing_gw, routing_outs = gw, outs
-            break
-    if routing_gw is None:
-        fail("no exclusive gateway with >=3 outgoing branches (approve/reject/escalate)")
-
-    if not attr(routing_gw, "default"):
-        fail("routing gateway has no default branch")
-
-    conditioned = [f for f in routing_outs if f.find("bpmn:conditionExpression", NS) is not None]
-    if len(conditioned) < 2:
-        fail("routing gateway needs >=2 conditioned branches plus a default")
-
-    targets = {attr(f, "targetRef") for f in routing_outs}
-    if len(targets) < 3:
-        fail(f"routing branches lead to only {len(targets)} distinct targets, need 3")
-
-    cond_blob = " ".join(
-        (c.text or "")
-        for f in routing_outs
-        for c in f.findall("bpmn:conditionExpression", NS)
-    )
-    if "vars." not in cond_blob:
-        fail("routing conditions do not reference any vars.* output expression")
-
-    out_vars = hitl_output_vars(hitl[0])
-    if out_vars and not any(f"vars.{v}" in cond_blob for v in out_vars):
-        fail(f"routing conditions do not reference the HITL output variable(s) {out_vars}")
+    forms = {name: form for name, form in _forms(root).items() if NAMES.search(" ".join(b.get("name") or "" for b in form["outcomes"]))}
+    if not forms:
+        fail(f"no form lets the manager approve, reject or escalate; the forms: {_forms(root)}")
+    ways = {}
+    for said in ("approv", "reject", "escalat"):
+        steps = {}
+        for name, form in forms.items():
+            button = next((b["name"] for b in form["outcomes"] if re.search(said, b.get("name") or "", re.IGNORECASE)), None)
+            if button is None:
+                fail(f"the manager has no button for {said!r}; the buttons: {[b.get('name') for b in form['outcomes']]}")
+            steps["^" + re.escape(name) + "$"] = f"({json.dumps({'Action': button})})"
+        run = finished(process_run(root, steps=steps), f"the manager answers {said}")
+        after = [step for step in run["did"] if step not in forms]
+        if not after:
+            fail(f"nothing is done when the manager answers {said!r}")
+        ways[said] = (tuple(run["ends"]), after[-1])
+    if len({end for end, _ in ways.values()}) < 3 or len({step for _, step in ways.values()}) < 3:
+        fail(f"the three answers do not each get their own step and ending: {ways}")
 
     require_no_private_connector_values(root)
     require_sequence_integrity(root)
     require_di_for_visible_elements(root)
-    print(f"OK: {path} routes the HITL outcome into three distinct gateway branches")
+    print(f"OK: {path} routes the HITL outcome into three steps and endings")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "SupplierOnboarding",
+    "kind": "process",
+    "type": "processOrchestration",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "50b4c537-8686-474f-a142-61cd9b4349a0",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "SupplierOnboarding"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "ProcessOrchestration",
+      "name": "SupplierOnboarding",
+      "package": {
+        "key": "96d75389-fb72-421e-842e-95149b80f876"
+      },
+      "inputArguments": "{}",
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "96378117-4c18-4e61-a1a1-c5e72b2e75c6",
+    "files": []
+  }
+}

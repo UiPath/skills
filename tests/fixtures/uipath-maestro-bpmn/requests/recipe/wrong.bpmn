@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="RecipeReview" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="title" name="title" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="titleIn" name="titleIn" type="string" elementId="Event_start" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Recipe sent in">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="9d41434f-52cd-415b-920f-fe6d5ab3c822" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="title" type="string" source="=vars.title" var="titleIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_headChefReviewsRecipe</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="headChefReviewsRecipe" name="Head chef reviews recipe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"c4a13828-0de7-5576-a5bc-22cba2bc8417","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="c4a13828-0de7-5576-a5bc-22cba2bc8417" />
+            <uipath:input name="taskTitle" type="string" value="Head chef reviews recipe" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_headChefReviewsRecipe</bpmn:incoming>
+      <bpmn:outgoing>Flow_headChefReviewsRecipe_addRecipeToSharepoint</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="addRecipeToSharepoint" name="Add recipe to SharePoint">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_headChefReviewsRecipe_addRecipeToSharepoint</bpmn:incoming>
+      <bpmn:outgoing>Flow_addRecipeToSharepoint_safetyOfficerReviewsRecipe</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="safetyOfficerReviewsRecipe" name="Safety officer reviews recipe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"5a21f549-b2a2-5b90-99f9-789d212d76cf","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="5a21f549-b2a2-5b90-99f9-789d212d76cf" />
+            <uipath:input name="taskTitle" type="string" value="Safety officer reviews recipe" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_addRecipeToSharepoint_safetyOfficerReviewsRecipe</bpmn:incoming>
+      <bpmn:outgoing>Flow_safetyOfficerReviewsRecipe_buyerReviewsRecipe</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="buyerReviewsRecipe" name="Buyer reviews recipe">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"ef5c9260-92e2-56fa-ab1a-adbbe380269b","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="ef5c9260-92e2-56fa-ab1a-adbbe380269b" />
+            <uipath:input name="taskTitle" type="string" value="Buyer reviews recipe" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_safetyOfficerReviewsRecipe_buyerReviewsRecipe</bpmn:incoming>
+      <bpmn:outgoing>Flow_buyerReviewsRecipe_emailAuthorWhy</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="emailAuthorWhy" name="Email author why">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_buyerReviewsRecipe_emailAuthorWhy</bpmn:incoming>
+      <bpmn:outgoing>Flow_emailAuthorWhy_recipeAdded</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="recipeAdded" name="Recipe added">
+      <bpmn:incoming>Flow_emailAuthorWhy_recipeAdded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_headChefReviewsRecipe" sourceRef="Event_start" targetRef="headChefReviewsRecipe" />
+    <bpmn:sequenceFlow id="Flow_headChefReviewsRecipe_addRecipeToSharepoint" sourceRef="headChefReviewsRecipe" targetRef="addRecipeToSharepoint" />
+    <bpmn:sequenceFlow id="Flow_addRecipeToSharepoint_safetyOfficerReviewsRecipe" sourceRef="addRecipeToSharepoint" targetRef="safetyOfficerReviewsRecipe" />
+    <bpmn:sequenceFlow id="Flow_safetyOfficerReviewsRecipe_buyerReviewsRecipe" sourceRef="safetyOfficerReviewsRecipe" targetRef="buyerReviewsRecipe" />
+    <bpmn:sequenceFlow id="Flow_buyerReviewsRecipe_emailAuthorWhy" sourceRef="buyerReviewsRecipe" targetRef="emailAuthorWhy" />
+    <bpmn:sequenceFlow id="Flow_emailAuthorWhy_recipeAdded" sourceRef="emailAuthorWhy" targetRef="recipeAdded" />
+  </bpmn:process>
+</bpmn:definitions>

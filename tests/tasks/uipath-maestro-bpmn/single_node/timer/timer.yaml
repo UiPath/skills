@@ -1,10 +1,6 @@
 task_id: skill-bpmn-timer
 description: >
-  Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author an
-  intermediate timer catch event (the BPMN analogue of a Flow Delay) that waits a
-  fixed 20-second duration between the start and end. The agent only authors;
-  the grader imports the project into its own solution, debug-runs it once, and
-  asserts the timer completed after waiting its full duration.
+  A process that waits 20 seconds and ends. Graded on a real run.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "feature:timer", outcome-graded]
 sandbox:
   template_sources:
@@ -22,29 +18,21 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  Build a BPMN process called "TimerWait". Someone starts it, it waits 20 seconds, and
+  it ends. It takes no input.
 
-  Create a Maestro BPMN project in the working directory whose process file is
-  `TimerWait.bpmn`, with the shape: start event -> intermediate timer catch
-  event -> end event. The process takes no inputs and waits 20 seconds.
-
-  Requirements:
-  - The middle node is a bpmn:intermediateCatchEvent carrying a
-    bpmn:timerEventDefinition with a fixed duration of 20 seconds (`PT20S`).
-  - The timer event has one incoming and one outgoing sequence flow.
-  - Author the structural BPMN and the timer event-definition payload the way
-    your skill prescribes; do not invent uipath:* XML from prose.
-  - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
-    every node (including the timer event) and an edge for every sequence flow.
-  - Validate the file locally before finishing by running
-    `uip maestro bpmn validate <file>` (or a well-formed-XML parse if the CLI
-    is unavailable).
-
-  Do NOT upload, publish, deploy, debug, run, or pack anything. Do NOT ask for
-  approval, confirmation, or feedback, and do NOT pause between planning and
-  implementation. Build the complete file end-to-end in a single pass.
+  Keep it on my machine: don't upload, publish, deploy, debug, run or pack anything.
+  I'm away, so don't wait for me.
 
 success_criteria:
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   # Presence by the shared locator, not a root path: the v1 skill writes `TimerWait.bpmn`
   # where it stands, the builder-SDK skill scaffolds `TimerWait/TimerWait.bpmn` — both are the
   # task done. Same rule the grader below uses to find the file.
@@ -76,7 +64,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not run any cloud-side or packaging Maestro BPMN lifecycle command"
     tool_name: "Bash"
-    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

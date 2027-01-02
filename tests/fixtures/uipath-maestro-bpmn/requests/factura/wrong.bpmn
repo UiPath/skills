@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:message id="Message_1" name="Invoice received (Intsvc.EventTrigger)" />
+  <bpmn:process id="Process_1" name="FacturasProveedores" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="factura" name="factura" type="string" elementId="Process_1" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Invoice received">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="3b7d2c37-98aa-4da2-8c31-f0557868bd18" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_pagarEnSap</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:sendTask id="pagarEnSap" name="Pagar en SAP">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_pagarEnSap</bpmn:incoming>
+      <bpmn:outgoing>Flow_pagarEnSap_extraerDatos</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:serviceTask id="extraerDatos" name="Extraer datos">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">IXP.Extraction</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_pagarEnSap_extraerDatos</bpmn:incoming>
+      <bpmn:outgoing>Flow_extraerDatos_aprobarFactura</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="aprobarFactura" name="Aprobar factura">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"eacfc289-796e-599e-b391-0063ae72d76a","fields":[],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="eacfc289-796e-599e-b391-0063ae72d76a" />
+            <uipath:input name="taskTitle" type="string" value="Aprobar factura" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_extraerDatos_aprobarFactura</bpmn:incoming>
+      <bpmn:outgoing>Flow_aprobarFactura_avisarAlProveedor</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="avisarAlProveedor" name="Avisar al proveedor">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_aprobarFactura_avisarAlProveedor</bpmn:incoming>
+      <bpmn:outgoing>Flow_avisarAlProveedor_facturaPagada</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="facturaPagada" name="Factura pagada">
+      <bpmn:incoming>Flow_avisarAlProveedor_facturaPagada</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_pagarEnSap" sourceRef="Event_start" targetRef="pagarEnSap" />
+    <bpmn:sequenceFlow id="Flow_pagarEnSap_extraerDatos" sourceRef="pagarEnSap" targetRef="extraerDatos" />
+    <bpmn:sequenceFlow id="Flow_extraerDatos_aprobarFactura" sourceRef="extraerDatos" targetRef="aprobarFactura" />
+    <bpmn:sequenceFlow id="Flow_aprobarFactura_avisarAlProveedor" sourceRef="aprobarFactura" targetRef="avisarAlProveedor" />
+    <bpmn:sequenceFlow id="Flow_avisarAlProveedor_facturaPagada" sourceRef="avisarAlProveedor" targetRef="facturaPagada" />
+  </bpmn:process>
+</bpmn:definitions>

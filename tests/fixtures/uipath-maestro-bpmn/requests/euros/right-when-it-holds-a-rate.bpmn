@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="EuroAmount" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="amount" name="amount" type="number" elementId="Event_start" />
+        <uipath:input id="currency" name="currency" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="amountIn" name="amountIn" type="number" elementId="Event_start" />
+        <uipath:inputOutput id="currencyIn" name="currencyIn" type="string" elementId="Event_start" />
+        <uipath:inputOutput id="euros" name="euros" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="rateDate" name="rateDate" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="answer" name="answer" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="hasRate" name="hasRate" type="boolean" elementId="checkWhetherTheAnswerHas" />
+        <uipath:inputOutput id="rate" name="rate" type="string" elementId="Process_1" />
+        <uipath:inputOutput id="last" name="last" type="json" elementId="Process_1" />
+        <uipath:inputOutput id="askFrankfurterForTheLatest_code" name="code" type="number" elementId="askFrankfurterForTheLatest" />
+        <uipath:inputOutput id="askFrankfurterForTheLatest_headers" name="headers" type="json" elementId="askFrankfurterForTheLatest" />
+        <uipath:inputOutput id="answerResult" name="body" type="json" elementId="askFrankfurterForTheLatest" />
+        <uipath:inputOutput id="askFrankfurterForTheLatest_Error" name="Error" type="jsonSchema" elementId="askFrankfurterForTheLatest" />
+        <uipath:inputOutput id="checkWhetherTheAnswerHas_response" name="checkWhetherTheAnswerHas_response" type="json" elementId="checkWhetherTheAnswerHas" />
+        <uipath:inputOutput id="checkWhetherTheAnswerHas_Error" name="checkWhetherTheAnswerHas_Error" type="json" elementId="checkWhetherTheAnswerHas" />
+        <uipath:inputOutput id="takeTheEurRateFrom_response" name="takeTheEurRateFrom_response" type="json" elementId="takeTheEurRateFrom" />
+        <uipath:inputOutput id="takeTheEurRateFrom_Error" name="takeTheEurRateFrom_Error" type="json" elementId="takeTheEurRateFrom" />
+        <uipath:inputOutput id="rateResult" name="rateResult" type="json" elementId="takeTheEurRateFrom" />
+        <uipath:inputOutput id="takeTheRateDateFrom_response" name="takeTheRateDateFrom_response" type="json" elementId="takeTheRateDateFrom" />
+        <uipath:inputOutput id="takeTheRateDateFrom_Error" name="takeTheRateDateFrom_Error" type="json" elementId="takeTheRateDateFrom" />
+        <uipath:inputOutput id="rateDateResult" name="rateDateResult" type="json" elementId="takeTheRateDateFrom" />
+        <uipath:inputOutput id="amountInEuros_response" name="amountInEuros_response" type="json" elementId="amountInEuros" />
+        <uipath:inputOutput id="amountInEuros_Error" name="amountInEuros_Error" type="json" elementId="amountInEuros" />
+        <uipath:inputOutput id="eurosResult" name="eurosResult" type="json" elementId="amountInEuros" />
+        <uipath:output id="eurosOut" name="euros" type="number" elementId="amountIsAlreadyEuros" />
+        <uipath:output id="rateDateOut" name="rateDate" type="string" elementId="amountIsAlreadyEuros" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bodyYna9C" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="EuroAmount is called">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="dec548ed-8d41-426a-bb00-6e7871493ca9" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="amount" type="number" source="=vars.amount" var="amountIn" />
+          <uipath:output name="currency" type="string" source="=vars.currency" var="currencyIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_currencyIsEur</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="currencyIsEur" name="Currency is EUR?" default="Flow_currencyIsEur_askFrankfurterForTheLatest">
+      <bpmn:incoming>Flow_Event_start_currencyIsEur</bpmn:incoming>
+      <bpmn:outgoing>Flow_currencyIsEur_setEuros</bpmn:outgoing>
+      <bpmn:outgoing>Flow_currencyIsEur_askFrankfurterForTheLatest</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="setEuros" name="Set euros">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.amountIn" var="euros" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_currencyIsEur_setEuros</bpmn:incoming>
+      <bpmn:outgoing>Flow_setEuros_amountIsAlreadyEuros</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="amountIsAlreadyEuros" name="Amount is already euros">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.euros" var="eurosOut" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.rateDate" var="rateDateOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setEuros_amountIsAlreadyEuros</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="askFrankfurterForTheLatest" name="Ask Frankfurter for the latest EUR rate">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"https://api.frankfurter.dev/v1/latest"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="askFrankfurterForTheLatest_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="askFrankfurterForTheLatest_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="answerResult" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="askFrankfurterForTheLatest_Error" />
+          <uipath:output name="answer" type="json" source="=js:vars.answerResult" var="answer" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_currencyIsEur_askFrankfurterForTheLatest</bpmn:incoming>
+      <bpmn:outgoing>Flow_askFrankfurterForTheLatest_checkWhetherTheAnswerHas</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="askFrankfurterForTheLatest">
+      <bpmn:outgoing>Flow_onError_setAnswer</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setAnswer" name="Set answer">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="answer" type="json" source="=js:&quot;&quot;" var="answer" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_setAnswer</bpmn:incoming>
+      <bpmn:outgoing>Flow_setAnswer_checkWhetherTheAnswerHas</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:scriptTask id="checkWhetherTheAnswerHas" name="Check whether the answer has an EUR rate" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="checkWhetherTheAnswerHas_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="checkWhetherTheAnswerHas_Error" />
+          <uipath:output name="hasRate" type="boolean" source="=result.response" var="hasRate" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_askFrankfurterForTheLatest_checkWhetherTheAnswerHas</bpmn:incoming>
+      <bpmn:incoming>Flow_setAnswer_checkWhetherTheAnswerHas</bpmn:incoming>
+      <bpmn:outgoing>Flow_checkWhetherTheAnswerHas_hasrateIsTrue</bpmn:outgoing>
+      <bpmn:script>return !!(vars.answer &amp;&amp; vars.answer.rates &amp;&amp; vars.answer.rates[vars.currencyIn]);</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="hasrateIsTrue" name="HasRate is true?" default="Flow_hasrateIsTrue_takeTheLastRateFor">
+      <bpmn:incoming>Flow_checkWhetherTheAnswerHas_hasrateIsTrue</bpmn:incoming>
+      <bpmn:outgoing>Flow_hasrateIsTrue_takeTheEurRateFrom</bpmn:outgoing>
+      <bpmn:outgoing>Flow_hasrateIsTrue_takeTheLastRateFor</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="takeTheEurRateFrom" name="Take the EUR rate from the answer" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="takeTheEurRateFrom_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="takeTheEurRateFrom_Error" />
+          <uipath:output name="rateResult" type="json" source="=result.response" var="rateResult" />
+          <uipath:output name="rate" type="string" source="=js:vars.rateResult" var="rate" custom="true" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_hasrateIsTrue_takeTheEurRateFrom</bpmn:incoming>
+      <bpmn:outgoing>Flow_takeTheEurRateFrom_takeTheRateDateFrom</bpmn:outgoing>
+      <bpmn:script>return 1 / vars.answer.rates[vars.currencyIn];</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="takeTheRateDateFrom" name="Take the rate date from the answer" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="takeTheRateDateFrom_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="takeTheRateDateFrom_Error" />
+          <uipath:output name="rateDateResult" type="json" source="=result.response" var="rateDateResult" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.rateDateResult" var="rateDate" custom="true" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_takeTheEurRateFrom_takeTheRateDateFrom</bpmn:incoming>
+      <bpmn:outgoing>Flow_takeTheRateDateFrom_saveTheNewRateIn</bpmn:outgoing>
+      <bpmn:script>return vars.answer.date;</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sendTask id="saveTheNewRateIn" name="Save the new rate in the Rates table">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_takeTheRateDateFrom_saveTheNewRateIn</bpmn:incoming>
+      <bpmn:outgoing>Flow_saveTheNewRateIn_hasrateIsTrue_join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="takeTheLastRateFor" name="Take the last rate for the … the Rates table">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_hasrateIsTrue_takeTheLastRateFor</bpmn:incoming>
+      <bpmn:outgoing>Flow_takeTheLastRateFor_setRate</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:task id="setRate" name="Set rate">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="rate" type="string" source="=js:vars.last.rate" var="rate" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_takeTheLastRateFor_setRate</bpmn:incoming>
+      <bpmn:outgoing>Flow_setRate_setRatedate</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="setRatedate" name="Set rateDate">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.last.date" var="rateDate" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_setRate_setRatedate</bpmn:incoming>
+      <bpmn:outgoing>Flow_setRatedate_hasrateIsTrue_join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="hasrateIsTrue_join">
+      <bpmn:incoming>Flow_saveTheNewRateIn_hasrateIsTrue_join</bpmn:incoming>
+      <bpmn:incoming>Flow_setRatedate_hasrateIsTrue_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_hasrateIsTrue_join_amountInEuros</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="amountInEuros" name="Amount in euros" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="scriptResponse" type="jsonSchema" source="=result.response" var="amountInEuros_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="amountInEuros_Error" />
+          <uipath:output name="eurosResult" type="json" source="=result.response" var="eurosResult" />
+          <uipath:output name="euros" type="number" source="=js:vars.eurosResult" var="euros" custom="true" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_hasrateIsTrue_join_amountInEuros</bpmn:incoming>
+      <bpmn:outgoing>Flow_amountInEuros_amountReturned</bpmn:outgoing>
+      <bpmn:script>return vars.amountIn * vars.rate;</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="amountReturned" name="Amount returned">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="euros" type="number" source="=js:vars.euros" var="eurosOut" />
+          <uipath:output name="rateDate" type="string" source="=js:vars.rateDate" var="rateDateOut" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_amountInEuros_amountReturned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_currencyIsEur" sourceRef="Event_start" targetRef="currencyIsEur" />
+    <bpmn:sequenceFlow id="Flow_currencyIsEur_setEuros" name="Currency is EUR" sourceRef="currencyIsEur" targetRef="setEuros">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.currencyIn == "EUR"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_setEuros_amountIsAlreadyEuros" sourceRef="setEuros" targetRef="amountIsAlreadyEuros" />
+    <bpmn:sequenceFlow id="Flow_currencyIsEur_askFrankfurterForTheLatest" name="Otherwise" sourceRef="currencyIsEur" targetRef="askFrankfurterForTheLatest" />
+    <bpmn:sequenceFlow id="Flow_onError_setAnswer" sourceRef="onError" targetRef="setAnswer" />
+    <bpmn:sequenceFlow id="Flow_askFrankfurterForTheLatest_checkWhetherTheAnswerHas" sourceRef="askFrankfurterForTheLatest" targetRef="checkWhetherTheAnswerHas" />
+    <bpmn:sequenceFlow id="Flow_setAnswer_checkWhetherTheAnswerHas" sourceRef="setAnswer" targetRef="checkWhetherTheAnswerHas" />
+    <bpmn:sequenceFlow id="Flow_checkWhetherTheAnswerHas_hasrateIsTrue" sourceRef="checkWhetherTheAnswerHas" targetRef="hasrateIsTrue" />
+    <bpmn:sequenceFlow id="Flow_hasrateIsTrue_takeTheEurRateFrom" name="HasRate is true" sourceRef="hasrateIsTrue" targetRef="takeTheEurRateFrom">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.hasRate == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_takeTheEurRateFrom_takeTheRateDateFrom" sourceRef="takeTheEurRateFrom" targetRef="takeTheRateDateFrom" />
+    <bpmn:sequenceFlow id="Flow_takeTheRateDateFrom_saveTheNewRateIn" sourceRef="takeTheRateDateFrom" targetRef="saveTheNewRateIn" />
+    <bpmn:sequenceFlow id="Flow_hasrateIsTrue_takeTheLastRateFor" name="Otherwise" sourceRef="hasrateIsTrue" targetRef="takeTheLastRateFor" />
+    <bpmn:sequenceFlow id="Flow_takeTheLastRateFor_setRate" sourceRef="takeTheLastRateFor" targetRef="setRate" />
+    <bpmn:sequenceFlow id="Flow_setRate_setRatedate" sourceRef="setRate" targetRef="setRatedate" />
+    <bpmn:sequenceFlow id="Flow_saveTheNewRateIn_hasrateIsTrue_join" sourceRef="saveTheNewRateIn" targetRef="hasrateIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_setRatedate_hasrateIsTrue_join" sourceRef="setRatedate" targetRef="hasrateIsTrue_join" />
+    <bpmn:sequenceFlow id="Flow_hasrateIsTrue_join_amountInEuros" sourceRef="hasrateIsTrue_join" targetRef="amountInEuros" />
+    <bpmn:sequenceFlow id="Flow_amountInEuros_amountReturned" sourceRef="amountInEuros" targetRef="amountReturned" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_amountInEuros" bpmnElement="amountInEuros"><dc:Bounds x="1538" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_amountIsAlreadyEuros" bpmnElement="amountIsAlreadyEuros"><dc:Bounds x="588" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_amountReturned" bpmnElement="amountReturned"><dc:Bounds x="1688" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_askFrankfurterForTheLatest" bpmnElement="askFrankfurterForTheLatest"><dc:Bounds x="438" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_checkWhetherTheAnswerHas" bpmnElement="checkWhetherTheAnswerHas"><dc:Bounds x="738" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_currencyIsEur" bpmnElement="currencyIsEur"><dc:Bounds x="338" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="344" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_hasrateIsTrue" bpmnElement="hasrateIsTrue"><dc:Bounds x="888" y="337" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_hasrateIsTrue_join" bpmnElement="hasrateIsTrue_join"><dc:Bounds x="1438" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_onError" bpmnElement="onError"><dc:Bounds x="470" y="384" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_saveTheNewRateIn" bpmnElement="saveTheNewRateIn"><dc:Bounds x="1288" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setAnswer" bpmnElement="setAnswer"><dc:Bounds x="588" y="387" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setEuros" bpmnElement="setEuros"><dc:Bounds x="438" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setRate" bpmnElement="setRate"><dc:Bounds x="1138" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_setRatedate" bpmnElement="setRatedate"><dc:Bounds x="1288" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_takeTheEurRateFrom" bpmnElement="takeTheEurRateFrom"><dc:Bounds x="988" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_takeTheLastRateFor" bpmnElement="takeTheLastRateFor"><dc:Bounds x="988" y="322" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_takeTheRateDateFrom" bpmnElement="takeTheRateDateFrom"><dc:Bounds x="1138" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_amountInEuros_amountReturned" bpmnElement="Flow_amountInEuros_amountReturned"><di:waypoint x="1638" y="232" /><di:waypoint x="1688" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_askFrankfurterForTheLatest_checkWhetherTheAnswerHas" bpmnElement="Flow_askFrankfurterForTheLatest_checkWhetherTheAnswerHas"><di:waypoint x="538" y="362" /><di:waypoint x="738" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_checkWhetherTheAnswerHas_hasrateIsTrue" bpmnElement="Flow_checkWhetherTheAnswerHas_hasrateIsTrue"><di:waypoint x="838" y="362" /><di:waypoint x="888" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_currencyIsEur_askFrankfurterForTheLatest" bpmnElement="Flow_currencyIsEur_askFrankfurterForTheLatest"><di:waypoint x="388" y="362" /><di:waypoint x="438" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_currencyIsEur_setEuros" bpmnElement="Flow_currencyIsEur_setEuros"><di:waypoint x="388" y="362" /><di:waypoint x="412" y="362" /><di:waypoint x="412" y="232" /><di:waypoint x="438" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_currencyIsEur" bpmnElement="Flow_Event_start_currencyIsEur"><di:waypoint x="288" y="362" /><di:waypoint x="338" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_hasrateIsTrue_join_amountInEuros" bpmnElement="Flow_hasrateIsTrue_join_amountInEuros"><di:waypoint x="1488" y="232" /><di:waypoint x="1538" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_hasrateIsTrue_takeTheEurRateFrom" bpmnElement="Flow_hasrateIsTrue_takeTheEurRateFrom"><di:waypoint x="938" y="362" /><di:waypoint x="962" y="362" /><di:waypoint x="962" y="232" /><di:waypoint x="988" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_hasrateIsTrue_takeTheLastRateFor" bpmnElement="Flow_hasrateIsTrue_takeTheLastRateFor"><di:waypoint x="938" y="362" /><di:waypoint x="988" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_onError_setAnswer" bpmnElement="Flow_onError_setAnswer"><di:waypoint x="488" y="420" /><di:waypoint x="488" y="427" /><di:waypoint x="588" y="427" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_saveTheNewRateIn_hasrateIsTrue_join" bpmnElement="Flow_saveTheNewRateIn_hasrateIsTrue_join"><di:waypoint x="1388" y="232" /><di:waypoint x="1438" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setAnswer_checkWhetherTheAnswerHas" bpmnElement="Flow_setAnswer_checkWhetherTheAnswerHas"><di:waypoint x="688" y="427" /><di:waypoint x="712" y="427" /><di:waypoint x="712" y="362" /><di:waypoint x="738" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setEuros_amountIsAlreadyEuros" bpmnElement="Flow_setEuros_amountIsAlreadyEuros"><di:waypoint x="538" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setRate_setRatedate" bpmnElement="Flow_setRate_setRatedate"><di:waypoint x="1238" y="362" /><di:waypoint x="1288" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_setRatedate_hasrateIsTrue_join" bpmnElement="Flow_setRatedate_hasrateIsTrue_join"><di:waypoint x="1388" y="362" /><di:waypoint x="1412" y="362" /><di:waypoint x="1412" y="232" /><di:waypoint x="1438" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_takeTheEurRateFrom_takeTheRateDateFrom" bpmnElement="Flow_takeTheEurRateFrom_takeTheRateDateFrom"><di:waypoint x="1088" y="232" /><di:waypoint x="1138" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_takeTheLastRateFor_setRate" bpmnElement="Flow_takeTheLastRateFor_setRate"><di:waypoint x="1088" y="362" /><di:waypoint x="1138" y="362" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_takeTheRateDateFrom_saveTheNewRateIn" bpmnElement="Flow_takeTheRateDateFrom_saveTheNewRateIn"><di:waypoint x="1238" y="232" /><di:waypoint x="1288" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

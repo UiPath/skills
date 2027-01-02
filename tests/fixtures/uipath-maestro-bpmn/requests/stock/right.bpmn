@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="StockCounting" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="count" name="count" type="number" elementId="Process_1" />
+        <uipath:inputOutput id="runStockcount_processResponse" name="runStockcount_processResponse" type="json" elementId="runStockcount" />
+      </uipath:variables>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="Every Tuesday and Thursday at 14:00 UTC">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="b8d1eadc-345f-4f66-a76f-437e612219f4" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_runsToday</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/2026-12-26T14:00:00Z/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="runsToday" name="Tuesday, Thursday?" default="Flow_runsToday_noRunToday">
+      <bpmn:incoming>Flow_Event_start_runsToday</bpmn:incoming>
+      <bpmn:outgoing>Flow_runsToday_noRunToday</bpmn:outgoing>
+      <bpmn:outgoing>Flow_runsToday_runStockcount</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="noRunToday" name="No run today">
+      <bpmn:incoming>Flow_runsToday_noRunToday</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="runStockcount" name="Run StockCount">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.StartJob" version="v2" />
+          <uipath:context>
+            <uipath:input name="folderPath" type="string" value="Shared" />
+            <uipath:input name="name" type="string" value="UNBOUND" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{}]]></uipath:input>
+          <uipath:output name="Process response" type="Orchestrator.RunJob" source="=result" var="runStockcount_processResponse" />
+          <uipath:output name="count" type="number" source="=js:vars.runStockcount_processResponse.count" var="count" custom="true" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_runsToday_runStockcount</bpmn:incoming>
+      <bpmn:outgoing>Flow_runStockcount_recordCountInCounts</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent cancelActivity="true" id="onError" name="On error" attachedToRef="runStockcount">
+      <bpmn:outgoing>Flow_onError_setCount</bpmn:outgoing>
+      <bpmn:errorEventDefinition />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="setCount" name="Set count">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="count" type="number" source="=js:0" var="count" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_onError_setCount</bpmn:incoming>
+      <bpmn:outgoing>Flow_setCount_recordCountInCounts</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="recordCountInCounts" name="Record count in Counts">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag>
+        </uipath:tags>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_runStockcount_recordCountInCounts</bpmn:incoming>
+      <bpmn:incoming>Flow_setCount_recordCountInCounts</bpmn:incoming>
+      <bpmn:outgoing>Flow_recordCountInCounts_count50</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="count50" name="Count &lt; 50?" default="Flow_count50_count50_join">
+      <bpmn:incoming>Flow_recordCountInCounts_count50</bpmn:incoming>
+      <bpmn:outgoing>Flow_count50_orderMorePallets</bpmn:outgoing>
+      <bpmn:outgoing>Flow_count50_count50_join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="orderMorePallets" name="Order more pallets">
+      <bpmn:extensionElements>
+        <uipath:tags>
+          <uipath:tag key="unboundType">Actions.HITL</uipath:tag>
+        </uipath:tags>
+        <uipath:activity version="v1">
+          <uipath:type value="Actions.HITL" version="v2" />
+          <uipath:context>
+            <uipath:input name="hitlType" type="string" value="quick" />
+            <uipath:input name="__hitlFormSchema" type="json"><![CDATA[{"id":"1c0f67c7-b0c8-59b3-a490-783325e09b8d","fields":[{"id":"count","label":"Count","type":"number","direction":"input","binding":"vars.count"}],"outcomes":[{"id":"done","name":"Done","type":"string","isPrimary":true,"action":"Continue"}]}]]></uipath:input>
+            <uipath:input name="hitlSchemaId" type="string" value="1c0f67c7-b0c8-59b3-a490-783325e09b8d" />
+            <uipath:input name="__hitlInputBindings" type="json"><![CDATA[{"count":"vars.count"}]]></uipath:input>
+            <uipath:input name="taskTitle" type="string" value="Order more pallets" />
+            <uipath:inputSchema type="jsonSchema">{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"count":{"type":"number","title":"Count"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="HitlTaskArguments" type="json" target="bodyField"><![CDATA[{"count":"=js:vars.count"}]]></uipath:input>
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_count50_orderMorePallets</bpmn:incoming>
+      <bpmn:outgoing>Flow_orderMorePallets_count50_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="count50_join">
+      <bpmn:incoming>Flow_orderMorePallets_count50_join</bpmn:incoming>
+      <bpmn:incoming>Flow_count50_count50_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_count50_join_countKept</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="countKept" name="Count kept">
+      <bpmn:incoming>Flow_count50_join_countKept</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_runsToday" sourceRef="Event_start" targetRef="runsToday" />
+    <bpmn:sequenceFlow id="Flow_runsToday_noRunToday" name="Otherwise" sourceRef="runsToday" targetRef="noRunToday" />
+    <bpmn:sequenceFlow id="Flow_runsToday_runStockcount" name="Tuesday, Thursday" sourceRef="runsToday" targetRef="runStockcount">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:[2,4].indexOf(new Date().getUTCDay()) &gt;= 0</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_onError_setCount" sourceRef="onError" targetRef="setCount" />
+    <bpmn:sequenceFlow id="Flow_runStockcount_recordCountInCounts" sourceRef="runStockcount" targetRef="recordCountInCounts" />
+    <bpmn:sequenceFlow id="Flow_setCount_recordCountInCounts" sourceRef="setCount" targetRef="recordCountInCounts" />
+    <bpmn:sequenceFlow id="Flow_recordCountInCounts_count50" sourceRef="recordCountInCounts" targetRef="count50" />
+    <bpmn:sequenceFlow id="Flow_count50_orderMorePallets" name="Count &lt; 50" sourceRef="count50" targetRef="orderMorePallets">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.count &lt; 50</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_orderMorePallets_count50_join" sourceRef="orderMorePallets" targetRef="count50_join" />
+    <bpmn:sequenceFlow id="Flow_count50_count50_join" name="Otherwise" sourceRef="count50" targetRef="count50_join" />
+    <bpmn:sequenceFlow id="Flow_count50_join_countKept" sourceRef="count50_join" targetRef="countKept" />
+  </bpmn:process>
+</bpmn:definitions>

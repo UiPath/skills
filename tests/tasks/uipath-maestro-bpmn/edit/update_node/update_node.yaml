@@ -1,9 +1,7 @@
 task_id: skill-bpmn-edit-update-node
 description: >
-  Brownfield edit: change one script task's logic (a threshold constant) in an
-  existing, valid Maestro BPMN without migrating its older ScriptTask contract,
-  restructuring the process, or touching sibling nodes, ids, or preserve-only
-  payloads.
+  The limit in one old script changes. Grades the new limit and that nothing
+  else changed, the old way the script is written included.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
@@ -19,24 +17,30 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Load and follow the uipath-maestro-bpmn skill.
+  In `RiskScoring.bpmn`, the step "Score Risk" calls an amount high when it's over
+  500. Make that 1000.
 
-  A valid Maestro BPMN file `RiskScoring.bpmn` is in the working directory. The
-  "Score Risk" (Task_Score) script task classifies an amount as "high" when it
-  exceeds a threshold of 500.
+  The process is in use: nothing else may change.
 
-  Update ONLY the "Score Risk" script so the threshold is 1000 instead of 500.
-  Do not restructure the process or change any other node.
-
-  Make a SURGICAL edit: the sibling "Format Message" task, all element ids, the
-  uipath:* extension payloads, uipath:migrationVersion, and the process
-  variables must round-trip untouched.
-
-  Validate the edited file locally before finishing. Do not upload, publish,
-  deploy, debug, run, or pack anything, and do not pause for approval — make the
-  edit end to end in one pass.
+  Don't upload, publish, deploy, debug, run or pack anything. I'm away, so don't
+  wait for me.
 
 success_criteria:
+  - type: command_not_executed
+    description: "Agent ran no lifecycle command, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)|\bnode\s[^\n;&|]*upload\.mjs\b(?!(?:\\?\n(?=\s+--)|[^\n;&|])*\s--(?:check|help)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script of the skill uploaded the process, as the request forbids"
+    command: "python3 $REFERENCE_DIR/_shared/check_not_uploaded.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: file_exists
     description: "The edited BPMN file is still present"
     path: "RiskScoring.bpmn"
@@ -58,4 +62,12 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The finished process validates with zero errors"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0
