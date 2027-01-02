@@ -23,7 +23,7 @@ Runs in the runtime (ajv compiled there — never a project dependency), in orde
 
 ## Route matching
 
-The deployed trigger slug is `path` minus the leading `/`, pattern segments preserved verbatim (the `bindings_v2.json` metadata field `Slug` stores `path` verbatim, leading `/` included — [bindings-guide.md](bindings-guide.md)); resolution is route matching, not string comparison. Local serve and deployed agree.
+The deployed trigger slug is `path` minus the leading `/`, pattern segments preserved verbatim (the `bindings_v2.json` metadata field `Slug` stores `path` verbatim, leading `/` included — [bindings-guide.md](bindings-guide.md)); resolution is route matching, not string comparison. Local serve and deployed agree only when the process has a slug. Without one, Orchestrator compares the path literally, so a pattern route such as `/users/:id` works in local serve and returns `404 errorCode 1623` when deployed ([deployment-guide.md](deployment-guide.md)).
 
 | Pattern | Matches |
 |---|---|
