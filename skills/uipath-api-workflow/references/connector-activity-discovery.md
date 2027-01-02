@@ -173,7 +173,7 @@ Against a live endpoint, `uip api-workflow run --no-auth` on the resulting workf
 
 Use the vendor key, pinged UUID in both connection fields, IS method, full IS endpoint, and schema-derived `queryParameters`, `pathParameters`, `bodyParameters`, and optional `multipartParameters`. Do not supply a vendor API URL; the connector and IS proxy perform that routing.
 
-**Data Fabric's Query Entity Records** (`uipath-uipath-dataservice`) takes `entityScope` — `tenant` for a tenant-level entity — and `tenantEntityName`. `stub` returns no `ResponseFields` for it: the answer's `content` is a bare array of rows, the entity's own columns under their names and the system fields in PascalCase (`Id`, `CreateTime`, `UpdateTime`, `CreatedBy`, `UpdatedBy`, `RecordOwner`). One call returns at most 1000 rows, so a full read pages. A long-text (`MULTILINE_MAX`) column comes back as a preview: depending on the tenant, its first 10,000 characters with `...[Truncated]` appended, or a marker starting `HasValue=true Length=N`. Read such a row again with Get Entity Record by ID (`GetEntityRecord_V3`, `recordId` the row's `Id`), which returns the whole text, and never send a preview back in an update: the stored text is replaced by it.
+Data Fabric (`uipath-uipath-dataservice`) has its own rules: see [data-fabric.md](data-fabric.md).
 
 ### Generic activities
 
@@ -210,6 +210,8 @@ uip api-workflow registry stub <activity-type-id> \
 Read the name and key from the corresponding Solution resource file. `Data.SolutionResourceFields` identifies these fields. Do not put the key in `--inputs` or the name in `--resource-key`. Deployment bindings are produced by `bindings sync`; picker display uses `savedResourceSelections`; the referenced resource must be deployed and visible to the connection.
 <!--skill-flavor:solution-resource-fields:end-->
 
+Every field in `Data.SolutionResourceFields` needs its `--resource-key`. `stub` still succeeds without one and only warns that the picker was configured without its resource, and `validate` passes, but Studio Web shows that picker empty: re-stub with the key whenever that warning appears.
+
 ## Response shape and field rules
 
 Both Http and IntSvc outputs are envelopes: `{ statusCode, statusText, headers, ok, request, content, vendorProcessingTimeMs }`, plus `page` on a paged IntSvc list ([paging](#paging-list-and-search-results)). Read payloads under `.content`; IntSvc list payloads may be arrays directly, not `.content.value[]`. Inspect `optionalConfiguration.fieldsContainer.outputJsonSchema`: `type: "object"` means a single item; `type: "array"` means a list. Local CLI may return `content` as a JSON string while cloud returns a parsed value; normalize defensively in scripts. Use optional chaining and log the full output once if the expected shape is absent.
@@ -231,6 +233,8 @@ Use `Data.SlotKey` for the activity key in `do` and `Data.ExportBucketKey` for `
 Use the IS Elements endpoint, which may include a hub prefix. `/<objectName>` is only a degraded fallback when `IsEnrichmentAvailable` is false; re-stub after IS access returns or inspect `uip is resources describe`.
 
 ## Paging list and search results
+
+Data Fabric queries page by `start` and `limit` instead: see [data-fabric.md](data-fabric.md), rule 7.
 
 IntSvc list and search activities that take a `nextPage` parameter return one page per call. Studio Web hides `nextPage` and page size from users and offers "Max records" instead; do the same where the runtime allows it:
 
@@ -259,7 +263,7 @@ Call a model through the `uipath-uipath-airdk` connector (UiPath GenAI Activitie
 
 ## Editing after stubbing
 
-Use exact schema names, flat dotted keys, bare literals or real `${$context...}` expressions, and re-ping any replacement connection before changing both connection fields. Preserve the emitted export key. Re-stub with `--instance <n>` for additional instances. After reconcile or designer save, re-check downstream output references against the on-disk `export.as` keys.
+Edit only values inside `with`; leave `metadata`, including `metadata.configuration`, exactly as `stub` wrote it. Studio Web restores the activity from it, and an activity without its `objectName` does not open. To change the entity, operation or a picker, re-stub. Use exact schema names, flat dotted keys, bare literals or real `${$context...}` expressions, and re-ping any replacement connection before changing both connection fields. Preserve the emitted export key. Re-stub with `--instance <n>` for additional instances. After reconcile or designer save, re-check downstream output references against the on-disk `export.as` keys.
 
 ## Limits
 
