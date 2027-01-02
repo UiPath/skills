@@ -171,8 +171,11 @@ after the build.
   every value it can take, including `other` where the list is open, in its description. An extraction step reading
   the `.dmn` returns only values it is given; without them it writes free text that no cell matches. With a catalog,
   the values are the catalog's allowed values, exactly.
-- **Mark where each input's value comes from.** Give each `<inputData>` a `uipath:inputHints`; read how with
-  `uip rules extensions get --output json` (`Data.Schema`), and check it with `validate`.
+- **Mark where each input's value comes from.** Give each `<inputData>` one `uipath:inputHints`, written as `uip rules
+  extensions get --output json` (`Data.Schema`) declares it. Check them with
+  `uip rules validate <PROJECT_DIR> --output json` and `uip rules inputs list --dmn <DMN_FILE>`, adding `--from document`
+  when it lists an input read from a document. Fix each input named in `Data.Refused` as its `Reason` says, and add or
+  correct the hint of each input named in `Warning`. A DMN whose inputs all come from systems needs no document input.
 - **Describe every input.** Give each `<inputData>` a `<description>`: what the caller supplies, in the policy's words,
   with its unit, the page it comes from, the document or system its value comes from, and what a blank means for it:
   *unknown* (the request goes to the missing-information row) or *not met*. *Does not apply* is allowed only for an
@@ -278,6 +281,9 @@ Never report either as outstanding, or blame the file system, without having run
   line of the page, because a clause the page wraps can fail an exact-text match. When the clause wraps, add one entry
   per line, each line's words copied as the page shows them, so every line is highlighted.
 - A row read from several places, or from a clause that wraps, has one entry per place or line.
+- When the request names business rules by ID (e.g. `BR-001`), each entry
+  also lists the IDs its passage supports (`businessRules`, as `uip rules cite --help` shows); a rule the row encodes
+  that no entry supports is written as `uip rules extensions get` declares `uipath:businessRule`.
 
 Store the PDF in the project as soon as the project exists, before authoring the table and before `cite`, so the Sources
 viewer has the document even when a later step fails. Name `<DOC_NAME>` after the document, in kebab case.
@@ -330,6 +336,10 @@ inputs and add it. Where one disagrees with your reading, re-read the document, 
 change. Fix the rule the case exposes; never special-case a case's inputs. Once the table is authored, the cases of this build are
 fixed: do not add cases after it passes. Tests the user accepts later (the offer at the end) are a new turn: write the
 offered kinds, add them to the set, and run it as below.
+
+With sample documents from the user, take a test case's inputs from `uip rules inputs extract` on the sample
+([Inputs Guide](inputs-guide.md)). Take its expected outcome from the document the rules were read from, not from the
+sample or `uip rules debug`.
 
 These cases are the extraction's own check, not tests the user asked for (SKILL.md Critical Rule 7).
 
