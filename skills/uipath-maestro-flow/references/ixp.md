@@ -56,13 +56,7 @@ uip maestro flow registry get '<node-type>' \
 
 Registry reads are cached for 30 minutes. If the model is missing, run `uip maestro flow registry pull --force` once and search again. `registry get` is the authoring source of truth for ONE node. Copy `project`, `modelName`, `folderName`, `folderPath`, and `versionTag` from that response; do not switch to `uip ixp projects ...` or reconstruct the deployment through other IxP APIs. `--output-filter` runs against `Data`, so get paths start at `Node`; the projection avoids the full schema.
 
-To read selected extraction fields, inspect only these two result-item schemas:
-
-```bash
-uip maestro flow registry get '<node-type>' \
-  --output-filter '{scalarResultMembers:keys(Node.outputDefinition.output.schema.properties.ExtractionResult.properties.ResultsDocument.properties.Fields.items.properties),tableResultMembers:keys(Node.outputDefinition.output.schema.properties.ExtractionResult.properties.ResultsDocument.properties.Tables.items.properties)}' \
-  --output json
-```
+Do not take the step's output shape from `registry get`: it describes node version 2.0.0, while `ixpExtract()` writes 1.0.0, whose results are below (a step pinned to `{ version: '2.0.0' }` returns them at `result.output` instead). `validate` passes a read of the wrong shape; from SDK 6.141.16, `check` warns `IXP_READ_UNKNOWN_FIELD`.
 
 Scalar results are `ExtractionResult.ResultsDocument.Fields[]`; table results are `ExtractionResult.ResultsDocument.Tables[]`. In both, `FieldName` identifies the model field and `Values` carries extracted values.
 
