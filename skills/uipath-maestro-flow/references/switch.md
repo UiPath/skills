@@ -3,8 +3,9 @@
 Switch routes one value among several cases.
 
 Signature:
-`.switch(name, on, [{ value: string | number | boolean, label?, body }], defaultFn?)`;
-a case may use `when: Expr` instead of `value` (below).
+`.switch(name, on, [{ value: string | number | boolean, label?, body }], defaultFn?, options?)`;
+a case may use `when: Expr` instead of `value` (below). `options` holds the switch's own `label`;
+with no default arm, pass `undefined` before it.
 
 ```ts
 .switch('priority', input('priority'), [
@@ -51,7 +52,7 @@ a case you write yourself.
 
 Split runtime control among cases of one discriminant.
 
-Signature: `.switch(name, on, [{ value, label?, body }], defaultFn?)`; a case may use
+Signature: `.switch(name, on, [{ value, label?, body }], defaultFn?, options?)`; a case may use
 `when: Expr` instead of `value`, with `on` = `undefined` when every case does.
 
 ```ts

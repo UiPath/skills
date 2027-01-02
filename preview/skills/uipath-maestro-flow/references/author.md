@@ -29,6 +29,7 @@ The builder owns `.flow` JSON: `compile` emits node definitions, `variables.node
 <!--skill-flavor:solution-lookup:end-->
 11. **Never invoke another skill on your own.** When the flow needs an RPA process, an agent, or an app that does not exist, name the gap and hand the user what they need to switch skills.
 12. **Batch independent calls; chain dependent ones.** Put scaffold, install, and registry search in one turn. In the next, chain `check`, each named `prepare`, re-`check`, `compile`, and `validate`; split only when a later step needs earlier output. A draft skeleton runs no registry search.
+13. **Label every node in the words of the work.** Without a `label` the canvas shows a node's type, the same on every node of that type (`Script`, `Decision`, `Loop`). Every call that adds a node takes `{ label }` in its options (`Work each invoice, oldest first`; `Energy manager decides`); `.terminate(name, label)` takes it as its second argument. Label a trigger you write (`.trigger(scheduled({ … }), { label: 'Every weekday at 7:00' })`), and each `.return()` where a flow ends in more than one way (`Rejected`). Ids stay identifiers for expressions.
 
 ## Journeys
 
