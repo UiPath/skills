@@ -197,3 +197,4 @@ Reading a ruleset needs admin on the repository, which the default `GITHUB_TOKEN
 - **`--check` is not scheduled.** See § Checking for drift — it needs an admin-scoped token to read the ruleset from CI.
 - **`validate-skill-flavors.yml` is the only required workflow on GitHub-hosted runners.** Every other one is `uipath-ubuntu-latest`. Dropping its `paths:` filter (Rule 1) puts a ~52s node build on billed minutes for every PR, doc-only ones included. Accepted on purpose: the build is what ships to consumers and the 28-entry path list it replaced went stale each time an input was added. Move it to the self-hosted pool once that pool is verified to carry `rg` and `sha512sum`.
 - **Three rulesets overlap.** `Merge rule` (`14273765`) and `Require PR` (`13681075`) duplicate the `main` ruleset's `pull_request` rule. `Merge rule` returns an empty ref filter from the API — confirm its scope in the Rules UI before folding it in.
+
