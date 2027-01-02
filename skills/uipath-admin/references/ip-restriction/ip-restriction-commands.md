@@ -129,7 +129,7 @@ Run:
 uip admin ip-restriction enforcement get --output json
 ```
 
-`Data.status` is `Enabled` or `Disabled`.
+`Data.Status` is `Enabled` or `Disabled`.
 
 **Output code:** `ApmsEnforcementGet`.
 
@@ -240,7 +240,7 @@ When asked for the user’s public IP or the IP the platform sees, run this stan
 uip admin ip-restriction my-ip --output json
 ```
 
-It returns `Data.ipAddress` and is also the safety pre-flight for `enforcement enable`.
+It returns `Data.IpAddress` and is also the safety pre-flight for `enforcement enable`.
 
 **Output code:** `ApmsMyIpGet`.
 
