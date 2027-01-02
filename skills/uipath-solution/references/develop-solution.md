@@ -693,13 +693,16 @@ The CLI probes Studio Web for the bundled `SolutionId` and picks the operation i
 The bundle leaves out `.venv/`, `node_modules/`, `__pycache__/`, `.git/`, `.local/` and `.env*` files on its own. To leave more out, add a `.uipignore` file with `.gitignore` syntax — at the solution root (patterns relative to the solution) or inside a project next to its `project.uiproj` (patterns relative to that project, applying to it only):
 
 ```gitignore
-# build output and logs anywhere in the solution
-dist/
+# the solution's own build output (the leading / keeps the pattern at the root)
+/dist/
+# logs anywhere in the solution
 *.log
 !important.log
 # one project's generated code
 MyAgent/generated/
 ```
+
+Keep the leading `/` in `/dist/`. A bare `dist/` matches at every depth, so it also drops a coded app's built bundle (`<app>/source/dist`). The upload still reports success, and the app then has no bundle in Studio Web.
 
 A pattern that would drop a project the `.uipx` lists is refused with `ErrorCode: invalid_argument` — take the project out with `uip solution projects remove` instead. `uip codedapp push` reads the same `.uipignore`; `uip solution pack` does not.
 
