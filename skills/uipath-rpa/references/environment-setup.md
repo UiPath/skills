@@ -99,7 +99,7 @@ Split by the task: one simple task is one root workflow (`Main.xaml` or `Main.cs
 
 - Shared data structures are Coded Source Files (`InvoiceData.cs`), in XAML projects too: XAML cannot define types, and typed DTOs end DataTable column-name guessing.
 - Repeated logic is a reusable XAML workflow or a helper Coded Source File; complex business rules live in typed Coded Source Files or their own workflows, for reuse and tests.
-- Tests: one test case per scenario; shared setup through `partial class CodedWorkflow : CodedWorkflowBase, IBeforeAfterRun` in `CodedWorkflowHooks.cs` (coded) or Test Activities (XAML).
+- Tests: one test case per scenario; the steps several cases share stand where Rule 11 puts them.
 
 ### Designing for Reuse
 

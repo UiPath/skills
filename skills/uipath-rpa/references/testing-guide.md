@@ -358,12 +358,9 @@ Execution templates wrap test cases at runtime with predefined execution conditi
 ### How Execution Templates Work
 
 1. Create an execution template: right-click the **Templates** folder → **Add → Execution Template**. On disk it is a workflow in `.templates\` holding one `ui:Placeholder` ([§ Execution Template Placeholder](#xaml-structure--execution-template-placeholder)), registered as an `ExecutionTemplate` entry; each case it wraps names it with `executionTemplatePath` and `executionTemplateType` `"Local"` ([§ project.json Registration](#projectjson-registration)). A case whose entry names no template runs bare.
-2. Define variables and arguments in the template that match names in the test case
-3. At runtime, Studio **merges** the test case and template into a temporary file:
-   - Arguments with matching names are **linked** — template values override test case defaults
-   - Variables with matching names are **linked** — template values take precedence
-   - Non-overlapping arguments/variables from both files are included as-is
-4. `uip rpa pack` writes `.generated\<case path>.xaml` for each bound case: the template with its Placeholder replaced by an Invoke Workflow File of the case. These generated files are the package's entry points (each `uniqueId` is the case's `testCaseId`), so Orchestrator and Test Manager runs execute each bound case inside its template. In the generated file only arguments reach the case, by name; a template variable does not — state the template sets up for the cases goes through global variables ([xaml/xaml-editing-catalog.md § Global Variables](xaml/xaml-editing-catalog.md#global-variables)).
+2. To pass a value to the cases (an environment's URL, a timeout), declare an argument in the template with the case argument's exact name, case included, and assign it before the Placeholder. The argument starts with the case's default, so a default set in the template changes nothing.
+3. A template variable does not reach the case, even under the same name: other state the template sets up for the cases goes through global variables ([xaml/xaml-editing-catalog.md § Global Variables](xaml/xaml-editing-catalog.md#global-variables)).
+4. `uip rpa pack` writes `.generated\<case path>.xaml` for each bound case: the template with its Placeholder replaced by an Invoke Workflow File of the case. These generated files are the package's entry points (each `uniqueId` is the case's `testCaseId`), so Orchestrator and Test Manager runs execute each bound case inside its template, as `run` and `debug start` do locally, for XAML and coded cases alike.
 
 ### Test Automation Framework
 
@@ -386,7 +383,7 @@ The finalize step runs the teardown hook within its own timeout and logs a teard
 ```
 MyProject/
 ├── .templates/
-│   ├── StagingEnvironment.xaml       ← sets environment-specific variables
+│   ├── StagingEnvironment.xaml       ← assigns environment-specific arguments
 │   └── ProductionEnvironment.xaml    ← different config for prod
 ├── TestCases/
 │   └── TestInvoiceProcessing.xaml    ← generic test, environment-agnostic
@@ -395,10 +392,8 @@ MyProject/
 
 ### Key Rules
 
-1. **Name matching is exact** — argument/variable names in the template must match the test case exactly (case-sensitive) for linking to work
-2. **Templates do not execute independently** — they only run when associated with a test case
-3. **One template per execution** — a test case runs with one execution template at a time; select it in Test Explorer before running
-4. **Template arguments override test case defaults** — use this to inject environment-specific values (URLs, credentials, timeouts)
+1. **Templates do not execute independently** — they only run when associated with a test case
+2. **One template per execution** — a test case runs with one execution template at a time; select it in Test Explorer before running
 
 ### What NOT to Do with Execution Templates
 
