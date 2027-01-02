@@ -2,7 +2,7 @@
 
 Return ends the current path and binds the Flow's declared outputs.
 
-Signature: `.return({ outputName: expression, ... })`.
+Signature: `.return({ outputName: expression, ... }, options?)`. `options` holds the End's `label` and `name`.
 
 ```ts
 .branch('valid', out('check'),
