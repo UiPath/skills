@@ -437,6 +437,29 @@ test("the default uipath-coded-apps skill keeps create-vite scaffolding (the gua
   }
 });
 
+// The host intercepts `uip rules init` and creates the BusinessRules project in the open
+// solution (Autopilot `cli/interceptors/init.ts`). uipath-rules and uipath-solution both say
+// how to create one, so they must name the same command and no skill may forbid it.
+const RULES_INIT = "uip rules init";
+const RULES_INIT_BAN = /\b(?:never|do not|don't|cannot|must not)\b[^.\n]{0,40}`?uip rules init\b/i;
+
+test("the studioweb uipath-rules and uipath-solution skills create a BusinessRules project the same way", (t) => {
+  const output = buildStudioweb(t);
+
+  const rules = readFileSync(join(output, "uipath-rules", "SKILL.md"), "utf8");
+  assert.match(rules, /^uip rules init '<\w+>'$/m, "uipath-rules must scaffold with `uip rules init`");
+
+  const solution = readFileSync(join(output, "uipath-solution", "SKILL.md"), "utf8");
+  const rows = solution.split("\n").filter((line) => /^\|[^|]*\bBusinessRules\b[^|]*\|/.test(line));
+  assert.equal(rows.length, 1, "the uipath-solution project-type table must have one BusinessRules row");
+  assert.ok(rows[0].includes(`\`${RULES_INIT} '<`), "the BusinessRules row must create the project with `uip rules init`");
+
+  const bans = markdownFiles(output)
+    .filter((file) => RULES_INIT_BAN.test(readFileSync(file, "utf8")))
+    .map((file) => relative(output, file));
+  assert.deepEqual(bans, [], "no studioweb skill may forbid `uip rules init`");
+});
+
 // The Studio Web panel has plan mode but no task tools. `EnterPlanMode` is
 // called before research (the host names the plan files and attaches its
 // authoring contract), `ExitPlanMode` puts the plan on the review card, and the
