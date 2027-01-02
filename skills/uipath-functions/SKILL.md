@@ -169,6 +169,7 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 | JS/TS: call UiPath APIs from a function (uipath-typescript, IS) | [js/calling-uipath-apis-guide.md](references/js/calling-uipath-apis-guide.md) |
 | JS/TS: wire a Coded App frontend to a function backend | [js/coded-app-wiring-guide.md](references/js/coded-app-wiring-guide.md) |
 | Both languages: start a function on a connector event — `EventTrigger` / `Property` bindings, discovery, filter expression, event inputs | [event-trigger-guide.md](references/event-trigger-guide.md) |
+| Both languages: set environment variables for a deployed function — solution, process, job, `%ASSETS/<NAME>%` | [environment-variables.md](references/environment-variables.md) |
 
 ## Anti-patterns
 
