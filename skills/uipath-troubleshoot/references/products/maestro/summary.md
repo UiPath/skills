@@ -53,4 +53,5 @@
 | Boundary Event / Duplicate Task | Medium | Task running twice, boundary events firing unexpectedly, missing incident logging | [boundary-event-duplicate-task.md](./playbooks/boundary-event-duplicate-task.md) |
 | File Handling Issues | Medium | Files not passed correctly, attachment not found, file type incompatibility | [file-handling.md](./playbooks/file-handling.md) |
 | Multi-Instance Parallel Marker | Medium | Marker failures (400008 without InvalidCastException) - collection size limits, NoneType errors, non-array input | [multi-instance-parallel.md](./playbooks/multi-instance-parallel.md) |
+| Instance Throttled | High | Instance runs much slower than usual with no incident, and shows `IsThrottled: true` | [instance-throttled.md](./playbooks/instance-throttled.md) |
 | BPMN Job Stuck | Low | Instance stuck with no progress or error — disconnected connection, child job not created, or backend delay | [bpmn-job-stuck.md](./playbooks/bpmn-job-stuck.md) |

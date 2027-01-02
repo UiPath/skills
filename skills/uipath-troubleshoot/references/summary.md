@@ -329,6 +329,7 @@ For problems with nothing greppable (no exception, no error code — silent fail
 | Robot unresponsive, heartbeat gaps | orchestrator | Machine/session state via the orchestrator investigation guide |
 | Hang mid-activity, no fault, no timeout | The activity's package | Package overview "common failure patterns" (e.g., Word background modal dialogs, Python stdout flooding) |
 | Reads/writes the wrong files with no error | The activity's package | Relative-path resolution quirks (e.g., Python per-package WorkingFolder) |
+| Maestro instance Running but much slower than usual, no incident | maestro | `IsThrottled` on `uip maestro <type> instance get` — `true` → Instance Throttled playbook |
 | Slowness / degradation without errors | Owning product | Product overview + `uip docsai ask` |
 
 Cross-domain rule: the symptom's *reporting* surface is not necessarily the owning domain — extract entity keys from the fetched records and follow them one hop before settling on a domain.
