@@ -1,0 +1,37 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "EntitySpike",
+    "kind": "process",
+    "type": "caseManagement",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "afa940c2-e484-4e84-bdf1-1be6219508de",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "EntitySpike"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "CaseManagement",
+      "name": "EntitySpike",
+      "package": {
+        "key": "d2364458-fd1b-4768-9238-55b1cb9cc2d0"
+      },
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "8f5d07d8-3afe-4f4c-9697-6d1ec9cb7d90",
+    "files": []
+  }
+}

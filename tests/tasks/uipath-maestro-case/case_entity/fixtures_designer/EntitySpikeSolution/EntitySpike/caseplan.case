@@ -1,0 +1,801 @@
+{
+  "id": "case-d0lJOx4S9t",
+  "version": "32.0.4",
+  "name": "EntitySpike",
+  "metadata": {
+    "caseIdentifier": "EntitySpike",
+    "caseIdentifierType": "constant",
+    "caseAppEnabled": false,
+    "publishVersion": 2,
+    "caseBpmnConsolidatedCycle": true,
+    "caseExecutionTaskErrorHandling": true,
+    "caseExecutionUsesTaskExitRules": true,
+    "caseExecutionUsesSequentialTaskGroups": true,
+    "caseExecutionUsesSequentialTaskGroupEntryConditions": true,
+    "caseRuntimeBlock": true,
+    "caseExitRules": [
+      {
+        "id": "Condition_XhGs8y",
+        "displayName": "Case complete",
+        "rules": [
+          [
+            {
+              "rule": "required-stages-completed",
+              "id": "Rule_d8Ivvu"
+            }
+          ]
+        ],
+        "marksCaseComplete": true
+      }
+    ],
+    "intsvcActivityConfig": "v2"
+  },
+  "bindings": [
+    {
+      "id": "b1fb1a43f",
+      "name": "Entity",
+      "type": "string",
+      "resource": "Entity",
+      "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06",
+      "default": "SpikeClaim",
+      "propertyAttribute": "name",
+      "isCaseEntity": true
+    },
+    {
+      "id": "b1ad242e5",
+      "name": "EntityFolder",
+      "type": "string",
+      "resource": "Entity",
+      "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06",
+      "default": "",
+      "propertyAttribute": "folderKey",
+      "isCaseEntity": true
+    }
+  ],
+  "variables": {
+    "inputOutputs": [
+      {
+        "id": "SpikeClaimCase",
+        "var": "SpikeClaimCase",
+        "name": "SpikeClaimCase",
+        "type": "reference",
+        "custom": true,
+        "reference": {
+          "referenceType": "dataFabric",
+          "expression": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"]",
+          "entity": "b1fb1a43f",
+          "folder": "b1ad242e5",
+          "queryMode": "qes",
+          "query": {
+            "filterGroup": {
+              "logicalOperator": 0,
+              "queryFilters": [
+                {
+                  "fieldName": "CaseId",
+                  "operator": "=",
+                  "value": "metadata.ExternalId"
+                }
+              ]
+            }
+          },
+          "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06",
+          "entityType": "Case",
+          "memberName": "SpikeClaimCase"
+        },
+        "body": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "CaseId": {
+              "type": "string",
+              "title": "Case Id",
+              "description": "",
+              "x-isPrimaryKey": true
+            },
+            "ClaimAmount": {
+              "type": "number",
+              "title": "Claim Amount",
+              "description": "",
+              "format": "double"
+            },
+            "Priority": {
+              "type": "string",
+              "title": "Priority",
+              "description": ""
+            }
+          },
+          "required": [
+            "CaseId"
+          ]
+        }
+      },
+      {
+        "id": "SpikeClaimCaseComment",
+        "var": "SpikeClaimCaseComment",
+        "name": "SpikeClaimCaseComment",
+        "type": "reference",
+        "custom": true,
+        "reference": {
+          "referenceType": "dataFabric",
+          "expression": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"].SpikeClaimCaseComment",
+          "entity": "b1fb1a43f",
+          "folder": "b1ad242e5",
+          "queryMode": "qes",
+          "query": {
+            "filterGroup": {
+              "logicalOperator": 0,
+              "queryFilters": [
+                {
+                  "fieldName": "CaseId",
+                  "operator": "=",
+                  "value": "metadata.ExternalId"
+                }
+              ]
+            }
+          },
+          "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06",
+          "entityType": "CaseComment",
+          "memberName": "SpikeClaimCaseComment"
+        },
+        "body": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "CommentId": {
+                "type": "string",
+                "title": "Comment Id",
+                "description": "",
+                "x-isPrimaryKey": true
+              },
+              "CaseId": {
+                "type": "string",
+                "title": "Case Id",
+                "description": "",
+                "x-isForeignKey": true,
+                "x-referenceEntity": "SpikeClaimCase"
+              },
+              "CaseDocumentId": {
+                "type": "string",
+                "title": "Case Document Id",
+                "description": ""
+              },
+              "ParentCommentId": {
+                "type": "string",
+                "title": "Parent Comment Id",
+                "description": ""
+              },
+              "Comment": {
+                "type": "string",
+                "title": "Comment",
+                "description": ""
+              },
+              "Type": {
+                "type": "string",
+                "title": "Type",
+                "description": ""
+              }
+            },
+            "required": [
+              "CommentId",
+              "CaseId",
+              "Comment"
+            ]
+          }
+        }
+      },
+      {
+        "id": "SpikeClaimCaseDocument",
+        "var": "SpikeClaimCaseDocument",
+        "name": "SpikeClaimCaseDocument",
+        "type": "reference",
+        "custom": true,
+        "reference": {
+          "referenceType": "dataFabric",
+          "expression": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"].SpikeClaimCaseDocument",
+          "entity": "b1fb1a43f",
+          "folder": "b1ad242e5",
+          "queryMode": "qes",
+          "query": {
+            "filterGroup": {
+              "logicalOperator": 0,
+              "queryFilters": [
+                {
+                  "fieldName": "CaseId",
+                  "operator": "=",
+                  "value": "metadata.ExternalId"
+                }
+              ]
+            }
+          },
+          "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06",
+          "entityType": "CaseDocument",
+          "memberName": "SpikeClaimCaseDocument"
+        },
+        "body": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "DocumentId": {
+                "type": "string",
+                "title": "Document Id",
+                "description": "",
+                "x-isPrimaryKey": true
+              },
+              "CaseId": {
+                "type": "string",
+                "title": "Case Id",
+                "description": "",
+                "x-isForeignKey": true,
+                "x-referenceEntity": "SpikeClaimCase"
+              },
+              "Name": {
+                "type": "string",
+                "title": "Name",
+                "description": ""
+              },
+              "Category": {
+                "type": "string",
+                "title": "Category",
+                "description": ""
+              },
+              "ReplacesDocumentId": {
+                "type": "string",
+                "title": "Replaces Document Id",
+                "description": ""
+              },
+              "CommentId": {
+                "type": "string",
+                "title": "Comment Id",
+                "description": "",
+                "x-isForeignKey": true,
+                "x-referenceEntity": "SpikeClaimCaseComment"
+              },
+              "IsActive": {
+                "type": "boolean",
+                "title": "Is Active",
+                "description": ""
+              },
+              "DocumentDescription": {
+                "type": "string",
+                "title": "Document Description",
+                "description": ""
+              },
+              "File": {
+                "type": "string",
+                "title": "File",
+                "description": "",
+                "x-fieldDisplayType": "File"
+              }
+            },
+            "required": [
+              "DocumentId",
+              "CaseId",
+              "Name",
+              "Category"
+            ]
+          }
+        }
+      },
+      {
+        "id": "SpikeClaimPayment",
+        "var": "SpikeClaimPayment",
+        "name": "SpikeClaimPayment",
+        "type": "reference",
+        "custom": true,
+        "reference": {
+          "referenceType": "dataFabric",
+          "expression": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"].SpikeClaimPayment",
+          "entity": "b1fb1a43f",
+          "folder": "b1ad242e5",
+          "queryMode": "qes",
+          "query": {
+            "filterGroup": {
+              "logicalOperator": 0,
+              "queryFilters": [
+                {
+                  "fieldName": "CaseId",
+                  "operator": "=",
+                  "value": "metadata.ExternalId"
+                }
+              ]
+            }
+          },
+          "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06",
+          "entityType": "CompositeMember",
+          "memberName": "SpikeClaimPayment"
+        },
+        "body": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "PaymentId": {
+                "type": "string",
+                "title": "Payment Id",
+                "description": ""
+              },
+              "CaseId": {
+                "type": "string",
+                "title": "Case Id",
+                "description": "",
+                "x-isForeignKey": true,
+                "x-referenceEntity": "SpikeClaimCase"
+              },
+              "Amount": {
+                "type": "number",
+                "title": "Amount",
+                "description": "",
+                "format": "double"
+              },
+              "Payee": {
+                "type": "string",
+                "title": "Payee",
+                "description": ""
+              }
+            },
+            "required": [
+              "CaseId",
+              "Amount"
+            ]
+          }
+        }
+      },
+      {
+        "id": "SpikeClaimNote",
+        "var": "SpikeClaimNote",
+        "name": "SpikeClaimNote",
+        "type": "reference",
+        "custom": true,
+        "reference": {
+          "referenceType": "dataFabric",
+          "expression": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"].SpikeClaimNote",
+          "entity": "b1fb1a43f",
+          "folder": "b1ad242e5",
+          "queryMode": "qes",
+          "query": {
+            "filterGroup": {
+              "logicalOperator": 0,
+              "queryFilters": [
+                {
+                  "fieldName": "CaseId",
+                  "operator": "=",
+                  "value": "metadata.ExternalId"
+                }
+              ]
+            }
+          },
+          "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06",
+          "entityType": "case",
+          "memberName": "SpikeClaimNote"
+        },
+        "body": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "CaseCaseId": {
+                "type": "string",
+                "title": "Case Id",
+                "description": "",
+                "x-isForeignKey": true,
+                "x-referenceEntity": "SpikeClaimCase"
+              },
+              "Body": {
+                "type": "string",
+                "title": "Body",
+                "description": ""
+              }
+            },
+            "required": [
+              "CaseCaseId"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "trigger_1",
+      "type": "uipath.case.trigger",
+      "data": {
+        "typeVersion": "1.0.0",
+        "display": {
+          "label": "Trigger 1"
+        },
+        "inputs": {
+          "entryPointId": "ac35b04d-3ec4-446a-8b41-f39da3a701bf"
+        },
+        "isInvalidDropTarget": false,
+        "isPendingParent": false
+      }
+    },
+    {
+      "id": "Stage_rq7XtQ",
+      "type": "case-management:Stage",
+      "data": {
+        "label": "Intake",
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "isInvalidDropTarget": false,
+        "isPendingParent": false,
+        "tasks": [
+          [
+            {
+              "id": "tKAHiMiwJ",
+              "displayName": "Set Claim Fields",
+              "type": "script",
+              "data": {
+                "script": "=return { amount: 1250.5 };",
+                "inputs": [
+                  {
+                    "name": "vars",
+                    "type": "object",
+                    "value": "=vars"
+                  },
+                  {
+                    "name": "metadata",
+                    "type": "object",
+                    "value": "=metadata"
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "scriptResponse",
+                    "type": "jsonSchema",
+                    "source": "=result.response",
+                    "id": "scriptResponse",
+                    "var": "scriptResponse",
+                    "value": "scriptResponse",
+                    "elementId": "Stage_rq7XtQ-tKAHiMiwJ"
+                  },
+                  {
+                    "name": "Error",
+                    "type": "jsonSchema",
+                    "source": "=Error",
+                    "id": "error",
+                    "var": "error",
+                    "value": "error",
+                    "elementId": "Stage_rq7XtQ-tKAHiMiwJ"
+                  },
+                  {
+                    "type": "json",
+                    "name": "Update SpikeClaimCase",
+                    "var": "dataFabric_5b1e0a01",
+                    "source": "{\"ClaimAmount\": \"=js:1250.5\", \"Priority\": \"High\"}",
+                    "body": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "type": "object",
+                      "properties": {
+                        "CaseId": {
+                          "type": "string",
+                          "title": "Case Id",
+                          "description": "",
+                          "x-isPrimaryKey": true
+                        },
+                        "ClaimAmount": {
+                          "type": "number",
+                          "format": "double",
+                          "title": "Claim Amount",
+                          "description": ""
+                        },
+                        "Priority": {
+                          "type": "string",
+                          "title": "Priority",
+                          "description": ""
+                        }
+                      },
+                      "required": [
+                        "CaseId"
+                      ]
+                    },
+                    "target": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"selectedFields\":[\"ClaimAmount\",\"Priority\"],\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"]",
+                    "action": "update",
+                    "entitytype": "case",
+                    "primarykey": "CaseId",
+                    "custom": true,
+                    "reference": {
+                      "referenceType": "dataFabric",
+                      "expression": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"selectedFields\":[\"ClaimAmount\",\"Priority\"],\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"]",
+                      "entity": "b1fb1a43f",
+                      "folder": "b1ad242e5",
+                      "queryMode": "qes",
+                      "query": {
+                        "selectedFields": [
+                          "ClaimAmount",
+                          "Priority"
+                        ],
+                        "filterGroup": {
+                          "logicalOperator": 0,
+                          "queryFilters": [
+                            {
+                              "fieldName": "CaseId",
+                              "operator": "=",
+                              "value": "metadata.ExternalId"
+                            }
+                          ]
+                        }
+                      },
+                      "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06"
+                    }
+                  },
+                  {
+                    "type": "json",
+                    "name": "Create SpikeClaimPayment",
+                    "var": "dataFabric_5b1e0a02",
+                    "source": "{\"PaymentId\": \"=js:'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16); })\", \"Amount\": \"=js:1250.5\", \"Payee\": \"Spike Payee\", \"CaseId\": \"=metadata.ExternalId\"}",
+                    "body": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "type": "object",
+                      "properties": {
+                        "PaymentId": {
+                          "type": "string",
+                          "title": "Payment Id",
+                          "description": ""
+                        },
+                        "CaseId": {
+                          "type": "string",
+                          "title": "Case Id",
+                          "description": "",
+                          "x-isForeignKey": true,
+                          "x-referenceEntity": "SpikeClaimCase"
+                        },
+                        "Amount": {
+                          "type": "number",
+                          "format": "double",
+                          "title": "Amount",
+                          "description": ""
+                        },
+                        "Payee": {
+                          "type": "string",
+                          "title": "Payee",
+                          "description": ""
+                        }
+                      },
+                      "required": [
+                        "CaseId",
+                        "Amount"
+                      ]
+                    },
+                    "target": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"selectedFields\":[\"PaymentId\",\"Amount\",\"Payee\",\"CaseId\"]}\"].SpikeClaimPayment",
+                    "action": "create",
+                    "entitytype": "casemember",
+                    "primarykey": "Id",
+                    "referencekey": "CaseId",
+                    "custom": true,
+                    "reference": {
+                      "referenceType": "dataFabric",
+                      "expression": "=datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"selectedFields\":[\"PaymentId\",\"Amount\",\"Payee\",\"CaseId\"]}\"].SpikeClaimPayment",
+                      "entity": "b1fb1a43f",
+                      "folder": "b1ad242e5",
+                      "queryMode": "qes",
+                      "query": {
+                        "selectedFields": [
+                          "PaymentId",
+                          "Amount",
+                          "Payee",
+                          "CaseId"
+                        ]
+                      },
+                      "resourceKey": "0f79ec69-6f24-4edb-ae53-2b731b62ca06"
+                    }
+                  }
+                ]
+              },
+              "elementId": "Stage_rq7XtQ-tKAHiMiwJ",
+              "isRequired": true,
+              "entryConditions": [
+                {
+                  "id": "Condition_1uZKQt",
+                  "displayName": "Set Claim Fields entry",
+                  "rules": [
+                    [
+                      {
+                        "rule": "current-stage-entered",
+                        "id": "Rule_3lcKvE"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "isRequired": true,
+        "entryConditions": [
+          {
+            "id": "Condition_zgJ2q1",
+            "displayName": "Intake entry",
+            "rules": [
+              [
+                {
+                  "rule": "case-entered",
+                  "id": "Rule_xVEaN0"
+                }
+              ]
+            ]
+          }
+        ],
+        "exitConditions": [
+          {
+            "id": "Condition_fRfDv1",
+            "displayName": "Intake complete",
+            "rules": [
+              [
+                {
+                  "rule": "required-tasks-completed",
+                  "id": "Rule_B4yDCh"
+                }
+              ]
+            ],
+            "marksStageComplete": true,
+            "type": "exit-only"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Stage_juaCZX",
+      "type": "case-management:Stage",
+      "data": {
+        "label": "Review",
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "isInvalidDropTarget": false,
+        "isPendingParent": false,
+        "tasks": [
+          [
+            {
+              "id": "tRZmIkkil",
+              "displayName": "Review Claim",
+              "type": "script",
+              "data": {
+                "script": "=return { ok: true };",
+                "inputs": [
+                  {
+                    "name": "vars",
+                    "type": "object",
+                    "value": "=vars"
+                  },
+                  {
+                    "name": "metadata",
+                    "type": "object",
+                    "value": "=metadata"
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "scriptResponse",
+                    "type": "jsonSchema",
+                    "source": "=result.response",
+                    "id": "scriptResponse2",
+                    "var": "scriptResponse2",
+                    "value": "scriptResponse2",
+                    "elementId": "Stage_juaCZX-tRZmIkkil"
+                  },
+                  {
+                    "name": "Error",
+                    "type": "jsonSchema",
+                    "source": "=Error",
+                    "id": "error2",
+                    "var": "error2",
+                    "value": "error2",
+                    "elementId": "Stage_juaCZX-tRZmIkkil"
+                  }
+                ]
+              },
+              "elementId": "Stage_juaCZX-tRZmIkkil",
+              "isRequired": true,
+              "entryConditions": [
+                {
+                  "id": "Condition_iVaC0t",
+                  "displayName": "Review Claim entry",
+                  "rules": [
+                    [
+                      {
+                        "rule": "current-stage-entered",
+                        "id": "Rule_O15nnn"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "isRequired": true,
+        "entryConditions": [
+          {
+            "id": "Condition_P4vT3V",
+            "displayName": "Review entry",
+            "rules": [
+              [
+                {
+                  "rule": "selected-stage-completed",
+                  "id": "Rule_3KKLrI",
+                  "selectedStageIds": [
+                    "Stage_rq7XtQ"
+                  ],
+                  "conditionExpression": "=js:!!datafabric[bindings.b1fb1a43f?folderPath=bindings.b1ad242e5][\"qes:{\"filterGroup\":{\"logicalOperator\":0,\"queryFilters\":[{\"fieldName\":\"CaseId\",\"operator\":\"=\",\"value\":\"metadata.ExternalId\"}]}}\"].CaseId"
+                }
+              ]
+            ]
+          }
+        ],
+        "exitConditions": [
+          {
+            "id": "Condition_pEPaZG",
+            "displayName": "Review complete",
+            "rules": [
+              [
+                {
+                  "rule": "required-tasks-completed",
+                  "id": "Rule_zXOIPd"
+                }
+              ]
+            ],
+            "marksStageComplete": true,
+            "type": "exit-only"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [],
+  "layout": {
+    "nodes": {
+      "trigger_1": {
+        "style": {
+          "width": 96,
+          "height": 96
+        },
+        "measured": {
+          "width": 96,
+          "height": 96
+        },
+        "width": 96,
+        "height": 96,
+        "position": {
+          "x": 976,
+          "y": 208
+        }
+      },
+      "Stage_rq7XtQ": {
+        "position": {
+          "x": 100,
+          "y": 200
+        },
+        "measured": {
+          "width": 288,
+          "height": 208
+        },
+        "width": 288
+      },
+      "Stage_juaCZX": {
+        "position": {
+          "x": 600,
+          "y": 200
+        },
+        "measured": {
+          "width": 288,
+          "height": 208
+        },
+        "width": 288
+      }
+    }
+  },
+  "caseRules": {
+    "$ref": "case-deterministic-rules.json",
+    "hash": "0451fa4e1f24bb"
+  }
+}

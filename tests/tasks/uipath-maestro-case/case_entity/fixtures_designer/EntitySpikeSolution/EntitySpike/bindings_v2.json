@@ -1,0 +1,22 @@
+{
+  "version": "2.0",
+  "resources": [
+    {
+      "resource": "Entity",
+      "key": "0f79ec69-6f24-4edb-ae53-2b731b62ca06",
+      "id": "Entity0f79ec69-6f24-4edb-ae53-2b731b62ca06SpikeClaimFalse",
+      "value": {
+        "name": {
+          "defaultValue": "SpikeClaim",
+          "isExpression": false,
+          "displayName": "Entity"
+        }
+      },
+      "metadata": {
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "Entity",
+        "Scope": "Folder"
+      }
+    }
+  ]
+}

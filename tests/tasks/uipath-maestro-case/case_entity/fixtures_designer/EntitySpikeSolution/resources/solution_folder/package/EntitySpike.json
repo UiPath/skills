@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "EntitySpike",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "afa940c2-e484-4e84-bdf1-1be6219508de",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "EntitySpike"
+    },
+    "locks": [],
+    "key": "d2364458-fd1b-4768-9238-55b1cb9cc2d0",
+    "files": []
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.04.0",
+  "SolutionId": "a5b1f7d9-d852-4e4d-41df-08df5ac9adb6",
+  "SolutionName": "EntitySpikeSolution",
+  "Projects": [
+    {
+      "Type": "CaseManagement",
+      "ProjectRelativePath": "EntitySpike/project.uiproj",
+      "Id": "afa940c2-e484-4e84-bdf1-1be6219508de"
+    }
+  ],
+  "AutomationHubIdeaUrl": null
+}
