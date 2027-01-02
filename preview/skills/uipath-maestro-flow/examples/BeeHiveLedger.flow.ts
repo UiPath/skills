@@ -9,7 +9,7 @@
  *
  * `record` is exactly one of `{ byId }` or `{ fromRead: '<read step name>' }`.
  * Chaining a write off the read — as here — avoids carrying an id by hand.
- * Filters default to `operator: '='`; `or: true` joins a row with OR.
+ * Filters default to `operator: '='`; a single-record read takes only one.
  *
  * `resultMode: 'multiple'` publishes the matches under `output.results` and
  * selects the read node's 1.4 definition; omit it and the step stays on 1.0 and
