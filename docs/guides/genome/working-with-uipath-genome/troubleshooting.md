@@ -88,7 +88,7 @@
 
 ### The build asks values the genome already has
 
-**Cause:** nobody has confirmed these values yet: the genome was written with no build in mind, or the source of the rebuild is too large for one session to read. The build then asks each configuration value, with the genome's default as the recommended option.
+**Cause:** nobody has confirmed these values yet: the genome was not approved in this session. The build then asks for them, with the genome's defaults to confirm or correct.
 
 **Fix:** answer them ahead in the SDD or the readiness file, or pick "take the defaults" or "the SDD's defaults" when the build asks how you want to answer. A question a file answers is asked again only when its options differ on the machine that builds.
 
@@ -108,7 +108,7 @@
 | A line it had to build otherwise | Corrects the line in the genome and tells you |
 | Anything larger | Offers to have the genome corrected first |
 
-**Fix:** answer the question, or say yes to the correction: `uipath-planner` makes it, and the build goes on from the corrected genome.
+**Fix:** answer the question, or say yes to the correction: `uipath-planner` makes it, and a build that stopped for it goes on from the corrected genome.
 
 ### The build made a second copy of a library we already have
 

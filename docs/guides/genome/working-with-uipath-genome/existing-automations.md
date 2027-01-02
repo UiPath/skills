@@ -22,8 +22,8 @@ Before you start, collect what sits beside the automation: its documents, the fi
 
 A migration, and a refactor whose genome you ask for, go on to the build in the same session, for one project or several, and for a test suite. The genome then holds what the automation does step by step, every rule, message and failure, what was decided, and how it will be set up on UiPath. Before you approve it, an agent that wrote none of it compares it with the source. The build works from the genome and reads names, texts and screens in the source.
 
-1. **All questions come in one message,** before anything is written: what people do around the automation, what the source leaves open, what looks wrong, how it is set up on UiPath and divided into projects, and what the build may use. They take the place of the interview and of the build's own questions.
-2. **You approve the genome from one message.** It names the projects, what will differ from today, what is dropped, and what the agent decided itself. Nothing is built before your yes.
+1. **You go through the open points once the genome is written:** what people do around the automation, what the source leaves open, and what looks wrong, each with what the source does in one real case. You can leave them until you have looked them up; nothing is built while one is open. How the work is divided between projects and which product each runs on, the agent decides and tells you why.
+2. **You approve the genome from one message.** It names the projects and why they are cut so, what will differ from today, what is dropped, and what the agent decided itself. Nothing is built before your yes.
 3. **The result can be tried on stand-ins.** When a website, a web service or a desktop application cannot be reached from the build machine, the agent can write a small program that answers as the old automation expects, and run a copy of the new automation on it with invented data. This finds wrong selectors and wrongly handled answers. It does not show how the real system looks or behaves today. The agent asks you first.
 4. **The genome then says what was built,** and can be built again from nothing. The hand-off folder holds what belongs to this build: `README.md`, which file each step stands in, what it took over from the old automation and what was checked; `open-items.md`, the setup before the first run, and `live-checks.md`, what to check on the real applications.
 
@@ -31,14 +31,16 @@ To change the automation later, say what should change: [Change it later](after-
 
 ## What extraction asks
 
-Extraction reads the source; it never asks you what the automation does. When the rebuild follows, its questions are the ones [above](#when-the-rebuild-follows). When the genome is all you asked for, it asks, once, for what it cannot read:
+Extraction reads the source; it never asks you what the automation does. It asks, once, for what it cannot read:
 
 1. **What sits beside the source:** the related documents (PDD, SOP, runbooks, test evidence, recordings, tickets) and your preferences file, unless your request names them or says there are none. For a UiPath project, also the Orchestrator folder it runs in, whose processes, triggers, bindings and job history it reads without changing anything.
-2. **Two reading choices:** when the source has parts nothing uses today, such as a library workflow nothing in the export calls, whether the genome also carries them, so the rebuild keeps them for a caller to come (recommended: only what the entry points reach, with the rest named in the Source Map); and, when the reading runs in parts, which model the parts run on and how many run at once.
-3. **Its reading plan,** in one message, before it reads: the components, the parts with their sizes, and every automation the source calls that the export does not hold, asking once for its export. It then goes on without waiting: the plan is stated so you can redirect it.
-4. **The target design, per component,** once the genome is written: which UiPath product each component runs on, whether to fold a component that only re-reads what another already knew into that one, and, for a UiPath project, whether to retire an entry point that has not run in the period it could read. A request to document the automation is not asked: the genome takes the answers that keep the source as it is, and the closing message names them.
+2. **Where the rebuild will run,** when one follows: Automation Cloud, Automation Suite or a standalone Orchestrator.
+3. **Two reading choices:** when the source has parts nothing uses today, such as a library workflow nothing in the export calls, whether the genome also carries them, so the rebuild keeps them for a caller to come (recommended: only what the entry points reach, with the rest named in the Source Map); and, when the reading runs in parts, which model the parts run on and how many run at once.
+4. **Its reading plan,** in one message, before it reads: the components, the parts with their sizes, and every automation the source calls that the export does not hold, asking once for its export. It then goes on without waiting: the plan is stated so you can redirect it.
 
-It then reads every file, verifies each bug it suspects in the source itself before writing it down as a defect, and writes where everything came from in the Source Map, so you see every part of the source the rebuild leaves out. Once the genome is written, it offers to interview you on what is still open.
+The target design is not asked. The agent decides which UiPath product each component runs on, whether a component that only re-reads what another already knew is folded into that one, and, for a UiPath project, whether an entry point that has not run lately is kept. Its closing or approval message names each choice with its reason, so you can change it. A genome that only documents the automation keeps the source as it is.
+
+After these questions it reads every file, verifies each bug it suspects in the source itself before writing it down as a defect, and writes where everything came from in the Source Map, so you see every part of the source the rebuild leaves out. Once the genome is written, it offers to interview you on what is still open.
 
 ## What an extracted genome adds
 
@@ -54,7 +56,7 @@ Check the `Not covered` and `Unused` rows when you review: they are the parts of
 
 ### Source defects
 
-Source defects are bugs in the source. When the rebuild follows, each one is a question in the message you get before the genome is written, with what it does to one real case; what you decide stands in the step or rule and under Differences from the Source. In a genome with every step, each is written at the step where it acts, with what the source does and what it evidently meant to do. What the rebuild does with one then depends on how the intent is known:
+Source defects are bugs in the source. When the rebuild follows, you are asked about each one whose fix is yours to decide once the genome is written, with what it does to one real case; what you decide stands in the step or rule and under Differences from the Source. In a genome with every step, each is written at the step where it acts, with what the source does and what it evidently meant to do. What the rebuild does with one then depends on how the intent is known:
 
 | The intent is | The rebuild | Your part |
 | --- | --- | --- |
@@ -78,8 +80,8 @@ A genome says what the automation does, not how the source did it. However close
 | In the source | In the UiPath build |
 | --- | --- |
 | One automation whose parts need different UiPath products, such as a flow that starts robot work | A project per product: a coordinator and the processes it starts, each built by its own UiPath skill |
-| Shared procedures kept as libraries of their own | A library each, packed and installed as a package by every project that uses it. Where several libraries drive the same application, the agent asks whether to make them one, and recommends it |
-| A loop over items with hand-made retries and status | Split as you choose: one process, a producer and a consumer, or one process with a queue; REFramework when picked |
+| Shared procedures kept as libraries of their own | A library each, packed and installed as a package by every project that uses it. Where several libraries drive the same application, they become one, which the approval message names so you can keep them apart |
+| A loop over items with hand-made retries and status | Divided between robots as the source divides it, which the approval message names so you can change it; REFramework when picked |
 | A target recorded per step or per window | One Object Repository element per control, shared by every step that uses it; a widget that repeats on many fields is one element that takes the field's label |
 | A wait-and-check step after each action | Verification on the action itself; a separate check only where the outcome changes what happens next. A test's checkpoints stay assertions |
 | Passwords and hosts in files or code | One credential asset per account; per-environment values as settings |
@@ -114,7 +116,7 @@ Every part is re-authored on the UiPath product its shape fits, and the build na
 
 A refactor is proven before the switch, with a way back:
 
-1. **Questions**, in the one message before the genome is written. For each component: rebuild or retire it (retire only when its owner confirms nobody uses it), fold it into another when it only re-reads what that part already knew, and the product it runs on. For the whole: what to do about each thing that looks wrong, how the new automation takes over (first beside the old one without writing anything, or at once), how a run reports what it did, and which identity each connection signs in as.
+1. **Decisions.** For each component the agent proposes the product it runs on, whether to fold it into another when it only re-reads what that part already knew, and whether to retire it, which needs its owner's word that nobody uses it. You are asked what to do about each thing that looks wrong. Before it builds, the build asks how the new automation takes over (first beside the old one without writing anything, or at once), how a run reports what it did, and which identity each connection signs in as.
 2. **The genome you approve is the plan.** It holds the decisions, every output the rebuild produces differently with its reason, and the outputs it keeps.
 3. **Tests first.** Before a step's logic is written, its tests pin what the source does for every rule and branch, texts compared word for word; recorded runs are replayed when you have them.
 4. **Shadow,** when you chose to run beside the old one first. The rebuild runs beside the source on the same inputs and records what it would write instead of writing it; a comparison lists each item as the same, different as the plan expects, or to look at.

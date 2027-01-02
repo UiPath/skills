@@ -8,7 +8,7 @@ A build made without the application has never seen a screen: its targets are tr
 
 ## What the build asks
 
-The agent asks two things, among its questions before the genome is written when a build follows, otherwise before it builds:
+Before it creates the first project, the build asks two things:
 
 - **Live application:** can the build reach the target application, or a comparable instance of it? A comparable instance is another tenant, environment or version of the same product, such as a test or training copy, rather than the target application itself.
 - **Healing pass:** when it can, may it only check the targets read-only, or also run the workflows and tests and fix what fails?
@@ -101,7 +101,7 @@ Ask for these, in this form:
 
 ## No application within reach
 
-Build anyway. The build ends at projects that validate and build, and lists what only the application can settle, screen by screen, in `live-checks.md` of the hand-off folder (`live-checks/`, a file per project, for a rebuild whose source is too large for one session to read). A new automation has no targets to carry over: each placeholder target is a row there, with the check still to do.
+Build anyway. The build ends at projects that validate and build, and lists what only the application can settle, screen by screen, in `live-checks.md` of the hand-off folder. A new automation has no targets to carry over: each placeholder target is a row there, with the check still to do.
 
 When the applications are in an environment the agent may not enter, take the projects and the hand-off folder there and work through the live checks with whatever is allowed in that environment: a coding agent its owner runs, or a person ([Set up](set-up.md#where-the-work-happens)). Every target still needs a check before the first production run, however good the translation looks. The numbered sections above apply to a person supervising that work as much as to an agent.
 

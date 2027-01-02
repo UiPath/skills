@@ -1,11 +1,11 @@
 # Working with UiPath genomes
 
-A genome is a plain-language blueprint of one automation, written in markdown. It says what the automation does, its business rules, what it sends, what happens when something fails, how to tell that it is done, and which UiPath skill builds each part. People review it, and agents build from it. Once the automation is built, it also says which file each step stands in, so the automation can be changed later.
+A genome is a plain-language blueprint of one automation, written in markdown. It says what the automation does, its business rules, what it sends, what happens when something fails, how to tell that it is done, and which UiPath skill builds each part. People review it, and agents build from it. After a build it says what was built, so it can be built again or changed later.
 
 Two skills work with a genome:
 
 - **`uipath-planner` writes it** from what you have: an idea, a process document, or an automation you already run. It asks you what only you can answer, gets your approval before a build, writes a solution design (SDD) when people need one, and makes every later change to the genome.
-- **`uipath-genome` builds it.** It hands each part to the UiPath skill that builds that product, checks the result against the genome, and writes into the genome what was built and what was checked.
+- **`uipath-genome` builds it.** It hands each part to the UiPath skill that builds that product, checks the result against the genome, brings the genome in line with what was built, and writes a hand-off folder that says where everything is and what was checked.
 
 The genome says what to build. Each product's own skill knows how, and validates, builds and packs with the `uip` command line. Where the build can reach the real applications, it checks itself against them and fixes what fails.
 
@@ -46,7 +46,7 @@ Use a genome to:
 | --- | --- | --- |
 | 1 · Get a genome | [Get a genome](working-with-uipath-genome/get-a-genome.md) | A genome with your answers in it, and a list of what is still open |
 | 2 · Review and settle | [Review the genome](working-with-uipath-genome/review-the-genome.md), then [Answer the open questions](working-with-uipath-genome/answer-the-open-questions.md) | A genome that says what you want, approved, with its questions answered by the people who own them |
-| 3 · Build | [Build](working-with-uipath-genome/build-the-genome.md) | Projects that validate and build, and a genome that says where each step stands and what was checked |
+| 3 · Build | [Build](working-with-uipath-genome/build-the-genome.md) | Projects that validate and build, a genome that describes them, and a hand-off folder that says where each step stands and what was checked |
 | 4 · Check and run | [Check and run on the real application](working-with-uipath-genome/live-healing-pass.md) | Targets that match the real application, and runs that pass on it |
 | 5 · Close out | [After the build](working-with-uipath-genome/after-the-build.md) | An automation someone can deploy and maintain, with every open item written down |
 
@@ -54,7 +54,7 @@ Use a genome to:
 
 *Who does what in the five steps*
 
-Blue boxes are your turns. When a build follows, the agent asks all its questions in one message before it writes the genome, and shows you the genome for approval. The build then has little left to ask. It starts only when no decision is open: with nobody there to answer one, it stops and names who has to.
+Blue boxes are your turns. The agent asks little before it writes: only what would change the design. Once the genome stands, it offers to go through the open points with you, and when none is left it asks for your approval. The build then asks what it needs to know itself, such as what it may run and create. It starts only when no decision is open: with nobody there to answer one, it stops and names who has to.
 
 ## Three things hold in every run
 

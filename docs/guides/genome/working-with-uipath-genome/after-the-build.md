@@ -12,23 +12,23 @@ What was built stands in the genome. What is left to do stands in the hand-off f
 2. **The hand-off folder's `README.md`:** the version and where the projects are, the file each step stands in, for each criterion whether a run showed it, it was only read in the code, or it is not met, and what was not tried.
 3. **Decided,** its latest rows: the choices the build made, each with its reason. Say which ones you want changed.
 
-For a rebuild whose source was too large for one session to read, the `README.md` is a longer completion report. Read it in this order:
+In the README, look at these first:
 
-1. **Status:** how many acceptance criteria are met, how many only statically, what was created in the tenant, and whether anything was deployed.
-2. **Next steps:** what to do before the first run.
-3. **Acceptance criteria:** the verdict on each ([Build](build-the-genome.md#the-report-of-a-large-rebuild) lists the five).
-4. **Decisions and differences:** the decisions the build made, where it did other than the genome says and why, and the changes it made to existing projects, with any change to a library's public workflows marked as breaking for its other consumers.
-5. **What is still yours:** questions that came up during the build and nobody has answered yet, each with the default in place; the steps not built because they wait for a decision; the failures to expect on a first live run; and every change the build's runs made in a target system, with how to undo it.
+1. **State:** how many acceptance criteria a run showed, how many were only read in the code, how many are not met, and how many steps come before the first run.
+2. **Acceptance criteria:** the result of each ([Build](build-the-genome.md#how-each-criterion-is-judged) explains the three).
+3. **Lines of the genome built otherwise,** and for a build into existing projects **Changed projects,** where a change to a library's public workflow is marked as breaking for its other consumers.
+4. **Still to answer, and To expect on the first live run:** questions nobody has answered yet, each with what the build does until then, and the failures a first run may show.
+5. **Data the runs changed:** every change the build's runs made in a system, with how to undo it.
 
 ## Fix what is left
 
 Say "fix them" about the criteria not yet met: the agent fixes each one, re-runs what the fix touches, and undoes a fix that breaks a criterion already met.
 
-When the build finds a line of the genome wrong, it corrects the line and says so. When a rule, an outcome or a recipient would change, it asks you first. A larger correction goes to `uipath-planner` on your yes, and the build follows the corrected genome. A decision of the build that you want changed goes the same way: say so, the genome changes, and the build follows.
+When the build finds a line of the genome wrong, it corrects the line and says so. When a rule, an outcome or a recipient would change, it asks you first. A larger correction goes to `uipath-planner` on your yes. To have the finished projects follow it, or to change a decision the build took, ask for the change ([Change it later](#change-it-later)).
 
 ## Open items
 
-`open-items.md` is the checklist for whoever deploys, written whenever the target environment needs any setup. It holds the steps of every project. For a rebuild whose source is too large for one session to read, each project's own steps are in a file under `open-items/`, and `open-items.md` holds the steps they share; with several solutions, it takes each solution's folder and deploy step in the order they deploy. It covers the folder and robots, packages, queues and assets with the values the build used, machine setup (applications, browser extension, network access), and triggers last. It lists every resource the target tenant needs, also the ones the build created in its own tenant, since those do not exist in the target.
+`open-items.md` is the checklist for whoever deploys, written whenever the target environment needs any setup. It holds the steps of every project. With several solutions, it takes each solution's folder and deploy step in the order they deploy. It covers the folder and robots, packages, queues and assets with the values the build used, machine setup (applications, browser extension, network access), and triggers last. It lists every resource the target tenant needs, also the ones the build created in its own tenant, since those do not exist in the target.
 
 - **Credentials** list the username only. The password is entered in Orchestrator.
 - **Asset values** under a solution deploy are set in the solution's deploy configuration, and changed later only there: the next upgrade puts back a value changed on the asset itself.
@@ -42,7 +42,7 @@ At its end the build asks whether to deploy, naming the tenant. Nothing is recom
 - **Deploy and start the triggers:** the same, with each trigger switched on once the steps before it are done. Offered only when the open items leave nothing to a person, since a trigger that fires before a sign-in fails its jobs.
 - **Not now.** The hand-off holds what a deploy needs: `open-items.md` takes the build to any tenant, by hand or by asking the agent later ("Deploy the solution to the Finance folder of `<tenant>` and work through `open-items.md`").
 
-A deploy ends by naming where the automation runs: each process with its folder, and each app's address, read from the deployment. The genome's Status then says which version runs where.
+A deploy ends by naming where the automation runs: each process with its folder, and each app's address, read from the deployment. The hand-off folder's `README.md` then says which version runs where.
 
 ## Check it on the real application
 
@@ -81,6 +81,6 @@ A larger change, one that adds or retires a project, an application or a product
 | The SDD's design sections, edited by a person | "The SDD was edited: update the genome" for an SDD written from the genome; "The SDD was revised: update the genome" when the SDD came first (you designed from a document) | Written from the genome: each change is applied to the genome, then the SDD is written again from it. Came first: the SDD is the source, and the genome is rewritten wherever the SDD changed |
 | You confirm every reading | "Remove the inferred flags" | You get the readings as one list of statements. On your yes their marks go, and each is a row of Decided |
 
-After a change to the genome that the projects do not hold yet, build again. The genome's Status names the projects built before; the build changes them in place, after taking a copy, and says what it changed.
+When you build a genome again with no approved change waiting in it, the new projects go beside the earlier ones, which stay as they are. To have the finished projects changed in place, ask for the change as above.
 
 A genome extracted only to document an automation has its own upkeep: [Keeping a documented automation current](existing-automations.md#keeping-a-documented-automation-current).

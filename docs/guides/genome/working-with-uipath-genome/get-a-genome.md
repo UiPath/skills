@@ -4,17 +4,17 @@
 
 **Goal:** a genome you can review, with your answers in it.
 
-Say what you have. The agent asks its questions, writes the genome with `uipath-planner` and checks it. Already have a genome? Go to [Review the genome](review-the-genome.md).
+Say what you have. The agent writes the genome with `uipath-planner`, checks it, and then offers to go through what is open. Already have a genome? Go to [Review the genome](review-the-genome.md).
 
 ## What to say
 
 | You have | Say | The agent |
 | --- | --- | --- |
-| An idea, an SOP, a transcript or a PDD, to be built from a genome you approve | "Write a genome for `<document or idea>`, then build it" | Asks its questions in one message, writes the genome for you to approve, and builds it ([Straight on to the build](#straight-on-to-the-build)) |
-| An idea, an SOP, a transcript or a PDD, to be read before anything is built | "Write a genome for `<document or idea>`. Do not build anything in this run." | Asks its questions in one message and writes the genome, also when you leave some of them open |
+| An idea, an SOP, a transcript or a PDD, to be built from a genome you approve | "Write a genome for `<document or idea>`, then build it" | Asks what would change the design, writes the genome, goes through the open points with you, and builds it once you approve it ([Straight on to the build](#straight-on-to-the-build)) |
+| An idea, an SOP, a transcript or a PDD, to be read before anything is built | "Write a genome for `<document or idea>`. Do not build anything in this run." | Asks what would change the design, writes the genome, and offers to go through the open points, now or later |
 | A process document whose design several people have to sign | "Design a solution from `<document>`" | Asks whether to decide on its own or pause at checkpoints for your review, and where the automation will run. Writes a solution design (SDD) and stops there. Ask for the genome when the design is agreed: "Write the genome" |
 | A solution design already agreed | "Write a genome from `<sdd>`" | Writes the genome of that design, names the SDD in it, and asks only what the design leaves open |
-| An automation you run, to rebuild it now | "Migrate `<folder>` to UiPath", or "Write the genome of `<folder>`, then refactor it" for a UiPath project | Reads it, asks its questions in one message, writes the genome for you to approve, and builds it. [Existing automations](existing-automations.md) covers what it asks |
+| An automation you run, to rebuild it now | "Migrate `<folder>` to UiPath", or "Write the genome of `<folder>`, then refactor it" for a UiPath project | Asks for what sits beside it, reads it, writes the genome, goes through the open points with you, and builds it once you approve it. [Existing automations](existing-automations.md) covers what it asks |
 | An automation you run, to document it or to rebuild it later | "Extract a genome from `<folder>`" | Reads every file, asks for what sits beside the source, and writes down every step |
 | A product to try, with no process of your own | "Propose a demo scenario with `<product>`" | Asks which products to exercise and which systems are within reach, then offers up to three scenarios to pick from |
 
@@ -24,22 +24,29 @@ Name your inputs in the same request: the documents, the files the automation re
 
 A request can name its skill: "Use the `uipath-planner` skill to extract a genome from `<folder>`". Do that when the agent takes another route.
 
-## What it asks before it writes
+## What it asks, and when
 
-For a new automation, and for a rebuild that goes on to the build, the agent first looks at your files and at the applications you let it open. It then asks everything only you can answer, in one message:
+**Before it writes, little.** The agent first looks at your files and at the applications you let it open. For a new automation it then asks only what it would have to write the genome again for, as multiple choice in at most two rounds:
 
-- what the description or the source leaves open, and what happens in the cases it does not mention, such as a day with no items or a run that stopped halfway;
-- what people do before and after the automation, and with an item it skips or fails;
-- how the work is divided between projects, with what the agent proposes and why, when there is more than one way;
-- when a build follows, what the build may use: where the robot will run, which applications the build can reach and with which data, and what it may create in your tenant;
+- what the description leaves open about its shape: what starts the automation, how much work there is, which steps a person decides, how each system is reached, and what is in scope;
+- where the robot will run;
 - whether you have a preferences file.
 
-What the agent is nearly sure of comes as a list of statements to confirm or correct. It checks your answers against your files and asks again about whatever they open. A question that belongs to somebody else stays open in the genome with the role that answers it, and nothing is built until it is answered.
+For an automation you run, it asks only for what sits beside the source ([What extraction asks](existing-automations.md#what-extraction-asks)).
 
-Other requests are asked differently:
+**Once the genome is written, the rest.** Every other point only a person can settle is in the genome, with its options and the role that answers it, so you can read what each one rests on. The agent offers to go through them with you:
+
+- a few at a time, as multiple choice; each question shows what happens today or in one real case, and what each option would do;
+- "I don't know yet" leaves a point open, and "Not now" leaves them all open until you have looked them up;
+- what the agent is nearly sure of comes as statements to confirm or correct.
+
+It checks your answers against your files and asks again about whatever they open. A question that belongs to somebody else stays open in the genome with the role that answers it, and nothing is built until it is answered. To have the questions first, say "Interview me before you write it".
+
+**Before the build, what the build needs:** which applications it may run the robot on and with which data, what it may create in your tenant, where the project goes ([Build](build-the-genome.md#what-it-asks)).
+
+Two requests are asked differently:
 
 - **A design (SDD) from a process document.** When a point that changes the design is open (the product, the scope, the architecture), the agent offers to interview you, in a message of its own, and waits for your answer. Accept, and it asks those points a few at a time; you can stop or take the defaults at any moment. The other open points go into the SDD as questions, each with the role that answers it. "Interview me before you write it" in your request accepts the offer ahead.
-- **An extraction that ends at the genome.** The agent never asks what the automation does: it reads it. It asks for what sits beside the source ([What extraction asks](existing-automations.md#what-extraction-asks)), and offers to interview you on what is open once the genome is written.
 - **A run with nobody to answer, or a request that says to ask nothing.** The agent asks nothing and writes each gap down as an open question.
 
 Whatever nobody has answered is written into the genome: a value becomes a Configuration Question with a default, and a choice becomes an Open Decisions entry with what the genome describes until someone decides. [Answer the open questions](answer-the-open-questions.md) covers both.
@@ -54,9 +61,9 @@ Whatever nobody has answered is written into the genome: a value becomes a Confi
 
 A migration, and any other request that asks for the genome and the build, go on to the build in the same way:
 
-1. **All questions come in one message,** as described above. They take the place of the interview and of the build's own questions.
+1. **You go through the open points,** as described above. While one is open, the genome waits.
 2. **You approve the genome from one message.** It names the projects, what the automation will do in the cases you did not mention or, in a rebuild, what will differ from today, and what the agent decided itself. Nothing is built before your yes.
-3. **The build follows on your yes.** Afterwards the genome also says which file each step stands in and what was checked, so the automation can be changed later.
+3. **The build follows on your yes.** It first asks what it needs to know itself. Afterwards the hand-off folder says which file each step stands in and what was checked, so the automation can be changed later.
 
 ## How the run ends
 

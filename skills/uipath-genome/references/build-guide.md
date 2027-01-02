@@ -58,6 +58,7 @@ These add to the Critical Rules in [SKILL.md](../SKILL.md); each names its subje
 | start | session | migration | [source-frameworks-guide.md](source-frameworks-guide.md) whole, which names the pack's reads; [extracted-genome-questions-guide.md](extracted-genome-questions-guide.md) whole; [source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md), § Migration preflight and § What the executor records |
 | start | session | refactor, or the request asks for one | [refactor-guide.md](refactor-guide.md) whole; [extracted-genome-questions-guide.md](extracted-genome-questions-guide.md) whole |
 | start | session | change build | [existing-project-guide.md](existing-project-guide.md) and the refactor guide section it names, never the rest of that guide |
+| start | session | the user has questions written into the readiness file ([configuration-questions-guide.md](configuration-questions-guide.md) rule 3) | [prepare-guide.md](prepare-guide.md) steps 3–7, § The readiness file and § The Architecture decisions section |
 | start | session | a Components row names a retired skill, or a skill in its Notes | [genome-reading-guide.md § Components](genome-reading-guide.md), before the skills are invoked |
 | build | session | agents build ([execution-guide.md § 2.1](execution-guide.md)); in a rebuild, before the review (§ 3.2) | [builders-guide.md](builders-guide.md) |
 | build | builder | — | [genome-reading-guide.md](genome-reading-guide.md) § Workflow, § Interface and § Acceptance Criteria |

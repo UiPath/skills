@@ -22,7 +22,7 @@ Content rules for every genome, however produced — `author`, `extract` and `ed
 9. **Flag ambiguity, never leave gaps**: the best interpretation plus `*[Inferred: D<n>]*`, naming the entry that asks it — [genome-questions-guide.md § Ambiguity Marker](genome-questions-guide.md).
 10. **Write as soon as the verb's questions before writing are answered**: the file is the draft. What a section states is settled and worded in it, never listed or drafted elsewhere first, since the check corrects it in place; edits are in place, never a regeneration — § Write, Then Offer Edits; [edit-guide.md](../edit/edit-guide.md).
 11. **Composite source actions are contracts in the genome** — § Workflow; `uipath-genome` turns them into patterns.
-12. **How work items are divided between projects is a decision like any other**: proposed with its reason, settled with the other questions, recorded on the flow's `Decided:` line ([transactional-shape-guide.md](transactional-shape-guide.md) rule 8).
+12. **How work items are divided between projects is a decision like any other**: taken with its reason and recorded on the flow's `Decided:` line ([transactional-shape-guide.md](transactional-shape-guide.md) rule 8).
 13. **Checked after every write**: [SKILL.md § Check](../../SKILL.md#check) runs before edits are offered, and what it cannot see of these rules is fixed in the same message as its findings.
 
 ## Two Levels

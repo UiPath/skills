@@ -20,7 +20,7 @@ A genome is a PDD (process definition document) and an SDD (solution design docu
 
 | Question | Sections | What the build does with them |
 | --- | --- | --- |
-| How far it is | Status | Writes when, where and in which version it was built, and where it is deployed |
+| How far it is | Status | Asks for your approval where it is missing, and builds a change that waits |
 | What it does | Overview, Workflow, Business Rules, Messages, Files and Reports, Error Handling | Builds each step, rule, message and failure |
 | When it is done | Acceptance Criteria | Tries each numbered case or reads it in the code, and writes down which |
 | What was decided | Differences from the Source (a rebuild only), Open Decisions, Decided | Builds nothing while a decision is open, and adds the decisions it took itself |
@@ -30,7 +30,7 @@ A genome is a PDD (process definition document) and an SDD (solution design docu
 
 ### One file or several
 
-An automation with one project has one file, `<name>-genome.md`. With several projects, each has a file of its own in the folder `<name>-genome/`, and `<name>-genome.md` beside it holds what they share: the status and the approval, the process map, what passes between the projects, the rules that hold for more than one, the deployment and the record of the build. Start with that file: its Components table links the others. A robot that collects the work into a queue and the one that works the queue are described in one file when the automation is new, since you can still decide on one robot instead.
+An automation with one project has one file, `<name>-genome.md`. With several projects, each has a file of its own in the folder `<name>-genome/`, and `<name>-genome.md` beside it holds what they share: the status and the approval, the process map, what passes between the projects, the rules that hold for more than one, and the deployment. Start with that file: its Components table links the others. A robot that collects the work into a queue and the one that works the queue are described in one file when the automation is new, since you can still decide on one robot instead.
 
 ### Two excerpts
 
@@ -63,7 +63,7 @@ The fastest way to learn the format is to read a small genome in the order it is
 
 Each section below says what it is for and what to check when you review it.
 
-**Status** says what the genome was written from, whether somebody approved it, and, once it is built, when, where and in which version. Look here first when you are handed a genome.
+**Status** says what the genome was written from, who approved it and when, and whether an approved change waits to be built. Where and in which version it was built stands in the hand-off folder. Look here first when you are handed a genome.
 
 **Overview** says what the automation is for and how a run goes, in a few paragraphs, and what people do before, during and after it. Check that it describes your process. Here the agent looked up when the rates are published, found that the request could not work as written, asked, and wrote down the answer:
 
@@ -170,7 +170,7 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 
 | File | What it is | Written by | What you do with it |
 | --- | --- | --- | --- |
-| `<name>-genome.md` | The genome | `uipath-planner`; the build adds what was built | Review and approve it. Ask for changes in plain words |
+| `<name>-genome.md` | The genome | `uipath-planner`; the build brings it in line with what was built | Review and approve it. Ask for changes in plain words |
 | `<name>-genome/` | One file per project, when the automation has several | `uipath-planner` | The same |
 | `<name>-sdd.md` | The same automation as a solution design for people, ending with every question still open. Written when you design from a process document, or when you ask for it. With several projects, `<name>-solution-sdd.md` holds the questions, with one SDD per project | `uipath-planner` | Share it. Write answers after each `Answer` |
 | `<name>-readiness.md` (optional) | The build's questions and tasks, with the answers so far and the decisions still open | `uipath-genome`, with "Prepare the build" | Fill it in with the engineer and the system owners |
@@ -183,7 +183,6 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 | Word | Meaning |
 | --- | --- |
 | Acceptance criterion | One numbered, testable statement of done. The build checks each one |
-| Completion report | `README.md` in the hand-off folder of a rebuild whose source is too large for one session to read: what was built, with a verdict on each acceptance criterion |
 | Component genome | The genome of an automation with one project, or the file of one project in a larger one |
 | Configuration Question (`CQ3`) | A value somebody must set, with its kind (setting or constant) and its default |
 | Hand-off folder | `<name>-handoff/`, written by the build: everything the person who deploys needs |
@@ -202,4 +201,4 @@ Not transactional: the run is one unit of work. One file is read and one e-mail 
 | Source defect | A bug found and verified in the source of an extracted genome |
 | Source Map | The section of an extracted genome that says where each step came from and what was left out |
 | Transactional Shape | The section that describes work done item by item, and how it is divided between projects |
-| Verdict | What the build says about one acceptance criterion. In the hand-off folder's README: run, read in the code, or not met. In a completion report: met, met (static), partial, not met or not verifiable |
+| Verdict | What the build says about one acceptance criterion, in the hand-off folder's README: run, read in the code, or not met |

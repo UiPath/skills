@@ -12,9 +12,9 @@ One message the user can decide from without opening the file:
 - a new automation: what it will do on each case the user did not think of; a rebuild: what will differ from today, what is dropped and what stays although it looks wrong;
 - the decisions you took yourself, each with its reason;
 - what the checks left: a `FAIL` that stays, a check that did not run; of another framework's export also what the pack's rendering got wrong or nobody could settle about the old platform, for the pack's owners;
-- each `*[Inferred]*` line: as a question where it decides an outcome or how a run behaves, otherwise as a statement the yes confirms (a purpose, a name, a format).
+- the value of each Configuration Question, in one list to confirm or correct; a setting with no value yet is the build's to ask.
 
-A build planned for later gets the same message now, while the people who know are at hand. Nothing is built before the yes, and the yes is a reply to this message. A correction is written in and its lines shown again. On the yes, and never before it, write `Approved` in Status, dated and by role, remove the marks the answers settled and move their entries to Decided.
+A build planned for later gets the same message now, while the people who know are at hand. Nothing is built before the yes, and the yes is a reply to this message. A correction is written in and its lines shown again. On the yes, and never before it, write `Approved` in Status, dated and by role, and remove `(default, unattended)` from each option the message named and, of a source defect, the mark of a value the yes confirmed (`*[Inferred: CQ<n>]*`, `(ruling open: CQ<n>)`).
 
 **A request to build, rebuild or migrate made before the genome was written is an order of work and no yes,** however complete it is, and so is a yes given with the answers ("go ahead", "build once that's settled", "I trust you"): writing a genome brings up cases the questions did not hold and takes decisions nobody has seen yet. The message is sent all the same, and neither the questions nor this message offers to go on without it. Where the genome holds nothing new to the user, it says so and is a few lines long.
 

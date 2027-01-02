@@ -2,9 +2,9 @@
 
 [Working with UiPath genomes](../working-with-uipath-genome.md) › Step 3 of 5
 
-**Goal:** projects that validate and build, and a genome that says where each step stands and what was checked.
+**Goal:** projects that validate and build, a genome that describes them, and a hand-off folder that says where each step stands and what was checked.
 
-When your request asked for the build, it starts on your yes to the genome. Otherwise say "Build `<name>-genome.md`": with nothing left open in the genome, asking for the build approves it. The agent builds with `uipath-genome`. It reads the answers in the SDD, when there is one, and in the readiness file when you prepared, as your answers, and reads your preferences file when the genome names one.
+When your request asked for the build, it starts on your yes to the genome. Otherwise say "Build `<name>-genome.md`": a genome nobody has approved yet is first put to you in one message, and the build starts on your yes. The agent builds with `uipath-genome`. It reads the answers in the SDD, when there is one, and in the readiness file when you prepared, as your answers, and reads your preferences file when the genome names one.
 
 ## Before it asks anything
 
@@ -12,13 +12,13 @@ The build stops, and says why, when the file is not a genome, when a skill the g
 
 ## What it asks
 
-A genome written for a build holds the decisions and the values already, and what you said about the build is handed over with it. The build asks only what is still missing, in one message, such as which applications it may run the robot on, with which data, and what it may create in the tenant. A genome written with no build in mind, like the documentation of an automation you run, answers little of this, so there the message is longer: where the project goes, its packages, the technology for mail or spreadsheets, how work done item by item is divided. Each question says what the genome shows and what the agent would do. What decides how the automation works is written into the genome. What you allow for this build, such as an application it may run on, is written into the hand-off folder, and the next build asks again.
+The genome holds the decisions and most of the values, and what you said about the build is handed over with it. The build asks what is still missing, in batches of up to four questions, before it creates the first project. Each question says what the genome shows and what the agent would do. What decides how the automation works is written into the genome. What you allow for this build, such as an application it may run on, is written into the hand-off folder, and the next build asks again.
 
-A rebuild whose source is too large for one session to read is asked more, in batches of up to four questions. Most come with a recommended answer; a business decision comes with none, since its owner decides. They cover:
+Most questions come with a recommended answer; a business decision comes with none, since its owner decides. Those that apply cover:
 
 - the genome's open values (its Configuration Questions), then the business decisions and the missing material nobody has answered;
 - for a refactor, its own questions ([Rebuilding an existing automation](existing-automations.md#as-a-refactor));
-- how to split work done item by item, when the genome does not say;
+- how to split work done item by item, when the genome leaves it open;
 - the project: where it goes (a new folder, or an existing project to build into), how closely a rebuild follows the source, whether each library stays a package of its own and where it goes, Windows or cross-platform, the .NET version, the expression language, XAML or C#, where settings live, the packages and their versions, and where the run's logs go;
 - the technology for a capability the UiPath skill can build more than one way, such as mail or spreadsheets;
 - whether to create the automation's resources in the tenant now ([What reaches your tenant](#what-reaches-your-tenant));
@@ -49,7 +49,7 @@ When you build into an existing project, the build copies it first, so it can li
 Say "Build `<name>-genome.md`, take the defaults". The build takes the default of every value and the recommended option of each of its own questions, and says which ones it took. Before you choose this:
 
 - The genome's open decisions, and any constant whose default is `none` or "not in the export", have to be answered first. The build asks them if you are there. If nobody is, it names who has to answer, and stops.
-- Nothing is run on a real application or sent to anybody unless the genome or your request allows it.
+- Nothing is run on a real application or sent to anybody unless your request allows it.
 - Nothing is created in the tenant unless your request allows it ("you may create the resources in the tenant"). Without that, every resource is an open item.
 - Nothing is deployed. The deploy question is never answered by a default.
 
@@ -57,7 +57,7 @@ Say "Build `<name>-genome.md`, take the defaults". The build takes the default o
 
 Two answers decide what the build creates or deploys in your tenant:
 
-**The automation's resources, before the build.** When the genome names queues, assets, credentials, storage buckets, connections or Data Fabric entities, the agent asks whether to create them in the connected tenant now, among its questions before the genome is written when a build follows, otherwise at the build. Creating them is recommended, in a folder you name; the folder offered first is `<name> Dev`, created when missing. Created, they serve the local runs and tests before any deploy. Then:
+**The automation's resources, before the build.** When the genome names queues, assets, credentials, storage buckets, connections or Data Fabric entities, the build asks whether to create them in the connected tenant now. Creating them is recommended, in a folder you name; the folder offered first is `<name> Dev`, created when missing. Created, they serve the local runs and tests before any deploy. Then:
 
 - an asset takes the build's value; one with no value yet stays an open item, since an asset cannot be created empty;
 - a Data Fabric entity is loaded with the build's test records;
@@ -85,32 +85,24 @@ It turns to you only when it needs you: a connection to sign in, a credential to
 
 The final message says what was built and where, what differs from today in a rebuild, what was not tried, and what you still have to decide.
 
-### The report of a large rebuild
+### How each criterion is judged
 
-For a rebuild whose source is too large for one session to read, the hand-off folder also holds a completion report, `README.md`, and more files where they apply:
+The README gives every acceptance criterion one of three results:
+
+| Result | Means |
+| --- | --- |
+| Run | The code does it, and a run on the real system or its test copy showed it |
+| Read in the code | The code does it and validates; the README says what kept it from being run. A run on a stand-in alone counts here |
+| Not met | Nothing does it, or only in part, and the README says what is missing |
+
+A build with no application in reach is finished, not tested: most of its criteria are only read in the code. The check on the real application is where they get tested.
+
+The folder holds more files where they apply:
 
 | File | What it holds |
 | --- | --- |
-| `README.md` | The completion report: status, next steps, your answers, a verdict on every acceptance criterion, the decisions the build made, where it differs from the genome, the changes to existing projects, the rulings still to make, and what to expect on a first live run |
-| `open-items/` | The setup steps only one project needs, a file per project |
-| `live-checks/` | In place of `live-checks.md`: a file per project |
 | `applications/` | When the build could explore an application: how each one is driven, with its windows, input methods and selector verdicts |
-| `correspondence/` | When you ask for it in the request or your preferences file: where a rebuild or a refactor departs from the source's names and shape, and why |
+| `correspondence/` | When you ask for it, or accept a migration's offer: every step that differs from the source, and why |
 | `parity/`, `checkpoints/` | For a test suite: which assertion stands for each checkpoint of the source |
-| `refactor-plan.md` | For a refactor: the decisions, the differences from the source and what is not proven until it runs |
-| `reports/` | For a rebuild: what became of each step's source defects, and what the cleanup removed |
-| `integration-check.md` | When the review of the projects against each other has more than five findings; otherwise its findings are in the README |
-
-The report gives every acceptance criterion one of five verdicts:
-
-| Verdict | Means |
-| --- | --- |
-| Met | The code does it, and a run on this machine confirmed it |
-| Met (static) | The code does it and validates, but the run needs a system that was out of reach |
-| Partial | Built with a gap, which the report names |
-| Not met | Nothing in the build addresses it |
-| Not verifiable | Nothing the build contains can address it before a run: a manual act, or the target environment's own setup |
-
-A build with no application in reach is finished, not tested: most of its criteria are only read in the code, which the report calls Met (static). The check on the real application is where they get tested.
 
 Next: [Check and run on the real application](live-healing-pass.md), or, with no application in reach, [After the build](after-the-build.md).

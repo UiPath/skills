@@ -4,7 +4,7 @@
 
 **Goal:** every decision the genome leaves open answered by the person who owns it, and every value answered or knowingly left to its default.
 
-When a build follows, the agent asks all its questions in one message before it writes the genome ([What it asks before it writes](get-a-genome.md#what-it-asks-before-it-writes)). Answer the ones that are yours and say whose the others are. This page is for the questions still open once the genome is written: those that belong to somebody else, and those of a genome written with no build in mind, such as the documentation of an automation you run or the genome of a solution design. By then each question names the step it changes, so you can read the step and ask the agent about it before you answer.
+The agent writes the genome first and then offers to go through what is open ([What it asks, and when](get-a-genome.md#what-it-asks-and-when)). Answer the points that are yours, say whose the others are, and leave open what you have to look up. This page is for all of them: each names the step it changes, so you can read the step and ask the agent about it before you answer.
 
 Read every question, even the ones you cannot answer. Some change what the automation does; others only confirm what the agent read. Reading them all is how you tell which is which.
 
@@ -131,7 +131,7 @@ Agree with the reviewers which document is the source of truth for the scope: th
 
 ## Answer the build's own questions ahead (optional)
 
-The build has questions of its own: whether each library stays a package of its own, the technology for each capability, where the project goes, what may be created in the tenant. When the genome is written for a build, the agent asks the ones only you can answer in its one message and settles the technical ones itself, each with its reason. What the build may use is handed to it and written into its hand-off folder, since it holds for that build only.
+The build has questions of its own: whether each library stays a package of its own, the technology for each capability, where the project goes, what may be created in the tenant. It asks them before it creates the first project. What you said about them while the genome was written is handed to it, and what you allow is written into its hand-off folder, since it holds for that build only.
 
 Prepare the build when someone else should answer the rest, or you want to review the architecture before anything is built. On the machine that will build, say "Prepare the build of `<name>-genome.md`". The agent runs the first checks of a build (what is installed, which templates exist, where the source is) and asks each UiPath skill how it would build each capability the genome uses: mail, documents, spreadsheets, databases, applications, connectors. It reads the docs of the packages it would use, in a throwaway project, and looks on your tenant's feed for libraries earlier work published. It then asks you the build's questions, as many as you want to answer now, and writes `<name>-readiness.md` beside the genome with your answers and the rest, building nothing:
 
