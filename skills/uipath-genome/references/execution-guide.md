@@ -207,4 +207,6 @@ Then close: every linked activity and card compared with its Object Repository e
 
 The final message opens with the state in numbers: how many acceptance criteria a run showed, how many are only read in the code, how many are not met; how many live checks are open; how many steps come before the first run. Then: what was built and where; each line of the genome that was corrected, what it said and what it says now; in a rebuild what differs from today; what the runs showed, each acceptance criterion not met, what was not tried; each choice taken without an answer and each question still open, with what the build does until it is answered; what the user has to do first; the paths of the genome and the hand-off folder. It does not claim that results match the source's: reading is no comparison of two runs.
 
-It ends with the deploy question, unless the request answers it: [deploy-guide.md](deploy-guide.md). Only the user's answer deploys anything.
+A migration that wrote no correspondence tables then offers them in one sentence: a table per component of every step that differs from the source (renamed, merged, split, dropped, added), with the reason. On a yes they are written as [source-migration-guide.md § What the executor records](source-migration-guide.md) says.
+
+The message ends with the deploy question, unless the request answers it: [deploy-guide.md](deploy-guide.md). Only the user's answer deploys anything.

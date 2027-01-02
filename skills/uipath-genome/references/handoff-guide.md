@@ -10,7 +10,7 @@ The folder is `<slug>-handoff/`, named with the genome's slug, beside the projec
 | `open-items.md` | whoever sets up the environment, who has not read the genome | when anything has to be done before the first run: [open-items-guide.md](open-items-guide.md) |
 | `live-checks.md` | whoever tries it on the real applications | when an application the build relied on was not in reach, or a target or result only it can show, which every rebuild with recorded targets has: [ui-target-migration-guide.md § Verifying targets](ui-target-migration-guide.md) for a rebuild's rows |
 | `applications/<application-slug>.md` | whoever repairs a screen | when a reachable application was explored: [live-migration-guide.md § Exploring](live-migration-guide.md) |
-| `correspondence/<component>.md` | whoever compares the rebuild with its source node by node | when the request or the preferences file asks for it: [source-migration-guide.md § What the executor records](source-migration-guide.md) |
+| `correspondence/<component>.md` | whoever compares the rebuild with its source node by node | when the request or the preferences file asks for it, or the user accepts a migration's offer of it ([execution-guide.md § 5](execution-guide.md)): [source-migration-guide.md § What the executor records](source-migration-guide.md) |
 | `parity/<TestCase>.md`, `checkpoints/<component>.md` | whoever compares two test runs | with each migrated test component: [test-execution-guide.md § Result parity](test-execution-guide.md) |
 
 Any other file the request or the preferences file asks for stands beside them. Each is read alone by its own reader. No rule of the automation stands only here, and no step left to do stands in the README.
