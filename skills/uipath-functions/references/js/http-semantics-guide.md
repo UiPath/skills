@@ -70,7 +70,7 @@ Sharp edges of the current PublicPreview gateway — observed behavior, not guar
 |---|---|---|
 | `303 See Other` after 25 s | gateway timeout; redirect target is a portal-domain polling URL WITHOUT CORS | browser callers lose the result permanently — keep the handler under 20 s: `AbortSignal.timeout(...)` on every external call plus an overall guard (`Promise.race` at ~18 s). Server-side callers aren't CORS-blocked from the 303 target, but recovering the result that way is undocumented — apply the same budget everywhere |
 | `400 errorCode 4804` | empty POST body (deployed only) | always send `body: '{}'` |
-| `403` | caller token missing `OR.Default` scope | fix the token's scopes → [coded-app-wiring-guide.md](coded-app-wiring-guide.md) |
+| `403` | caller token missing the `OR.Jobs` scope, or the user has no Jobs Create permission on the folder | fix the token's scopes or the user's role → [coded-app-wiring-guide.md](coded-app-wiring-guide.md) |
 | `404 errorCode 1623` | no trigger matched: wrong slug, wrong folder key, or pattern mismatch | see Route matching + [deployment-guide.md](deployment-guide.md) |
 | single `500` right after deploy | cold start | retry once |
 | `errorCode 4801` on every route | stale `package-lock.json` in the package | regenerate lockfile, re-pack → [deployment-guide.md](deployment-guide.md) |
