@@ -6,7 +6,7 @@ Coded rules, the `CodedWorkflow` base class and package APIs.
 
 Cited as "Rule N" across this skill; Common Rules 1–12b are in SKILL.md § Common Rules.
 
-13. **[Coded] Workflow and test case classes inherit `CodedWorkflow`**; Coded Source Files do not.
+13. **[Coded] Workflow and test case classes inherit `CodedWorkflow`**, test cases also through a base class they share (§ Extending CodedWorkflow with Partial Classes); other Coded Source Files do not.
 14. **[Coded] The entry method carries `[Workflow]` or `[TestCase]`.**
 15. **[Coded] In Process projects, keep `project.json` `entryPoints` in step** with the workflow files you add or remove; Tests and Library projects have no `entryPoints`. Every test case, in every project type, also goes in `fileInfoCollection` (Common Rule 10).
 16. **[Coded] One workflow or test case class per file**, named like the file.
@@ -57,7 +57,7 @@ Infrastructure and cloud packages (azure, gcp, aws, azureAD, citrix, hyperv, …
 | uses `office365.*` or `google.*` with an Integration Service connection | § Integration Service Connections here |
 | calls another Integration Service connector | [integration-service-guide.md](integration-service-guide.md) |
 | needs a signature `coded-api.md` lacks | § Inspect NuGet Package Tool here |
-| needs setup/teardown or helpers shared by every workflow | § Extending CodedWorkflow with Partial Classes here |
+| needs setup/teardown shared by several test cases, or hooks or helpers for every workflow | § Extending CodedWorkflow with Partial Classes here |
 
 ## Built-in Methods
 
@@ -118,10 +118,11 @@ The generated `CodedWorkflow` is a `partial class`; a Coded Source File can exte
 | Need | Pattern |
 |---|---|
 | setup/teardown for one workflow or test case | implement `IBeforeAfterRun` on that class |
+| setup/teardown several test cases share, where no execution template holds it | `public class TestCaseBase : CodedWorkflow, IBeforeAfterRun` in a Coded Source File; the cases inherit it (`public class TestLogin : TestCaseBase`) |
 | setup/teardown for every file | `public partial class CodedWorkflow : CodedWorkflowBase, IBeforeAfterRun` (e.g. `CodedWorkflowHooks.cs`) |
 | shared helpers, properties, constants | `public partial class CodedWorkflow : CodedWorkflowBase` |
 
-`Before(BeforeRunContext)` runs before the entry method and `After(AfterRunContext)` after it, even on failure; both contexts carry `RelativeFilePath` and `WorkflowFilePath`. The every-file pair runs again around each coded workflow the file invokes, so it holds only what may repeat, such as a log line: a sign-in there repeats, and closing the application there closes it mid-run. Steps several test cases share: SKILL.md Rule 11.
+`Before(BeforeRunContext)` runs before the entry method and `After(AfterRunContext)` after it, even on failure; both contexts carry `RelativeFilePath` and `WorkflowFilePath`. A shared base class's pair runs once per case, and a protected field its `Before` sets, such as the opened application, is there in the case and in `After`. The every-file pair runs again around each coded workflow the file invokes, so it holds only what may repeat, such as a log line: a sign-in there repeats, and closing the application there closes it mid-run. Steps several test cases share: SKILL.md Rule 11.
 
 ```csharp
 using UiPath.CodedWorkflows;
