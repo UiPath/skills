@@ -83,7 +83,7 @@ MySolution/
 
 ```mermaid
 graph LR
-    A[init] --> B[project add]
+    A[init] --> B[projects add]
     B --> C[resources refresh]
     C --> D[pack]
     D --> E[publish]

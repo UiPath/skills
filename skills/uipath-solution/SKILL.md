@@ -18,7 +18,7 @@ Create, pack, publish, deploy, and manage UiPath Solution packages (`.uipx`) wit
 - The user has a `.uipx` and wants to pack, publish, deploy, activate, or upload it.
 <!--skill-flavor:when-to-use-uipx:end-->
 <!--skill-flavor:when-to-use-create:start-->
-- The user wants `uip solution init`, project add/remove, or resource refresh.
+- The user wants `uip solution init`, `projects add/remove`, or `resources refresh`.
 <!--skill-flavor:when-to-use-create:end-->
 <!--skill-flavor:when-to-use-existing:start-->
 - For a Studio Web solution, deployed-source recovery, or moving to another org/tenant, start with `uip solution download` ([Start From an Existing Solution](#start-from-an-existing-solution)).
@@ -92,7 +92,7 @@ The typical lifecycle for a UiPath Solution:
 
 <!--skill-flavor:solution-lifecycle-steps:start-->
 ```
-1. init / project add  → Create solution, register projects (.uipx + resources/solution_folder/)
+1. init / projects add → Create solution, register projects (.uipx + resources/solution_folder/)
 2. resources refresh   → Optional: run the sync pack and upload also run, to see what it imports or creates
 3. (optional) restore  → Resolve NuGet deps in place (including authenticated Orchestrator feeds); login first
 4. pack                → Produce deployable .zip package
@@ -154,7 +154,7 @@ When the download answers `not_found`, the solution is not in Studio Web, and th
 |------|---------|
 | [Solution Overview](references/solution-overview.md) | Solution concepts, `.uipx` manifest, structure, lifecycle, command tree |
 <!--skill-flavor:develop-solution-row:start-->
-| [Develop a Solution](references/develop-solution.md) | `uip solution init / project add / import / remove / resources refresh / resources add / resources remove / resources edit`; gotchas |
+| [Develop a Solution](references/develop-solution.md) | `uip solution init / projects add / import / remove / resources refresh / resources add / resources remove / resources edit`; gotchas |
 <!--skill-flavor:develop-solution-row:end-->
 | [Pack and Deploy](references/pack-and-deploy.md) | `restore / pack / publish / deploy run / feeds list`, non-tenant feeds (`--feed` / `--personal-workspace`), configs, CI/CD |
 | [Pack Build Guide](references/pack-build-guide.md) | Pack failures (`Data.Projects`), feeds, signing, analyzers/governance, coded-app builds, member package IDs, `solution cleanup` |
