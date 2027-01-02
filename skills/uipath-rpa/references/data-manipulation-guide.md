@@ -31,11 +31,11 @@ A scaffolded project (`uip rpa init`) already has all of these — untouched, th
 
 Examples are VB, the default XAML expression language. Translate `Function(r) r("Col")` to `r => r["Col"]`, `()` to `[]`, and `If(c,a,b)` to `c ? a : b`; coded `.cs` and C#-expression XAML use C# forms.
 
-Coded-only constructs that fail in VB XAML and inside `CSharpValue` because XAML binds expression trees: C# `out` parameters (`int.TryParse(s, out int n)`; not a workflow/XAML `OutArgument`), `?.`, `?[]`, `??`, collection initializers (`new Dictionary<…>{ … }`), and statement-body lambdas/IIFEs. Failures include CS8198 (`out`), CS8072 (`?.`), CS8074 (initializer), and CS0834 (statement-body lambdas/IIFEs). In C#-expression XAML only, optional-argument overloads also fail (`CS0854`).
+Coded-only constructs that fail in VB XAML and inside `CSharpValue` because XAML binds expression trees: C# `out` declarations (`int.TryParse(s, out int n)`; not a workflow/XAML `OutArgument`), `?.`, `?[]`, `??`, collection initializers (`new Dictionary<…>{ … }`), and statement-body lambdas/IIFEs. Failures include CS8198 (`out`), CS8072 (`?.`), CS8074 (initializer), and CS0834 (statement-body lambdas/IIFEs). In C#-expression XAML only, optional-argument overloads also fail (`CS0854`).
 
 XAML-safe alternatives:
 
-- Parse: pre-declare `n` and use `If(Integer.TryParse(s, n), n, 0)`; C#-expression XAML has no `out`-free `TryParse`, so parse in a coded helper/workflow or accept the VB form—`out` cannot appear in `CSharpValue`.
+- Parse: pre-declare `n` and use `If(Integer.TryParse(s, n), n, 0)`, in a `CSharpValue` `int.TryParse(s, out n) ? n : 0`.
 - Null-safe: `If(x Is Nothing, "", x.ToString())` in VB, not `?.`/`??`.
 - Build dictionaries across `Assign`s / `Invoke Method`, not with an inline initializer.
 
