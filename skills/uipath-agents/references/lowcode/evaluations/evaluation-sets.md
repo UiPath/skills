@@ -78,6 +78,18 @@ uip agent eval remove <id_or_name> --set '<eval_set_name>' --path <agent_dir> --
 
 `--inputs` JSON keys must match the `input` schema in `entry-points.json`. Mismatched keys do not block `eval add` (the CLI stores the JSON verbatim) but will fail at run time when the Agent Runtime invokes the agent. Run `uip agent validate --output json` after adding test cases to surface schema drift.
 
+### File inputs
+
+For an input declared as `{"$ref": "#/definitions/job-attachment"}`, pass the file with `--input-file <field>=<path>`; repeat it for an array of files:
+
+```bash
+uip agent eval add march-invoice --set "<eval_set_name>" --inputs '{}' --input-file invoice=./march.pdf --path <agent_dir> --output json
+```
+
+- Never copy a raw file into `evaluationFiles/`: the command stores it in the format Studio Web reads.
+- To change a file, add it under a new file name.
+- `uip solution download` returns these files in that same format. Pass one to `--input-file` as it is.
+
 ### Matching evaluator to test case fields
 
 The `--inputs` and `--expected` flags populate `inputs` and `expectedOutput` on the test case. Each evaluator type sources its placeholder values from a different combination of test-case fields and agent run trace:
