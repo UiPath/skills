@@ -83,7 +83,7 @@ Field meanings are in [debugging.md § Output Format](debugging.md#output-format
 
 - **Helm passes only when** `hasErrors` is `false`, `errorMessage` is `null`, and `debugState` is `null` or `"Completed"`. A fault, validation failure, or missing entry point returns outer `Result: "Failure"` with the same fields JSON-encoded in `Message` (`hasErrors: true`, `errorMessage` containing the failure). A faulted Helm `debug start` returns `Result: "Success"` with `hasErrors: false`, `debugState: "Suspended"`, the exception in `debugDetails` and command guidance in `errorMessage` — the session is still alive; cancel or continue it.
 - **Desktop passes only when** `errors` is empty and `output` is `"Session ended"`. A missing entry point can return `Result: "Success"`, `errors: []`, `logEntries: []`, and `output: "Failed to open the file <absolute path>"`. Undeclared `--input-arguments` keys are silently accepted with `"Session ended"`.
-- Never treat outer `Result: "Success"` alone as a pass or infer failure from `Warning`/`Error` log levels; `Log Message` can emit any level.
+- Never treat outer `Result: "Success"` alone as a pass or infer failure from `Warning`/`Error` log levels; `Log Message` can emit any level. Exception: a test case's failed check.
 
 ### Capturing the verdict
 
