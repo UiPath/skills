@@ -22,3 +22,8 @@
 {"id": "uipath-extension-022", "prompt": "My uipath-extensions.json points to assets/brand.png. Update the icon and recheck the node.", "expected_skill": "uipath-extension"}
 {"id": "uipath-extension-023", "prompt": "This project is a Maestro community node. Add coverage for missing and blank text so the community node checks pass in the index CI.", "expected_skill": "uipath-extension"}
 {"id": "uipath-extension-024", "prompt": "My UiPath function has no node manifest yet. Check whether it meets the requirements for publishing as a Maestro community node.", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-025", "prompt": "Search the tenant catalog for a community node that validates IBANs and tell me which version is installed", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-026", "prompt": "Install the acme/calc community node in my tenant with uip extension install", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-027", "prompt": "Which Maestro community nodes in my tenant have a newer version? Upgrade the calculator one", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-028", "prompt": "uip extension upgrade says No installation found for a node that search shows, what do I run instead?", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-029", "prompt": "Uninstall the demo/calc community node from my personal workspace", "expected_skill": "uipath-extension"}
