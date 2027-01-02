@@ -52,7 +52,7 @@ Gather what the questions rest on, asking nothing yet; what is found never repla
 
 ### 1.3 Ask
 
-[configuration-questions-guide.md](configuration-questions-guide.md) § What a build needs to know: everything the genome, the request and the user's documents do not answer, in one message, before a project is created or a package installed. Whoever wrote the genome may not have had every answer, or no build in mind.
+[configuration-questions-guide.md](configuration-questions-guide.md) § What a build needs to know: everything the genome, the request and the user's documents do not answer, before a project is created or a package installed. Whoever wrote the genome may not have had every answer, or no build in mind.
 
 Every later step receives the answers that concern it, an agent's brief included, with those given in this session and those that arrive while it works. The user's rulings along the way, those on source defects included, are dated rows of Decided.
 

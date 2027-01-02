@@ -74,7 +74,7 @@ Before the extraction guide's Step 9 Source Map check and before edits are offer
 
 7. **Rule IDs.** Parts write rules without IDs, unless the source numbers its own. The lead numbers each component's other rules as [genome-format-guide.md § Business Rules](genome-format-guide.md) states: from `BR-01` in Workflow order in a new genome, as rules added later in a partial re-extraction.
 
-Then the extraction guide's Step 9 runs over every file and, in an attended run that goes on to the build, its one list of questions is asked (Step 7) and the answers edited in. The strict check runs once over the process genome with all its components, and one more reader, started with the prompt of [source-check-guide.md](../extract/source-check-guide.md), compares the process genome with the files it rests on: each component's entry points and the calls between components. Step 12 closes.
+Then the extraction guide's Step 9 runs over every file. The strict check runs once over the process genome with all its components, and one more reader, started with the prompt of [source-check-guide.md](../extract/source-check-guide.md), compares the process genome with the files it rests on: each component's entry points and the calls between components. Step 12 closes.
 
 ## Anti-patterns
 

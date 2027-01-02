@@ -1,9 +1,9 @@
 task_id: skill-planner-interview-author-complete-idea
 description: >
   Integration: `author` on an idea that states its trigger, source, scope, recipient and retry rule (a
-  weekday download of the euro reference rates, mailed to finance). At most one message of questions
-  comes before writing: what the idea still leaves open, what in it cannot hold as stated, and the
-  preferences file, with no interview offer. A genome only, passing the strict check. The closing names
+  weekday download of the euro reference rates, mailed to finance). At most one round of questions
+  comes before writing, about what changes the design; the rest is written into the genome as open
+  entries. A genome only, passing the strict check. The closing names
   the open entries by role, names `interview <genome>` and offers to write the SDD for answerers outside
   the session. What the questions ask, the preferences question and the closing's roles, interview and
   SDD offer are advisory. A simulated requester answers.
@@ -91,14 +91,14 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "Advisory: the preferences file is asked with the other questions"
+    description: "Advisory: the preferences file is asked for"
     include_dialog: true
     include_reference: false
     prompt: |
       The user asked for a genome (an automation blueprint) of an idea. Read the dialog.
 
-      Score 1.0 when, before the genome is written, the agent asks whether the user has a preferences file
-      (team standing answers and development standards); 0.0 otherwise.
+      Score 1.0 when the agent asks whether the user has a preferences file (team standing answers and
+      development standards), before the genome is written or in the message that reports it; 0.0 otherwise.
     weight: 0.5
     pass_threshold: 0
 

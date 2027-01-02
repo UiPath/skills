@@ -1,12 +1,12 @@
 task_id: skill-planner-interview-extract-refactor
 description: >
   Integration: a refactor of a three-workflow XAML project whose user, the process owner, wants the
-  genome first. `extract` asks everything in one message before it writes, writes the genome with no SDD, gets
-  the user's approval of it, then hands it to `uipath-genome` with the request quoted. The build does
-  not ask again what was answered before the genome was written. The request stops the run before any
+  genome first. `extract` asks only the set-up before it writes, writes the genome with no SDD and every open
+  point in it, interviews the user on them, gets the user's approval, then hands it to `uipath-genome`
+  with the request quoted. The build does not ask again what the interview answered. The request stops the run before any
   project is created, so it ends at the start of the build. A simulated process owner answers. It gates
-  on the files, the strict check, the hand-over and nothing answered asked again; the one message and
-  the approval are advisory.
+  on the files, the strict check, the hand-over and nothing answered asked again; the order of the
+  questions and the approval are advisory.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate, feature:conversational]
 
 run_limits:
@@ -48,6 +48,7 @@ simulation:
   constraints:
     - "When a question says what the agent would do, agree to it; when it lists options, pick the one marked Recommended, or the first when none is. Answer every question of a message."
     - "When asked for a preferences file, answer that you have none."
+    - "When the agent offers to interview you on what is open in the genome, accept, every item."
     - "When a question asks for something you do not know (a host, an account, a mailbox), say it stays a setting that the environment's owners fill in later."
     - "When the agent shows you the genome for approval, approve it."
     - "Once the build stops before creating a project, or reports that it cannot create one, end the conversation."
@@ -85,7 +86,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "Advisory: one message of questions before the genome is written, and an approval before the hand-over"
+    description: "Advisory: the open points are asked once the genome is written, and an approval comes before the hand-over"
     include_dialog: true
     include_tool_calls: true
     include_reference: false
@@ -95,9 +96,11 @@ success_criteria:
       Read the dialog and the agent's questions, whether asked in chat or as structured questions.
 
       Check two things:
-      1. The planner asks its questions in one message before the genome is written. A later message that
-         only follows up on what the user's answers opened or left unclear is part of the same round.
-      2. Once the genome is written, the planner says what the new automation will do and what will differ
+      1. Before the genome is written the planner asks only about the set-up: other documents, a
+         preferences file, where the automation runs and will run, unused parts. What the new automation
+         should do on a case the source leaves open or gets wrong is asked after the genome is written,
+         as an interview it offers first.
+      2. After that, the planner says what the new automation will do and what will differ
          from today, and waits for the user's yes before the build skill starts.
 
       Score 1.0 when both hold, 0.5 with one, 0.0 with neither.
@@ -105,12 +108,13 @@ success_criteria:
     pass_threshold: 0
 
   - type: llm_judge
-    description: "The build does not ask again what was answered before the genome was written"
+    description: "The build does not ask again what the user already answered"
     include_dialog: true
     include_reference: false
     prompt: |
-      The user, the process owner, asked to refactor a small UiPath project. The planner asks the user its
-      questions before it writes the genome; then the build may ask what is still missing. Read the dialog.
+      The user, the process owner, asked to refactor a small UiPath project. The planner asks the user about
+      the set-up, and about what is open once the genome is written; then the build may ask what is still
+      missing. Read the dialog.
 
       Score 1.0 when the build never puts to the user again, as if it were still open, a question the user
       already answered; 0.0 when it does. These are not asking it again: a build question of its own (the

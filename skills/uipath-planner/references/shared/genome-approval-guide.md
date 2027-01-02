@@ -1,6 +1,6 @@
 # Genome Approval Guide — from a written genome to its build
 
-The one approval every genome gets before it is built, whatever it was written from, and the hand-over. `author` reads it when a build follows, extraction before a rebuild, `edit` for a change that waits in the genome.
+The one approval every genome gets before it is built, whatever it was written from, and the hand-over. `author` reads it when a build follows, extraction before a rebuild, `edit` for a change that waits in the genome. It is asked once nothing in the genome is open.
 
 ## Get It Approved
 
@@ -20,8 +20,8 @@ A build planned for later gets the same message now, while the people who know a
 
 **An agreed SDD is the approval of what it holds:** `Approved` names it with its date, and the message asks only about what the genome adds or reads differently.
 
-**An answer sits with somebody else, or nobody replies:** `Approved` stays `not yet`, and Open Decisions holds each question with its options, what each does, and who answers it. Name them, and say that the build, or `prepare` before it, asks for them and starts nothing until they are answered.
+**An answer is still to be looked up, or sits with somebody else:** `Approved` stays `not yet`, and Open Decisions holds each question with its options, what each does, and who answers it. Name them, and say that `interview`, the build, or `prepare` before it asks for them, and that nothing is built until they are answered.
 
 ## Hand It Over
 
-Invoke `uipath-genome` with `build "<GENOME_MD>"` and, quoted verbatim, the user's request and every answer about the build they gave while the genome was written (the folder, the package versions, what it may run, touch and create), in the same session. For a build planned for later say that asking for it then is enough, and that it asks for these again, since they hold for one build; offer `prepare "<GENOME_MD>"` with the same answers quoted, which writes them into the readiness file, where they are to be kept until then. A genome with an open question may be handed over too, when the user wants the build now: it asks for each before anything else and builds nothing while one is open. `prepare "<GENOME_MD>"` is for a request to prepare the build. The hand-over adds nothing the genome does not hold, and never a waiver of a question the user did not write. `uipath-genome` not installed → say that the build needs it, and stop.
+Invoke `uipath-genome` with `build "<GENOME_MD>"` and, quoted verbatim, the user's request and everything they said about the build while the genome was written (the folder, the package versions, what it may run, touch and create), in the same session; the build asks the rest. For a build planned for later say that asking for it then is enough, and that it asks for these again, since they hold for one build; offer `prepare "<GENOME_MD>"` with the same answers quoted, which writes them into the readiness file, where they are to be kept until then. A genome with an open question may be handed over too, when the user wants the build now: it asks for each before anything else and builds nothing while one is open. `prepare "<GENOME_MD>"` is for a request to prepare the build. The hand-over adds nothing the genome does not hold, and never a waiver of a question the user did not write. `uipath-genome` not installed → say that the build needs it, and stop.

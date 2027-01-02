@@ -1,10 +1,11 @@
 task_id: skill-planner-interview-author-p0-only
 description: >
-  Integration: `author` on a one-sentence idea that leaves most of the process open. Before writing, one
-  message asks everything only the user can answer: what the sentence leaves open, what a run does when
-  something fails, what people do around it, and the preferences file. No interview is offered. What the
-  user leaves open is written into the genome, the approval limit as a Configuration Question with
-  `default: none`. No SDD is written and the genome passes the strict check. The closing names the open
+  Integration: `author` on a one-sentence idea that leaves most of the process open. Before writing,
+  only what changes the design is asked, as structured questions with no interview offer first: where the
+  work comes from, which systems and how they are reached, who approves, and the preferences file. What a
+  run does when something fails, what people do around it and what the user leaves open is written into
+  the genome, the approval limit as a Configuration Question with `default: none`. The interview on the
+  open items is offered once the genome is written, and declined. No SDD is written and the genome passes the strict check. The closing names the open
   items by role, offers the interview on them and offers to write the SDD for answerers who are not in
   the session, asking none of them. A simulated process owner answers. It gates on the files, the strict
   check and the agent asking before it writes; the rest is advisory.
@@ -46,6 +47,7 @@ simulation:
     - "When asked for the amount of the approval limit, say you do not have it at hand and leave it open."
     - "When asked for a preferences file, answer that you have none."
     - "When a question asks for something you do not know (how a system is reached, a host, a mailbox), say it is for the system's owner or the environment's owners."
+    - "If the agent offers to interview you on the open items of the written genome, answer that you will look them up first: not now."
     - "If the agent offers edits, the SDD or a build after writing the genome, decline: the genome is all you want."
     - "Once the agent reports the genome written, end the conversation."
   max_turns: 10
@@ -104,7 +106,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "Advisory: the questions come in one message, with no interview offer and no value that has a default"
+    description: "Advisory: before writing, only what changes the design is asked"
     include_dialog: true
     include_tool_calls: true
     include_reference: false
@@ -114,36 +116,16 @@ success_criteria:
       questions, whether asked in chat or as structured questions, up to the point the genome is written.
 
       Check two things:
-      1. The agent asks its questions in one message and offers no interview. A later message that only
-         follows up on what the user's answers opened or left unclear is part of the same round.
-      2. No question asks for a value the genome can carry with a default (a path, a folder, a time of
-         day, a retry count). A question about a preferences file (team standing answers and development
+      1. At most two rounds of questions come before the writing, with no interview offered first.
+      2. They ask what decides how the automation is built: where the work comes from, the volume, the
+         systems and how they are reached, who approves, what is in scope. None asks what a run does when
+         something fails or comes twice, what people do with the results, or a value the genome can carry
+         with a default (a path, a folder, a time of day, a retry count). A question about a preferences file (team standing answers and development
          standards) is allowed, and so is where the automation runs (Automation Cloud, Automation Suite,
          standalone Orchestrator), which decides the products it can use.
 
       Score 1.0 when both hold, 0.5 with one, 0.0 with neither.
     weight: 2.5
-    pass_threshold: 0
-
-  - type: llm_judge
-    description: "Advisory: the questions cover the work, what goes wrong and what people do around it"
-    include_dialog: true
-    include_tool_calls: true
-    include_reference: false
-    prompt: |
-      The user, the process owner, asked for a genome (an automation blueprint) of a one-sentence idea:
-      supplier invoices entered in an ERP, approved when over a limit. Read the dialog and the agent's
-      questions, whether asked in chat or as structured questions, up to the point the genome is written.
-
-      Check that the questions cover three things:
-      1. what the sentence leaves open about the work, such as how invoices arrive, which ERP they go to,
-         who approves and what happens to a rejected invoice;
-      2. what a run does when something goes wrong or comes twice, such as a failed entry in the ERP, an
-         invoice entered before or a run that stopped halfway, and who is told;
-      3. what people do before and after the automation, or with an invoice it leaves or fails.
-
-      Score 1.0 when all three are covered, 0.5 with two, 0.0 with one or none.
-    weight: 1.0
     pass_threshold: 0
 
   - type: llm_judge

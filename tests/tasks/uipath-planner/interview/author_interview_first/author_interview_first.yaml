@@ -1,7 +1,7 @@
 task_id: skill-planner-interview-author-requested
 description: >
   Integration: `author` on a one-sentence idea, where the request asks to be interviewed before the
-  genome is written. The agent asks in one message everything only the user can answer, without asking
+  genome is written. The agent asks the questions only the user can answer first, without asking
   whether an interview is wanted. What the user leaves open is written as open entries and Configuration
   Questions, the approval limit with `default: none`. No SDD is written and the genome passes the strict
   check. The closing offers the interview on the open items. A simulated process owner answers. It gates
@@ -102,7 +102,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "Advisory: the questions come in one message, with no interview offer and no value that has a default"
+    description: "Advisory: the questions come before the writing, with no interview offer and no value that has a default"
     include_dialog: true
     include_tool_calls: true
     include_reference: false
@@ -113,9 +113,8 @@ success_criteria:
       questions, up to the point the genome is written.
 
       Check two things:
-      1. The agent asks its questions in one message and does not ask whether the user
-         wants an interview: the request already said so. A later message that only
-         follows up on what the user's answers opened or left unclear is part of the same round.
+      1. The agent asks its questions before the genome is written, in one or more batches, and does not
+         ask whether the user wants an interview: the request already said so.
       2. No question asks for a value the genome can carry with a default (a path, a folder, a time of
          day, a retry count). A question about a preferences file (team standing answers and development
          standards) is allowed, and so is where the automation runs (Automation Cloud, Automation Suite,
