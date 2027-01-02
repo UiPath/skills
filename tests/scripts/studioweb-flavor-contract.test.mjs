@@ -89,7 +89,14 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /^ *uip solution init --output json$/m);
   assert.match(section, /^ *uip solution list --search '<text>' --output json$/m);
   assert.match(section, /^ *uip solution open <solution-id> --location <local\|cloud> --output json$/m);
-  assert.match(section, /When none matches, tell the user and offer to create one; run `init` only if they agree/);
+  assert.match(section, /\*\*No match:\*\* tell the user and offer to create one; run `init` only if they agree/);
+  assert.match(section, /use the filters Autopilot's homepage instructions name; when they name none, say you can search only by name/);
+  assert.match(section, /search by name and, when Autopilot's homepage instructions name a connector filter, by connector too\. Every solution that either search finds is a match/);
+  assert.match(section, /\*\*Act without asking only on a full name with one match:\*\* exactly one solution matches, and the user gave its complete name or, when they asked for a project \("open the Invoice project", "my Email workflow"\), the complete name of a project in it/);
+  assert.match(section, /\*\*Otherwise ask which one before you open, pin, unpin, duplicate or save:\*\* when several solutions match, by their own name, a project's name or a connector, even if one has exactly the name the user gave; and when only one matches but the user gave part of its name or only described it/);
+  assert.match(section, /for that solution, and others match the name too: say that nothing changed for it, and offer the remaining matches\./);
+  assert.match(section, /When the last search used a filter, say none was found and do not offer to create one/);
+  assert.match(section, /\*\*Only a question about their solutions:\*\* answer it; do not open or create one/);
   assert.match(section, /only when the user gave one/);
   assert.match(section, /their words always win/);
   assert.doesNotMatch(section, /uses the Local workspace/);
@@ -121,6 +128,7 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /To move, upload, save or copy a solution to the cloud or to the user's Local workspace, find its id with `uip solution list`, then run the command once and report the saved solution's name:/);
   assert.match(section, /\*\*"Download" or "export" is not `save`\.\*\*.*getting the solution as a file: follow Autopilot's homepage instructions for whether and how to do that\. Run `save --to local` only when the user names the Local workspace/);
   assert.match(section, /^ *uip solution save <solution-id> --to <cloud\|local> --location <local\|cloud> --output json$/m);
+  assert.match(section, /check that with a search by name, since some filters list only cloud solutions/);
   assert.match(section, /When both workspaces list the name, save the one outside the `--to` workspace/);
   assert.match(section, /When the user names no workspace, `--to` is the one the solution is not in; if it is in both, ask/);
   assert.match(section, /When `list` shows it only in the `--to` workspace, tell the user it is already there and stop/);
