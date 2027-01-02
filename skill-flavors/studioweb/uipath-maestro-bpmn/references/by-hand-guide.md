@@ -89,3 +89,20 @@ field or method name (`gateway`), `dist/api-index.md` by exported symbol (`BpmnB
 the whole declaration, doc comment included.
 <!--skill-flavor:api-index-location:end-->
 
+<!--skill-flavor:patterns-extra:start-->
+## Patterns
+
+Worked examples of recurring shapes. When your pseudocode has one, read its page before you write the source, and no other page. Its node table marks **Entry** (leave it out inside a running process), **Mechanism** (changing it changes the pattern) and **Placeholder** (connect it, or skip it when it is already there).
+
+| The process | Page |
+|---|---|
+| lets AI decide, and a person review what is unclear | [AI decision with review](patterns/ai-decision-review-guide.md) |
+| needs several sign-offs | [Approval chain](patterns/approval-chain-guide.md) |
+| sorts incoming work and hands each kind on | [Smart triage](patterns/smart-triage-guide.md) |
+| waits for someone outside, with reminders and a deadline | [External wait](patterns/external-wait-guide.md) |
+| handles many separate items in one run | [High-volume batch](patterns/high-volume-batch-guide.md) |
+| may not lose a failure nobody handled | [Failure escalation](patterns/failure-escalation-guide.md) |
+| fills or works off an Orchestrator queue | [Queue distribution](patterns/queue-distribution-guide.md) |
+| has several of these, or one inside another | [Composing patterns](patterns/composing-guide.md) as well |
+
+<!--skill-flavor:patterns-extra:end-->

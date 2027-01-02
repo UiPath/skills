@@ -76,7 +76,7 @@ For an unavailable command a reference gives, use this guide's Studio Web route;
 <!--skill-flavor:host-setup:end-->
 
 <!--skill-flavor:step-model:start-->
-Build the process in the open project from your pseudocode, by hand, as [Building by hand](references/by-hand-guide.md) says: each step with its element, each `on`, `after` and `every` line as a handler. A step whose element uses something from the tenant stays a plain `.task()` with the step's name until step 3. The canvas shows the process, so nothing is uploaded. When the user only wants to see the process first, for example asks for a draft or a sketch, stop here: the model is what they look at.
+Build the process in the open project from your pseudocode, by hand, as [Building by hand](references/by-hand-guide.md) says: each step with its element, each `on`, `after` and `every` line as a handler. For a shape it lists under [Patterns](references/by-hand-guide.md#patterns), start from that worked example. A step whose element uses something from the tenant stays a plain `.task()` with the step's name until step 3. The canvas shows the process, so nothing is uploaded. When the user only wants to see the process first, for example asks for a draft or a sketch, stop here: the model is what they look at.
 
 **Message:** the one that fits.
 

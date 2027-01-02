@@ -737,7 +737,7 @@ test("a language the scripts have no words for gets English ones, not those of a
 });
 
 test("every element id the skill lists can be written at a place, or has a nearest one", () => {
-  const ids = [...readFileSync(join(SKILL, "SKILL.md"), "utf8").matchAll(/^- `([^`]+)`: /gm)].map((m) => m[1]);
+  const ids = [...readFileSync(join(SKILL, "SKILL.md"), "utf8").matchAll(/^- `([^`]+)`: |(?<=^\|.*\| )`(Orchestrator\.\w+)`/gm)].map((m) => m[1] ?? m[2]);
   assert.ok(ids.length > 50);
   for (const id of ids) assert.match(id, /^(bpmn:|[A-Z][A-Za-z]+\.)[\w:|.]+$/);
 });
@@ -2419,14 +2419,14 @@ test("steps in English for a user who writes in another language are refused, an
 
 test("an email in a step that sends none, a day as a plain start, and a reply held against fixed words are refused", () => {
   const list = { Entries: [...EVERY.Entries, el("bpmn:SendTask", [at("step", "bpmn:SendTask")]), el("bpmn:IntermediateThrowEvent", [at("intermediate", "bpmn:IntermediateThrowEvent")])] };
-  const s = (body, when = "run starts") => { const { ir } = build(`when ${when} [bpmn:StartEvent]:\n  ${body}`, list); return placeholders(ir).join("\n"); };
+  const s = (body, when = "run starts") => { const { ir, errors } = build(`when ${when} [bpmn:StartEvent]:\n  ${body}`, list); return errors ? String(errors) : placeholders(ir).join("\n"); };
   for (const x of ["email invitation to guest [bpmn:SendTask]", "tell HR by email [bpmn:IntermediateThrowEvent]", "stuur e-mail naar klant [bpmn:SendTask]"]) assert.match(s(x), /sends nothing, so nobody hears of it/, x);
   for (const x of ["send file to customs [bpmn:SendTask]", "order is complete [bpmn:IntermediateThrowEvent]"]) assert.equal(s(x), "", x);
   assert.match(s(`A ${T}`, "on market days"), /starts by the calendar/);
   assert.equal(s(`A ${T}`, "market day is planned"), "");
   const reply = (check) => String(build(`when run starts [bpmn:StartEvent]:\n  wait for first of:\n    on message tenant answers:\n      take reply, stays (boolean)\n    on 14 days:\n      end: none\n  if ${check}:\n    A ${T}`, EVERY).errors ?? "");
-  assert.match(reply("reply is tenant wants to stay"), /is what somebody wrote.*such as an agent/);
-  assert.doesNotMatch(reply("stays is true"), /somebody wrote/);
+  assert.match(reply("reply is tenant wants to stay"), /is free text.*such as an agent/);
+  assert.doesNotMatch(reply("stays is true"), /free text/);
 });
 
 test("going on after a failed step that somebody was only told about is said", () => {
@@ -2627,11 +2627,11 @@ test("a person has to be shown something, and what somebody wrote is read and no
 test("a reply holds no yes or no, and a wait between two looks is short for now", () => {
   const list = { Entries: [...EVERY.Entries, el("Intsvc.WaitForEvent", [at("intermediate", "bpmn:IntermediateCatchEvent", "bpmn:MessageEventDefinition")])] };
   const s = (name, check) => String(build(`when run starts [bpmn:StartEvent]:\n  reply = ${name} [Intsvc.WaitForEvent]\n  if ${check}:\n    A ${T}`, list).errors ?? "");
-  assert.match(s("wait for the customer to write back", "reply.wantsChanges is true"), /text somebody wrote, and holds no "reply.wantsChanges"/);
+  assert.match(s("wait for the customer to write back", "reply.wantsChanges is true"), /"reply.wantsChanges" is free text, which .* holds no yes or no/);
   assert.equal(s("wait for ticket update", "reply.closed is true"), "");
-  assert.match(s("wait for the customer to write back", "reply is yes"), /holds no "yes"/); assert.equal(s("wait for ticket update", "reply is closed"), "");
+  assert.match(s("wait for the customer to write back", "reply is yes"), /"reply" is free text/); assert.equal(s("wait for ticket update", "reply is closed"), "");
   const race = String(build(`when run starts [bpmn:StartEvent]:\n  wait for first of:\n    on tenant replies [Intsvc.WaitForEvent]:\n      stays = reply.stays\n    on 6 weeks:\n      stays = false\n  if stays:\n    A ${T}`, list).errors ?? "");
-  assert.match(race, /line 7 .*holds no "reply.stays"/, "also when the process keeps it under another name first");
+  assert.match(race, /line 7 .*"reply.stays" is free text/, "also when the process keeps it under another name first");
   const wait = (line) => /timer: "(\w+)"/.exec(build(`when run starts [bpmn:StartEvent]:\n  repeat:\n    x = look at meter ${T}\n    ${line}\n  until x is ok`, EVERY).source)[1];
   assert.equal(wait("wait until next look"), "PT15M"); assert.equal(wait("wait until next month"), "P1D"); assert.equal(wait("wait 5 minutes"), "PT5M");
 });

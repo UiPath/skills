@@ -186,6 +186,8 @@ What `check`, `compile` and `validate` don't tell you about these. The code for 
 - Never `.goto()` one activity from two places: `check` warns `FAKE_JOIN` and `validate` says nothing. Going back to a person's task to redo it is fine.
 - Variables are one flat list, whatever part declares them. Two values need two names; a repeated id is refused (`DUPLICATE_DOCUMENT_ID`).
 
+<!--skill-flavor:patterns-extra:start-->
+<!--skill-flavor:patterns-extra:end-->
 ## What `check` reads
 
 `check` reads the connector library and what `prepare` recorded, and names the command that closes each finding. `--library <dir>` and `--connectors-local <dir>` select them; `--connectors-local` defaults to `.flow-sdk/connectors-local/` under the current directory. `--library` defaults to `$FLOW_SDK_LIBRARY_JSON`, otherwise the `uip maestro registry pull` cache, not `uip maestro bpmn registry pull`. `check` reads bindings only with `--bindings`; `compile` reads them by default ([Connectors §3](connectors.md#3-the-loop-author--check--prepare--check--compile)).
