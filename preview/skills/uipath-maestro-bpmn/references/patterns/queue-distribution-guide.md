@@ -33,7 +33,13 @@ One variable, `sourceItems`, is the bulk input: declare it `object` if it is a p
 
 The performer's start event **is** the queue trigger, so this shape always begins the process.
 It cannot be inserted into an existing path or nested in a sub-process.
-The start carries no trigger type, only the input mapping: the queue binding is configured outside the BPMN, and the registry has no queue-trigger type.
+It is the registry type `Orchestrator.QueueItemAdded`, authored with `.activity()`: it names the queue through two `queue` bindings and returns the item it took.
+Keep both output rows. Without the `Error` row, `refresh` fails with `Orchestrator.QueueItemAdded is missing required output "Error"`, although `check` and `compile` pass.
+`compile` warns that this type is not in the SDK's snapshot and that the build needed a tenant.
+It did not: `uip` ships the type, so this compiles without a login.
+
+The start event does not create the trigger in Orchestrator.
+After publishing, [check that the queue has one](../operate.md#start-a-process-from-a-queue).
 
 ```ts
 import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
@@ -41,14 +47,18 @@ import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
 export default bpmn('claim-worker')
   .name('ClaimWorker')
   .flowMode('sequence')
-  .input('queueItem', 'object', { name: 'Queue item' })
-  .var('item', 'object', { elementId: 'start' })
+  .binding('claimsQueue', { name: 'name', value: 'Claims', resource: 'queue', resourceKey: 'Finance.Claims', propertyAttribute: 'name' })
+  .binding('claimsFolder', { name: 'folderPath', value: 'Finance', resource: 'queue', resourceKey: 'Finance.Claims', propertyAttribute: 'folderPath' })
+  .var('item', 'jsonSchema', { elementId: 'start' })
+  .var('startError', 'jsonSchema', { elementId: 'start' })
   .var('itemOutcome', 'string', { default: 'success', elementId: 'perItemAction' })
   .var('failureReason', 'string', { elementId: 'perItemAction' })
-  // The queue trigger is configured outside the BPMN; the start only maps the input.
-  .startEvent('start', { name: 'Queue item added', payload: { type: 'BPMN.Variables', outputRows: [
-    { name: 'Queue item', type: 'object', source: '=vars.queueItem', var: 'item' },
-  ] } })
+  .activity('start', 'Orchestrator.QueueItemAdded', { name: 'Queue item added', typeVersion: 'v2',
+    context: { queueName: '=bindings.claimsQueue', folderPath: '=bindings.claimsFolder', _label: 'Claims' },
+    outputRows: [
+      { name: 'TransactionItem', type: 'jsonSchema', source: '=response', var: 'item' },
+      { name: 'Error', type: 'jsonSchema', source: '=Error', var: 'startError' },
+    ] })
   .scriptTask('perItemAction', { name: 'Handle claim', script: 'return { outcome: "success", reason: null };', outputs: { itemOutcome: '=result.response.outcome', failureReason: '=result.response.reason' } })
   // Every branch BEGINS with the activity that marks the transaction.
   .choose('outcomeGate', [
@@ -58,6 +68,9 @@ export default bpmn('claim-worker')
   ]);
 ```
 
+`compile` looks `Orchestrator.QueueItemAdded` up through `uip`. Where it cannot, as in Studio Web, it answers `BPMN_TYPE_UNKNOWN`: add this to the `start` call, which compiles the same XML.
+`spec: { element: 'bpmn:StartEvent', tag: 'uipath:event', eventDefinition: 'bpmn:messageEventDefinition', inputPattern: 'none', context: [{ name: 'queueName', type: 'string' }, { name: 'folderPath', type: 'string' }, { name: '_label', type: 'string' }], inputs: [], output: null }`
+
 Each outcome arm BEGINS with the activity that marks the transaction.
 Three arms going straight to three end events is not the mechanism; telling the queue is.
 `Orchestrator.SetTransactionStatus` and `Orchestrator.PostponeTransactionItem` are registry types with no typed method, so they go through `.activity()` with the registry's field names as `inputs`.
@@ -65,7 +78,7 @@ Neither needs discovery.
 
 | Node | Builder | Role |
 | --- | --- | --- |
-| `start` | `.startEvent()` mapping `queueItem` into `item` | Mechanism |
+| `start` | `.activity(id, 'Orchestrator.QueueItemAdded', …)` | Mechanism |
 | `perItemAction` | the work | Placeholder |
 | `outcomeGate` | `.choose()` | Mechanism |
 | `setSuccessful`, `setFailed` | `.activity(id, 'Orchestrator.SetTransactionStatus', …)` | Mechanism |
@@ -74,13 +87,12 @@ Neither needs discovery.
 
 | Variable | Type | Holds |
 | --- | --- | --- |
-| `queueItem` | object | The triggering item, the process input |
-| `item` | object | `queueItem` as the start event maps it, the `QueueItem` each marking step names |
+| `item` | jsonSchema | The item that started the process, the `QueueItem` each marking step names |
+| `startError` | jsonSchema | Target of the required `Error` row. No step can use it: a start that gets no item faults the instance, so read the reason in its incident |
 | `itemOutcome` | string | `success`, `failure`, or `defer` |
 | `failureReason` | string | Why it failed, for `setFailed` |
 
-`QueueItem` takes the triggering item (an object carrying its `Id`).
-How the trigger hands that item to the process is configured with the trigger, outside the BPMN; bind `queueItem` to whatever carries it.
+`QueueItem` takes the whole item, not its `Id`.
 
 ## Variants
 

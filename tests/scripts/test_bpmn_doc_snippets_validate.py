@@ -18,11 +18,11 @@ evaluated in node against sample rule responses.
 Fragments (a gateway arm, a call with placeholders) are not programs and are
 left out. The fixture installs exact versions of public `@uipath/cli` 1.207.0,
 the SDK, and the tool the CLI would otherwise fetch at run time, with
-`--ignore-scripts`, in its temporary directory, so no `uip` on PATH is used or
-needed. Every `uip` call gets an empty home, so no login or pulled registry on
-the machine is read, and the examples compile against the two connector actions
-in `support/bpmn-connector-library`; nothing past the npm install needs the
-network. A missing `npm` fails the executable cases; they do not skip.
+`--ignore-scripts`, in its temporary directory, so no other `uip` on PATH is
+used or needed. Every `uip` call gets an empty home, so no login or pulled
+registry on the machine is read, and the examples compile against the two
+connector actions in `support/bpmn-connector-library`; nothing past the npm
+install needs the network. A missing `npm` fails the executable cases; they do not skip.
 """
 
 from __future__ import annotations
@@ -162,10 +162,21 @@ def _uip(sdk_dir: Path) -> Path:
     return sdk_dir / "node_modules" / ".bin" / "uip"
 
 
-def _env(sdk_dir: Path) -> dict[str, str]:
-    """An empty home, so no login, profile or pulled registry on this machine reaches uip, as in CI."""
+# Programs that use a type the SDK's snapshot lacks. For these, compile asks the
+# `uip` on PATH, which ships the type's definition and needs no login for it.
+_NOT_IN_SNAPSHOT = {"claim-worker": "Orchestrator.QueueItemAdded"}
+
+
+def _env(sdk_dir: Path, program: str = "") -> dict[str, str]:
+    """An empty home, so no login, profile or pulled registry on this machine reaches uip, as in CI.
+
+    The fixture's own uip comes first on PATH, and only a program in
+    `_NOT_IN_SNAPSHOT` may ask it for a type.
+    """
     home = str(sdk_dir / "home")
-    return {**UIP_ENV, "HOME": home, "USERPROFILE": home}
+    path = os.pathsep.join([str(_uip(sdk_dir).parent), os.environ.get("PATH", "")])
+    ask = "1" if program in _NOT_IN_SNAPSHOT else "0"
+    return {**UIP_ENV, "HOME": home, "USERPROFILE": home, "PATH": path, "FLOW_SDK_BPMN_REGISTRY_FALLBACK": ask}
 
 
 def _warning_lines(payload: dict) -> list[str]:
@@ -206,11 +217,15 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     compiled = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "compile", str(src), "-o", str(bpmn)],
         cwd=sdk_dir,
-        env=_env(sdk_dir),
+        env=_env(sdk_dir, _program_id(source)),
         capture_output=True,
         text=True,
     )
     assert compiled.returncode == 0, compiled.stderr or compiled.stdout
+    missing = _NOT_IN_SNAPSHOT.get(_program_id(source))
+    if missing:
+        asked = f'"{missing}" is not in the committed registry snapshot'
+        assert asked in compiled.stderr, f"the SDK now has {missing}: drop it from _NOT_IN_SNAPSHOT"
     formatted = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "format", str(bpmn)],
         cwd=sdk_dir,
@@ -285,11 +300,34 @@ def _check_review_gate(bpmn: Path) -> None:
     assert json.loads(evaluated.stdout) == [taken for _vars, taken in _GATE_CASES], condition
 
 
+def test_queue_start_spec_compiles_the_same_without_a_type_lookup(sdk_dir: Path) -> None:
+    """A host that cannot start `uip` cannot look the type up, so the guide gives its `spec`."""
+    guide = (PATTERNS / "queue-distribution-guide.md").read_text(encoding="utf-8")
+    spec = re.search(r"`(spec: \{.*\})`", guide)
+    assert spec, "the guide gives no `spec` for the queue start"
+    source = next(source for _name, source in _programs() if _program_id(source) == "claim-worker")
+    with_spec = source.replace("typeVersion: 'v2',", f"typeVersion: 'v2', {spec[1]},", 1)
+    assert with_spec != source
+    outputs = []
+    for slug, program, text in (("looked-up", "claim-worker", source), ("inline", "", with_spec)):
+        (sdk_dir / f"{slug}.ts").write_text(text, encoding="utf-8")
+        compiled = subprocess.run(
+            [str(_uip(sdk_dir)), "maestro", "bpmn", "compile", f"{slug}.ts", "-o", f"{slug}.bpmn"],
+            cwd=sdk_dir,
+            env=_env(sdk_dir, program),
+            capture_output=True,
+            text=True,
+        )
+        assert compiled.returncode == 0, compiled.stderr or compiled.stdout
+        outputs.append((sdk_dir / f"{slug}.bpmn").read_text(encoding="utf-8"))
+    assert outputs[0] == outputs[1]
+
+
 def test_snippet_set_is_nonempty() -> None:
     assert len(_programs()) >= 10
     assert len(_inline_calls()) == 2
     ids = {_program_id(source) for _name, source in _programs()}
-    assert {"rule-rows", "payloads", "claims-review"} <= ids, ids
+    assert {"rule-rows", "payloads", "claims-review", *_NOT_IN_SNAPSHOT} <= ids, ids
 
 
 _AGE_BYPASS = "--safe-chain-skip-minimum-package-age"

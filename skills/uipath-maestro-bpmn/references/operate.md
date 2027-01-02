@@ -287,6 +287,26 @@ From the `process list` entry take `<RELEASE_KEY>` (`releaseKey`) and `<FEED_ID>
 `<PROCESS_KEY>` is `<processKey>:<processVersion>` from that entry, for example `MyProcess:1.0.0`.
 Add `--feed-id` or `--robot-ids` to `process run` only when the user supplies them or the list entry identifies them.
 
+## Start a process from a queue
+
+A process that starts with `Orchestrator.QueueItemAdded` also needs a queue trigger in Orchestrator; without one, items stay `New` and nothing starts.
+Publishing with `uip` does not create it, and neither does `uip solution deploy run` for a solution packed with `uip`.
+Deploying a solution from Studio Web does.
+So look first, and get the user's approval before you create, enable or share anything:
+
+```bash
+uip or queues list --folder-path '<QUEUE_FOLDER>' --name '<QUEUE_NAME>' --limit 1000 --output json
+uip or triggers list --type queue --folder-key <FOLDER_KEY> --all-fields --limit 1000 --output json
+uip or triggers create --type queue --name '<TRIGGER_NAME>' --release-key <RELEASE_KEY> --folder-key <FOLDER_KEY> --queue-key <QUEUE_KEY> --entry-point '/content/<File>.bpmn#<START_EVENT_ID>' --runtime-type Flow --output json
+```
+
+- **Values**: `<FOLDER_KEY>` is the process's folder, `<RELEASE_KEY>` comes from `process list` above, and `--entry-point` is the start's `filePath` in `entry-points.json`. `<QUEUE_FOLDER>` is the start's `folderPath`. `<QUEUE_KEY>` is the `Key` of the row whose `Name` is exactly the queue's, because `--name` also matches longer names.
+- **Existing trigger**: the process has its trigger when one row has its `ReleaseKey`, the queue's key as `QueueDefinitionKey`, this start's `EntryPointPath` (empty means the process's default one) and `Enabled: true`. When only `Enabled` is false, create nothing: tell the user it is switched off, ask, then run `uip or triggers update <TRIGGER_KEY> --type queue --folder-key <FOLDER_KEY> --enabled --output json`.
+- **Waiting items**: a trigger that is created or switched on also starts the process for items already in the queue. When `ItemsToProcess` is not 0, tell the user how many there are and what the process will do to them, and ask before that, or create it with `--disabled`.
+- **Queue in another folder**: the create fails with HTTP 404 until the queue is shared with the process's folder. Tell the user why, ask, then run `uip or queues share <QUEUE_KEY> --folder-key <FOLDER_KEY> --output json`.
+- **Parallel work**: the trigger allows one job at a time unless you add `--max-jobs <N>`.
+- **HTTP 409**: read the message. `uniqueness constraint` means the trigger name is taken: use another. `associated with another queue` means the queue already has its one trigger, which can be this process's own: list again, and ask which process should get the items only when it is not.
+
 ## Inspect a job or instance
 
 Status first, then incidents and variables when the status is faulted or
