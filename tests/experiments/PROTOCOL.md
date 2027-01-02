@@ -159,3 +159,5 @@ Two connect requests (`notice`, `purchase`) miss in all 3 tries on both versions
 ## The pattern evals, once
 
 Asked for by the owner of the skill, as a safety check only: the 9 existing evals in `patterns`, 3 tries each, on the shorter text (`cd1d1ce4`). The eight pattern pages were removed from the skill on 26 December, and these evals last ran on version 72. One version, so nothing is compared. Reported is which of them miss and why. Written before the run.
+
+**Result**, 1 January 2027. Runs 53236284021 and 53236297775. All 9 evals pass in all 3 tries, so nothing is missing without the pattern pages. In the six evals that list indices 0 to 10 as missed, those are watchers with weight 0 that only score when the agent does something forbidden; the checks that count all pass. Two earlier runs (53236217854, 53236231362) named files that don't exist and held no tries.
