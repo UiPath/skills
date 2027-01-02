@@ -6,7 +6,7 @@ For process tools (RPA / agent / API / agentic / Maestro Flow), see [../process/
 
 ## When to Use
 
-- Agent must research answers across long or multiple documents it receives at run time, with citations (questionnaires, policies, reports) → pair a `job-attachment` array input with `deep-rag` ([deeprag/planning.md](deeprag/planning.md))
+- Agent must research answers across long or multiple documents it receives at run time, with citations (questionnaires, policies, reports) → pair a `job-attachment` array input with `deep-rag`, called once per document ([deeprag/planning.md](deeprag/planning.md))
 - Agent needs a one-shot summary, classification or extraction from a short file at run time → pair a `job-attachment` input field with `analyze-attachments`
 - Agent needs a platform capability that ships pre-built and does not require deployment
 
