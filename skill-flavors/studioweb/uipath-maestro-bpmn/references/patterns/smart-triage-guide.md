@@ -11,7 +11,7 @@ Change one and you are building something else.
 - **The trigger normalizes the payload.** Everything downstream reads one shape, so the same process serves email, tickets, forms, and webhooks.
   Routing never learns where the item came from.
 - **Classification returns a category and a confidence.** Two values, so one gateway can decide whether to trust the answer and a second can act on it.
-  A classifier returning only a category leaves nothing to gate on.
+  A classifier returning only a category leaves nothing to decide on.
 - **The human fallback rejoins the same route gateway.** Low-confidence items go to a person who picks the category, then dispatch through the identical exit.
   One dispatch point, not two, so adding a category is one branch rather than two.
 - **Triage dispatches and ends.** Each category's real work lives in its own process.
@@ -86,7 +86,7 @@ Set it from how costly a misroute is against how much manual triage you can abso
 | `ruleMatched` | boolean | Rule-based and hybrid only |
 | `triageNote` | string | The manual triager's note, if any |
 
-`itemData` and `triageNote` are not in the sketch.
+`itemData` and `triageNote` are not in the example.
 `itemData` is what the trigger delivers and `classify` reads as input, owned by its writer (`elementId: 'start'`, or `'extract'` when that step builds it); `triageNote` is a form field you add to `manualTriage` when triagers explain their choice.
 
 ## Variants
@@ -94,11 +94,11 @@ Set it from how costly a misroute is against how much manual triage you can abso
 | Variant | Question it answers | Delta |
 | --- | --- | --- |
 | AI-based | — | The shape above |
-| Rule-based | Are the categories decided by stable, auditable rules? | A business rule and a match gate replace the classifier and the confidence gate |
+| Rule-based | Are the categories decided by stable, auditable rules? | A business rule and a check for a match replace the classifier and the confidence check |
 | Hybrid | Can rules handle the clear cases cheaply? | Rules first; the classifier catches the rest |
 
 **Rule-based.** Replace `classify` with `.businessRule('applyRules', …)`, scope `routeCategory` and `ruleMatched` to it (`elementId: 'applyRules'`) and drop `aiConfidence`, and replace `confGate` with a `ruleGate` choose: `when: '=js:vars.ruleMatched == true'` falls through, `otherwise` holds `manualTriage`.
-`route` still follows the gate.
+`route` still follows the check.
 
 **Hybrid.** Keep both; `routeCategory` stays scoped to `applyRules`, and `classify` writes it with `updates`.
 `ruleGate`'s `otherwise` arm holds `classify` and the whole `confGate` choose, so an unmatched item reaches the classifier rather than a person, and every arm still falls through to the one `route`.

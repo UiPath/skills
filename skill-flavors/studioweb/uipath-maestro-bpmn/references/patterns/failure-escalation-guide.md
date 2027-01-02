@@ -8,7 +8,7 @@ Use it on any process where a failure must never disappear silently.
 These four carry the shape.
 Change one and you are building something else.
 
-- **It covers by placement, not by wiring.** The net is an `.eventSubProcess()` with no flow in or out.
+- **It covers by where it is placed.** The net is an `.eventSubProcess()` with no flow in or out.
   Place it in a container and every unhandled activity failure inside routes to it, with nothing attached to any task: no `onError` in any activity's body.
 - **The engine seeds the error context.** The net's start captures the caught error into `vars.<net>_Error` by default, so the classification reads real values with no mapping authored. It holds a JSON string: read a field through `JSON.parse(vars.failures_Error)` ([Events and timers](../bpmn-runtime.md#events-and-timers)).
 - **It is interrupting and terminal, so outcomes must be named.** When the net fires, the normal path stops and the instance records **Completed**, not Faulted.
@@ -17,7 +17,7 @@ Change one and you are building something else.
 
 ## Shape
 
-This pattern has no Entry row: it is never wired into a path.
+This pattern has no Entry row: no path leads to it.
 The process around it is only there to show where the net sits.
 
 ```ts
@@ -31,7 +31,7 @@ export default bpmn('payroll-run')
   .scriptTask('calculatePay', { name: 'Calculate pay', script: 'return { ok: true };' })
   .scriptTask('postPay', { name: 'Post to finance', script: 'return { ok: true };' })
   .endEvent('done', { name: 'Payroll posted' })
-  // Placed, not wired: no flow enters or leaves the net. Sitting at process level,
+  // Placed, not connected: no flow enters or leaves the net. Sitting at process level,
   // it catches what any step above raises and nothing closer caught.
   .eventSubProcess('failures', { error: true, name: 'Failure net' }, (h) =>
     h.choose('classify', [

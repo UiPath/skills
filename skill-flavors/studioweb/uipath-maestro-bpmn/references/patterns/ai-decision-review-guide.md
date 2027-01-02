@@ -1,6 +1,6 @@
 # Pattern: `ai-decision-review`
 
-AI makes a decision; one confidence gate auto-actions clear cases and sends the rest to human review. Use this when some items are clear-cut, others require judgment, and someone must stay accountable for the non-trivial ones.
+AI makes a decision; one confidence check auto-actions clear cases and sends the rest to human review. Use this when some items are clear-cut, others require judgment, and someone must stay accountable for the non-trivial ones.
 
 ## Why it works
 
@@ -8,7 +8,7 @@ These four carry the shape.
 Change one and you are building something else.
 
 - One tunable confidence threshold owns the auto-action/review split.
-- Validation precedes the gate: malformed output is not low confidence, it is invalid, and it must reach a reviewer carrying the reason; one gate handles both "unsure" and "broken" without a second branch.
+- Validation comes before that check: malformed output is not low confidence, it is invalid, and it must reach a reviewer carrying the reason; one check handles both "unsure" and "broken" without a second branch.
 - Auto and approved-review routes converge at one join, then one outgoing flow reaches one action node. Do not send both directly to the action (for example, `.goto('performAction')` from the review arm): that fake join produces `FAKE_JOIN` from `check`, while `validate` does not.
 - Every item exits through a named outcome: auto-actioned or reviewer-rejected.
 
@@ -71,17 +71,17 @@ The empty confident and approved arms emit `confidenceGate_join` before `perform
 | `reviewOutcome` | string | | `Approve` or `Reject` |
 | `reviewerRationale` | string | | Reviewer's free-text reasoning |
 
-The confidence default `0` sends an unmapped score to review (for example, a wrong output path or a skipped node); `0.95` would auto-action every unmapped item. The gate takes the automatic route only when `vars.validate_businessRuleResponse` and its `decision1` are both present and `passed === true`. A missing `decision1` must not throw, and the string `"false"` is not a pass. A separate process variable follows the update in [Work dispatch](../bpmn-runtime.md#http-and-orchestrator-work). The sketch omits `aiRationale`, `validationFailures`, and `reviewerRationale`; map them from the analyzer and rule, and from the form field, each scoped to its writer (`elementId: 'analyze'`, `'validate'`, and `'humanReview'` for `reviewerRationale`) when needed for review or audit. Names are recommended, not required; when inserting into a process that already holds one under another name, bind to the existing one; when another node or the process already owns it, write it with `updates` ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)).
+The confidence default `0` sends an unmapped score to review (for example, a wrong output path or a skipped node); `0.95` would auto-action every unmapped item. The check takes the automatic route only when `vars.validate_businessRuleResponse` and its `decision1` are both present and `passed === true`. A missing `decision1` must not throw, and the string `"false"` is not a pass. A separate process variable follows the update in [Work dispatch](../bpmn-runtime.md#http-and-orchestrator-work). The example omits `aiRationale`, `validationFailures`, and `reviewerRationale`; map them from the analyzer and rule, and from the form field, each scoped to its writer (`elementId: 'analyze'`, `'validate'`, and `'humanReview'` for `reviewerRationale`) when needed for review or audit. Names are recommended, not required; when inserting into a process that already holds one under another name, bind to the existing one; when another node or the process already owns it, write it with `updates` ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)).
 
 ## Variants
 
 | Variant | Question | Delta |
 | --- | --- | --- |
 | Single reviewer | — | Shape above |
-| Tiered reviewer | Do reviewers differ in authority? | Stakes gate and two reviewer paths |
+| Tiered reviewer | Do reviewers differ in authority? | A check on the stakes, and two reviewer paths |
 | Verification chain | Is a wrong auto-action costlier than a second AI call? | Second analyzer before validation |
 
-**Tiered reviewer.** Declare both gateways because each has multiple incoming routes: `seniorGate` before `seniorReview` (high stakes or junior `Escalate`) and `mergeGate` before `performAction` (confident, junior approve, or senior approve). Fall-through cannot express these: declare each with `.exclusiveGateway(id)`, route every path with `.goto(id)`, and wire its sole output with `.sequenceFlow(id, next)` because a bare gateway's outgoing flow is never implied.
+**Tiered reviewer.** Declare both gateways because each has multiple incoming routes: `seniorGate` before `seniorReview` (high stakes or junior `Escalate`) and `mergeGate` before `performAction` (confident, junior approve, or senior approve). Fall-through cannot express these: declare each with `.exclusiveGateway(id)`, route every path with `.goto(id)`, and give its one output with `.sequenceFlow(id, next)` because a bare gateway's outgoing flow is never implied.
 
 ```ts
   .choose('stakesGate', [
@@ -103,13 +103,13 @@ The confidence default `0` sends an unmapped score to review (for example, a wro
 
 Senior review intentionally has no `Escalate` outcome: another escalation would loop. Add `stakesValue` (number, owned by the node that writes it), a domain signal such as loan amount or claim value, and `seniorOutcome` (string, `elementId: 'seniorReview'`); `5000` is illustrative.
 
-**Verification chain.** Insert `.startAgent('verifier', …)` between `analyze` and `validate`, and require agreement in the gate:
+**Verification chain.** Insert `.startAgent('verifier', …)` between `analyze` and `validate`, and require agreement in the check:
 `'=js:vars.aiConfidenceLevel >= 0.85 && vars.verifierConfidence >= 0.85 && vars.verifierDecision == vars.aiDecision && vars.validate_businessRuleResponse && vars.validate_businessRuleResponse.decision1 && vars.validate_businessRuleResponse.decision1.passed === true'`.
 Add `verifierDecision` (string) and `verifierConfidence` (number), both with `elementId: 'verifier'`. Bind the verifier to a **different model**: the same model shares blind spots and verifies nothing.
 
 ## What to bind
 
-- **`analyze`**: Bind the runtime decision producer: UiPath agent (`.startAgent()`), Document Understanding, or both. Never choose categories or hardcode a result while authoring. Its `outputs` keys are the variables it owns (`aiDecision`, `aiConfidenceLevel`); values read the agent result (`'=Decision'`, `'=Confidence'`: the agent's output arguments). A key matching the agent argument but not the variable name leaves gate inputs at their defaults.
+- **`analyze`**: Bind the runtime decision producer: UiPath agent (`.startAgent()`), Document Understanding, or both. Never choose categories or hardcode a result while authoring. Its `outputs` keys are the variables it owns (`aiDecision`, `aiConfidenceLevel`); values read the agent result (`'=Decision'`, `'=Confidence'`: the agent's output arguments). A key matching the agent argument but not the variable name leaves the check's inputs at their defaults.
 - **`performAction`**: Bind the downstream ERP, CRM, case system, or outbound message with `.connector()`, `.http()`, or `.startProcess()`.
 - **`validate`**: Use `.businessRule()` for the deployed BusinessRules package addressed by name. Its result is keyed by the decision's `OutputArguments` property name (such as `decision1`), not display name.
 - **`humanReview`**: Use `.humanTask()` and route `postReviewGate` on the exact variable its `outputs` maps `=Action` into, not a copy.
@@ -117,7 +117,7 @@ Add `verifierDecision` (string) and `verifierConfidence` (number), both with `el
 
 ## Adapting it
 
-If the process already scores items, insert only `validate` onward, gate on its existing score, and do not add an analyzer.
+If the process already scores items, insert only `validate` onward, check its existing score, and do not add an analyzer.
 
 If the action already exists, decompile an imported process with `--style nested` ([Brownfield](../bpmn-runtime.md#brownfield-editing)), place `confidenceGate` directly before that action, and make the action the statement after it. Keep its id: `merge` keys on it, and renaming it is a delete plus an add. Do not route both new paths into the action; that creates the fake join described above.
 

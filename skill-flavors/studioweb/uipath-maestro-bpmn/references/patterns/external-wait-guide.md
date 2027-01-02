@@ -102,7 +102,7 @@ A reply a reviewer sends back (`Request Resend`) also returns to `wait`, and the
 The reply arm is `.receiveMessage()`, not `.intermediateCatchEvent({ message })`.
 The typed node carries the correlation `reference` and lands the reply in `outputVar`; the plain form has no correlation option in the builder, so a reply could not be matched to this instance.
 `.receiveMessage()` waits for a Maestro message: whatever receives the vendor's reply (an intake process on the mailbox or portal) sends `VendorDocumentReply` with the same reference, as a `Maestro.SendMessageEvent` activity whose `Reference` input is the key.
-The local engine passes a receive straight through, so only a live run shows a reply being matched.
+Only a live run shows a reply being matched.
 
 | Node | Builder | Role |
 | --- | --- | --- |
@@ -155,7 +155,7 @@ Each request carries its own key, or replies cannot be told apart.
 `sendRequest` leads to a timer catch, a poll task, and a `readyGate` choose whose ready arm falls through.
 Its not-ready arm holds a `deadlineGate` choose: past `slaDueAt` it escalates and ends, otherwise it ends in `.goto('pollTimer')`.
 The loop returns to the **timer**, not the poll task: the wait between polls is the point.
-The deadline gate is what stops the loop; without it this shape never terminates.
+The deadline check is what stops the loop; without it this shape never terminates.
 
 ## What to bind
 
@@ -166,8 +166,6 @@ The deadline gate is what stops the loop; without it this shape never terminates
 - **Timers**: the reminder cadence is an ISO 8601 duration on `reminderDue`, which re-arms on each loop by design.
   The SLA is not a duration: set its length in `compose`, where `slaDueAt` is computed once, and keep `slaDeadline` on `timer: { date: '=js:vars.slaDueAt' }` ([Events](../bpmn-runtime.md#events-and-timers)).
   Never give a race that is re-entered a relative SLA timer.
-  `check`, `compile` and `validate` accept the date expression; that the runtime resolves an expression on an intermediate catch timer is not yet confirmed on a live run.
-  If it does not, the fallback that also never resets is a `.subProcess()` around the race with an interrupting `onTimer('P10D', …)` in its body, armed once on entry. `validateReply` then reads `responseData` outside the sub-process: declare it as a process `.var()`, and have `replyReceived` keep its default `outputVar` and write it with `updates: { responseData: '=js:vars.replyReceived_response' }`.
 - **`validateReply`**: correlation match, parseable content, acceptable values.
 - **`reviewReply`**: `.humanTask()`; `Accept` falls through to `received`, `Request Resend` asks again and returns to the wait.
 - **`runEscalation`**: next-level contact, alternate channel, internal owner.

@@ -3,7 +3,7 @@
 `uip maestro bpmn validate` is what an agent runs on a copied snippet. A fence
 that only typechecks, or a one-liner whose source the validator rejects, still
 ships. This runs each complete `export default bpmn` program under
-`references/patterns/`, plus the plain-task, script-task, and business-rule
+the Studio Web flavor's `references/patterns/`, plus the plain-task, script-task, and business-rule
 `outputRows` examples, the payload example in `bpmn-runtime.md` and the
 `minimal-shape.md` programs, against published
 `@uipath/maestro-builder-sdk` 6.129.2. `Status == Valid` is not enough: a
@@ -40,7 +40,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "uipath-maestro-bpmn"
-PATTERNS = SKILL / "references" / "patterns"
+PATTERNS = ROOT / "skill-flavors" / "studioweb" / "uipath-maestro-bpmn" / "references" / "patterns"  # only Studio Web ships them
 EXAMPLES = SKILL / "examples"
 RUNTIME = SKILL / "references" / "bpmn-runtime.md"
 SDK = "6.129.2"
@@ -289,7 +289,7 @@ def test_snippet_set_is_nonempty() -> None:
     assert len(_programs()) >= 10
     assert len(_inline_calls()) == 2
     ids = {_program_id(source) for _name, source in _programs()}
-    assert {"rule-rows", "payloads", "claims-review"} <= ids, ids
+    assert {"rule-rows", "payloads", "invoice-batch", "vendor-document", "claims-review"} <= ids, ids
 
 
 _AGE_BYPASS = "--safe-chain-skip-minimum-package-age"
@@ -335,7 +335,7 @@ def test_warning_check_allows_only_the_documented_warnings() -> None:
     assert _unexpected_warnings(runtime, "rule-rows", []) != []
     assert _unexpected_warnings(runtime, "payloads", [audit]) == [audit]
     assert _unexpected_warnings(runtime, "payloads", []) == []
-    sketch = "skills/uipath-maestro-bpmn/references/patterns/ai-decision-review-guide.md#0"
+    sketch = "skill-flavors/studioweb/uipath-maestro-bpmn/references/patterns/ai-decision-review-guide.md#0"
     send = '[bpmn:sendTask#notify "Tell requester"] sendTask has no uipath:activity payload, so it invokes nothing'
     unmarked = "[analyze] UNMARKED_VARIABLE_UPDATE: 'Score claim' writes 'aiDecision' without a variable update"
     assert _unexpected_warnings(sketch, "claims-review", [send]) == []

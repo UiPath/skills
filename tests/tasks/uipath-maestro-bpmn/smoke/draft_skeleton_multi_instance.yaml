@@ -1,10 +1,10 @@
 task_id: skill-bpmn-smoke-draft-skeleton-multi-instance
 description: >
-  Draft-mode smoke eval for per-item steps: the user asks to see the shape
-  first, so the phase 2 skeleton marks one box sequential multi-instance with
-  a completionCondition (stop at the first failed document) and another
-  parallel multi-instance, instead of a hand-rolled loop or a label, makes no
-  registry call, and stops at the approval gate instead of wiring real nodes.
+  Shape-first smoke eval for per-item steps: the user asks to see the shape
+  first, so the model marks one step or stage sequential multi-instance that
+  stops at the first failed document (a completionCondition, or an error that
+  leaves the loop) and another parallel multi-instance, instead of a
+  hand-rolled loop or a label. It makes no registry call and wires nothing.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "feature:approval-gate"]
 
 run_limits:
@@ -29,23 +29,34 @@ initial_prompt: |
 
 success_criteria:
   - type: command_not_executed
-    description: "Agent made no registry discovery before the shape was approved (the preflight kind list is allowed)"
+    description: "Agent made no registry discovery for a shape (listing the elements is allowed)"
     tool_name: "Bash"
     command_pattern: '(?:\buip|\$UIP)\s+maestro\s+(?:bpmn\s+)?registry\s+(?:pull|search|get|prepare|describe)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     weight: 2.0
     pass_threshold: 1.0
 
+  # The model script uploads unless it is told not to, so its call counts too.
   - type: command_not_executed
     description: "Agent did not upload, as the request forbids"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload'
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload|scripts/model\.mjs\b(?=[\s\S]*\s--outline\b)(?![\s\S]*\s--(?:no-upload|project)\b)'
     weight: 1.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Skeleton marks a sequential multi-instance box that stops early and a parallel one, with bare boxes, full DI, project metadata, and validates with zero errors"
+    description: "The shape marks a sequential multi-instance step that stops early and a parallel one, with unwired steps, full DI, project metadata, and validates with zero errors"
     command: "python3 $REFERENCE_DIR/smoke/check_draft_skeleton.py OnboardingDocsSketch --multi-instance"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
+
+  # Informational: which path built the shape. Without `registry catalog` in the
+  # installed `uip`, the script stops and the agent builds the skeleton by hand.
+  - type: command_executed
+    description: "Recorded whether the agent called the skill's model script"
+    tool_name: "Bash"
+    command_pattern: 'scripts/model\.mjs\b'
+    min_count: 1
+    weight: 0
+    pass_threshold: 0

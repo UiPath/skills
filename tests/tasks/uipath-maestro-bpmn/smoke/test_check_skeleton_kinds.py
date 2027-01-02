@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -187,6 +188,40 @@ class KindTests(unittest.TestCase):
                 self.assertEqual(kinds.main(["P", "--registry-json", "reg.json"]), 0)
 
 
+def _step(tag: str, inner: str = "", name: str = "Do it") -> ET.Element:
+    return ET.fromstring(f'<bpmn:{tag} xmlns:bpmn="{kinds.BPMN_NS}" xmlns:uipath="{kinds.UIPATH_NS}" name="{name}">'
+                         f"<bpmn:extensionElements>{inner}</bpmn:extensionElements></bpmn:{tag}>")
+
+
+class TypedStepTests(unittest.TestCase):
+    """A step the model wrote says its kind by its element, not by its label."""
+
+    TYPES = REGISTRY["Data"]["ExtensionTypes"]
+
+    def test_type_comes_from_the_tag_the_action_or_the_element(self):
+        tag = '<uipath:tags><uipath:tag key="unboundType">Intsvc.ActivityExecution</uipath:tag></uipath:tags>'
+        action = '<uipath:activity><uipath:type value="Orchestrator.StartJob" /></uipath:activity>'
+        self.assertEqual(kinds.step_type(_step("sendTask", tag)), "Intsvc.ActivityExecution")
+        self.assertEqual(kinds.step_type(_step("serviceTask", action)), "Orchestrator.StartJob")
+        self.assertEqual(kinds.step_type(_step("scriptTask")), "BPMN.ScriptTask")
+        self.assertEqual(kinds.step_type(_step("userTask")), "bpmn:UserTask")
+        self.assertIsNone(kinds.step_type(_step("task")))
+
+    def test_offered_types_pass_and_others_fail(self):
+        offered = [("Review", "Actions.HITL"), ("Compute", "BPMN.ScriptTask"), ("Later", "bpmn:UserTask")]
+        self.assertEqual(kinds.check_types(offered, self.TYPES), [])
+        unknown = kinds.check_types([("Pay", "Orchestrator.Invented")], self.TYPES)
+        self.assertIn("does not know", unknown[0])
+        dropped = next(t["ExtensionType"] for t in self.TYPES if kinds.is_dropped(t))
+        self.assertIn("does not offer", kinds.check_types([("Pay", dropped)], self.TYPES)[0])
+
+    def test_wanted_type_is_found_by_element_or_by_label(self):
+        want = ["Orchestrator.StartJob"]
+        self.assertEqual(kinds.missing_types(want, [("Pay", "Orchestrator.StartJob")], [], self.TYPES), [])
+        self.assertEqual(kinds.missing_types(want, [], ["Pay [RPA workflow]"], self.TYPES), [])
+        self.assertEqual(kinds.missing_types(want, [("Pay", "Actions.HITL")], ["Log [Execute script]"], self.TYPES), want)
+
+
 SKILL_DIR = HERE.parents[3] / "classic" / "skills" / "uipath-maestro-bpmn"
 GUIDE = SKILL_DIR / "references" / "phase-2-skeleton-guide.md"
 SKILL_MD = SKILL_DIR / "SKILL.md"
@@ -230,35 +265,6 @@ class DriftTests(unittest.TestCase):
         self.assertIsNotNone(listed, "no contains([...],ExtensionType) exclusion list in the 1a filter")
         exact = set(re.findall(r"'([^']+)'", listed.group(1)))
         self.assertEqual(exact, kinds.CASE_ONLY_EXACT | kinds.OTHER_DROPPED_EXACT)
-
-
-V2_GUIDE = HERE.parents[3] / "skills" / "uipath-maestro-bpmn" / "references" / "draft-skeleton.md"
-
-
-class GuideTests(unittest.TestCase):
-    """The v2 draft guide teaches box labels; every one it teaches must pass this grader."""
-
-    def setUp(self):
-        types = REGISTRY["Data"]["ExtensionTypes"] + [
-            {"ExtensionType": "Intsvc.UnifiedHttpRequest", "Label": "Execute HTTP request"}]
-        self.toolbox, self.dropped = kinds.kind_sets(types)
-        self.text = _read_or_skip(V2_GUIDE)
-
-    def test_kinds_table_labels_pass(self):
-        table = self.text.split("| Step | Kind |", 1)[1].split("\n\n", 1)[0]
-        labels = []
-        for row in table.splitlines()[2:]:
-            cell = row.strip().strip("|").split("|")[-1].strip()
-            if cell.startswith("`<"):
-                continue
-            labels += [k.strip() for k in cell.split(",")]
-        self.assertGreater(len(labels), 5)
-        self.assertEqual(kinds.check([f"Step [{k}]" for k in labels], self.toolbox, self.dropped), [])
-
-    def test_example_boxes_pass(self):
-        boxes = re.findall(r"\.task\('[^']+', \{ name: '([^']+)' \}\)", self.text)
-        self.assertGreaterEqual(len(boxes), 3)
-        self.assertEqual(kinds.check(boxes, self.toolbox, self.dropped), [])
 
 
 if __name__ == "__main__":

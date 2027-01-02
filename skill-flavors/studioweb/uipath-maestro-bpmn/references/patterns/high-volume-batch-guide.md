@@ -9,8 +9,8 @@ Change one and you are building something else.
 
 - **Each item runs in its own sub-process instance:** `loop` on a `.subProcess()`, never a `.goto()` loop. The marker runs once per item with its own `iterator` but does not contain failures; an unhandled failure propagates outward, so put a `failure-escalation` net directly inside the iteration.
 - **Every item leaves a result; aggregate once, after the block:** normal and net exits append to `itemResults` (Parallel: write to the store), and the multi-instance sub-process waits for all instances.
-- **Policy is separate from aggregation:** aggregation counts results; a policy gate decides success. Best-effort, all-or-nothing, and quorum differ only in that condition.
-- **Summary before verdict:** send the report ahead of the policy gate so it runs on both outcomes.
+- **Policy is separate from aggregation:** aggregation counts results; a separate decision applies the policy and decides success. Best-effort, all-or-nothing, and quorum differ only in that condition.
+- **Summary before verdict:** send the report ahead of that decision so it runs on both outcomes.
 
 ## Shape
 
@@ -53,11 +53,11 @@ export default bpmn('invoice-batch')
   .build();
 ```
 
-`loop: { collection, itemVar }` on sub-process options is the multi-instance marker. `sequential: true` runs one at a time so each append sees the preceding list (see [Getting results to `aggregate`](#getting-results-to-aggregate)). Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`, `iterator[1]` for the first loop nested inside it, and the next unused index for each further connected loop: every connected loop, ancestor, descendant or sibling, has its own index. Expressions (`set`, conditions, and `outputs`) read the item as `iterator[0].item` and its 1-based position as `iterator[0].loopCounter`.
+`loop: { collection, itemVar }` on sub-process options is the multi-instance marker. `sequential: true` runs one at a time so each append sees the preceding list (see [Getting results to `aggregate`](#getting-results-to-aggregate)). Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`, then `iterator[1]` for a loop inside it, by how deep it is. A loop beside it is `iterator[0]` again: a script in an `iterator[1]` with no `iterator[0]` around it fails. Expressions (`set`, conditions, and `outputs`) read the item as `iterator[0].item` and its 1-based position as `iterator[0].loopCounter`.
 
 Preserve `itemVar: 'iterator[N]'` and its reads for Studio Web-created or `decompile`-seeded looped sub-processes. A looped task outside a looped sub-process has no `inputElement` on the canvas and reads `iterator.item`; `decompile` seeds `itemVar: 'item'`, recompiling to `inputElement="item"` and moving the item to `iterator["item"]["item"]`, so rewrite its reads to that form. For another `itemVar`, such as `'invoice'`, the outer key is that value and the inner key stays `item`: `iterator["invoice"]["item"]`; `iterator[0]` and `iterator["invoice"]["invoice"]` read `null`.
 
-Scripts do not see `iterator` directly: their scope contains only the `args` envelope, and the engine builds script `iterator` entries only from `iterator[N]` keys in its inputs. Pass the item with `inputs: { 'iterator[0]': '=iterator[0]' }` and read `iterator[0].item`; `validate` still warns that `iterator` is undefined, a false positive when the key is present. A wrong iterator read fails nothing: it yields `null` (or `"undefined"` after `String()`), every check passes and the run completes. Prove a loop by reading per-item results with `debug-instances variables-all` after a Maestro debug run; local `flow-debug` reads loops differently ([offline checks](../operate.md#debug--a-controlled-studio-web-run)).
+Scripts do not see `iterator` directly: their scope contains only the `args` envelope, and the engine builds script `iterator` entries only from `iterator[N]` keys in its inputs. Pass the item with `inputs: { 'iterator[0]': '=iterator[0]' }` and read `iterator[0].item`; `validate` still warns that `iterator` is undefined, a false positive when the key is present. A wrong iterator read fails nothing: it yields `null` (or `"undefined"` after `String()`), every check passes and the run completes. Prove a loop by reading per-item results with `debug-instances variables-all` after a [debug run](../operate.md#debug--a-controlled-studio-web-run).
 
 The body is its own sequence scope: give it its own `.flowMode('sequence')`, start event and end event.
 
@@ -71,7 +71,7 @@ The body is its own sequence scope: give it its own `.flowMode('sequence')`, sta
 | `itemFailures` | `.eventSubProcess()` inside the body | Mechanism |
 | `recordItemFailure` | `.task()` with `set`, in the net | Mechanism |
 | `aggregate` | `.scriptTask()` after the sub-process, never a `.task()` with `set` | Mechanism |
-| `sendReport` | a send step, before the gate | Placeholder |
+| `sendReport` | a send step, before that decision | Placeholder |
 | `policyGate` | `.choose()` | Mechanism |
 | `endCompleted`, `endFailed` | `.endEvent()`, named | Mechanism |
 
@@ -92,7 +92,7 @@ The body is its own sequence scope: give it its own `.flowMode('sequence')`, sta
 | Sequential | — | Shape above |
 | Parallel | Must items run concurrently? | With a named store, drop `sequential` and record outside the process; without one, stay sequential |
 
-**Parallel.** Drop `sequential: true` for concurrent items, but do not append in-process ([Getting results to `aggregate`](#getting-results-to-aggregate)). If no store is named, do not invent an entity or connection, and do not stop to ask: keep `sequential: true` and put on the final report's `Assumed:` line that items run one at a time because no store was named.
+**Parallel.** Drop `sequential: true` for concurrent items, but do not append in-process ([Getting results to `aggregate`](#getting-results-to-aggregate)). If no store is named, do not invent an entity or connection, and do not stop to ask: keep `sequential: true` and tell the user in one line that items run one at a time because no store was named.
 
 With a store, write each outcome as one Data Fabric record per item: use a `.dataService()` `op: 'create'` in place of `recordResult` (`ok: true`) and another in place of `recordItemFailure` (`ok: false`). Declare `.var('batchId', 'string')`; set it before the sub-process with `.task('newBatch', { set: { batchId: '=js:"BATCH-" + Date.now()' } })`; write it on every record. After the sub-process, read the batch with a `.dataService()` `query`, ``where: "=js:`batchId = '${vars.batchId}'`"``, and `limit` at or above the batch size; the default is 100 and silently drops the rest. A batch that can pass 1,000 items pages the read ([Paging](../bpmn-runtime.md#connectors-and-bindings)).
 
@@ -115,7 +115,7 @@ When changing the body, keep `recordResult` and `recordItemFailure` (Parallel: t
 
 ## Getting results to `aggregate`
 
-The builder's `loop` has no output collection: `{ collection, itemVar, sequential, completion }` is all it accepts. The sketch collects results by appending in each iteration; `sequential: true` exposes the preceding list to the next iteration. A Maestro debug run over `[1, -2, 3]` completed with three results, caught `-2` in the net, and had `aggregate` count 3 / 2 ok.
+The builder's `loop` has no output collection: `{ collection, itemVar, sequential, completion }` is all it accepts. The example collects results by appending in each iteration; `sequential: true` exposes the preceding list to the next iteration. A Maestro debug run over `[1, -2, 3]` completed with three results, caught `-2` in the net, and had `aggregate` count 3 / 2 ok.
 
 Parallel iterations overwrite writes to one variable because the variable store is last-writer-wins; a Maestro run appending 12 parallel items kept 11. Never append to one variable in parallel: use the external store or keep `sequential: true` when no store is named.
 

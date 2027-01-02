@@ -21,6 +21,7 @@ Maintain one complete canonical skill while building reviewed host-specific exce
 | Behavior is valid in every host | Edit only the canonical file. |
 | A host capability changes one instruction | Mark the smallest complete canonical passage and add one sparse replacement block. |
 | An existing skill is safe unchanged for a flavor | Make no flavor edit; it is included automatically. |
+| One host needs a whole page no other host can use | Add a marker-free page under `skill-flavors/<flavor>/<skill>/references/` and link it from that flavor's override. |
 | A new canonical skill is added | Review it against every flavor; add sparse overrides only where canonical guidance is unsafe. |
 | A new flavor is added | Add its first real sparse override, or a `.canonical` pin, under `skill-flavors/<flavor>/`; generic build and CI must discover it without another registry edit. |
 
@@ -89,6 +90,15 @@ the extension point; the flavor receives the complete shared section plus its
 addition. If one existing row genuinely differs, mark only that row instead
 of copying the whole table. Whenever a canonical marked passage changes, read
 every override for that block because those flavors do not inherit the edit.
+
+## Give One Flavor a Page of Its Own (Rare)
+
+Use this only when a page would be wrong or dead weight in every other host, such as worked examples for a host that builds by hand.
+
+- Put the page at `skill-flavors/<flavor>/<skill>/references/<path>.md`, with no canonical file at that path and no markers in it. It ships unchanged, in that flavor only.
+- Link it only from that flavor's override blocks or its other pages. `npm run skills:check-links` fails on a link to it from canonical text.
+- A file with markers and no canonical counterpart is a misplaced override, and `npm run skills:validate` rejects it.
+- When a second host needs the page, move it to `skills/<skill>/references/`.
 
 ## Treat Missing Overrides as Intentional Inheritance
 

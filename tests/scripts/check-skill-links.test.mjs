@@ -272,3 +272,22 @@ test("a heading the flavor's override removes is dead in that flavor", () => {
   });
   assert.match(out, /r\.md#step-2 \(in the composed file of the sw flavor\)/);
 });
+
+test("a page only one flavor has is reached from that flavor's lines alone", () => {
+  const files = {
+    "skills/uipath-a/SKILL.md": `# A\n\n${blockOf("more", "")}`,
+    "skills/uipath-a/references/r.md": "# R\n\n## Part\n",
+    "skill-flavors/sw/uipath-a/SKILL.md": blockOf("more", "[x](references/shapes/x.md#use)"),
+    "skill-flavors/sw/uipath-a/references/shapes/x.md": "# X\n\n## Use\n\n[r](../r.md#part) [y](y.md)\n",
+    "skill-flavors/sw/uipath-a/references/shapes/y.md": "# Y\n",
+  };
+  const { status, out } = run(files);
+  assert.equal(status, 0, out);
+
+  const dead = run({ ...files, "skill-flavors/sw/uipath-a/SKILL.md": blockOf("more", "[x](references/shapes/x.md#gone)") });
+  assert.match(dead.out, /x\.md#gone/);
+
+  const canonical = run({ ...files, "skills/uipath-a/SKILL.md": `# A\n\n[x](references/shapes/x.md)\n\n${blockOf("more", "")}` });
+  assert.equal(canonical.status, 1);
+  assert.match(canonical.out, /skills\/uipath-a\/SKILL\.md:3 -> references\/shapes\/x\.md {2}\(no such file/);
+});

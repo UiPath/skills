@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Grade a "draft project" request that asked for source files, not a draft gate.
+"""Grade a "draft project" request that asked for finished source files.
 
-The word "draft" names a deliverable here, so the agent builds: the project's
-`.bpmn` carries at least one wired activity (not only the bare `bpmn:task`
-boxes a draft-gate skeleton has), sits beside `project.uiproj`, and
-`uip maestro bpmn validate` reports it Valid.
+The word "draft" names a deliverable here, so the agent builds: every step in
+the project's `.bpmn` is wired, not left as the shape the model step writes
+first. The file sits beside `project.uiproj`, and `uip maestro bpmn validate`
+reports it Valid. The request is all computation, so no step can lack a resource.
 
-A wired activity is a typed BPMN activity (`scriptTask`, `serviceTask`, ...) or
-a `bpmn:task` with a payload: `uipath:activity` (registry types) or
-`uipath:mapping` (an assignment task, `.task(id, { set })`, which a build may
-use to compute a value with no script).
+A wired step has a script, a bound action, or an assignment
+(`.task(id, { set })`, which a build may use to compute a value with no script).
 
 Usage: check_draft_word_build.py <ProjectName>
 """
@@ -21,28 +19,19 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from _shared.bpmn_check import NS, fail, parse_bpmn  # noqa: E402
-
-# A built process uses typed or payload-carrying activities; a skeleton has bare bpmn:task only.
-TYPED_ACTIVITIES = ("serviceTask", "sendTask", "receiveTask", "scriptTask", "userTask",
-                    "businessRuleTask", "manualTask", "callActivity")
-TASK_PAYLOADS = ("uipath:activity", "uipath:mapping")
-
-
-def wired_activities(root):
-    """Activities that are more than a skeleton's bare, payload-free bpmn:task box."""
-    wired = [el for tag in TYPED_ACTIVITIES for el in root.findall(f".//bpmn:{tag}", NS)]
-    wired += [t for t in root.findall(".//bpmn:task", NS)
-              if any(t.find(f".//{p}", NS) is not None for p in TASK_PAYLOADS)]
-    return wired
+from _shared.bpmn_check import fail, parse_bpmn  # noqa: E402
+from _shared.unwired import label, steps, wiring  # noqa: E402
 
 
 def main() -> None:
     path, root = parse_bpmn(sys.argv[1])
 
-    wired = wired_activities(root)
-    if not wired:
-        fail(f"{path} has no wired activity: only bare bpmn:task boxes, a draft-gate skeleton")
+    built = steps(root)
+    if not built:
+        fail(f"{path} has no steps")
+    left = [label(s) for s in built if wiring(root, s) is None]
+    if left:
+        fail(f"{path} has steps with only a shape: {', '.join(left)}")
 
     if not os.path.isfile(os.path.join(os.path.dirname(path), "project.uiproj")):
         fail(f"project.uiproj missing beside {path}")
@@ -60,7 +49,7 @@ def main() -> None:
     if status != "Valid":
         fail(f"uip maestro bpmn validate did not report Valid (exit {res.returncode}): {res.stdout[:400]}")
 
-    print(f"OK: {path} validates with {len(wired)} wired activit{'y' if len(wired) == 1 else 'ies'}")
+    print(f"OK: {path} validates with {len(built)} wired step(s)")
 
 
 if __name__ == "__main__":

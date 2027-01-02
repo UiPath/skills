@@ -8,6 +8,11 @@
  * path mirrors `skills/<skill>/<file>.md`. Override files contain only complete
  * marker blocks; no allowlist or flavor manifest is used.
  *
+ * A flavor may also add a page of its own, for guidance no other host needs: a
+ * Markdown file under `<skill>/references/` with no canonical counterpart and no
+ * markers. It ships as it is, in that flavor only. A file with markers and no
+ * counterpart is a misplaced override and stays an error.
+ *
  * A flavor may also pin one canonical skill to its retained previous
  * generation: `skill-flavors/<flavor>/<skill>/.canonical` containing `classic`
  * makes that flavor compose `<skill>` from `classic/skills/<skill>/` instead of
@@ -507,6 +512,7 @@ export function createCompositionPlan(repoRoot = REPO_ROOT, flavorRoot) {
   );
 
   const replacements = new Map();
+  const ownPages = [];
   let replacementCount = 0;
   let overrideFileCount = 0;
   for (const entry of walkTree(flavorRoot)) {
@@ -543,13 +549,13 @@ export function createCompositionPlan(repoRoot = REPO_ROOT, flavorRoot) {
       continue;
     }
     const logical = `skills/${relative}`;
-    if (!canonicalFiles.has(logical)) {
-      findings.push(`${entry.path}: canonical target does not exist: ${shown(logical)}`);
-      continue;
-    }
-
     const overrideText = readUtf8(entry.path, findings, "flavor override");
     if (overrideText === null) continue;
+    if (!canonicalFiles.has(logical)) {
+      if (parts[1] === "references" && !containsFlavorMarker(overrideText)) ownPages.push([logical, entry.path]);
+      else findings.push(`${entry.path}: canonical target does not exist: ${shown(logical)}`);
+      continue;
+    }
     const parsedOverride = parseMarkerBlocks(entry.path, overrideText, findings);
     validateOverrideHasOnlyBlocks(entry.path, overrideText, parsedOverride, findings);
 
@@ -579,6 +585,7 @@ export function createCompositionPlan(repoRoot = REPO_ROOT, flavorRoot) {
     findings.push(`${flavorRoot}: flavor must contain at least one Markdown override file or canonical pin`);
   }
   if (findings.length) throw new FlavorCompositionError([...new Set(findings)]);
+  for (const [logical, page] of ownPages) canonicalFiles.set(logical, page);
 
   return {
     flavorRoot,
