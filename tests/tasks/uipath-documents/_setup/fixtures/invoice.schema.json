@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "vendorName": { "type": "string" },
+    "invoiceTotal": { "type": "number" }
+  },
+  "required": ["vendorName", "invoiceTotal"]
+}
