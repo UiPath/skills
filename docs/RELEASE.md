@@ -59,7 +59,7 @@ when it commits a bump, so adding a channel to `PATHS` is picked up by release
 automation with no second edit — a hardcoded `git add` list is what dropped
 `.cursor-plugin/plugin.json` from the 1.201 cut.
 
-`version:check` runs in two places. The `Validate version sync` job (`fast-checks.yml`) runs it on every
+`version:check` runs in two places. The `Validate version sync` step of `Fast checks` (`fast-checks.yml`) runs it on every
 pull request, so drift fails pre-merge. The `guard` job in `publish.yml` runs it
 again on merge; because every publish job declares `needs: [guard]`, a single
 stale manifest blocks `dev`, `preview`, and every flavor package at once — with

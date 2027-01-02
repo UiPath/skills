@@ -121,7 +121,7 @@ sandbox:
       path: fixtures
 ```
 
-Never set `sandbox.driver`: the run environment picks it (docker for the nightly and Linux smoke, tempdir for the Windows split), and `driver: tempdir` fails the required `No task pins sandbox.driver tempdir` check (Gate 1 in `scripts/check-task-driver.py`). A task that needs the Windows toolchain is tagged `windows` instead. Never list `@uipath/cli` under `sandbox.node.env_packages` — the runner installs it (`.claude/rules/test-writing.md` § Sandbox Configuration).
+Never set `sandbox.driver`: the run environment picks it (docker for the nightly and Linux smoke, tempdir for the Windows split), and `driver: tempdir` fails the `No task pins sandbox.driver tempdir` step of the required `Fast checks` check (Gate 1 in `scripts/check-task-driver.py`). A task that needs the Windows toolchain is tagged `windows` instead. Never list `@uipath/cli` under `sandbox.node.env_packages` — the runner installs it (`.claude/rules/test-writing.md` § Sandbox Configuration).
 
 Only include `agent:` when overriding the experiment defaults for the chosen tier (see `tests/README.md`).
 
