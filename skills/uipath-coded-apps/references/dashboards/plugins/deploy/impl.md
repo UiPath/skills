@@ -69,7 +69,7 @@ Recommend a mode from `.dashboard/state.json` `widgets`:
 
 **Folder** — three options: **Personal workspace** · **Existing folder** (user names it) · **Create a new folder**. Recommend:
 - **Governance modes → `AdminDashboards`** (the governance home; provisioned in Step 5).
-- **Standalone → Personal workspace** (zero-config, private to the user).
+- **Standalone → Personal workspace** (zero-config; [the folder does not limit who opens it](../../../pack-publish-deploy.md#the-folder-does-not-restrict-who-can-open-a-web-app)).
 
 **Upgrade short-circuit:** if `deployment.systemName` is set, keep the state-implied mode (`deployment.pinnedToGovernance` + the tags used before) and folder (`deployment.folderName`/`folderKey`). Step 4 asks nothing.
 
@@ -137,9 +137,9 @@ Otherwise this is a **fresh deploy**: ask the two SHORT structured-choice questi
 |--------|-----------|
 | **An existing folder** | deploy into a folder that already exists; resolve its key by name. Offer a **concrete** default, not the generic word "existing": **`AdminDashboards`** for a governance mode, or a shared team folder (e.g. **`Shared`**) for standalone. The user may name a different existing folder in free text. |
 | **Create a new folder** | the user gives a name; you run `uip or folders create` (governance shared folder → provision via `setup-admin-folder.mjs`) and deploy into it |
-| **Personal workspace** | your own workspace, private to you |
+| **Personal workspace** | your own workspace; [the folder does not limit who opens it](../../../pack-publish-deploy.md#the-folder-does-not-restrict-who-can-open-a-web-app) |
 
-Recommended (first, suffixed "(Recommended)"): the existing-folder default — **`AdminDashboards`** for a governance mode; a shared team folder (e.g. `Shared`) for a standalone dashboard (a dashboard is usually team-facing; offer Personal workspace as the private alternative).
+Recommended (first, suffixed "(Recommended)"): the existing-folder default — **`AdminDashboards`** for a governance mode; a shared team folder (e.g. `Shared`) for a standalone dashboard (a dashboard is usually team-facing; offer Personal workspace as the zero-config alternative, never as a private one).
 
 Free-text replies (including a bare folder name) remain valid and take precedence.
 
